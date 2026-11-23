@@ -1,43 +1,136 @@
 /* ===================================================================
-   Page de connexion : les modules de la plateforme defilent en fond
-   (app-fond-modules), carte de saisie en verre a gauche. Le sujet de
-   chaque visuel et sa presentation occupent la droite de l'ecran.
+   Page de connexion — meme charte que la page d'accueil :
+   fond noir, texte blanc, barre jaune / vert / bleu / rouge du logo.
+   Formulaire a gauche, vitrine des modules a droite.
    =================================================================== */
+
+:host {
+  --noir: #060608;
+  --noir-2: #0d0d12;
+  --carte: #121218;
+  --blanc: #ffffff;
+  --texte: #e9e9ef;
+  --doux: #9a9aab;
+  --bord: rgba(255, 255, 255, 0.08);
+  --bord-fort: rgba(255, 255, 255, 0.16);
+  --jaune: #ffe371;
+  --vert: #4ce6b9;
+  --bleu: #5271ff;
+  --rouge: #ff5757;
+  --spectre: linear-gradient(90deg, var(--jaune), var(--vert), var(--bleu), var(--rouge));
+  --courbe: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: block;
+  background: var(--noir);
+  color: var(--texte);
+}
 
 .page-connexion {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: minmax(340px, 42%) 1fr;
-  background: #06182a;
+  grid-template-columns: minmax(380px, 46%) 1fr;
   overflow: hidden;
 }
 
-/* Assombrit le fond a gauche pour garantir la lisibilite du formulaire,
-   et laisse l'image nette a droite. */
-.voile {
+/* ------------------------------------------------------------ fond */
+
+.fond {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  background:
-    linear-gradient(
-      105deg,
-      rgba(6, 24, 42, 0.94) 0%,
-      rgba(7, 30, 52, 0.86) 30%,
-      rgba(8, 40, 70, 0.45) 55%,
-      rgba(10, 50, 88, 0.12) 78%,
-      rgba(12, 60, 100, 0) 100%
-    );
   pointer-events: none;
+  overflow: hidden;
+
+  .grille {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 60% 70% at 75% 50%, #000 25%, transparent 75%);
+  }
+
+  .lueur {
+    position: absolute;
+    width: 34vw;
+    height: 34vw;
+    max-width: 480px;
+    max-height: 480px;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.22;
+    animation: flotter 18s ease-in-out infinite alternate;
+
+    &.jaune { background: var(--jaune); top: 8%; left: 50%; }
+    &.vert { background: var(--vert); bottom: 4%; left: 58%; animation-delay: -5s; }
+    &.bleu { background: var(--bleu); top: -6%; right: -4%; opacity: 0.32; animation-delay: -9s; }
+    &.rouge { background: var(--rouge); bottom: -10%; right: 2%; animation-delay: -13s; }
+  }
 }
+
+@keyframes flotter {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(3vw, -3vh) scale(1.1); }
+  100% { transform: translate(-3vw, 3vh) scale(0.95); }
+}
+
+/* ------------------------------------------------------------ colonne formulaire */
 
 .colonne-formulaire {
   position: relative;
   z-index: 2;
   display: flex;
+  flex-direction: column;
+  padding:
+    max(1.5rem, env(safe-area-inset-top))
+    max(clamp(1.25rem, 4vw, 3.5rem), env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    max(clamp(1.25rem, 4vw, 3.5rem), env(safe-area-inset-left));
+  background: var(--noir);
+  border-right: 1px solid var(--bord);
+}
+
+.haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  img {
+    display: block;
+    height: 34px;
+    width: auto;
+  }
+}
+
+.retour {
+  color: var(--doux);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+
+  span {
+    display: inline-block;
+    transition: transform 0.25s var(--courbe);
+  }
+
+  &:hover {
+    color: var(--blanc);
+
+    span {
+      transform: translateX(-3px);
+    }
+  }
+}
+
+.zone-formulaire {
+  flex: 1;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1.75rem;
+  padding: 2rem 0;
 }
 
 .carte-connexion {
@@ -45,195 +138,611 @@
   max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 2.25rem 2rem 1.75rem;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: 0 24px 60px rgba(2, 12, 24, 0.55);
-  color: #fff;
-  animation: apparition 0.5s ease both;
-}
-
-@keyframes apparition {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .carte-connexion {
-    animation: none;
-  }
-}
-
-.marque {
-  text-align: center;
-  margin-bottom: 0.35rem;
-
-  .logo {
-    font-size: 2.1rem;
-  }
+  gap: 1.05rem;
+  animation: entrer 0.7s var(--courbe) both;
 
   h1 {
-    margin: 0.4rem 0 0.2rem;
-    font-size: 1.45rem;
-    letter-spacing: 0.09em;
-    color: #fff;
-  }
-
-  .sous-titre {
-    margin: 0;
-    color: rgba(255, 255, 255, 0.72);
-    font-size: 0.82rem;
-  }
-
-  /* Logo de la plateforme. */
-  .logo-nova {
-    display: block;
-    width: 170px;
-    max-width: 70%;
-    height: auto;
-    margin: 0.2rem auto 0.9rem;
-  }
-
-  /* Logo parametre, affiche a la place de l'emoji. */
-  .logo-image {
-    display: block;
-    max-width: 180px;
-    max-height: 80px;
-    margin: 0 auto 0.35rem;
-    object-fit: contain;
+    margin: 0.2rem 0 0;
+    font-size: clamp(1.8rem, 3vw, 2.3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: var(--blanc);
   }
 }
 
-/* Le formulaire global est concu pour un fond clair : on le reprend ici
-   en variante sombre pour rester lisible sur la photo. */
+@keyframes entrer {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+.pastille-etape {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.8rem 0.35rem 0.65rem;
+  border: 1px solid var(--bord-fort);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  .point {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--vert);
+    box-shadow: 0 0 0 4px rgba(76, 230, 185, 0.15);
+  }
+}
+
+.sous-titre {
+  margin: -0.3rem 0 0.4rem;
+  color: var(--doux);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+/* ---- champs : le style global est pense pour un fond clair. */
+
 .carte-connexion .champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+
   label {
-    color: rgba(255, 255, 255, 0.68);
+    color: var(--texte);
+    font-size: 0.85rem;
+    font-weight: 600;
   }
 
   input {
-    padding: 0.7rem 0.85rem;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--bord-fort);
+    background: var(--carte);
+    color: var(--blanc);
+    /* 16 px minimum : en dessous, l'iPhone zoome sur le champ touche. */
+    font-size: 16px;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 
     &::placeholder {
-      color: rgba(255, 255, 255, 0.42);
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    &:hover {
+      border-color: rgba(255, 255, 255, 0.28);
     }
 
     &:focus {
       outline: none;
-      border-color: rgba(255, 255, 255, 0.6);
-      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--bleu);
+      background: #15151d;
+      box-shadow: 0 0 0 4px rgba(82, 113, 255, 0.22);
     }
 
     &.invalide {
-      border-color: #ff8a80;
+      border-color: var(--rouge);
+      box-shadow: 0 0 0 4px rgba(255, 87, 87, 0.15);
+    }
+
+    &.code {
+      font-size: 1.4rem;
+      letter-spacing: 0.35em;
+      text-align: center;
+    }
+
+    /* Le remplissage automatique du navigateur ne doit pas casser le fond sombre. */
+    &:-webkit-autofill {
+      -webkit-text-fill-color: var(--blanc);
+      -webkit-box-shadow: 0 0 0 100px var(--carte) inset;
+      caret-color: var(--blanc);
     }
   }
 
   .erreur-champ {
-    color: #ffb4ab;
+    color: #ff9a9a;
+    font-size: 0.8rem;
   }
 }
 
-.carte-connexion .message {
-  margin-bottom: 0;
-  font-size: 0.85rem;
+.avec-oeil {
+  position: relative;
 
-  &.vide {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.28);
-    color: rgba(255, 255, 255, 0.85);
+  input {
+    padding-right: 5.5rem;
   }
 
-  &.erreur {
-    background: rgba(198, 40, 40, 0.28);
-    border-color: rgba(255, 138, 128, 0.55);
-    color: #ffd9d5;
-  }
-}
-
-.carte-connexion .bouton.large {
-  justify-content: center;
-  width: 100%;
-  padding: 0.75rem;
-  margin-top: 0.35rem;
-  border-radius: 10px;
-  letter-spacing: 0.03em;
-  box-shadow: 0 6px 16px rgba(15, 76, 129, 0.16);
-}
-
-.inscription {
-  margin: 0;
-  text-align: center;
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.75);
-
-  a {
-    color: var(--couleur-accent);
+  .oeil {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    transform: translateY(-50%);
+    padding: 0.35rem 0.65rem;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--doux);
+    font: inherit;
+    font-size: 0.76rem;
     font-weight: 700;
-  }
-}
-
-.pied {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0.35rem 0 0;
-  text-align: center;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.5);
-
-  a {
-    color: rgba(255, 255, 255, 0.78);
-    font-size: 0.78rem;
-    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
 
     &:hover {
-      color: #fff;
+      color: var(--blanc);
+      background: rgba(255, 255, 255, 0.12);
     }
   }
 }
 
-/* Sous cette largeur l'image ne peut plus etre partagee en deux colonnes :
-   le formulaire se centre et le voile couvre toute la surface. */
+.carte-connexion .message {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.86rem;
+
+  &.vide {
+    background: rgba(82, 113, 255, 0.12);
+    border: 1px solid rgba(82, 113, 255, 0.4);
+    color: #dfe4ff;
+  }
+
+  &.erreur {
+    background: rgba(255, 87, 87, 0.12);
+    border: 1px solid rgba(255, 87, 87, 0.45);
+    color: #ffd6d6;
+  }
+}
+
+/* ---- boutons */
+
+.bouton-nova {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.95rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--noir);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.98rem;
+  cursor: pointer;
+  transition: transform 0.25s var(--courbe), box-shadow 0.25s, opacity 0.2s;
+
+  span {
+    transition: transform 0.25s var(--courbe);
+  }
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 34px -8px rgba(82, 113, 255, 0.6);
+
+    span {
+      transform: translateX(3px);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vert);
+    outline-offset: 3px;
+  }
+}
+
+.roue {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-top-color: var(--noir);
+  border-radius: 50%;
+  animation: tourner 0.7s linear infinite;
+}
+
+@keyframes tourner {
+  to { transform: rotate(360deg); }
+}
+
+.bouton-contour {
+  display: flex;
+  justify-content: center;
+  padding: 0.85rem 1.2rem;
+  border: 1px solid var(--bord-fort);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--blanc);
+  font-weight: 700;
+  font-size: 0.93rem;
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s;
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--blanc);
+  }
+}
+
+.separateur {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0.4rem 0 -0.1rem;
+  color: var(--doux);
+  font-size: 0.82rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--bord);
+  }
+}
+
+.bas-formulaire {
+  margin: 0;
+  text-align: center;
+
+  a {
+    color: var(--doux);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--blanc);
+    }
+  }
+}
+
+.installer {
+  align-self: center;
+  padding: 0.5rem 1rem;
+  border: 1px dashed var(--bord-fort);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--vert);
+    color: var(--blanc);
+  }
+}
+
+.mention {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--doux);
+}
+
+/* ------------------------------------------------------------ vitrine */
+
+.vitrine {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem clamp(2rem, 5vw, 5rem);
+}
+
+.contenu-vitrine {
+  max-width: 520px;
+  animation: entrer 0.9s 0.1s var(--courbe) both;
+
+  h2 {
+    margin: 1.4rem 0 1rem;
+    font-size: clamp(2rem, 3.4vw, 3.1rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    color: var(--blanc);
+  }
+
+  > p {
+    margin: 0 0 2rem;
+    color: var(--doux);
+    font-size: 1.02rem;
+    line-height: 1.6;
+  }
+}
+
+.degrade {
+  background: var(--spectre);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: glisser 8s linear infinite alternate;
+}
+
+@keyframes glisser {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+.barre-logo {
+  display: inline-flex;
+  height: 5px;
+
+  i {
+    width: 30px;
+    &:nth-child(1) { background: var(--jaune); }
+    &:nth-child(2) { background: var(--vert); }
+    &:nth-child(3) { background: var(--bleu); }
+    &:nth-child(4) { background: var(--rouge); }
+  }
+}
+
+.teinte-jaune { --t: var(--jaune); }
+.teinte-vert { --t: var(--vert); }
+.teinte-bleu { --t: var(--bleu); }
+.teinte-rouge { --t: var(--rouge); }
+.teinte-spectre { --t: #c9b6ff; }
+
+.modules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.75rem 1rem 0.75rem 0.8rem;
+    border: 1px solid var(--bord);
+    border-radius: 16px;
+    background: rgba(18, 18, 24, 0.72);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    animation: entrer 0.6s calc(0.3s + var(--i) * 0.08s) var(--courbe) both;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 22%;
+      bottom: 22%;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--t);
+    }
+  }
+
+  .ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--t) 16%, transparent);
+    font-size: 1.1rem;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--blanc);
+  }
+
+  small {
+    font-size: 0.8rem;
+    color: var(--doux);
+  }
+}
+
+.flottante {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1rem 0.7rem 0.7rem;
+  border: 1px solid var(--bord-fort);
+  border-radius: 16px;
+  background: rgba(18, 18, 24, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.9);
+  animation: osciller 6s ease-in-out infinite;
+
+  strong {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--blanc);
+  }
+
+  small {
+    font-size: 0.7rem;
+    color: var(--doux);
+  }
+
+  .ico {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+
+    &.jaune { background: color-mix(in srgb, var(--jaune) 22%, transparent); }
+    &.vert { background: color-mix(in srgb, var(--vert) 22%, transparent); }
+  }
+
+  &.f1 { top: 9%; right: 7%; }
+  &.f2 { bottom: 8%; right: 12%; animation-delay: -3s; }
+}
+
+@keyframes osciller {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Rappel des modules sous le formulaire, quand la vitrine est masquee. */
+.puces-modules {
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 520px;
+  margin: 0 auto 1.2rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--t) 35%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--t) 8%, transparent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--texte);
+  }
+}
+
+/* ------------------------------------------------------------ adaptatif */
+
+/* Tablette paysage : la vitrine se resserre. */
+@media (max-width: 1100px) {
+  .flottante {
+    display: none;
+  }
+
+  .vitrine {
+    padding: 2.5rem 2rem;
+  }
+
+  .contenu-vitrine h2 {
+    font-size: 2rem;
+  }
+
+  .contenu-vitrine > p {
+    font-size: 0.95rem;
+  }
+}
+
 @media (max-width: 900px) {
   .page-connexion {
     grid-template-columns: 1fr;
   }
 
-  .voile {
-    background: linear-gradient(160deg, rgba(6, 24, 42, 0.9) 0%, rgba(8, 40, 70, 0.78) 100%);
+  .colonne-formulaire {
+    min-height: 100vh;
+    min-height: 100dvh;
+    border-right: 0;
+    background: transparent;
+  }
+
+  .vitrine {
+    display: none;
+  }
+
+  .puces-modules {
+    display: flex;
+  }
+
+  /* Tablette portrait : le formulaire prend place dans une carte, au lieu de flotter. */
+  .carte-connexion {
+    max-width: 460px;
+    padding: 2.2rem 2rem;
+    border: 1px solid var(--bord);
+    border-radius: 24px;
+    background: rgba(13, 13, 18, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
+  }
+
+  .fond .lueur {
+    &.jaune { left: -10%; top: 2%; }
+    &.vert { left: 30%; bottom: -10%; }
   }
 }
 
-/* Application installable : invitation sous le formulaire. */
-.installer {
-  align-self: center;
-  padding: 0.5rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.18);
+/* Telephone : la carte s'efface, le formulaire occupe toute la largeur. */
+@media (max-width: 560px) {
+  .zone-formulaire {
+    align-items: flex-start;
+    padding: 2rem 0 1.5rem;
   }
+
+  .carte-connexion {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .puces-modules li {
+    font-size: 0.74rem;
+    padding: 0.35rem 0.65rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------ elements partages
+   (confirmation de l'inscription) */
+
+.pastille-etape .point.rouge {
+  background: var(--rouge);
+  box-shadow: 0 0 0 4px rgba(255, 87, 87, 0.15);
+}
+
+.chargement {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--bord);
+  overflow: hidden;
+
+  span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--spectre);
+    animation: avancer 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes avancer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
 }

@@ -1,90 +1,143 @@
 <div class="page-connexion">
-  <app-fond-modules />
-  <div class="voile"></div>
-
-  <div class="colonne-formulaire">
-    @if (jetonDeuxFacteurs()) {
-      <form class="carte-connexion" (ngSubmit)="validerCode()">
-        <div class="marque">
-          <img class="logo-nova" src="nova-detoure.png" [alt]="nomPlateforme" />
-          <h1>Double authentification</h1>
-          <p class="sous-titre">Tapez le code a 6 chiffres de votre application d'authentification, ou un code de secours.</p>
-        </div>
-        @if (erreur()) {
-          <div class="message erreur">{{ erreur() }}</div>
-        }
-        <div class="champ">
-          <label for="code">Code</label>
-          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" autofocus
-                 [(ngModel)]="code" />
-        </div>
-        <button class="bouton large" type="submit" [disabled]="enCours() || !code.trim()">
-          {{ enCours() ? 'Verification...' : 'Valider' }}
-        </button>
-        <p class="inscription"><a href="#" (click)="$event.preventDefault(); annulerCode()">Retour</a></p>
-      </form>
-    } @else {
-    <form class="carte-connexion" [formGroup]="formulaire" (ngSubmit)="soumettre()">
-      <div class="marque">
-        <img class="logo-nova" src="nova-detoure.png" [alt]="nomPlateforme" />
-        <p class="sous-titre">Connectez-vous a l'espace de votre entreprise</p>
-      </div>
-
-      @if (information()) {
-        <div class="message vide">{{ information() }}</div>
-      }
-      @if (erreur()) {
-        <div class="message erreur">{{ erreur() }}</div>
-      }
-
-      <div class="champ">
-        <label for="email">Adresse email</label>
-        <input
-          id="email"
-          type="email"
-          formControlName="email"
-          autocomplete="username"
-          placeholder="vous&#64;entreprise.com"
-          [class.invalide]="formulaire.controls.email.touched && formulaire.controls.email.invalid"
-        />
-        @if (formulaire.controls.email.touched && formulaire.controls.email.invalid) {
-          <span class="erreur-champ">Adresse email valide requise</span>
-        }
-      </div>
-
-      <div class="champ">
-        <label for="motDePasse">Mot de passe</label>
-        <input
-          id="motDePasse"
-          type="password"
-          formControlName="motDePasse"
-          autocomplete="current-password"
-          [class.invalide]="formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid"
-        />
-        @if (formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid) {
-          <span class="erreur-champ">Mot de passe requis</span>
-        }
-      </div>
-
-      <button class="bouton large" type="submit" [disabled]="enCours()">
-        {{ enCours() ? 'Connexion...' : 'Se connecter' }}
-      </button>
-
-      <p class="inscription">
-        Pas encore de compte ? <a routerLink="/inscription">Creer le compte de votre entreprise</a>
-      </p>
-
-      @if (installation.proposable()) {
-        <button type="button" class="installer" (click)="installation.installer()">
-          <span aria-hidden="true">⬇</span> Installer l'application sur cet appareil
-        </button>
-      }
-
-      <p class="pied">
-        <a routerLink="/">Retour a l'accueil</a>
-        <span>{{ nomPlateforme }} — chaque entreprise ne voit que ses donnees</span>
-      </p>
-    </form>
-    }
+  <div class="fond" aria-hidden="true">
+    <span class="lueur jaune"></span>
+    <span class="lueur vert"></span>
+    <span class="lueur bleu"></span>
+    <span class="lueur rouge"></span>
+    <span class="grille"></span>
   </div>
+
+  <!-- ============================================================ formulaire -->
+  <div class="colonne-formulaire">
+    <header class="haut">
+      <a routerLink="/" class="lien-logo" aria-label="Retour à l'accueil">
+        <img src="/nova-detoure.png" [alt]="nomPlateforme" width="96" height="36" />
+      </a>
+      <a routerLink="/" class="retour"><span aria-hidden="true">←</span> Accueil</a>
+    </header>
+
+    <div class="zone-formulaire">
+      @if (jetonDeuxFacteurs()) {
+        <form class="carte-connexion" (ngSubmit)="validerCode()">
+          <span class="pastille-etape"><span class="point"></span> Étape 2 sur 2</span>
+          <h1>Double authentification</h1>
+          <p class="sous-titre">Tapez le code à 6 chiffres de votre application d’authentification, ou un code de secours.</p>
+
+          @if (erreur()) {
+            <div class="message erreur">{{ erreur() }}</div>
+          }
+          <div class="champ">
+            <label for="code">Code</label>
+            <input id="code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" autofocus
+                   placeholder="000 000" [(ngModel)]="code" />
+          </div>
+          <button class="bouton-nova" type="submit" [disabled]="enCours() || !code.trim()">
+            @if (enCours()) { <span class="roue" aria-hidden="true"></span> Vérification… } @else { Valider <span aria-hidden="true">→</span> }
+          </button>
+          <p class="bas-formulaire"><a href="#" (click)="$event.preventDefault(); annulerCode()">← Retour</a></p>
+        </form>
+      } @else {
+        <form class="carte-connexion" [formGroup]="formulaire" (ngSubmit)="soumettre()">
+          <span class="pastille-etape"><span class="point"></span> Espace entreprise</span>
+          <h1>Bon retour parmi nous</h1>
+          <p class="sous-titre">Connectez-vous à l’espace de votre entreprise.</p>
+
+          @if (information()) {
+            <div class="message vide">{{ information() }}</div>
+          }
+          @if (erreur()) {
+            <div class="message erreur">{{ erreur() }}</div>
+          }
+
+          <div class="champ">
+            <label for="email">Adresse e-mail</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="username"
+              placeholder="vous&#64;entreprise.com"
+              [class.invalide]="formulaire.controls.email.touched && formulaire.controls.email.invalid"
+            />
+            @if (formulaire.controls.email.touched && formulaire.controls.email.invalid) {
+              <span class="erreur-champ">Adresse e-mail valide requise</span>
+            }
+          </div>
+
+          <div class="champ">
+            <label for="motDePasse">Mot de passe</label>
+            <div class="avec-oeil">
+              <input
+                id="motDePasse"
+                [type]="motDePasseVisible() ? 'text' : 'password'"
+                formControlName="motDePasse"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                [class.invalide]="formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid"
+              />
+              <button type="button" class="oeil" (click)="motDePasseVisible.set(!motDePasseVisible())"
+                      [attr.aria-label]="motDePasseVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
+                {{ motDePasseVisible() ? 'Masquer' : 'Afficher' }}
+              </button>
+            </div>
+            @if (formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid) {
+              <span class="erreur-champ">Mot de passe requis</span>
+            }
+          </div>
+
+          <button class="bouton-nova" type="submit" [disabled]="enCours()">
+            @if (enCours()) { <span class="roue" aria-hidden="true"></span> Connexion… } @else { Se connecter <span aria-hidden="true">→</span> }
+          </button>
+
+          <div class="separateur"><span>Nouveau sur {{ nomPlateforme }} ?</span></div>
+
+          <a class="bouton-contour" routerLink="/inscription">Créer le compte de mon entreprise</a>
+
+          @if (installation.proposable()) {
+            <button type="button" class="installer" (click)="installation.installer()">
+              <span aria-hidden="true">⬇</span> Installer l’application sur cet appareil
+            </button>
+          }
+        </form>
+      }
+    </div>
+
+    <!-- Sur tablette et telephone, la vitrine disparait : les modules restent rappeles ici. -->
+    <ul class="puces-modules" aria-hidden="true">
+      @for (m of modules; track m.nom) {
+        <li [class]="'teinte-' + m.teinte"><span>{{ m.icone }}</span> {{ m.nom }}</li>
+      }
+    </ul>
+
+    <p class="mention">
+      <span class="cadenas" aria-hidden="true">🔒</span> Chaque entreprise ne voit que ses propres données.
+    </p>
+  </div>
+
+  <!-- ============================================================ vitrine -->
+  <aside class="vitrine" aria-hidden="true">
+    <div class="contenu-vitrine">
+      <span class="barre-logo"><i></i><i></i><i></i><i></i></span>
+      <h2>Toute votre entreprise.<br /><span class="degrade">Une seule plateforme.</span></h2>
+      <p>Retrouvez vos véhicules, votre caisse, votre boutique, vos agences et votre équipe là où vous les avez laissés.</p>
+
+      <ul class="modules">
+        @for (m of modules; track m.nom; let i = $index) {
+          <li [class]="'teinte-' + m.teinte" [style.--i]="i">
+            <span class="ico">{{ m.icone }}</span>
+            <span><strong>{{ m.nom }}</strong><small>{{ m.texte }}</small></span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="flottante f1">
+      <span class="ico jaune">🧾</span>
+      <div><strong>Vente encaissée</strong><small>+ 12 500 FCFA · hors ligne</small></div>
+    </div>
+    <div class="flottante f2">
+      <span class="ico vert">🕘</span>
+      <div><strong>Pointage 07:58</strong><small>À l’heure · site principal</small></div>
+    </div>
+  </aside>
 </div>

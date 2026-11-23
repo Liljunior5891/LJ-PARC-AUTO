@@ -1,4 +1,3 @@
-import { FondModules } from '../../shared/fond-modules';
 import { OPTIONS_PAYS, PAYS_PAR_DEFAUT } from '../../shared/pays';
 import { SelectRecherche } from '../../shared/select-recherche';
 import { Component, OnInit, inject, signal } from '@angular/core';
@@ -25,7 +24,7 @@ function confirmationIdentique(groupe: AbstractControl): ValidationErrors | null
  */
 @Component({
   selector: 'app-inscription',
-  imports: [ReactiveFormsModule, RouterLink, FondModules, SelectRecherche],
+  imports: [ReactiveFormsModule, RouterLink, SelectRecherche],
   templateUrl: './inscription.html',
   styleUrls: ['../login/login.scss', './inscription.scss']
 })
@@ -41,6 +40,24 @@ export class Inscription implements OnInit {
   readonly icones = ICONES_VARIANTES;
   readonly optionsPays = OPTIONS_PAYS;
 
+  /** Couleur de chaque module, prise dans la barre du logo (comme sur la page d'accueil). */
+  readonly teintes: Record<CodeModule, string> = {
+    GESTION_PARC: 'bleu',
+    POINT_DE_VENTE: 'jaune',
+    MARKETPLACE: 'rouge',
+    AGENCES: 'vert',
+    PRESENCE: 'spectre'
+  };
+
+  /** Vitrine a droite : ce qui se passe apres l'inscription. */
+  readonly parcours = [
+    { icone: '🏢', titre: 'Votre entreprise', texte: 'Nom, pays et compte administrateur', teinte: 'jaune' },
+    { icone: '🧩', titre: 'Vos modules', texte: 'Parc, caisse, boutique, agences, présence', teinte: 'vert' },
+    { icone: '👥', titre: 'Votre équipe', texte: 'Invitez-la ensuite, chacun avec son rôle', teinte: 'bleu' },
+    { icone: '📈', titre: 'Vos chiffres', texte: 'Ventes, dépenses et marge en temps réel', teinte: 'rouge' }
+  ];
+
+  readonly motDePasseVisible = signal(false);
   readonly catalogue = signal<ModuleCatalogue[]>([]);
   /** La gestion de parc est proposee cochee : c'est le module qui motive la plupart des inscriptions. */
   readonly choisis = signal<Set<CodeModule>>(new Set(['GESTION_PARC']));

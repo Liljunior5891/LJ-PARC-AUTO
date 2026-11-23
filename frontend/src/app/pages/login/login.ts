@@ -1,4 +1,3 @@
-import { FondModules } from '../../shared/fond-modules';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -9,7 +8,7 @@ import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, FondModules],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
@@ -22,6 +21,16 @@ export class Login {
   /** Page commune a toutes les entreprises : elle porte la marque de la plateforme. */
   readonly nomPlateforme = environment.nomPlateforme;
 
+  /** Vitrine a droite : les modules, chacun dans une couleur de la barre du logo. */
+  readonly modules = [
+    { icone: '🚛', nom: 'Gestion de parc', texte: 'GPS, coûts et rentabilité', teinte: 'bleu' },
+    { icone: '🧾', nom: 'Point de vente', texte: 'Caisse, stock, même hors ligne', teinte: 'jaune' },
+    { icone: '🛒', nom: 'Marketplace', texte: 'Boutique en ligne, mobile money', teinte: 'rouge' },
+    { icone: '🏦', nom: 'Agences multiservices', texte: 'Cash et virtuel par agence', teinte: 'vert' },
+    { icone: '🕘', nom: 'Gestion de présence', texte: 'Pointage QR et GPS', teinte: 'spectre' }
+  ];
+
+  readonly motDePasseVisible = signal(false);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
   /** Renseigne lorsque l'utilisateur a ete redirige apres expiration de sa session. */

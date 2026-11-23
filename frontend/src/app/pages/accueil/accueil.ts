@@ -1,10 +1,25 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
-import { ModuleCatalogue, PRESENTATION_MODULES } from '../../core/models/plateforme';
+import { CodeModule } from '../../core/models/models';
+import { ModuleCatalogue } from '../../core/models/plateforme';
 import { PlateformeService } from '../../core/services/plateforme.service';
 import { Apparition } from '../../shared/apparition';
+
+/** Les quatre couleurs de la barre du logo Nova. */
+type Teinte = 'jaune' | 'vert' | 'bleu' | 'rouge' | 'spectre';
+
+/** Ce que la page raconte d'un module ; le catalogue de l'API dit s'il est disponible. */
+interface FicheModule {
+  code: CodeModule;
+  nom: string;
+  icone: string;
+  teinte: Teinte;
+  accroche: string;
+  pourQui: string;
+  points: string[];
+}
 
 interface Offre {
   nom: string;
@@ -15,37 +30,14 @@ interface Offre {
   vedette?: boolean;
 }
 
-/** Une diapositive du carrousel d'ouverture. */
-interface Diapositive {
-  etiquette: string;
-  /** Peut contenir une balise <span class="accent"> pour le mot mis en valeur. */
-  titre: string;
-  texte: string;
-  action: string;
-  lien: string;
-  image: string;
-  /** Cadrage de la photo dans sa carte (object-position). */
-  cadrage: string;
-  carteHaut: { titre: string; texte: string };
-  carteBas: { icone: string; titre: string; texte: string };
-}
-
-/** Duree d'affichage d'une diapositive, en millisecondes. */
-const DUREE_DIAPOSITIVE_MS = 6500;
-
-interface Fonction {
-  icone: string;
-  titre: string;
-  texte: string;
-}
-
 /**
- * Page publique de la plateforme : promesse, modules, offres et appel a creer
- * un compte entreprise. Le catalogue vient de l'API, pour qu'un module qui
- * devient disponible apparaisse sans toucher a cette page.
+ * Page publique de Nova, construite sur la charte du logo : fond noir, lettres
+ * blanches et barre jaune, vert, bleu, rouge. Chaque module prend l'une de ces
+ * couleurs, ce qui relie la page au logo.
  * <p>
- * Les chiffres affiches decrivent le produit, jamais une clientele : rien
- * n'est annonce qui ne soit verifiable.
+ * Les modules affiches et leur disponibilite viennent de l'API ; si elle ne
+ * repond pas, la page reste complete avec les fiches locales. Aucun chiffre de
+ * clientele n'est annonce : seulement ce qui decrit le produit.
  */
 @Component({
   selector: 'app-accueil',
@@ -58,94 +50,132 @@ export class Accueil implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
 
   readonly nomPlateforme = environment.nomPlateforme;
-  readonly presentation = PRESENTATION_MODULES;
   readonly annee = new Date().getFullYear();
 
-  /** Un visiteur deja connecte rejoint directement son espace. */
   readonly connecte = this.auth.connecte;
   readonly accueilConnecte = () => this.auth.pageAccueil();
 
   readonly menuOuvert = signal(false);
+  /** L'entete devient opaque des que la page defile. */
+  readonly defile = signal(false);
 
-  readonly duree = DUREE_DIAPOSITIVE_MS;
-  readonly active = signal(0);
-  /** Vrai pendant un survol ou une navigation au clavier : le defilement attend. */
-  readonly enPause = signal(false);
-  /** Incremente a chaque relance du minuteur : la barre de progression repart avec lui. */
-  readonly cycle = signal(0);
-
-  readonly diapositives: Diapositive[] = [
+  readonly fiches: FicheModule[] = [
     {
-      etiquette: 'Plateforme',
-      titre: 'Simplifiez votre gestion.<br />Pilotez <span class="accent">votre entreprise</span><br />en ligne.',
-      texte: "Une seule plateforme pour vos vehicules, vos equipes, vos finances et bientot votre point de vente — creee pour les entreprises d'Afrique de l'Ouest.",
-      action: 'Creer mon compte gratuit',
-      lien: '/inscription',
-      image: '/howo.webp',
-      cadrage: '45% 70%',
-      carteHaut: { titre: 'Un seul compte', texte: 'pour toute votre equipe' },
-      carteBas: { icone: '🧩', titre: 'Modules a la carte', texte: 'activez ce dont vous avez besoin' }
+      code: 'GESTION_PARC',
+      nom: 'Gestion de parc',
+      icone: '🚛',
+      teinte: 'bleu',
+      accroche: 'Vos véhicules, leurs coûts et leurs trajets, au même endroit.',
+      pourQui: 'Transport, location, logistique, BTP',
+      points: [
+        'Carte GPS en temps réel, trajets et alertes de vitesse',
+        'Recettes, carburant et entretiens rattachés à chaque véhicule',
+        'Marge et coût au kilomètre calculés pour vous',
+        'Chauffeurs, contrats de location, missions et livraisons',
+        'Documents avec échéances : assurance, visite technique…',
+        'Factures, règlements et rapports PDF'
+      ]
     },
     {
-      etiquette: 'Gestion de parc',
-      titre: 'Sachez <span class="accent">ou sont</span><br />vos vehicules,<br />a chaque instant.',
-      texte: 'Carte du parc en temps reel, historique des trajets, zones et alertes de vitesse : votre flotte sous les yeux, ou que vous soyez.',
-      action: 'Suivre ma flotte',
-      lien: '/inscription',
-      image: '/backlogin.jpg',
-      cadrage: '60% 80%',
-      carteHaut: { titre: 'Suivi GPS', texte: 'positions en temps reel' },
-      carteBas: { icone: '🛰️', titre: 'Alertes et geofencing', texte: 'vitesse, zones, arrets' }
+      code: 'POINT_DE_VENTE',
+      nom: 'Point de vente',
+      icone: '🧾',
+      teinte: 'jaune',
+      accroche: 'Une caisse rapide, un stock juste, même sans connexion.',
+      pourQui: 'Boutique, restaurant, commerce général',
+      points: [
+        'Caisse au comptoir : douchette, panier, reçu',
+        'Vente hors ligne : la caisse continue quand internet coupe',
+        'Stock par magasin, réceptions, inventaires et transferts',
+        'Restaurant : plan de salle, cuisine et commande par QR',
+        'Clients à crédit, devis et factures A4',
+        'Ouverture et fermeture de caisse avec billettage'
+      ]
     },
     {
-      etiquette: 'Rentabilite',
-      titre: 'Combien rapporte<br /><span class="accent">chaque vehicule</span> ?<br />Enfin la reponse.',
-      texte: 'Recettes, carburant, entretien et factures rattaches a chaque vehicule : marge, cout au kilometre et rapports PDF calcules pour vous.',
-      action: 'Mesurer ma rentabilite',
-      lien: '/inscription',
-      image: '/siontruk.jpg',
-      cadrage: '50% 60%',
-      carteHaut: { titre: 'Facturation', texte: 'creances et reglements suivis' },
-      carteBas: { icone: '📈', titre: 'Marge par vehicule', texte: 'calculee automatiquement' }
+      code: 'MARKETPLACE',
+      nom: 'Marketplace',
+      icone: '🛒',
+      teinte: 'rouge',
+      accroche: 'Votre boutique en ligne, ouverte en quelques minutes.',
+      pourQui: 'Tout vendeur de produits ou de locations',
+      points: [
+        'Vitrine en ligne avec un lien à partager',
+        'Place de marché commune à toutes les entreprises Nova',
+        'Paiement au retrait, à la livraison ou par mobile money',
+        'Achat sans compte, avec un lien de suivi pour le client',
+        'Location de véhicules : demandes à accepter ou refuser'
+      ]
+    },
+    {
+      code: 'AGENCES',
+      nom: 'Agences multiservices',
+      icone: '🏦',
+      teinte: 'vert',
+      accroche: 'Cash et virtuel suivis au franc près, agence par agence.',
+      pourQui: 'Mobile money, transfert d’argent, services financiers',
+      points: [
+        'Plusieurs agences, centralisées chez l’administrateur',
+        'Mobile money, transferts, cartes prépayées',
+        'Soldes tirés d’un registre que personne ne peut modifier',
+        'Trésorerie par agence et pour toute l’entreprise',
+        'Droits du superviseur et du caissier, journal d’audit'
+      ]
+    },
+    {
+      code: 'PRESENCE',
+      nom: 'Gestion de présence',
+      icone: '🕘',
+      teinte: 'spectre',
+      accroche: 'Le pointage qu’on ne peut pas faire pour un collègue.',
+      pourQui: 'Toute équipe, sur un ou plusieurs sites',
+      points: [
+        'QR code qui change toutes les 30 secondes',
+        'Position GPS contrôlée autour du lieu de travail',
+        'Retards, absents et ponctualité du jour en direct',
+        'Pointage au téléphone ou sur une tablette borne',
+        'Historique consultable par l’employé avec son PIN'
+      ]
     }
   ];
 
-  private minuterie?: ReturnType<typeof setInterval>;
-  /** Un carrousel qui defile seul est une animation non sollicitee : on s'en abstient sur demande. */
-  private readonly defilementAutorise =
-    typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  readonly modules = signal<ModuleCatalogue[]>([]);
+  /** Disponibilite annoncee par l'API ; vide tant qu'elle n'a pas repondu. */
+  private readonly catalogue = signal<ModuleCatalogue[]>([]);
 
-  /** Bandeau sous l'ecran d'ouverture : les metiers pour lesquels la plateforme est pensee. */
-  readonly secteurs = [
-    { icone: '🚛', nom: 'Transport' },
-    { icone: '🔑', nom: 'Location' },
-    { icone: '📦', nom: 'Logistique' },
-    { icone: '🏗️', nom: 'BTP' },
-    { icone: '🏪', nom: 'Commerce' },
-    { icone: '🛒', nom: 'Distribution' }
+  readonly selection = signal<CodeModule>('GESTION_PARC');
+  readonly ficheActive = computed(() => this.fiches.find((f) => f.code === this.selection()) ?? this.fiches[0]);
+
+  readonly secteurs = ['Transport', 'Location', 'Logistique', 'BTP', 'Boutique', 'Restaurant', 'Distribution', 'Mobile money', 'Transfert d’argent', 'Commerce général'];
+
+  readonly etapes = [
+    { numero: '01', teinte: 'jaune', titre: 'Créez votre espace', texte: 'Nom de l’entreprise, e-mail, mot de passe. Une minute, aucune installation.' },
+    { numero: '02', teinte: 'vert', titre: 'Activez vos modules', texte: 'Choisissez ce dont vous avez besoin, ajoutez-en d’autres quand vous grandissez.' },
+    { numero: '03', teinte: 'bleu', titre: 'Invitez votre équipe', texte: 'Gérant, caissier, chauffeur… chacun ne voit que ce qui le concerne.' },
+    { numero: '04', teinte: 'rouge', titre: 'Pilotez avec vos chiffres', texte: 'Ventes, dépenses, marge et alertes : tout se met à jour en temps réel.' }
   ];
 
-  readonly chiffres = [
-    { valeur: '1 min', libelle: 'pour creer votre espace' },
-    { valeur: '100 %', libelle: 'donnees isolees par entreprise' },
-    { valeur: '24/7', libelle: 'accessible en ligne' },
-    { valeur: '0', libelle: 'installation a prevoir' }
+  readonly atouts = [
+    { icone: '📶', titre: 'Fonctionne hors ligne', texte: 'La caisse continue de vendre quand la connexion coupe, puis se synchronise.' },
+    { icone: '📱', titre: 'Sur téléphone et tablette', texte: 'Installez Nova comme une application, sans passer par un store.' },
+    { icone: '💸', titre: 'Pensé mobile money', texte: 'Paiements et opérations mobile money intégrés là où vous en avez besoin.' },
+    { icone: '🔒', titre: 'Données cloisonnées', texte: 'Chaque entreprise a son espace isolé ; chaque action sensible est tracée.' },
+    { icone: '💬', titre: 'Alertes WhatsApp', texte: 'Recevez les événements importants là où vous les lisez vraiment.' },
+    { icone: '🧩', titre: 'Modules à la carte', texte: 'Activez ou retirez un module à tout moment ; vos données restent.' }
   ];
 
   readonly offres: Offre[] = [
     {
-      nom: 'Decouverte',
+      nom: 'Découverte',
       prix: 'Gratuit',
-      mention: 'pour demarrer',
-      points: ['1 module au choix', "Jusqu'a 3 utilisateurs", 'Donnees isolees et sauvegardees', 'Assistance par email'],
+      mention: 'pour démarrer',
+      points: ['1 module au choix', 'Jusqu’à 3 utilisateurs', 'Données isolées et sauvegardées', 'Assistance par e-mail'],
       action: 'Commencer'
     },
     {
       nom: 'Pro',
-      prix: 'Gestion de parc',
-      mention: 'le module complet',
-      points: ['Utilisateurs illimites', 'GPS temps reel et geofencing', 'Facturation et rentabilite', 'Rapports PDF', 'Assistance prioritaire'],
+      prix: 'Par module',
+      mention: 'payez ce que vous utilisez',
+      points: ['Utilisateurs illimités', 'Toutes les fonctions du module', 'Rapports PDF et exports', 'Paiement par mobile money', 'Assistance prioritaire'],
       action: 'Essayer maintenant',
       vedette: true
     },
@@ -153,89 +183,53 @@ export class Accueil implements OnInit, OnDestroy {
       nom: 'Entreprise',
       prix: 'Sur devis',
       mention: 'plusieurs modules',
-      points: ['Tous les modules disponibles', 'Accompagnement a la prise en main', 'Reprise de vos donnees', 'Interlocuteur dedie'],
+      points: ['Tous les modules disponibles', 'Accompagnement à la prise en main', 'Reprise de vos données', 'Interlocuteur dédié'],
       action: 'Nous contacter'
     }
   ];
 
-  readonly fonctions: Fonction[] = [
-    { icone: '📊', titre: 'Tableaux de bord et rentabilite', texte: 'Chiffre d\'affaires, depenses et marge suivis en temps reel, vehicule par vehicule.' },
-    { icone: '👥', titre: 'Equipe et droits d\'acces', texte: 'Administrateurs, gestionnaires et chauffeurs, chacun avec les droits de son role.' },
-    { icone: '🧩', titre: 'Modules a la carte', texte: 'Activez ou retirez un module en un clic ; vos donnees sont conservees.' }
+  readonly questions = [
+    { q: 'Dois-je installer quelque chose ?', r: 'Non. Nova s’ouvre dans le navigateur, sur ordinateur, tablette ou téléphone. Vous pouvez aussi l’installer comme une application depuis la page.' },
+    { q: 'Que se passe-t-il si internet coupe ?', r: 'La caisse du point de vente continue d’encaisser en espèces. Les ventes sont envoyées automatiquement dès que la connexion revient.' },
+    { q: 'Puis-je commencer avec un seul module ?', r: 'Oui. Vous activez un module au départ et en ajoutez d’autres plus tard, sans perdre vos données ni changer de compte.' },
+    { q: 'Mes données sont-elles visibles par d’autres entreprises ?', r: 'Non. Chaque entreprise dispose d’un espace isolé, et chaque utilisateur ne voit que ce que son rôle lui permet.' },
+    { q: 'Comment payer l’abonnement ?', r: 'Par mobile money ou par virement déclaré, depuis votre espace. Vous gardez l’accès en lecture si un paiement tarde.' }
   ];
 
+  readonly questionOuverte = signal<number | null>(0);
+
   ngOnInit(): void {
-    // La page reste presentable sans l'API : seule la grille des modules attend la reponse.
     this.service.cataloguePublic().subscribe({
-      next: (modules) => this.modules.set(modules),
+      next: (modules) => this.catalogue.set(modules),
       error: () => undefined
     });
-    this.relancer();
-    document.addEventListener('visibilitychange', this.surVisibilite);
+    window.addEventListener('scroll', this.surDefilement, { passive: true });
+    this.surDefilement();
   }
 
   ngOnDestroy(): void {
-    this.arreter();
-    document.removeEventListener('visibilitychange', this.surVisibilite);
+    window.removeEventListener('scroll', this.surDefilement);
   }
 
-  allerA(index: number): void {
-    const total = this.diapositives.length;
-    this.active.set((index + total) % total);
-    // Toute action manuelle repart d'une duree complete.
-    this.relancer();
+  /** Vrai si l'API annonce le module en preparation ; sans reponse, on ne promet rien de plus. */
+  bientot(code: CodeModule): boolean {
+    const m = this.catalogue().find((c) => c.code === code);
+    return !!m && !m.disponible;
   }
 
-  suivante(): void {
-    this.allerA(this.active() + 1);
+  choisir(code: CodeModule): void {
+    this.selection.set(code);
   }
 
-  precedente(): void {
-    this.allerA(this.active() - 1);
-  }
-
-  suspendre(): void {
-    this.enPause.set(true);
-    this.arreter();
-  }
-
-  reprendre(): void {
-    this.enPause.set(false);
-    this.relancer();
-  }
-
-  /** Un onglet en arriere-plan n'a personne pour regarder le carrousel. */
-  private readonly surVisibilite = (): void => {
-    if (document.hidden) {
-      this.arreter();
-    } else if (!this.enPause()) {
-      this.relancer();
-    }
-  };
-
-  private relancer(): void {
-    this.arreter();
-    this.cycle.update((c) => c + 1);
-    if (!this.defilementAutorise || this.enPause() || document.hidden) {
-      return;
-    }
-    this.minuterie = setInterval(
-      () => {
-        this.active.update((i) => (i + 1) % this.diapositives.length);
-        this.cycle.update((c) => c + 1);
-      },
-      DUREE_DIAPOSITIVE_MS
-    );
-  }
-
-  private arreter(): void {
-    if (this.minuterie) {
-      clearInterval(this.minuterie);
-      this.minuterie = undefined;
-    }
+  basculerQuestion(i: number): void {
+    this.questionOuverte.update((o) => (o === i ? null : i));
   }
 
   basculerMenu(): void {
     this.menuOuvert.update((ouvert) => !ouvert);
   }
+
+  private readonly surDefilement = (): void => {
+    this.defile.set(window.scrollY > 12);
+  };
 }

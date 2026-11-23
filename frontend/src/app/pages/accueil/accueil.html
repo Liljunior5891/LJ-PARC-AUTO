@@ -1,203 +1,291 @@
 <div class="page">
-  <!-- Entete : la marque a gauche, le menu loge dans une encoche du bloc d'ouverture. -->
-  <header class="entete">
-    <a class="marque" routerLink="/">
-      <span class="pictogramme" aria-hidden="true">◆</span>
-      <span>{{ nomPlateforme }}</span>
+  <!-- ============================================================ entete -->
+  <header class="entete" [class.opaque]="defile() || menuOuvert()">
+    <a class="marque" routerLink="/" aria-label="{{ nomPlateforme }} — accueil">
+      <img src="/nova-detoure.png" alt="{{ nomPlateforme }}" width="96" height="36" />
     </a>
 
-    <nav class="encoche" [class.ouvert]="menuOuvert()" aria-label="Navigation principale">
+    <nav class="navigation" [class.ouvert]="menuOuvert()" aria-label="Navigation principale">
+      <a href="#fonctionnement" (click)="menuOuvert.set(false)">Comment ça marche</a>
       <a href="#modules" (click)="menuOuvert.set(false)">Modules</a>
+      <a href="#atouts" (click)="menuOuvert.set(false)">Pourquoi Nova</a>
       <a href="#offres" (click)="menuOuvert.set(false)">Offres</a>
-      <a href="#fonctions" (click)="menuOuvert.set(false)">Fonctionnalites</a>
-      <a href="#a-propos" (click)="menuOuvert.set(false)">A propos</a>
+      <a href="#questions" (click)="menuOuvert.set(false)">Questions</a>
+      @if (!connecte()) {
+        <a class="seulement-mobile" routerLink="/connexion">Connexion</a>
+      }
     </nav>
 
     <div class="actions-entete">
       @if (connecte()) {
-        <a class="pilule" [routerLink]="accueilConnecte()">Mon espace <span class="fleche">→</span></a>
+        <a class="bouton plein" [routerLink]="accueilConnecte()">Mon espace <span aria-hidden="true">→</span></a>
       } @else {
         <a class="lien-connexion" routerLink="/connexion">Connexion</a>
-        <a class="pilule" routerLink="/inscription">Essai gratuit <span class="fleche">→</span></a>
+        <a class="bouton plein" routerLink="/inscription">Essai gratuit <span aria-hidden="true">→</span></a>
       }
       <button class="burger" type="button" aria-label="Ouvrir le menu" [attr.aria-expanded]="menuOuvert()"
-              (click)="basculerMenu()">☰</button>
+              (click)="basculerMenu()">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </header>
 
-  <!-- Bloc d'ouverture : carrousel de diapositives (texte, photo et cartes flottantes). -->
-  <section class="heros" aria-roledescription="carrousel" aria-label="Presentation de la plateforme"
-           (mouseenter)="suspendre()" (mouseleave)="reprendre()">
+  <!-- ============================================================ ouverture -->
+  <section class="heros">
+    <div class="fond-heros" aria-hidden="true">
+      <span class="lueur jaune"></span>
+      <span class="lueur vert"></span>
+      <span class="lueur bleu"></span>
+      <span class="lueur rouge"></span>
+      <span class="grille"></span>
+    </div>
+
     <div class="texte-heros">
-      <!-- Toutes les diapositives sont superposees : la hauteur du bloc ne saute pas d'une a l'autre. -->
-      <div class="pile-textes">
-        @for (d of diapositives; track d.titre; let i = $index) {
-          <div class="diapo-texte" [class.active]="i === active()" [attr.aria-hidden]="i !== active()"
-               role="group" aria-roledescription="diapositive" [attr.aria-label]="(i + 1) + ' sur ' + diapositives.length">
-            <span class="etiquette-diapo">{{ d.etiquette }}</span>
-            <h1 [innerHTML]="d.titre"></h1>
-            <p>{{ d.texte }}</p>
-            <a class="pilule grande" [routerLink]="d.lien" [attr.tabindex]="i === active() ? null : -1">
-              {{ d.action }} <span class="fleche">→</span>
-            </a>
-          </div>
-        }
-      </div>
-
-      <div class="commandes-carrousel">
-        <button type="button" class="fleche-carrousel" aria-label="Diapositive precedente" (click)="precedente()">‹</button>
-        <div class="points" role="tablist" aria-label="Choisir une diapositive">
-          @for (d of diapositives; track d.titre; let i = $index) {
-            <button type="button" role="tab" class="point-carrousel" [class.actif]="i === active()"
-                    [attr.aria-selected]="i === active()" [attr.aria-label]="d.etiquette"
-                    (click)="allerA(i)">
-              @if (i === active()) {
-                @for (c of [cycle()]; track c) {
-                  <span class="progression" [class.en-pause]="enPause()" [style.animation-duration.ms]="duree"></span>
-                }
-              }
-            </button>
-          }
-        </div>
-        <button type="button" class="fleche-carrousel" aria-label="Diapositive suivante" (click)="suivante()">›</button>
-
-        <div class="pastilles-modules">
-          <div class="avatars">
-            @for (m of modules(); track m.code) {
-              <span class="avatar" [title]="m.libelle">{{ presentation[m.code].icone }}</span>
-            }
-          </div>
-          <small>{{ modules().length || 3 }} modules, un seul compte</small>
-        </div>
-      </div>
-    </div>
-
-    <div class="visuel-heros" aria-hidden="true">
-      <span class="halo"></span>
-      <span class="anneau"></span>
-      <span class="anneau grand"></span>
-      <div class="pile-images">
-        @for (d of diapositives; track d.titre; let i = $index) {
-          <div class="diapo-visuel" [class.active]="i === active()">
-            <img [src]="d.image" alt="" [style.object-position]="d.cadrage" />
-            <div class="carte-flottante haut">
-              <span class="point vert"></span>
-              <div><strong>{{ d.carteHaut.titre }}</strong><small>{{ d.carteHaut.texte }}</small></div>
-            </div>
-            <div class="carte-flottante bas">
-              <span class="icone">{{ d.carteBas.icone }}</span>
-              <div><strong>{{ d.carteBas.titre }}</strong><small>{{ d.carteBas.texte }}</small></div>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- Bandeau des metiers -->
-  <section class="secteurs" aria-label="Metiers concernes">
-    @for (s of secteurs; track s.nom) {
-      <span class="secteur"><span aria-hidden="true">{{ s.icone }}</span> {{ s.nom }}</span>
-    }
-  </section>
-
-  <!-- Promesse et chiffres -->
-  <section class="bande-confiance" id="a-propos">
-    <span class="cercle-decor" aria-hidden="true"></span>
-    <div class="texte-confiance" appApparition>
-      <h2>Votre entreprise,<br />enfin sous controle <span class="trait" aria-hidden="true"></span></h2>
-      <p>
-        De la petite flotte a la grande entreprise, {{ nomPlateforme }} centralise ce
-        que vous suiviez sur papier ou sur tableur, et vous donne les chiffres pour decider.
+      <span class="badge-heros"><span class="pastille-live"></span> La plateforme de gestion pensée pour l’Afrique</span>
+      <h1>
+        Toute votre entreprise.<br />
+        <span class="degrade">Une seule plateforme.</span>
+      </h1>
+      <p class="chapeau">
+        Véhicules, caisse, stock, boutique en ligne, agences et présence du personnel :
+        {{ nomPlateforme }} réunit vos outils de gestion dans un seul compte, accessible partout,
+        même quand la connexion coupe.
       </p>
-      <a class="pilule" href="#fonctions">Voir comment ca marche <span class="fleche">→</span></a>
+      <div class="ctas">
+        <a class="bouton plein grand" routerLink="/inscription">Créer mon compte gratuit <span aria-hidden="true">→</span></a>
+        <a class="bouton contour grand" href="#modules">Découvrir les modules</a>
+      </div>
+      <ul class="garanties">
+        <li>Sans carte bancaire</li>
+        <li>Prêt en 1 minute</li>
+        <li>Sans installation</li>
+      </ul>
     </div>
-    <div class="grille-chiffres">
-      @for (c of chiffres; track c.libelle; let i = $index) {
-        <div class="chiffre" [class]="'position-' + i" appApparition [retardApparition]="i * 90">
-          <strong>{{ c.valeur }}</strong>
-          <small>{{ c.libelle }}</small>
+
+    <!-- Apercu illustratif du produit, dessine en CSS. -->
+    <div class="apercu" aria-hidden="true">
+      <div class="fenetre">
+        <div class="barre-fenetre">
+          <span></span><span></span><span></span>
+          <em>app.nova / tableau de bord</em>
         </div>
+        <div class="corps-fenetre">
+          <aside class="mini-menu">
+            <i class="jaune"></i><i class="vert"></i><i class="bleu"></i><i class="rouge"></i><i></i>
+          </aside>
+          <div class="contenu-fenetre">
+            <div class="kpis">
+              <div class="kpi"><small>Ventes du jour</small><strong>1 284 500</strong><b class="vert">▲ 12 %</b></div>
+              <div class="kpi"><small>Marge</small><strong>32,4 %</strong><b class="vert">▲ 3 pts</b></div>
+              <div class="kpi"><small>Véhicules en route</small><strong>18 / 24</strong><b class="bleu">● live</b></div>
+            </div>
+            <div class="graphique">
+              @for (h of [42, 58, 50, 72, 64, 86, 78, 94]; track $index) {
+                <span [style.--h]="h + '%'" [style.--i]="$index"></span>
+              }
+            </div>
+            <div class="lignes">
+              <div><i class="jaune"></i><span>Caisse 1 — Vente #2048</span><b>25 000</b></div>
+              <div><i class="bleu"></i><span>Camion TG-4521 — arrivé à Lomé</span><b>✓</b></div>
+              <div><i class="vert"></i><span>Agence Bè — dépôt mobile money</span><b>150 000</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flottante f1">
+        <span class="ico jaune">🧾</span>
+        <div><strong>Vente encaissée</strong><small>+ 12 500 FCFA · hors ligne</small></div>
+      </div>
+      <div class="flottante f2">
+        <span class="ico vert">🕘</span>
+        <div><strong>Pointage 07:58</strong><small>À l’heure · site principal</small></div>
+      </div>
+      <div class="flottante f3">
+        <span class="ico rouge">🛒</span>
+        <div><strong>Nouvelle commande</strong><small>Boutique en ligne · mobile money</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ metiers -->
+  <section class="defilant" aria-label="Métiers concernés">
+    <div class="piste">
+      @for (tour of [0, 1]; track tour) {
+        @for (s of secteurs; track s) {
+          <span class="secteur" [attr.aria-hidden]="tour === 1">{{ s }}</span>
+        }
       }
     </div>
   </section>
 
-  <!-- Modules -->
-  <section class="section" id="modules">
-    <h2 class="titre-section" appApparition>Des modules pour chaque activite</h2>
-    <div class="grille-modules">
-      @for (m of modules(); track m.code; let i = $index) {
-        <article class="carte-module" [class.bientot]="!m.disponible" appApparition [retardApparition]="i * 90">
-          <span class="icone-module" aria-hidden="true">{{ presentation[m.code].icone }}</span>
-          <h3>{{ m.libelle }}</h3>
-          <p>{{ m.description }}</p>
-          <span class="etat">{{ m.disponible ? 'Disponible' : 'Bientot disponible' }}</span>
+  <!-- ============================================================ fonctionnement -->
+  <section class="section" id="fonctionnement">
+    <div class="entete-section" appApparition>
+      <span class="surtitre">Comment ça marche</span>
+      <h2>Opérationnel en quatre étapes</h2>
+      <p>Pas de matériel à acheter, pas de logiciel à installer. Vous créez votre espace et vous commencez.</p>
+    </div>
+    <ol class="etapes">
+      @for (e of etapes; track e.numero; let i = $index) {
+        <li class="etape" [class]="'etape teinte-' + e.teinte" appApparition [retardApparition]="i * 100">
+          <span class="numero">{{ e.numero }}</span>
+          <h3>{{ e.titre }}</h3>
+          <p>{{ e.texte }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <!-- ============================================================ modules -->
+  <section class="section modules" id="modules">
+    <div class="entete-section" appApparition>
+      <span class="surtitre">Les modules</span>
+      <h2>Un module pour chaque métier</h2>
+      <p>Choisissez un module pour voir exactement ce qu’il fait.</p>
+    </div>
+
+    <div class="explorateur" appApparition>
+      <div class="liste-onglets" role="tablist" aria-label="Modules">
+        @for (f of fiches; track f.code) {
+          <button type="button" role="tab" class="onglet" [class]="'onglet teinte-' + f.teinte"
+                  [class.actif]="selection() === f.code" [attr.aria-selected]="selection() === f.code"
+                  (click)="choisir(f.code)">
+            <span class="ico-onglet" aria-hidden="true">{{ f.icone }}</span>
+            <span class="nom-onglet">
+              {{ f.nom }}
+              @if (bientot(f.code)) { <small>Bientôt</small> }
+            </span>
+          </button>
+        }
+      </div>
+
+      @let f = ficheActive();
+      <article class="fiche" [class]="'fiche teinte-' + f.teinte" role="tabpanel">
+        @for (cle of [f.code]; track cle) {
+          <div class="contenu-fiche">
+            <div class="tete-fiche">
+              <span class="grand-ico" aria-hidden="true">{{ f.icone }}</span>
+              <div>
+                <h3>{{ f.nom }}</h3>
+                <p class="pour-qui">Pour : {{ f.pourQui }}</p>
+              </div>
+            </div>
+            <p class="accroche">{{ f.accroche }}</p>
+            <ul class="points-fiche">
+              @for (p of f.points; track p; let j = $index) {
+                <li [style.--j]="j">{{ p }}</li>
+              }
+            </ul>
+            <a class="bouton plein" routerLink="/inscription">Essayer {{ f.nom }} <span aria-hidden="true">→</span></a>
+          </div>
+        }
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================================================ atouts -->
+  <section class="section atouts" id="atouts">
+    <div class="entete-section" appApparition>
+      <span class="surtitre">Pourquoi {{ nomPlateforme }}</span>
+      <h2>Conçu pour le terrain, pas seulement pour le bureau</h2>
+    </div>
+    <div class="grille-atouts">
+      @for (a of atouts; track a.titre; let i = $index) {
+        <article class="atout" appApparition [retardApparition]="(i % 3) * 90">
+          <span class="ico-atout" aria-hidden="true">{{ a.icone }}</span>
+          <h3>{{ a.titre }}</h3>
+          <p>{{ a.texte }}</p>
         </article>
       }
     </div>
+
+    <div class="chiffres" appApparition>
+      <div><strong>1 min</strong><small>pour créer votre espace</small></div>
+      <div><strong>5</strong><small>modules dans un seul compte</small></div>
+      <div><strong>100 %</strong><small>en ligne, accessible 24 h/24</small></div>
+      <div><strong>0</strong><small>installation à prévoir</small></div>
+    </div>
   </section>
 
-  <!-- Offres -->
+  <!-- ============================================================ offres -->
   <section class="section" id="offres">
-    <h2 class="titre-section" appApparition>Des offres simples et transparentes</h2>
+    <div class="entete-section" appApparition>
+      <span class="surtitre">Offres</span>
+      <h2>Simples et transparentes</h2>
+      <p>Commencez gratuitement, payez seulement les modules que vous utilisez.</p>
+    </div>
     <div class="grille-offres">
       @for (o of offres; track o.nom; let i = $index) {
-        <article class="offre" [class.vedette]="o.vedette" appApparition [retardApparition]="i * 90">
-          <div class="tete-offre">
-            <span class="nom-offre">{{ o.nom }}</span>
-            @if (o.vedette) {
-              <span class="badge">Le plus choisi</span>
-            }
-          </div>
-          <div class="prix">{{ o.prix }} <small>{{ o.mention }}</small></div>
-          <a class="bouton-offre" routerLink="/inscription">{{ o.action }}</a>
+        <article class="offre" [class.vedette]="o.vedette" appApparition [retardApparition]="i * 100">
+          @if (o.vedette) { <span class="ruban">Le plus choisi</span> }
+          <span class="nom-offre">{{ o.nom }}</span>
+          <div class="prix">{{ o.prix }}</div>
+          <small class="mention">{{ o.mention }}</small>
           <ul>
-            @for (p of o.points; track p) {
-              <li>{{ p }}</li>
-            }
+            @for (p of o.points; track p) { <li>{{ p }}</li> }
           </ul>
+          <a class="bouton" [class.plein]="o.vedette" [class.contour]="!o.vedette" routerLink="/inscription">{{ o.action }}</a>
         </article>
       }
     </div>
+    <p class="indice-glisser" aria-hidden="true">← Faites glisser pour comparer les offres →</p>
   </section>
 
-  <!-- Fonctionnalites -->
-  <section class="section fonctions" id="fonctions">
-    <div class="texte-fonctions" appApparition>
-      <span class="surtitre"><span class="puce" aria-hidden="true">◆</span> Solutions {{ nomPlateforme }}</span>
-      <h2>Tout ce qu'il faut<br />pour faire grandir<br />votre entreprise</h2>
-      <p>
-        Des outils qui automatisent le suivi, fiabilisent vos chiffres et
-        laissent a votre equipe le temps de servir vos clients.
-      </p>
-      <a class="pilule" routerLink="/inscription">Decouvrir la plateforme <span class="fleche">→</span></a>
+  <!-- ============================================================ questions -->
+  <section class="section questions" id="questions">
+    <div class="entete-section" appApparition>
+      <span class="surtitre">Questions fréquentes</span>
+      <h2>Ce qu’on nous demande souvent</h2>
     </div>
-    <div class="liste-fonctions">
-      @for (f of fonctions; track f.titre; let i = $index) {
-        <a class="fonction" routerLink="/inscription" appApparition [retardApparition]="i * 90">
-          <span class="icone-fonction" [class.pleine]="i === 0" aria-hidden="true">{{ f.icone }}</span>
-          <span class="texte-fonction">
-            <strong>{{ f.titre }}</strong>
-            <small>{{ f.texte }}</small>
-          </span>
-          <span class="chevron" aria-hidden="true">›</span>
-        </a>
+    <div class="liste-questions" appApparition>
+      @for (item of questions; track item.q; let i = $index) {
+        <div class="question" [class.ouverte]="questionOuverte() === i">
+          <button type="button" [attr.aria-expanded]="questionOuverte() === i" (click)="basculerQuestion(i)">
+            <span>{{ item.q }}</span>
+            <span class="signe" aria-hidden="true"></span>
+          </button>
+          <div class="reponse"><div><p>{{ item.r }}</p></div></div>
+        </div>
       }
     </div>
   </section>
 
-  <!-- Pied de page -->
+  <!-- ============================================================ appel final -->
+  <section class="appel" appApparition>
+    <div class="carte-appel">
+      <span class="barre-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h2>Prêt à piloter votre entreprise avec {{ nomPlateforme }} ?</h2>
+      <p>Créez votre espace gratuitement. Vous serez opérationnel avant la fin de votre café.</p>
+      <div class="ctas centre">
+        <a class="bouton blanc grand" routerLink="/inscription">Créer mon compte <span aria-hidden="true">→</span></a>
+        <a class="bouton contour grand" routerLink="/connexion">J’ai déjà un compte</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ pied -->
   <footer class="pied">
-    <a class="marque claire" routerLink="/">
-      <span class="pictogramme" aria-hidden="true">◆</span>
-      <span>{{ nomPlateforme }}</span>
-    </a>
-    <nav>
-      <a href="#modules">Modules</a>
-      <a href="#offres">Offres</a>
-      <a routerLink="/connexion">Connexion</a>
-      <a routerLink="/inscription">Creer un compte</a>
-    </nav>
-    <small>© {{ annee }} {{ nomPlateforme }}</small>
+    <div class="pied-haut">
+      <div class="pied-marque">
+        <img src="/nova-detoure.png" alt="{{ nomPlateforme }}" width="96" height="36" />
+        <p>La plateforme de gestion tout-en-un pour les entreprises d’Afrique.</p>
+      </div>
+      <nav aria-label="Pied de page">
+        <strong>Produit</strong>
+        <a href="#modules">Modules</a>
+        <a href="#offres">Offres</a>
+        <a href="#questions">Questions</a>
+      </nav>
+      <nav aria-label="Compte">
+        <strong>Compte</strong>
+        <a routerLink="/connexion">Connexion</a>
+        <a routerLink="/inscription">Créer un compte</a>
+      </nav>
+    </div>
+    <div class="pied-bas">
+      <small>© {{ annee }} {{ nomPlateforme }}. Tous droits réservés.</small>
+      <span class="barre-logo petite" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </div>
   </footer>
 </div>

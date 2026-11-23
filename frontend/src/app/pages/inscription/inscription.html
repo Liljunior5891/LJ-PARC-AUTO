@@ -1,175 +1,218 @@
 <div class="page-connexion page-inscription">
-  <app-fond-modules />
-  <div class="voile"></div>
+  <div class="fond" aria-hidden="true">
+    <span class="lueur jaune"></span>
+    <span class="lueur vert"></span>
+    <span class="lueur bleu"></span>
+    <span class="lueur rouge"></span>
+    <span class="grille"></span>
+  </div>
 
+  <!-- ============================================================ formulaire -->
   <div class="colonne-formulaire">
-    @if (envoye(); as message) {
-      <section class="carte-connexion carte-inscription envoye" aria-live="polite">
-        <div class="marque">
-          <span class="logo" aria-hidden="true">✉</span>
-          <h1>Verifiez votre boite mail</h1>
+    <header class="haut">
+      <a routerLink="/" class="lien-logo" aria-label="Retour à l'accueil">
+        <img src="/nova-detoure.png" [alt]="nomPlateforme" width="96" height="36" />
+      </a>
+      <span class="deja">Déjà inscrit ? <a routerLink="/connexion">Se connecter</a></span>
+    </header>
+
+    <div class="zone-formulaire">
+      @if (envoye(); as message) {
+        <section class="carte-connexion carte-inscription envoye" aria-live="polite">
+          <span class="grand-ico" aria-hidden="true">✉️</span>
+          <h1>Vérifiez votre boîte mail</h1>
           <p class="sous-titre">{{ message }}</p>
-        </div>
-        <p>Le lien est valable 24 heures. Pensez a regarder dans les courriers indesirables.</p>
-        <p class="inscription">Adresse mal saisie ? <a href="/inscription">Recommencer l'inscription</a></p>
-        <p class="inscription">Deja confirme ? <a routerLink="/connexion">Se connecter</a></p>
-      </section>
-    } @else {
-    <form class="carte-connexion carte-inscription" [class.etape-modules]="etape() === 2" [formGroup]="formulaire" (ngSubmit)="soumettre()">
-      <div class="marque">
-        <span class="logo">◆</span>
-        <h1>Creer le compte de votre entreprise</h1>
-        <p class="sous-titre">{{ nomPlateforme }} — gratuit, pret en une minute</p>
-      </div>
-
-      <ol class="etapes" aria-label="Etapes de l'inscription">
-        <li [class.active]="etape() === 1" [class.faite]="etape() === 2">
-          <button type="button" (click)="etape.set(1)" [attr.aria-current]="etape() === 1 ? 'step' : null">
-            <span class="numero">{{ etape() === 2 ? '✓' : '1' }}</span>
-            <span class="libelle">Informations professionnelles</span>
-          </button>
-        </li>
-        <li class="trait" aria-hidden="true"></li>
-        <li [class.active]="etape() === 2">
-          <button type="button" (click)="continuer()" [attr.aria-current]="etape() === 2 ? 'step' : null">
-            <span class="numero">2</span>
-            <span class="libelle">Choix des modules</span>
-          </button>
-        </li>
-      </ol>
-
-      @if (erreur()) {
-        <div class="message erreur">{{ erreur() }}</div>
-      }
-
-      @if (etape() === 1) {
-      <fieldset>
-        <legend>Votre entreprise</legend>
-        <div class="champ">
-          <label for="nomEntreprise">Nom de l'entreprise *</label>
-          <input id="nomEntreprise" formControlName="nomEntreprise" autocomplete="organization"
-                 [class.invalide]="invalide('nomEntreprise')" />
-          @if (invalide('nomEntreprise')) {
-            <span class="erreur-champ">Nom de l'entreprise requis</span>
-          }
-        </div>
-        <div class="deux-colonnes">
-          <div class="champ">
-            <label for="pays">Pays</label>
-            <app-select-recherche id="pays" formControlName="pays" [options]="optionsPays" placeholder="Choisir le pays" />
-          </div>
-          <div class="champ">
-            <label for="telephone">Telephone</label>
-            <input id="telephone" formControlName="telephone" autocomplete="tel" />
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Administrateur du compte</legend>
-        <div class="deux-colonnes">
-          <div class="champ">
-            <label for="prenom">Prenom</label>
-            <input id="prenom" formControlName="prenom" autocomplete="given-name" />
-          </div>
-          <div class="champ">
-            <label for="nom">Nom *</label>
-            <input id="nom" formControlName="nom" autocomplete="family-name" [class.invalide]="invalide('nom')" />
-            @if (invalide('nom')) {
-              <span class="erreur-champ">Nom requis</span>
-            }
-          </div>
-        </div>
-        <div class="champ">
-          <label for="email">Adresse email (identifiant de connexion) *</label>
-          <input id="email" type="email" formControlName="email" autocomplete="email"
-                 [class.invalide]="invalide('email')" />
-          @if (invalide('email')) {
-            <span class="erreur-champ">Adresse email valide requise</span>
-          }
-        </div>
-        <div class="deux-colonnes">
-          <div class="champ">
-            <label for="motDePasse">Mot de passe *</label>
-            <input id="motDePasse" type="password" formControlName="motDePasse" autocomplete="new-password"
-                   [class.invalide]="invalide('motDePasse')" />
-            @if (invalide('motDePasse')) {
-              <span class="erreur-champ">{{ longueurMinimale }} caracteres minimum</span>
-            }
-          </div>
-          <div class="champ">
-            <label for="confirmation">Confirmation *</label>
-            <input id="confirmation" type="password" formControlName="confirmation" autocomplete="new-password"
-                   [class.invalide]="formulaire.controls.confirmation.touched && formulaire.hasError('confirmation')" />
-            @if (formulaire.controls.confirmation.touched && formulaire.hasError('confirmation')) {
-              <span class="erreur-champ">Les mots de passe different</span>
-            }
-          </div>
-        </div>
-      </fieldset>
-
-      <button class="bouton large" type="button" (click)="continuer()">Continuer : choisir les modules →</button>
+          <div class="message vide">Le lien est valable 24 heures. Pensez à regarder dans les courriers indésirables.</div>
+          <a class="bouton-nova" routerLink="/connexion">J’ai confirmé, me connecter <span aria-hidden="true">→</span></a>
+          <p class="bas-formulaire">Adresse mal saisie ? <a href="/inscription">Recommencer l’inscription</a></p>
+        </section>
       } @else {
-      <div class="recapitulatif">
-        <div>
-          <strong>{{ formulaire.controls.nomEntreprise.value }}</strong>
-          <small>{{ formulaire.controls.prenom.value }} {{ formulaire.controls.nom.value }} · {{ formulaire.controls.email.value }}</small>
-        </div>
-        <button type="button" class="lien" (click)="etape.set(1)">Modifier</button>
-      </div>
+      <form class="carte-connexion carte-inscription" [class.etape-modules]="etape() === 2" [formGroup]="formulaire" (ngSubmit)="soumettre()">
+        <span class="pastille-etape"><span class="point"></span> Gratuit · prêt en une minute</span>
+        <h1>Créez le compte de votre entreprise</h1>
 
-      <fieldset>
-        <legend>Modules a activer</legend>
-        <p class="aide">Vous pourrez en activer d'autres a tout moment depuis votre espace.</p>
-        <div class="choix-modules">
-          @for (module of catalogue(); track module.code) {
-            <div class="module">
-            <button type="button" class="choix-module"
-                    [class.choisi]="choisis().has(module.code)"
-                    [class.indisponible]="!module.disponible"
-                    [disabled]="!module.disponible"
-                    [attr.aria-pressed]="choisis().has(module.code)"
-                    (click)="basculer(module)">
-              <span class="icone" aria-hidden="true">{{ presentation[module.code].icone }}</span>
-              <span class="textes">
-                <strong>{{ module.libelle }}</strong>
-                <small>{{ module.disponible ? module.description : 'Bientot disponible' }}</small>
-              </span>
-              <span class="coche" aria-hidden="true">{{ choisis().has(module.code) ? '✓' : '' }}</span>
+        <ol class="etapes" aria-label="Étapes de l'inscription">
+          <li [class.active]="etape() === 1" [class.faite]="etape() === 2">
+            <button type="button" (click)="etape.set(1)" [attr.aria-current]="etape() === 1 ? 'step' : null">
+              <span class="numero">{{ etape() === 2 ? '✓' : '1' }}</span>
+              <span class="libelle">Votre entreprise</span>
             </button>
-            @if (choisis().has(module.code) && module.variantes.length > 0) {
-              <div class="variantes" role="radiogroup" [attr.aria-label]="'Type d’activite pour ' + module.libelle">
-                <span class="question">Votre activite :</span>
-                @for (v of module.variantes; track v.code) {
-                  <button type="button" class="variante" role="radio"
-                          [class.choisie]="variantes()[module.code] === v.code"
-                          [attr.aria-checked]="variantes()[module.code] === v.code"
-                          [title]="v.description" (click)="choisirVariante(module, v.code)">
-                    <span aria-hidden="true">{{ icones[v.code] }}</span> {{ v.libelle }}
-                  </button>
+          </li>
+          <li class="trait" aria-hidden="true"><span></span></li>
+          <li [class.active]="etape() === 2">
+            <button type="button" (click)="continuer()" [attr.aria-current]="etape() === 2 ? 'step' : null">
+              <span class="numero">2</span>
+              <span class="libelle">Vos modules</span>
+            </button>
+          </li>
+        </ol>
+
+        @if (erreur()) {
+          <div class="message erreur">{{ erreur() }}</div>
+        }
+
+        @if (etape() === 1) {
+        <div class="contenu-etape">
+          <fieldset>
+            <legend>Votre entreprise</legend>
+            <div class="champ">
+              <label for="nomEntreprise">Nom de l’entreprise *</label>
+              <input id="nomEntreprise" formControlName="nomEntreprise" autocomplete="organization"
+                     placeholder="Ex. : Transports Agbéko" [class.invalide]="invalide('nomEntreprise')" />
+              @if (invalide('nomEntreprise')) {
+                <span class="erreur-champ">Nom de l’entreprise requis</span>
+              }
+            </div>
+            <div class="deux-colonnes">
+              <div class="champ">
+                <label for="pays">Pays</label>
+                <app-select-recherche id="pays" formControlName="pays" [options]="optionsPays" placeholder="Choisir le pays" />
+              </div>
+              <div class="champ">
+                <label for="telephone">Téléphone</label>
+                <input id="telephone" formControlName="telephone" autocomplete="tel" placeholder="+228 90 00 00 00" />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Administrateur du compte</legend>
+            <div class="deux-colonnes">
+              <div class="champ">
+                <label for="prenom">Prénom</label>
+                <input id="prenom" formControlName="prenom" autocomplete="given-name" />
+              </div>
+              <div class="champ">
+                <label for="nom">Nom *</label>
+                <input id="nom" formControlName="nom" autocomplete="family-name" [class.invalide]="invalide('nom')" />
+                @if (invalide('nom')) {
+                  <span class="erreur-champ">Nom requis</span>
                 }
               </div>
-            }
             </div>
+            <div class="champ">
+              <label for="email">Adresse e-mail (identifiant de connexion) *</label>
+              <input id="email" type="email" formControlName="email" autocomplete="email"
+                     placeholder="vous&#64;entreprise.com" [class.invalide]="invalide('email')" />
+              @if (invalide('email')) {
+                <span class="erreur-champ">Adresse e-mail valide requise</span>
+              }
+            </div>
+            <div class="deux-colonnes">
+              <div class="champ">
+                <label for="motDePasse">Mot de passe *</label>
+                <input id="motDePasse" [type]="motDePasseVisible() ? 'text' : 'password'" formControlName="motDePasse"
+                       autocomplete="new-password" [class.invalide]="invalide('motDePasse')" />
+                @if (invalide('motDePasse')) {
+                  <span class="erreur-champ">{{ longueurMinimale }} caractères minimum</span>
+                }
+              </div>
+              <div class="champ">
+                <label for="confirmation">Confirmation *</label>
+                <input id="confirmation" [type]="motDePasseVisible() ? 'text' : 'password'" formControlName="confirmation"
+                       autocomplete="new-password"
+                       [class.invalide]="formulaire.controls.confirmation.touched && formulaire.hasError('confirmation')" />
+                @if (formulaire.controls.confirmation.touched && formulaire.hasError('confirmation')) {
+                  <span class="erreur-champ">Les mots de passe diffèrent</span>
+                }
+              </div>
+            </div>
+            <button type="button" class="lien voir-mdp" (click)="motDePasseVisible.set(!motDePasseVisible())">
+              {{ motDePasseVisible() ? 'Masquer les mots de passe' : 'Afficher les mots de passe' }}
+            </button>
+          </fieldset>
+
+          <button class="bouton-nova" type="button" (click)="continuer()">Continuer : choisir mes modules <span aria-hidden="true">→</span></button>
+        </div>
+        } @else {
+        <div class="contenu-etape">
+          <div class="recapitulatif">
+            <span class="initiale" aria-hidden="true">{{ (formulaire.controls.nomEntreprise.value || '?').charAt(0).toUpperCase() }}</span>
+            <div>
+              <strong>{{ formulaire.controls.nomEntreprise.value }}</strong>
+              <small>{{ formulaire.controls.prenom.value }} {{ formulaire.controls.nom.value }} · {{ formulaire.controls.email.value }}</small>
+            </div>
+            <button type="button" class="lien" (click)="etape.set(1)">Modifier</button>
+          </div>
+
+          <fieldset>
+            <legend>Modules à activer</legend>
+            <p class="aide">Vous pourrez en activer d’autres à tout moment depuis votre espace.</p>
+            <div class="choix-modules">
+              @for (module of catalogue(); track module.code) {
+                <div class="module" [class]="'module teinte-' + teintes[module.code]">
+                <button type="button" class="choix-module"
+                        [class.choisi]="choisis().has(module.code)"
+                        [class.indisponible]="!module.disponible"
+                        [disabled]="!module.disponible"
+                        [attr.aria-pressed]="choisis().has(module.code)"
+                        (click)="basculer(module)">
+                  <span class="icone" aria-hidden="true">{{ presentation[module.code].icone }}</span>
+                  <span class="textes">
+                    <strong>{{ module.libelle }}</strong>
+                    <small>{{ module.disponible ? module.description : 'Bientôt disponible' }}</small>
+                  </span>
+                  <span class="coche" aria-hidden="true">{{ choisis().has(module.code) ? '✓' : '' }}</span>
+                </button>
+                @if (choisis().has(module.code) && module.variantes.length > 0) {
+                  <div class="variantes" role="radiogroup" [attr.aria-label]="'Type d’activité pour ' + module.libelle">
+                    <span class="question">Votre activité :</span>
+                    @for (v of module.variantes; track v.code) {
+                      <button type="button" class="variante" role="radio"
+                              [class.choisie]="variantes()[module.code] === v.code"
+                              [attr.aria-checked]="variantes()[module.code] === v.code"
+                              [title]="v.description" (click)="choisirVariante(module, v.code)">
+                        <span aria-hidden="true">{{ icones[v.code] }}</span> {{ v.libelle }}
+                      </button>
+                    }
+                  </div>
+                }
+                </div>
+              } @empty {
+                <div class="message vide">Chargement des modules… Si rien n’apparaît, le serveur ne répond pas encore.</div>
+              }
+            </div>
+          </fieldset>
+
+          <div class="actions-etape">
+            <button class="bouton-contour" type="button" (click)="etape.set(1)">← Retour</button>
+            <button class="bouton-nova" type="submit" [disabled]="enCours() || !choisis().size">
+              @if (enCours()) { <span class="roue" aria-hidden="true"></span> Création du compte… } @else { Créer mon compte <span aria-hidden="true">→</span> }
+            </button>
+          </div>
+          @if (!choisis().size) {
+            <p class="aide centre">Choisissez au moins un module.</p>
           }
         </div>
-      </fieldset>
+        }
 
-      <div class="actions-etape">
-        <button class="bouton secondaire" type="button" (click)="etape.set(1)">← Retour</button>
-        <button class="bouton large" type="submit" [disabled]="enCours() || !choisis().size">
-          {{ enCours() ? 'Creation du compte...' : 'Creer mon compte' }}
-        </button>
-      </div>
-      @if (!choisis().size) {
-        <p class="aide centre">Choisissez au moins un module.</p>
+        <p class="bas-formulaire">En créant un compte, vos données restent isolées et ne sont visibles que par votre équipe.</p>
+      </form>
       }
-      }
-
-      <p class="inscription">
-        Deja inscrit ? <a routerLink="/connexion">Se connecter</a>
-      </p>
-    </form>
-    }
+    </div>
   </div>
+
+  <!-- ============================================================ vitrine -->
+  <aside class="vitrine" aria-hidden="true">
+    <div class="contenu-vitrine">
+      <span class="barre-logo"><i></i><i></i><i></i><i></i></span>
+      <h2>Lancez votre entreprise<br /><span class="degrade">sur {{ nomPlateforme }}.</span></h2>
+      <p>Trois minutes suffisent. Vous pourrez inviter votre équipe et ajouter des modules ensuite.</p>
+
+      <ul class="modules">
+        @for (p of parcours; track p.titre; let i = $index) {
+          <li [class]="'teinte-' + p.teinte" [style.--i]="i">
+            <span class="ico">{{ p.icone }}</span>
+            <span><strong>{{ p.titre }}</strong><small>{{ p.texte }}</small></span>
+          </li>
+        }
+      </ul>
+
+      <ul class="garanties">
+        <li>Sans carte bancaire</li>
+        <li>Sans installation</li>
+        <li>Données isolées</li>
+      </ul>
+    </div>
+  </aside>
 </div>
