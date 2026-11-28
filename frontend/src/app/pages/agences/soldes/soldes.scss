@@ -273,16 +273,13 @@ table.tableau {
     font-weight: 700;
   }
 
+  /* Habillage commun .champ-montant (styles.scss), a la hauteur des autres champs. */
   .saisie-montant {
-    display: flex;
     flex: none;
-    align-items: center;
-    gap: 0.35rem;
+    height: 38px;
 
     input {
       width: 130px;
-      padding: 0.4rem 0.55rem;
-      text-align: right;
       font-variant-numeric: tabular-nums;
     }
   }

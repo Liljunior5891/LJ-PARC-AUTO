@@ -26,6 +26,7 @@ public class InitialisationCatalogue {
             service.setNom(s.nom());
             service.setCategorie(s.categorie());
             service.setOrdre(ordreService += 10);
+            service.setLogo(LogosParDefaut.logo(s.code()));
             service = services.save(service);
             int ordre = 0;
             for (String[] r : s.reseaux()) {
@@ -34,6 +35,7 @@ public class InitialisationCatalogue {
                 reseau.setCode(r[0]);
                 reseau.setNom(r[1]);
                 reseau.setOrdre(ordre += 10);
+                reseau.setLogo(LogosParDefaut.logo(r[0]));
                 reseaux.save(reseau);
             }
             ordre = 0;

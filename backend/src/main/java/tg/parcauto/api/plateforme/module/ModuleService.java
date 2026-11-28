@@ -1,6 +1,7 @@
 package tg.parcauto.api.plateforme.module;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
@@ -22,6 +23,11 @@ public class ModuleService {
 
     private final EntrepriseModuleRepository repository;
     private final List<GardeVariante> gardes;
+    private final ApplicationEventPublisher evenements;
+
+    /** Publie apres l'activation d'un module (inscription, super-administrateur ou administrateur). */
+    public record ModuleActive(Long entrepriseId, ModuleApplicatif module) {
+    }
 
     public record ModuleCatalogue(String code, String libelle, String description,
                                   boolean disponible, boolean actif,
@@ -123,6 +129,7 @@ public class ModuleService {
             souscription.setActiveLe(Instant.now());
         }
         repository.save(souscription);
+        evenements.publishEvent(new ModuleActive(entrepriseId, module));
     }
 
     /** Change le type d'activite d'un module actif, si rien n'est en cours dans l'ancien. */

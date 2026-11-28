@@ -65,4 +65,29 @@ public final class ContexteEntreprise {
             }
         }
     }
+
+    /**
+     * Execute un traitement pour une entreprise donnee, hors mode systeme, puis remet
+     * le contexte d'avant. Les transactions doivent s'ouvrir a l'interieur.
+     */
+    public static <T> T pourEntreprise(Long entrepriseId, Supplier<T> traitement) {
+        Long precedente = COURANTE.get();
+        Boolean systeme = SYSTEME.get();
+        COURANTE.set(entrepriseId);
+        SYSTEME.remove();
+        try {
+            return traitement.get();
+        } finally {
+            if (precedente == null) {
+                COURANTE.remove();
+            } else {
+                COURANTE.set(precedente);
+            }
+            if (systeme == null) {
+                SYSTEME.remove();
+            } else {
+                SYSTEME.set(systeme);
+            }
+        }
+    }
 }
