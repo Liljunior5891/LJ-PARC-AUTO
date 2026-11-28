@@ -1,10 +1,7 @@
 <div class="page-connexion page-inscription">
   <div class="fond" aria-hidden="true">
-    <span class="lueur jaune"></span>
-    <span class="lueur vert"></span>
-    <span class="lueur bleu"></span>
-    <span class="lueur rouge"></span>
-    <span class="grille"></span>
+    <span class="halo"></span>
+    <span class="grain"></span>
   </div>
 
   <!-- ============================================================ formulaire -->
@@ -19,7 +16,7 @@
     <div class="zone-formulaire">
       @if (envoye(); as message) {
         <section class="carte-connexion carte-inscription envoye" aria-live="polite">
-          <span class="grand-ico" aria-hidden="true">✉️</span>
+          <span class="grand-ico" aria-hidden="true"><app-icone-trait nom="enveloppe" /></span>
           <h1>Vérifiez votre boîte mail</h1>
           <p class="sous-titre">{{ message }}</p>
           <div class="message vide">Le lien est valable 24 heures. Pensez à regarder dans les courriers indésirables.</div>
@@ -147,7 +144,7 @@
                         [disabled]="!module.disponible"
                         [attr.aria-pressed]="choisis().has(module.code)"
                         (click)="basculer(module)">
-                  <span class="icone" aria-hidden="true">{{ presentation[module.code].icone }}</span>
+                  <span class="icone" aria-hidden="true"><app-icone-trait [nom]="iconesModules[module.code]" /></span>
                   <span class="textes">
                     <strong>{{ module.libelle }}</strong>
                     <small>{{ module.disponible ? module.description : 'Bientôt disponible' }}</small>
@@ -162,7 +159,7 @@
                               [class.choisie]="variantes()[module.code] === v.code"
                               [attr.aria-checked]="variantes()[module.code] === v.code"
                               [title]="v.description" (click)="choisirVariante(module, v.code)">
-                        <span aria-hidden="true">{{ icones[v.code] }}</span> {{ v.libelle }}
+                        @if (iconesActivites[v.code]) { <app-icone-trait [nom]="iconesActivites[v.code]" /> } {{ v.libelle }}
                       </button>
                     }
                   </div>
@@ -202,7 +199,7 @@
       <ul class="modules">
         @for (p of parcours; track p.titre; let i = $index) {
           <li [class]="'teinte-' + p.teinte" [style.--i]="i">
-            <span class="ico">{{ p.icone }}</span>
+            <span class="ico"><app-icone-trait [nom]="p.icone" /></span>
             <span><strong>{{ p.titre }}</strong><small>{{ p.texte }}</small></span>
           </li>
         }

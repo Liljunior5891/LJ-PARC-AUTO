@@ -1,10 +1,7 @@
 <div class="page-connexion">
   <div class="fond" aria-hidden="true">
-    <span class="lueur jaune"></span>
-    <span class="lueur vert"></span>
-    <span class="lueur bleu"></span>
-    <span class="lueur rouge"></span>
-    <span class="grille"></span>
+    <span class="halo"></span>
+    <span class="grain"></span>
   </div>
 
   <!-- ============================================================ formulaire -->
@@ -95,7 +92,7 @@
 
           @if (installation.proposable()) {
             <button type="button" class="installer" (click)="installation.installer()">
-              <span aria-hidden="true">⬇</span> Installer l’application sur cet appareil
+              <app-icone-trait nom="telecharger" /> Installer l’application sur cet appareil
             </button>
           }
         </form>
@@ -105,12 +102,12 @@
     <!-- Sur tablette et telephone, la vitrine disparait : les modules restent rappeles ici. -->
     <ul class="puces-modules" aria-hidden="true">
       @for (m of modules; track m.nom) {
-        <li [class]="'teinte-' + m.teinte"><span>{{ m.icone }}</span> {{ m.nom }}</li>
+        <li [class]="'teinte-' + m.teinte"><app-icone-trait [nom]="m.icone" /> {{ m.nom }}</li>
       }
     </ul>
 
     <p class="mention">
-      <span class="cadenas" aria-hidden="true">🔒</span> Chaque entreprise ne voit que ses propres données.
+      <app-icone-trait class="cadenas" nom="cadenas" /> Chaque entreprise ne voit que ses propres données.
     </p>
   </div>
 
@@ -124,7 +121,7 @@
       <ul class="modules">
         @for (m of modules; track m.nom; let i = $index) {
           <li [class]="'teinte-' + m.teinte" [style.--i]="i">
-            <span class="ico">{{ m.icone }}</span>
+            <span class="ico"><app-icone-trait [nom]="m.icone" /></span>
             <span><strong>{{ m.nom }}</strong><small>{{ m.texte }}</small></span>
           </li>
         }
@@ -132,11 +129,11 @@
     </div>
 
     <div class="flottante f1">
-      <span class="ico jaune">🧾</span>
+      <span class="ico jaune"><app-icone-trait nom="recu" /></span>
       <div><strong>Vente encaissée</strong><small>+ 12 500 FCFA · hors ligne</small></div>
     </div>
     <div class="flottante f2">
-      <span class="ico vert">🕘</span>
+      <span class="ico vert"><app-icone-trait nom="horloge" /></span>
       <div><strong>Pointage 07:58</strong><small>À l’heure · site principal</small></div>
     </div>
   </aside>

@@ -5,10 +5,11 @@ import { InstallationService } from '../../core/services/installation.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { environment } from '../../../environments/environment';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
+import { IconeTrait } from '../../shared/icone-trait';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, IconeTrait],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
@@ -23,11 +24,11 @@ export class Login {
 
   /** Vitrine a droite : les modules, chacun dans une couleur de la barre du logo. */
   readonly modules = [
-    { icone: '🚛', nom: 'Gestion de parc', texte: 'GPS, coûts et rentabilité', teinte: 'bleu' },
-    { icone: '🧾', nom: 'Point de vente', texte: 'Caisse, stock, même hors ligne', teinte: 'jaune' },
-    { icone: '🛒', nom: 'Marketplace', texte: 'Boutique en ligne, mobile money', teinte: 'rouge' },
-    { icone: '🏦', nom: 'Agences multiservices', texte: 'Cash et virtuel par agence', teinte: 'vert' },
-    { icone: '🕘', nom: 'Gestion de présence', texte: 'Pointage QR et GPS', teinte: 'spectre' }
+    { icone: 'camion', nom: 'Gestion de parc', texte: 'GPS, coûts et rentabilité', teinte: 'bleu' },
+    { icone: 'recu', nom: 'Point de vente', texte: 'Caisse, stock, même hors ligne', teinte: 'jaune' },
+    { icone: 'panier', nom: 'Marketplace', texte: 'Boutique en ligne, mobile money', teinte: 'rouge' },
+    { icone: 'banque', nom: 'Agences multiservices', texte: 'Cash et virtuel par agence', teinte: 'vert' },
+    { icone: 'horloge', nom: 'Gestion de présence', texte: 'Pointage QR et GPS', teinte: 'spectre' }
   ];
 
   readonly motDePasseVisible = signal(false);

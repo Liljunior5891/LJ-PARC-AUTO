@@ -6,6 +6,7 @@ import { CodeModule } from '../../core/models/models';
 import { ModuleCatalogue } from '../../core/models/plateforme';
 import { PlateformeService } from '../../core/services/plateforme.service';
 import { Apparition } from '../../shared/apparition';
+import { IconeTrait } from '../../shared/icone-trait';
 
 /** Les quatre couleurs de la barre du logo Nova. */
 type Teinte = 'jaune' | 'vert' | 'bleu' | 'rouge' | 'spectre';
@@ -41,7 +42,7 @@ interface Offre {
  */
 @Component({
   selector: 'app-accueil',
-  imports: [RouterLink, Apparition],
+  imports: [RouterLink, Apparition, IconeTrait],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss'
 })
@@ -63,7 +64,7 @@ export class Accueil implements OnInit, OnDestroy {
     {
       code: 'GESTION_PARC',
       nom: 'Gestion de parc',
-      icone: '🚛',
+      icone: 'camion',
       teinte: 'bleu',
       accroche: 'Vos véhicules, leurs coûts et leurs trajets, au même endroit.',
       pourQui: 'Transport, location, logistique, BTP',
@@ -79,7 +80,7 @@ export class Accueil implements OnInit, OnDestroy {
     {
       code: 'POINT_DE_VENTE',
       nom: 'Point de vente',
-      icone: '🧾',
+      icone: 'recu',
       teinte: 'jaune',
       accroche: 'Une caisse rapide, un stock juste, même sans connexion.',
       pourQui: 'Boutique, restaurant, commerce général',
@@ -95,7 +96,7 @@ export class Accueil implements OnInit, OnDestroy {
     {
       code: 'MARKETPLACE',
       nom: 'Marketplace',
-      icone: '🛒',
+      icone: 'panier',
       teinte: 'rouge',
       accroche: 'Votre boutique en ligne, ouverte en quelques minutes.',
       pourQui: 'Tout vendeur de produits ou de locations',
@@ -110,7 +111,7 @@ export class Accueil implements OnInit, OnDestroy {
     {
       code: 'AGENCES',
       nom: 'Agences multiservices',
-      icone: '🏦',
+      icone: 'banque',
       teinte: 'vert',
       accroche: 'Cash et virtuel suivis au franc près, agence par agence.',
       pourQui: 'Mobile money, transfert d’argent, services financiers',
@@ -125,7 +126,7 @@ export class Accueil implements OnInit, OnDestroy {
     {
       code: 'PRESENCE',
       nom: 'Gestion de présence',
-      icone: '🕘',
+      icone: 'horloge',
       teinte: 'spectre',
       accroche: 'Le pointage qu’on ne peut pas faire pour un collègue.',
       pourQui: 'Toute équipe, sur un ou plusieurs sites',
@@ -145,7 +146,19 @@ export class Accueil implements OnInit, OnDestroy {
   readonly selection = signal<CodeModule>('GESTION_PARC');
   readonly ficheActive = computed(() => this.fiches.find((f) => f.code === this.selection()) ?? this.fiches[0]);
 
-  readonly secteurs = ['Transport', 'Location', 'Logistique', 'BTP', 'Boutique', 'Restaurant', 'Distribution', 'Mobile money', 'Transfert d’argent', 'Commerce général'];
+  /** Metiers du bandeau defilant et leur icone (voir icone-trait.ts). */
+  readonly secteurs = [
+    { nom: 'Transport', icone: 'camion' },
+    { nom: 'Location', icone: 'cle' },
+    { nom: 'Logistique', icone: 'colis' },
+    { nom: 'BTP', icone: 'casque' },
+    { nom: 'Boutique', icone: 'sac' },
+    { nom: 'Restaurant', icone: 'couverts' },
+    { nom: 'Distribution', icone: 'entrepot' },
+    { nom: 'Mobile money', icone: 'telephone' },
+    { nom: 'Transfert d’argent', icone: 'transfert' },
+    { nom: 'Commerce général', icone: 'magasin' }
+  ];
 
   readonly etapes = [
     { numero: '01', teinte: 'jaune', titre: 'Créez votre espace', texte: 'Nom de l’entreprise, e-mail, mot de passe. Une minute, aucune installation.' },
@@ -155,12 +168,12 @@ export class Accueil implements OnInit, OnDestroy {
   ];
 
   readonly atouts = [
-    { icone: '📶', titre: 'Fonctionne hors ligne', texte: 'La caisse continue de vendre quand la connexion coupe, puis se synchronise.' },
-    { icone: '📱', titre: 'Sur téléphone et tablette', texte: 'Installez Nova comme une application, sans passer par un store.' },
-    { icone: '💸', titre: 'Pensé mobile money', texte: 'Paiements et opérations mobile money intégrés là où vous en avez besoin.' },
-    { icone: '🔒', titre: 'Données cloisonnées', texte: 'Chaque entreprise a son espace isolé ; chaque action sensible est tracée.' },
-    { icone: '💬', titre: 'Alertes WhatsApp', texte: 'Recevez les événements importants là où vous les lisez vraiment.' },
-    { icone: '🧩', titre: 'Modules à la carte', texte: 'Activez ou retirez un module à tout moment ; vos données restent.' }
+    { icone: 'horsLigne', titre: 'Fonctionne hors ligne', texte: 'La caisse continue de vendre quand la connexion coupe, puis se synchronise.' },
+    { icone: 'telephone', titre: 'Sur téléphone et tablette', texte: 'Installez Nova comme une application, sans passer par un store.' },
+    { icone: 'portefeuille', titre: 'Pensé mobile money', texte: 'Paiements et opérations mobile money intégrés là où vous en avez besoin.' },
+    { icone: 'cadenas', titre: 'Données cloisonnées', texte: 'Chaque entreprise a son espace isolé ; chaque action sensible est tracée.' },
+    { icone: 'message', titre: 'Alertes WhatsApp', texte: 'Recevez les événements importants là où vous les lisez vraiment.' },
+    { icone: 'blocs', titre: 'Modules à la carte', texte: 'Activez ou retirez un module à tout moment ; vos données restent.' }
   ];
 
   readonly offres: Offre[] = [

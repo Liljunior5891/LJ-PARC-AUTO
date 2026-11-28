@@ -5,18 +5,22 @@
    =================================================================== */
 
 :host {
-  --noir: #060608;
-  --noir-2: #0d0d12;
-  --carte: #121218;
+  --noir: #0b0b0c;
+  --noir-2: #111112;
+  --carte: #151516;
   --blanc: #ffffff;
-  --texte: #e9e9ef;
-  --doux: #9a9aab;
+  --texte: #ecebe8;
+  --doux: #9b9a96;
   --bord: rgba(255, 255, 255, 0.08);
   --bord-fort: rgba(255, 255, 255, 0.16);
   --jaune: #ffe371;
   --vert: #4ce6b9;
   --bleu: #5271ff;
   --rouge: #ff5757;
+  /* Bleu de la charte : titres en italique et boutons d'action. */
+  --accent: #5271ff;
+  --accent-bouton: linear-gradient(180deg, #6280ff, #4a67f2);
+  --accent-encre: #ffffff;
   --spectre: linear-gradient(90deg, var(--jaune), var(--vert), var(--bleu), var(--rouge));
   --courbe: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -42,38 +46,23 @@
   pointer-events: none;
   overflow: hidden;
 
-  .grille {
+  /* Une seule lumiere douce et chaude, en haut de la vitrine. */
+  .halo {
     position: absolute;
     inset: 0;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 60% 70% at 75% 50%, #000 25%, transparent 75%);
+    background:
+      radial-gradient(ellipse 45% 55% at 73% -10%, rgba(255, 248, 235, 0.11), transparent 70%),
+      radial-gradient(ellipse 35% 40% at 75% 100%, rgba(255, 255, 255, 0.025), transparent 70%);
   }
 
-  .lueur {
+  /* Grain tres fin : donne de la matiere au noir. */
+  .grain {
     position: absolute;
-    width: 34vw;
-    height: 34vw;
-    max-width: 480px;
-    max-height: 480px;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.22;
-    animation: flotter 18s ease-in-out infinite alternate;
-
-    &.jaune { background: var(--jaune); top: 8%; left: 50%; }
-    &.vert { background: var(--vert); bottom: 4%; left: 58%; animation-delay: -5s; }
-    &.bleu { background: var(--bleu); top: -6%; right: -4%; opacity: 0.32; animation-delay: -9s; }
-    &.rouge { background: var(--rouge); bottom: -10%; right: 2%; animation-delay: -13s; }
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 240px 240px;
+    opacity: 0.07;
   }
-}
-
-@keyframes flotter {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(3vw, -3vh) scale(1.1); }
-  100% { transform: translate(-3vw, 3vh) scale(0.95); }
 }
 
 /* ------------------------------------------------------------ colonne formulaire */
@@ -310,8 +299,9 @@
   padding: 0.95rem 1.2rem;
   border: 0;
   border-radius: 999px;
-  background: var(--blanc);
-  color: var(--noir);
+  background: var(--accent-bouton);
+  color: var(--accent-encre);
+  box-shadow: none;
   font: inherit;
   font-weight: 800;
   font-size: 0.98rem;
@@ -324,7 +314,7 @@
 
   &:hover:not(:disabled) {
     transform: translateY(-2px);
-    box-shadow: 0 12px 34px -8px rgba(82, 113, 255, 0.6);
+    box-shadow: 0 12px 32px -10px rgba(82, 113, 255, 0.6);
 
     span {
       transform: translateX(3px);
@@ -349,8 +339,8 @@
 .roue {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(0, 0, 0, 0.2);
-  border-top-color: var(--noir);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
   border-radius: 50%;
   animation: tourner 0.7s linear infinite;
 }
@@ -363,19 +353,18 @@
   display: flex;
   justify-content: center;
   padding: 0.85rem 1.2rem;
-  border: 1px solid var(--bord-fort);
+  border: 0;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--blanc);
   font-weight: 700;
   font-size: 0.93rem;
   text-decoration: none;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
 
   &:hover {
-    border-color: rgba(255, 255, 255, 0.4);
-    background: rgba(255, 255, 255, 0.07);
-    color: var(--blanc);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    color: var(--accent);
   }
 }
 
@@ -415,17 +404,25 @@
 .installer {
   align-self: center;
   padding: 0.5rem 1rem;
-  border: 1px dashed var(--bord-fort);
+  border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.05);
   color: var(--texte);
   font: inherit;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  app-icone-trait {
+    font-size: 15px;
+    color: var(--accent);
+  }
 
   &:hover {
-    border-color: var(--vert);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
     color: var(--blanc);
   }
 }
@@ -435,6 +432,13 @@
   text-align: center;
   font-size: 0.78rem;
   color: var(--doux);
+
+  .cadenas {
+    margin-right: 0.3rem;
+    font-size: 13px;
+    vertical-align: -2px;
+    color: var(--accent);
+  }
 }
 
 /* ------------------------------------------------------------ vitrine */
@@ -469,18 +473,14 @@
   }
 }
 
+/* Seconde ligne des titres : italique a empattements, ton creme attenue. */
 .degrade {
-  background: var(--spectre);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: glisser 8s linear infinite alternate;
-}
-
-@keyframes glisser {
-  from { background-position: 0% 50%; }
-  to { background-position: 100% 50%; }
+  font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  letter-spacing: -0.01em;
+  color: var(--accent);
 }
 
 .barre-logo {
@@ -518,7 +518,7 @@
     padding: 0.75rem 1rem 0.75rem 0.8rem;
     border: 1px solid var(--bord);
     border-radius: 16px;
-    background: rgba(18, 18, 24, 0.72);
+    background: rgba(22, 22, 23, 0.72);
     backdrop-filter: blur(10px);
     overflow: hidden;
     animation: entrer 0.6s calc(0.3s + var(--i) * 0.08s) var(--courbe) both;
@@ -542,8 +542,11 @@
     width: 38px;
     height: 38px;
     border-radius: 11px;
-    background: color-mix(in srgb, var(--t) 16%, transparent);
-    font-size: 1.1rem;
+    font-size: 19px;
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--t) 24%, transparent), color-mix(in srgb, var(--t) 6%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 28%, transparent);
+    color: var(--t);
   }
 
   strong {
@@ -566,7 +569,7 @@
   padding: 0.7rem 1rem 0.7rem 0.7rem;
   border: 1px solid var(--bord-fort);
   border-radius: 16px;
-  background: rgba(18, 18, 24, 0.85);
+  background: rgba(22, 22, 23, 0.85);
   backdrop-filter: blur(12px);
   box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.9);
   animation: osciller 6s ease-in-out infinite;
@@ -588,9 +591,14 @@
     width: 36px;
     height: 36px;
     border-radius: 11px;
+    font-size: 18px;
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--t) 24%, transparent), color-mix(in srgb, var(--t) 6%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 28%, transparent);
+    color: var(--t);
 
-    &.jaune { background: color-mix(in srgb, var(--jaune) 22%, transparent); }
-    &.vert { background: color-mix(in srgb, var(--vert) 22%, transparent); }
+    &.jaune { --t: var(--jaune); }
+    &.vert { --t: var(--vert); }
   }
 
   &.f1 { top: 9%; right: 7%; }
@@ -624,6 +632,11 @@
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--texte);
+
+    app-icone-trait {
+      font-size: 15px;
+      color: var(--t);
+    }
   }
 }
 
@@ -674,15 +687,14 @@
     padding: 2.2rem 2rem;
     border: 1px solid var(--bord);
     border-radius: 24px;
-    background: rgba(13, 13, 18, 0.72);
+    background: rgba(17, 17, 18, 0.78);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     box-shadow: 0 30px 80px -40px rgba(0, 0, 0, 0.9);
   }
 
-  .fond .lueur {
-    &.jaune { left: -10%; top: 2%; }
-    &.vert { left: 30%; bottom: -10%; }
+  .fond .halo {
+    background: radial-gradient(ellipse 90% 45% at 50% -10%, rgba(255, 248, 235, 0.1), transparent 70%);
   }
 }
 

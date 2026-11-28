@@ -33,11 +33,9 @@
   <!-- ============================================================ ouverture -->
   <section class="heros">
     <div class="fond-heros" aria-hidden="true">
-      <span class="lueur jaune"></span>
-      <span class="lueur vert"></span>
-      <span class="lueur bleu"></span>
-      <span class="lueur rouge"></span>
-      <span class="grille"></span>
+      <span class="halo"></span>
+      <span class="grain"></span>
+      <span class="filet"></span>
     </div>
 
     <div class="texte-heros">
@@ -94,15 +92,15 @@
       </div>
 
       <div class="flottante f1">
-        <span class="ico jaune">🧾</span>
+        <span class="ico jaune"><app-icone-trait nom="recu" /></span>
         <div><strong>Vente encaissée</strong><small>+ 12 500 FCFA · hors ligne</small></div>
       </div>
       <div class="flottante f2">
-        <span class="ico vert">🕘</span>
+        <span class="ico vert"><app-icone-trait nom="horloge" /></span>
         <div><strong>Pointage 07:58</strong><small>À l’heure · site principal</small></div>
       </div>
       <div class="flottante f3">
-        <span class="ico rouge">🛒</span>
+        <span class="ico rouge"><app-icone-trait nom="panier" /></span>
         <div><strong>Nouvelle commande</strong><small>Boutique en ligne · mobile money</small></div>
       </div>
     </div>
@@ -112,8 +110,11 @@
   <section class="defilant" aria-label="Métiers concernés">
     <div class="piste">
       @for (tour of [0, 1]; track tour) {
-        @for (s of secteurs; track s) {
-          <span class="secteur" [attr.aria-hidden]="tour === 1">{{ s }}</span>
+        @for (s of secteurs; track s.nom) {
+          <span class="secteur" [attr.aria-hidden]="tour === 1">
+            <app-icone-trait [nom]="s.icone" />
+            {{ s.nom }}
+          </span>
         }
       }
     </div>
@@ -151,7 +152,7 @@
           <button type="button" role="tab" class="onglet" [class]="'onglet teinte-' + f.teinte"
                   [class.actif]="selection() === f.code" [attr.aria-selected]="selection() === f.code"
                   (click)="choisir(f.code)">
-            <span class="ico-onglet" aria-hidden="true">{{ f.icone }}</span>
+            <span class="ico-onglet" aria-hidden="true"><app-icone-trait [nom]="f.icone" /></span>
             <span class="nom-onglet">
               {{ f.nom }}
               @if (bientot(f.code)) { <small>Bientôt</small> }
@@ -165,7 +166,7 @@
         @for (cle of [f.code]; track cle) {
           <div class="contenu-fiche">
             <div class="tete-fiche">
-              <span class="grand-ico" aria-hidden="true">{{ f.icone }}</span>
+              <span class="grand-ico" aria-hidden="true"><app-icone-trait [nom]="f.icone" /></span>
               <div>
                 <h3>{{ f.nom }}</h3>
                 <p class="pour-qui">Pour : {{ f.pourQui }}</p>
@@ -193,7 +194,7 @@
     <div class="grille-atouts">
       @for (a of atouts; track a.titre; let i = $index) {
         <article class="atout" appApparition [retardApparition]="(i % 3) * 90">
-          <span class="ico-atout" aria-hidden="true">{{ a.icone }}</span>
+          <span class="ico-atout" aria-hidden="true"><app-icone-trait [nom]="a.icone" /></span>
           <h3>{{ a.titre }}</h3>
           <p>{{ a.texte }}</p>
         </article>

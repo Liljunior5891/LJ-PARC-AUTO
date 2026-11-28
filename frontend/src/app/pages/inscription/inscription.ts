@@ -1,12 +1,13 @@
 import { OPTIONS_PAYS, PAYS_PAR_DEFAUT } from '../../shared/pays';
 import { SelectRecherche } from '../../shared/select-recherche';
+import { IconeTrait } from '../../shared/icone-trait';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
 import { CodeModule } from '../../core/models/models';
-import { ICONES_VARIANTES, ModuleCatalogue, PRESENTATION_MODULES } from '../../core/models/plateforme';
+import { ModuleCatalogue } from '../../core/models/plateforme';
 import { LONGUEUR_MOT_DE_PASSE } from '../../core/models/utilisateur';
 import { PlateformeService } from '../../core/services/plateforme.service';
 
@@ -24,7 +25,7 @@ function confirmationIdentique(groupe: AbstractControl): ValidationErrors | null
  */
 @Component({
   selector: 'app-inscription',
-  imports: [ReactiveFormsModule, RouterLink, SelectRecherche],
+  imports: [ReactiveFormsModule, RouterLink, SelectRecherche, IconeTrait],
   templateUrl: './inscription.html',
   styleUrls: ['../login/login.scss', './inscription.scss']
 })
@@ -36,8 +37,20 @@ export class Inscription implements OnInit {
 
   readonly nomPlateforme = environment.nomPlateforme;
   readonly longueurMinimale = LONGUEUR_MOT_DE_PASSE;
-  readonly presentation = PRESENTATION_MODULES;
-  readonly icones = ICONES_VARIANTES;
+
+  /** Icones au trait des modules et des activites (voir shared/icone-trait.ts). */
+  readonly iconesModules: Record<CodeModule, string> = {
+    GESTION_PARC: 'camion',
+    POINT_DE_VENTE: 'recu',
+    MARKETPLACE: 'panier',
+    AGENCES: 'banque',
+    PRESENCE: 'horloge'
+  };
+  readonly iconesActivites: Record<string, string> = {
+    BOUTIQUE: 'sac',
+    RESTAURATION: 'couverts',
+    MATERIAUX: 'magasin'
+  };
   readonly optionsPays = OPTIONS_PAYS;
 
   /** Couleur de chaque module, prise dans la barre du logo (comme sur la page d'accueil). */
@@ -51,10 +64,10 @@ export class Inscription implements OnInit {
 
   /** Vitrine a droite : ce qui se passe apres l'inscription. */
   readonly parcours = [
-    { icone: '🏢', titre: 'Votre entreprise', texte: 'Nom, pays et compte administrateur', teinte: 'jaune' },
-    { icone: '🧩', titre: 'Vos modules', texte: 'Parc, caisse, boutique, agences, présence', teinte: 'vert' },
-    { icone: '👥', titre: 'Votre équipe', texte: 'Invitez-la ensuite, chacun avec son rôle', teinte: 'bleu' },
-    { icone: '📈', titre: 'Vos chiffres', texte: 'Ventes, dépenses et marge en temps réel', teinte: 'rouge' }
+    { icone: 'immeuble', titre: 'Votre entreprise', texte: 'Nom, pays et compte administrateur', teinte: 'jaune' },
+    { icone: 'blocs', titre: 'Vos modules', texte: 'Parc, caisse, boutique, agences, présence', teinte: 'vert' },
+    { icone: 'equipe', titre: 'Votre équipe', texte: 'Invitez-la ensuite, chacun avec son rôle', teinte: 'bleu' },
+    { icone: 'courbe', titre: 'Vos chiffres', texte: 'Ventes, dépenses et marge en temps réel', teinte: 'rouge' }
   ];
 
   readonly motDePasseVisible = signal(false);
