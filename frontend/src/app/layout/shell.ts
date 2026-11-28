@@ -30,9 +30,7 @@ interface EntreeMenu {
   /** Page ouverte ; absente pour un groupe, qui deplie ses sous-menus. */
   route?: string;
   /** Ligne d'explication affichee sous le libelle, dans le panneau de l'onglet. */
-  description: string;
   /** Explication montree au caissier d'agence seul (ni administrateur ni superviseur), quand elle differe. */
-  descriptionCaissier?: string;
   /** Visible seulement quand l'entreprise a un entrepot. */
   avecLieux?: boolean;
   /** Option du point de vente a activer dans ses reglages pour voir l'entree. */
@@ -174,40 +172,40 @@ export class Shell {
     {
       id: 'accueil', module: 'GESTION_PARC', libelle: 'Accueil',
       entrees: [
-        { libelle: 'Tableau de bord', route: '/tableau-bord', description: 'Chiffre d\'affaires, depenses et resultat', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Direction', route: '/direction', description: 'Indicateurs de pilotage et decisions', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Rentabilite', route: '/rentabilite', description: 'Marge par vehicule sur la periode', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] }
+        { libelle: 'Tableau de bord', route: '/tableau-bord', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Direction', route: '/direction', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Rentabilite', route: '/rentabilite', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] }
       ]
     },
     {
       id: 'parc', module: 'GESTION_PARC', libelle: 'Parc',
       autresRoutes: ['/camions'],
       entrees: [
-        { libelle: 'Vue du parc', route: '/vue-parc', description: 'Chaque vehicule, son etat et sa marge', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Affectations', route: '/affectations', description: 'Qui conduit quel vehicule', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Documents', route: '/documents', description: 'Assurances, visites et echeances', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Maintenance', route: '/maintenance', description: 'Entretiens, pannes et atelier', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Carte du parc', route: '/gps', description: 'Positions GPS et trajets du jour' }
+        { libelle: 'Vue du parc', route: '/vue-parc', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Affectations', route: '/affectations', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Documents', route: '/documents', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Maintenance', route: '/maintenance', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Carte du parc', route: '/gps' }
       ]
     },
     {
       id: 'exploitation', module: 'GESTION_PARC', libelle: 'Exploitation',
       autresRoutes: ['/missions', '/livraisons'],
       entrees: [
-        { libelle: 'Mes missions', route: '/missions', description: 'Missions confiees, demarrage et cloture', roles: ['CHAUFFEUR'] },
-        { libelle: 'Chauffeurs', route: '/chauffeurs', description: 'Equipe, permis et disponibilite', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Clients', route: '/clients', description: 'Portefeuille et contrats en cours', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Mes missions', route: '/missions', roles: ['CHAUFFEUR'] },
+        { libelle: 'Chauffeurs', route: '/chauffeurs', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Clients', route: '/clients', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
       ]
     },
     {
       id: 'finances', module: 'GESTION_PARC', libelle: 'Finances',
       entrees: [
-        { libelle: 'Recettes', route: '/recettes', description: 'Locations, transports et livraisons', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Depenses', route: '/depenses', description: 'Vehicules, charges generales, recurrentes', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Fournisseurs', route: '/fournisseurs-parc', description: 'Fiches, dettes et reglements', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Facturation', route: '/facturation', description: 'Factures clients et reglements', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Recettes', route: '/recettes', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Depenses', route: '/depenses', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Fournisseurs', route: '/fournisseurs-parc', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Facturation', route: '/facturation', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
         // Gestion de parc avec Marketplace : les vehicules reserves en ligne, a valider.
-        { libelle: 'Demandes en ligne', route: '/marketplace/locations', description: 'Vehicules reserves dans la boutique en ligne', module: 'MARKETPLACE', roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] }
+        { libelle: 'Demandes en ligne', route: '/marketplace/locations', module: 'MARKETPLACE', roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] }
       ]
     },
     {
@@ -216,147 +214,146 @@ export class Shell {
       id: 'pdv', libelle: 'Point de vente', module: 'POINT_DE_VENTE',
       autresRoutes: ['/pdv/commandes', '/pdv/salle', '/pdv/comptoir', '/pdv/caisse', '/pdv/cuisine'],
       entrees: [
-        { libelle: 'Plan de salle', route: '/pdv/salle', description: 'Tables, commandes et additions', roles: ['CAISSIER', 'SERVEUR'], variante: 'RESTAURATION' },
-        { libelle: 'Ecran de preparation', route: '/pdv/cuisine', description: 'Bons a preparer, en cours et prets', roles: ['PREPARATEUR'], variante: 'RESTAURATION' },
-        { libelle: 'Caisse', route: '/pdv/caisse', description: 'Ouvrir la caisse et encaisser au comptoir', roles: ['CAISSIER', 'SERVEUR'], variante: ['BOUTIQUE', 'MATERIAUX'] },
-        { libelle: 'Caisse', route: '/pdv/comptoir', description: 'Vente au comptoir, ouverture et fermeture de caisse', roles: ['CAISSIER', 'SERVEUR'], variante: 'RESTAURATION' },
-        { libelle: 'Tableau de bord', route: '/pdv/tableau-bord', description: 'Chiffre du jour, marge et meilleures ventes', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Ventes', route: '/pdv/ventes', description: 'Commandes, reimpression et annulations', roles: ['CAISSIER', 'SERVEUR'], sansRoles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Plan de salle', route: '/pdv/salle', roles: ['CAISSIER', 'SERVEUR'], variante: 'RESTAURATION' },
+        { libelle: 'Ecran de preparation', route: '/pdv/cuisine', roles: ['PREPARATEUR'], variante: 'RESTAURATION' },
+        { libelle: 'Caisse', route: '/pdv/caisse', roles: ['CAISSIER', 'SERVEUR'], variante: ['BOUTIQUE', 'MATERIAUX'] },
+        { libelle: 'Caisse', route: '/pdv/comptoir', roles: ['CAISSIER', 'SERVEUR'], variante: 'RESTAURATION' },
+        { libelle: 'Tableau de bord', route: '/pdv/tableau-bord', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Ventes', route: '/pdv/ventes', roles: ['CAISSIER', 'SERVEUR'], sansRoles: ['ADMIN', 'GERANT'] },
         {
-          libelle: 'Ventes', description: 'Ventes, annulations et ventes hors ligne', roles: ['ADMIN', 'GERANT'],
+          libelle: 'Ventes', roles: ['ADMIN', 'GERANT'],
           enfants: [
-            { libelle: 'Ventes', route: '/pdv/ventes', description: 'Commandes, reimpression et annulations' },
-            { libelle: 'Ventes hors ligne', route: '/pdv/hors-ligne', description: 'Ventes encaissees sans connexion, a regulariser ou a traiter' }
+            { libelle: 'Ventes', route: '/pdv/ventes' },
+            { libelle: 'Ventes hors ligne', route: '/pdv/hors-ligne' }
           ]
         },
-        { libelle: 'Reste a livrer', route: '/pdv/livraisons', description: 'Commandes a remettre et bons de livraison', roles: ['CAISSIER'], variante: 'MATERIAUX' },
-        { libelle: 'Bons de retrait', route: '/pdv/retraits', description: 'Servir les bons presentes par les clients', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
-        { libelle: 'Transferts', route: '/pdv/transferts', description: 'Expedier et receptionner la marchandise', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
-        { libelle: 'Stock par lieu', route: '/pdv/stock-lieu', description: 'Ce qui est sur place et disponible', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
+        { libelle: 'Reste a livrer', route: '/pdv/livraisons', roles: ['CAISSIER'], variante: 'MATERIAUX' },
+        { libelle: 'Bons de retrait', route: '/pdv/retraits', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
+        { libelle: 'Transferts', route: '/pdv/transferts', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
+        { libelle: 'Stock par lieu', route: '/pdv/stock-lieu', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
         {
           // Quincaillerie et materiaux : comptes clients, credit et devis.
-          libelle: 'Clients', description: 'Comptes clients, credit et devis', roles: ['ADMIN', 'GERANT'], variante: 'MATERIAUX',
+          libelle: 'Clients', roles: ['ADMIN', 'GERANT'], variante: 'MATERIAUX',
           enfants: [
-            { libelle: 'Clients', route: '/pdv/clients', description: 'Fiches, pieces, encours et reglements' },
-            { libelle: 'Reste a livrer', route: '/pdv/livraisons', description: 'Commandes a remettre et bons de livraison' },
-            { libelle: 'Devis', route: '/pdv/devis', description: 'Pro forma, validite et transformation en vente' }
+            { libelle: 'Clients', route: '/pdv/clients' },
+            { libelle: 'Reste a livrer', route: '/pdv/livraisons' },
+            { libelle: 'Devis', route: '/pdv/devis' }
           ]
         },
         {
-          libelle: 'Stock', description: 'Produits, categories, inventaire, magasins', roles: ['ADMIN', 'GERANT'],
+          libelle: 'Stock', roles: ['ADMIN', 'GERANT'],
           enfants: [
-            { libelle: 'Produits', route: '/pdv/articles', description: 'Catalogue, prix et photos' },
-            { libelle: 'Categories', route: '/pdv/categories', description: 'Familles de produits de la caisse' },
-            { libelle: 'Inventaire', route: '/pdv/inventaire', description: 'Compter le stock et corriger les ecarts' },
+            { libelle: 'Produits', route: '/pdv/articles' },
+            { libelle: 'Categories', route: '/pdv/categories' },
+            { libelle: 'Inventaire', route: '/pdv/inventaire' },
             // Quincaillerie : magasins, entrepots, retraits et transferts (sans entrepot, seul le premier apparait).
-            { libelle: 'Magasins et entrepots', route: '/pdv/lieux', description: 'Lieux, personnel et valeur du stock', variante: 'MATERIAUX' },
-            { libelle: 'Stock par lieu', route: '/pdv/stock-lieu', description: 'Ce qui est sur place et disponible', variante: 'MATERIAUX', avecLieux: true },
-            { libelle: 'Bons de retrait', route: '/pdv/retraits', description: 'Bons a servir et non retires', variante: 'MATERIAUX', avecLieux: true },
-            { libelle: 'Transferts', route: '/pdv/transferts', description: 'Marchandise entre les lieux', variante: 'MATERIAUX', avecLieux: true }
+            { libelle: 'Magasins et entrepots', route: '/pdv/lieux', variante: 'MATERIAUX' },
+            { libelle: 'Stock par lieu', route: '/pdv/stock-lieu', variante: 'MATERIAUX', avecLieux: true },
+            { libelle: 'Bons de retrait', route: '/pdv/retraits', variante: 'MATERIAUX', avecLieux: true },
+            { libelle: 'Transferts', route: '/pdv/transferts', variante: 'MATERIAUX', avecLieux: true }
           ]
         },
         {
           // Toutes les variantes : fournisseurs et leurs dettes, depenses et benefice net.
-          libelle: 'Achats et depenses', description: 'Fournisseurs, commandes et depenses', roles: ['ADMIN', 'GERANT'],
+          libelle: 'Achats et depenses', roles: ['ADMIN', 'GERANT'],
           enfants: [
-            { libelle: 'Fournisseurs', route: '/pdv/fournisseurs', description: 'Fiches, dettes, echeances et paiements' },
-            { libelle: 'Reapprovisionnement', route: '/pdv/stock', description: 'Commandes, receptions, sorties et pertes' },
-            { libelle: 'Depenses', route: '/pdv/depenses', description: 'Salaires, loyer, electricite, recurrentes' },
-            { libelle: 'Depenses de caisse a valider', route: '/pdv/validations-caisse', description: 'Visa du gerant, puis approbation par l\'administrateur', option: 'validation' }
+            { libelle: 'Fournisseurs', route: '/pdv/fournisseurs' },
+            { libelle: 'Reapprovisionnement', route: '/pdv/stock' },
+            { libelle: 'Depenses', route: '/pdv/depenses' },
+            { libelle: 'Depenses de caisse a valider', route: '/pdv/validations-caisse', option: 'validation' }
           ]
         },
         {
-          libelle: 'Caisse', description: 'Caisses et vente au comptoir', roles: ['ADMIN', 'GERANT'], variante: ['BOUTIQUE', 'MATERIAUX'],
+          libelle: 'Caisse', roles: ['ADMIN', 'GERANT'], variante: ['BOUTIQUE', 'MATERIAUX'],
           enfants: [
-            { libelle: 'Caisses', route: '/pdv/caisses', description: 'Caisses, affectations et historique' },
-            { libelle: 'Vente au comptoir', route: '/pdv/caisse', description: 'Encaisser a la caisse' }
+            { libelle: 'Caisses', route: '/pdv/caisses' },
+            { libelle: 'Vente au comptoir', route: '/pdv/caisse' }
           ]
         },
         {
-          libelle: 'Caisse', description: 'Caisses, cuisine, salle et codes QR', roles: ['ADMIN', 'GERANT'], variante: 'RESTAURATION',
+          libelle: 'Caisse', roles: ['ADMIN', 'GERANT'], variante: 'RESTAURATION',
           enfants: [
-            { libelle: 'Caisses', route: '/pdv/caisses', description: 'Caisses, affectations et historique' },
-            { libelle: 'Postes et imprimantes', route: '/pdv/ecrans', description: 'Ecrans, imprimantes de cuisine, categories et personnel', variante: 'RESTAURATION' },
-            { libelle: 'Salle et tables', route: '/pdv/plan-salle', description: 'Plan du restaurant et service', variante: 'RESTAURATION' },
-            { libelle: 'Codes QR', route: '/pdv/codes-qr', description: 'Commande des clients depuis leur table', variante: 'RESTAURATION' }
+            { libelle: 'Caisses', route: '/pdv/caisses' },
+            { libelle: 'Postes et imprimantes', route: '/pdv/ecrans', variante: 'RESTAURATION' },
+            { libelle: 'Salle et tables', route: '/pdv/plan-salle', variante: 'RESTAURATION' },
+            { libelle: 'Codes QR', route: '/pdv/codes-qr', variante: 'RESTAURATION' }
           ]
         },
         // Un associe sans profil de gestion : ses trois ecrans, en haut du menu.
-        { libelle: 'Mon tableau de bord', route: '/pdv/tableau-associe', description: 'Ventes, marge et part de mes produits', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
-        { libelle: 'Mon compte', route: '/pdv/mon-compte', description: 'Mon sous-compte, versements a valider, apports au fonds', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
-        { libelle: 'Fonds de reserve', route: '/pdv/fonds-associe', description: 'Solde du fonds commun, mes apports et ses depenses', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
+        { libelle: 'Mon tableau de bord', route: '/pdv/tableau-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
+        { libelle: 'Mon compte', route: '/pdv/mon-compte', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
+        { libelle: 'Fonds de reserve', route: '/pdv/fonds-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
         {
           // Argent de l'entreprise hors caisse : coffre, fonds de reserve, associes (selon les options activees).
-          libelle: 'Tresorerie', description: 'Apports, coffre, fonds de reserve et associes', roles: ['ADMIN', 'GERANT'],
+          libelle: 'Tresorerie', roles: ['ADMIN', 'GERANT'],
           enfants: [
-            { libelle: 'Apports de fonds', route: '/pdv/apports', description: 'Argent apporte par les associes : banque, caisse ou coffre', roles: ['ADMIN'] },
-            { libelle: 'Remises et coffre', route: '/pdv/tresorerie', description: 'Recettes des caissiers, coffre, compte de l\'entreprise', option: 'circuit' },
-            { libelle: 'Fonds de reserve', route: '/pdv/fonds-reserve', description: 'Apports des associes et de l\'entreprise, depenses payees par le fonds', option: 'reserve' },
-            { libelle: 'Benefices associes', route: '/pdv/benefices', description: 'Part de chaque associe sur la marge de ses produits', roles: ['ADMIN'], option: 'associes' },
-            { libelle: 'Versements aux associes', route: '/pdv/versements-associes', description: 'Depots en banque de leur part, valides par chaque associe', option: 'associes' },
+            { libelle: 'Apports de fonds', route: '/pdv/apports', roles: ['ADMIN'] },
+            { libelle: 'Remises et coffre', route: '/pdv/tresorerie', option: 'circuit' },
+            { libelle: 'Fonds de reserve', route: '/pdv/fonds-reserve', option: 'reserve' },
+            { libelle: 'Benefices associes', route: '/pdv/benefices', roles: ['ADMIN'], option: 'associes' },
+            { libelle: 'Versements aux associes', route: '/pdv/versements-associes', option: 'associes' },
             // Gerant ou administrateur qui est aussi associe : son propre compte.
-            { libelle: 'Mon compte d\'associe', route: '/pdv/mon-compte', description: 'Ma part, mon sous-compte et mes apports au fonds', roles: ['ASSOCIE'], option: 'associes' }
+            { libelle: 'Mon compte d\'associe', route: '/pdv/mon-compte', roles: ['ASSOCIE'], option: 'associes' }
           ]
         },
-        { libelle: 'Rapports', route: '/pdv/rapports', description: 'Statistiques, exports et imports', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Reglages', route: '/pdv/reglages', description: 'Options et reglages du point de vente', roles: ['ADMIN'] }
+        { libelle: 'Rapports', route: '/pdv/rapports', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Reglages', route: '/pdv/reglages', roles: ['ADMIN'] }
       ]
     },
     {
       // Gestion de presence : pointage des employes par code QR et PIN.
       id: 'presence', libelle: 'Presence', module: 'PRESENCE',
       entrees: [
-        { libelle: 'Presences du jour', route: '/presence/tableau-bord', description: 'Arrivees, retards et absents en direct' },
-        { libelle: 'Employes', route: '/presence/employes', description: 'Fiches, PIN et historique de chaque employe' },
-        { libelle: 'Lieux et bornes', route: '/presence/lieux', description: 'Lieux de travail, position GPS, bornes et codes QR' },
-        { libelle: 'Horaire', route: '/presence/reglages', description: 'Heure d\'arrivee, tolerance, jours travailles', roles: ['ADMIN'] }
+        { libelle: 'Presences du jour', route: '/presence/tableau-bord' },
+        { libelle: 'Employes', route: '/presence/employes' },
+        { libelle: 'Lieux et bornes', route: '/presence/lieux' },
+        { libelle: 'Horaire', route: '/presence/reglages', roles: ['ADMIN'] }
       ]
     },
     {
       // Nova Examen : examens en ligne surveilles.
       id: 'examen', libelle: 'Examen', module: 'EXAMEN',
       entrees: [
-        { libelle: 'Examens', route: '/examen/examens', description: 'Creer, publier et suivre les examens et devoirs' },
-        { libelle: 'Eleves', route: '/examen/eleves', description: 'Inscriptions, matricules, mots de passe et tiers-temps', roles: ['ADMIN', 'PROF'] },
-        { libelle: 'Professeurs', route: '/examen/profs', description: 'Comptes, domaines et cours des professeurs', roles: ['ADMIN'] },
-        { libelle: 'Etablissements', route: '/examen/structure', description: 'Annees, trimestres, filieres, classes et matieres', roles: ['ADMIN'] }
+        { libelle: 'Examens', route: '/examen/examens' },
+        { libelle: 'Eleves', route: '/examen/eleves', roles: ['ADMIN', 'PROF'] },
+        { libelle: 'Professeurs', route: '/examen/profs', roles: ['ADMIN'] },
+        { libelle: 'Etablissements', route: '/examen/structure', roles: ['ADMIN'] }
       ]
     },
     {
       // Agences multiservices : soldes centralises, agences, catalogue et reglages.
       id: 'agences', libelle: 'Agences', module: 'AGENCES',
       entrees: [
-        { libelle: 'Tableau de bord', route: '/agences/tableau-bord', description: 'Tresorerie, commissions et activite de l\'agence' },
-        { libelle: 'Transactions', route: '/agences/transactions', description: 'Liste, recherche, saisie et annulations' },
+        { libelle: 'Tableau de bord', route: '/agences/tableau-bord' },
+        { libelle: 'Transactions', route: '/agences/transactions' },
         {
-          libelle: 'Agence', description: 'Agences, caisses des caissiers et cloture', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'],
+          libelle: 'Agence', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'],
           enfants: [
-            { libelle: 'Agences', route: '/agences/agences', description: 'Agences, adresses et personnel rattache', roles: ['ADMIN'] },
-            { libelle: 'Caisses des caissiers', route: '/agences/caisses', description: 'Ouverture, fermeture et billettage', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
-            { libelle: 'Cloture de caisse', route: '/agences/cloture', description: 'Soldes reels, ecarts et verrouillage du jour' },
-            { libelle: 'Operations hors ligne', route: '/agences/hors-ligne', description: 'Operations refusees a l’envoi, a reprendre', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] }
+            { libelle: 'Agences', route: '/agences/agences', roles: ['ADMIN'] },
+            { libelle: 'Caisses des caissiers', route: '/agences/caisses', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Cloture de caisse', route: '/agences/cloture' },
+            { libelle: 'Operations hors ligne', route: '/agences/hors-ligne', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] }
           ]
         },
         {
-          libelle: 'Finance', description: 'Mouvements, credits, tresorerie et rapprochement', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'],
+          libelle: 'Finance', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'],
           enfants: [
-            { libelle: 'Mouvements', route: '/agences/mouvements', description: 'Approvisionnements, banque, regularisations', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
-            { libelle: 'Credits et dettes', route: '/agences/credits', description: 'Credits, apports, avances et remboursements', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
-            { libelle: 'Fonds et capitaux', route: '/agences/fonds', description: 'Fonds de roulement par produit et apports des associes', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
-            { libelle: 'Soldes et tresorerie', route: '/agences/soldes', description: 'Cash, floats, banque et registre des mouvements', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
-            { libelle: 'Rapprochement', route: '/agences/rapprochement', description: 'Commissions en attente et versements des operateurs', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] }
+            { libelle: 'Mouvements', route: '/agences/mouvements', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Credits et dettes', route: '/agences/credits', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Fonds et capitaux', route: '/agences/fonds', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Soldes et tresorerie', route: '/agences/soldes', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Rapprochement', route: '/agences/rapprochement', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] }
           ]
         },
-        { libelle: 'Cartes prepayees', route: '/agences/cartes', description: 'Vendre, recharger, stock et rentabilite' },
-        { libelle: 'Depenses', route: '/agences/depenses', description: 'Charges, suivi mensuel et charges recurrentes',
-          descriptionCaissier: 'Petites depenses payees par votre petite caisse' },
-        { libelle: 'Rapports', route: '/agences/rapports', description: 'Journalier a annuel, exports Excel, PDF, CSV', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+        { libelle: 'Cartes prepayees', route: '/agences/cartes' },
+        { libelle: 'Depenses', route: '/agences/depenses' },
+        { libelle: 'Rapports', route: '/agences/rapports', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
         {
-          libelle: 'Reglages', description: 'Baremes, services et droits des profils', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'],
+          libelle: 'Reglages', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'],
           enfants: [
-            { libelle: 'Baremes de commission', route: '/agences/baremes', description: 'Fixe, pourcentage ou tranches, simulateur', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
-            { libelle: 'Services et commissions', route: '/agences/services', description: 'Operateurs, reseaux et regles de mouvement', roles: ['ADMIN'] },
-            { libelle: 'Reglage des droits', route: '/agences/reglages', description: 'Journee de caisse, plafonds, droits des profils', roles: ['ADMIN'] }
+            { libelle: 'Baremes de commission', route: '/agences/baremes', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Services et commissions', route: '/agences/services', roles: ['ADMIN'] },
+            { libelle: 'Reglage des droits', route: '/agences/reglages', roles: ['ADMIN'] }
           ]
         }
       ]
@@ -365,24 +362,24 @@ export class Shell {
       // Seul pour une entreprise qui n'a que la Marketplace ; sinon ses ecrans rejoignent le module de base.
       id: 'marketplace', libelle: 'Marketplace', module: 'MARKETPLACE', sansModules: ['POINT_DE_VENTE', 'GESTION_PARC'],
       entrees: [
-        { libelle: 'Commandes', route: '/marketplace/commandes', description: 'Commandes passees en ligne', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Demandes de location', route: '/marketplace/locations', description: 'Vehicules reserves en ligne', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Offres', route: '/marketplace/offres', description: 'Produits et vehicules publies', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Ma boutique', route: '/marketplace/boutique', description: 'Vitrine, livraison, paiement et lien', roles: ['ADMIN', 'GERANT'] }
+        { libelle: 'Commandes', route: '/marketplace/commandes', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Demandes de location', route: '/marketplace/locations', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Offres', route: '/marketplace/offres', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Ma boutique', route: '/marketplace/boutique', roles: ['ADMIN', 'GERANT'] }
       ]
     },
     {
       id: 'administration', libelle: 'Administration',
       entrees: [
-        { libelle: 'Rapports PDF', route: '/rapports', description: 'Etats a imprimer ou a envoyer', module: 'GESTION_PARC', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Modules', route: '/modules', description: 'Applications activees pour l\'entreprise', roles: ['ADMIN'] },
+        { libelle: 'Rapports PDF', route: '/rapports', module: 'GESTION_PARC', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Modules', route: '/modules', roles: ['ADMIN'] },
         // Point de vente + Marketplace : la boutique se regle ici ; ventes et produits en ligne sont dans le point de vente.
-        { libelle: 'Ma boutique', route: '/marketplace/boutique', description: 'Boutique en ligne : vitrine, livraison, paiement et lien', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Utilisateurs', route: '/utilisateurs', description: 'Comptes et profils d\'acces', roles: ['ADMIN'] },
-        { libelle: 'Parametrage', route: '/parametrage', description: 'Societe, logo et referentiels', roles: ['ADMIN'] },
-        { libelle: 'Notifications', route: '/notifications', description: 'Alertes recues sur WhatsApp et par e-mail', roles: ['ADMIN'] },
-        { libelle: 'Mon abonnement', route: '/abonnement', description: 'Formule, echeance, paiements et factures', roles: ['ADMIN'] },
-        { libelle: 'Journal d\'audit', route: '/journal-audit', description: 'Toute l\'entreprise : donnees et connexions', roles: ['ADMIN'] }
+        { libelle: 'Ma boutique', route: '/marketplace/boutique', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Utilisateurs', route: '/utilisateurs', roles: ['ADMIN'] },
+        { libelle: 'Parametrage', route: '/parametrage', roles: ['ADMIN'] },
+        { libelle: 'Notifications', route: '/notifications', roles: ['ADMIN'] },
+        { libelle: 'Mon abonnement', route: '/abonnement', roles: ['ADMIN'] },
+        { libelle: 'Journal d\'audit', route: '/journal-audit', roles: ['ADMIN'] }
       ]
     }
   ];
@@ -392,44 +389,44 @@ export class Shell {
     {
       id: 'plateforme-bord', libelle: 'Tableau de bord',
       entrees: [
-        { libelle: 'Vue d\'ensemble', route: '/plateforme/tableau-bord', description: 'Croissance, revenus, usage et echeances' }
+        { libelle: 'Vue d\'ensemble', route: '/plateforme/tableau-bord' }
       ]
     },
     {
       id: 'plateforme-entreprises', libelle: 'Entreprises',
       entrees: [
-        { libelle: 'Entreprises', route: '/plateforme/entreprises', description: 'Fiches, creation, abonnement, modules et suspension' },
-        { libelle: 'Utilisateurs', route: '/plateforme/utilisateurs', description: 'Comptes de toutes les entreprises : mot de passe, fiche, acces' }
+        { libelle: 'Entreprises', route: '/plateforme/entreprises' },
+        { libelle: 'Utilisateurs', route: '/plateforme/utilisateurs' }
       ]
     },
     {
       id: 'plateforme-abonnements', libelle: 'Abonnements',
       entrees: [
-        { libelle: 'Paiements', route: '/plateforme/abonnements/paiements', description: 'Paiements declares a valider, factures' },
-        { libelle: 'Echeances', route: '/plateforme/abonnements/echeances', description: 'Etat et echeance de chaque entreprise' },
-        { libelle: 'Formules', route: '/plateforme/abonnements/formules', description: 'Prix, modules compris et limites' },
-        { libelle: 'Reglages', route: '/plateforme/abonnements/reglages', description: 'Essai, grace, remises et facture' }
+        { libelle: 'Paiements', route: '/plateforme/abonnements/paiements' },
+        { libelle: 'Echeances', route: '/plateforme/abonnements/echeances' },
+        { libelle: 'Formules', route: '/plateforme/abonnements/formules' },
+        { libelle: 'Reglages', route: '/plateforme/abonnements/reglages' }
       ]
     },
     {
       id: 'plateforme-journal', libelle: "Journal d'audit",
       entrees: [
-        { libelle: 'Journal general', route: '/plateforme/journal', description: 'Actions de toutes les entreprises et de la plateforme' },
-        { libelle: 'Notifications', route: '/plateforme/notifications', description: 'E-mails, SMS et WhatsApp envoyes (ou simules)' },
-        { libelle: 'WhatsApp (WAHA)', route: '/plateforme/whatsapp', description: 'Serveur WAHA, compte relie par code QR, essai' }
+        { libelle: 'Journal general', route: '/plateforme/journal' },
+        { libelle: 'Notifications', route: '/plateforme/notifications' },
+        { libelle: 'WhatsApp (WAHA)', route: '/plateforme/whatsapp' }
       ]
     },
     {
       id: 'plateforme-maintenance', libelle: 'Maintenance',
       entrees: [
-        { libelle: 'Maintenances', route: '/plateforme/maintenance/maintenances', description: 'Programmer, annoncer et terminer, module par module' },
-        { libelle: 'Versions', route: '/plateforme/maintenance/versions', description: 'Notes de version et rechargement des navigateurs' }
+        { libelle: 'Maintenances', route: '/plateforme/maintenance/maintenances' },
+        { libelle: 'Versions', route: '/plateforme/maintenance/versions' }
       ]
     },
     {
       id: 'plateforme-parametrage', libelle: 'Parametrage',
       entrees: [
-        { libelle: 'Inscription', route: '/plateforme/parametrage', description: 'Confirmation par e-mail des nouveaux comptes' }
+        { libelle: 'Inscription', route: '/plateforme/parametrage' }
       ]
     }
   ];
@@ -461,11 +458,9 @@ export class Shell {
       (!e.avecUnDesModules || e.avecUnDesModules.some((m) => this.auth.aModule(m))) &&
       (!e.module || this.auth.peutUtiliser(e.module)) &&
       (!e.variante || (Array.isArray(e.variante) ? e.variante.includes(varianteCourante) : e.variante === varianteCourante));
-    const caissierAgenceSeul = this.auth.aRole('CAISSIER_AGENCE') && !this.auth.aRole('ADMIN', 'SUPERVISEUR_AGENCE');
     const filtrer = (entrees: EntreeMenu[]): EntreeMenu[] =>
       entrees
         .filter(autorise)
-        .map((e) => (caissierAgenceSeul && e.descriptionCaissier ? { ...e, description: e.descriptionCaissier } : e))
         .map((e) => (e.enfants ? { ...e, enfants: e.enfants.filter(autorise) } : e))
         .filter((e) => !e.enfants || e.enfants.length > 0);
     return this.menu
@@ -514,7 +509,17 @@ export class Shell {
     return (groupe.enfants ?? []).some((e) => this.correspond(e.route));
   }
 
+  /**
+   * Un groupe dont aucune page n'est ouverte s'ouvre sur son premier sous-menu ;
+   * celui de la page en cours se replie ou se deplie seulement.
+   */
   basculerGroupe(groupe: EntreeMenu): void {
+    const premier = groupe.enfants?.[0]?.route;
+    if (premier && !this.groupeActif(groupe)) {
+      this.groupeChoisi.set(groupe.libelle);
+      void this.router.navigateByUrl(premier);
+      return;
+    }
     this.groupeChoisi.set(this.groupeOuvert()?.libelle === groupe.libelle ? '' : groupe.libelle);
   }
 

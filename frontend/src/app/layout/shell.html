@@ -170,7 +170,6 @@
               <span class="chevrons" aria-hidden="true">»</span>
               <span class="textes">
                 <strong>{{ entree.libelle }} <span class="fleche" aria-hidden="true">▾</span></strong>
-                <small>{{ entree.description }}</small>
               </span>
             </button>
           } @else {
@@ -178,7 +177,6 @@
               <span class="chevrons" aria-hidden="true">»</span>
               <span class="textes">
                 <strong>{{ entree.libelle }}</strong>
-                <small>{{ entree.description }}</small>
               </span>
             </a>
           }
@@ -190,7 +188,6 @@
           @for (enfant of groupe.enfants; track enfant.route) {
             <a class="sous-entree" [routerLink]="enfant.route" routerLinkActive="actif">
               <strong>{{ enfant.libelle }}</strong>
-              <small>{{ enfant.description }}</small>
             </a>
           }
         </div>
