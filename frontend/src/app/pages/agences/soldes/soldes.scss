@@ -113,46 +113,236 @@ table.tableau {
   max-height: 52vh;
 }
 
-.lignes-ouverture {
+.form-ouverture {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  margin: 0.75rem 0;
+  gap: 0.9rem;
+}
+
+.etapes-ouverture {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+
+  li {
+    position: relative;
+    padding: 0.55rem 0.7rem 0.55rem 2.4rem;
+    border-radius: 10px;
+    background: #f2f7fd;
+    color: var(--couleur-texte-doux);
+    font-size: 0.85rem;
+    counter-increment: etape;
+
+    &::before {
+      content: counter(etape);
+      position: absolute;
+      top: 50%;
+      left: 0.7rem;
+      display: grid;
+      place-items: center;
+      width: 1.3rem;
+      height: 1.3rem;
+      transform: translateY(-50%);
+      border-radius: 50%;
+      background: var(--couleur-primaire);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    strong {
+      color: var(--couleur-texte);
+    }
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.groupe-ouverture {
+  --accent: #1f6fd1;
+  overflow: hidden;
+  border: 1px solid var(--couleur-bordure);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+
+  &.groupe-especes { --accent: #1f9d6b; }
+  &.groupe-floats { --accent: #e8870e; }
+  &.groupe-recharges { --accent: #d9452b; }
+  &.groupe-banque { --accent: #7a4fd1; }
+  &.groupe-autres { --accent: #8a94a0; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    background: color-mix(in srgb, var(--accent) 7%, #fff);
+    border-bottom: 1px solid var(--couleur-bordure);
+
+    h3 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    small {
+      color: var(--couleur-texte-doux);
+      font-size: 0.78rem;
+    }
+
+    .sous-total {
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+  }
+}
+
+.lignes-ouverture {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ligne-ouverture {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--couleur-bordure);
-  border-radius: 8px;
+  gap: 0.8rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+  cursor: text;
 
-  > span:first-child {
+  &:nth-child(odd) {
+    border-right: 1px solid var(--couleur-bordure);
+  }
+
+  &.remplie {
+    background: color-mix(in srgb, var(--accent) 6%, #fff);
+  }
+
+  &.verrouillee {
+    background: #f6f8fa;
+    cursor: default;
+  }
+
+  .compte {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .textes {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+
+    strong {
+      font-size: 0.9rem;
+    }
 
     small {
       color: var(--couleur-texte-doux);
+      font-size: 0.75rem;
     }
+
+    .deja {
+      color: #9a5b00;
+    }
+  }
+
+  .pastille-compte {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) 14%, #fff);
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .saisie-montant {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 0.35rem;
 
     input {
-      width: 160px;
+      width: 130px;
+      padding: 0.4rem 0.55rem;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
   }
+
+  .montant-fixe {
+    flex: none;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .cadenas {
+    margin-left: 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 720px) {
+    &:nth-child(odd) {
+      border-right: none;
+    }
+  }
+}
+
+/* Pied colle en bas de la fenetre : le total reste visible pendant la saisie. */
+.form-ouverture .pied-ouverture {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0.4rem -1.4rem 0;
+  padding: 0.9rem 1.4rem 1.1rem;
+  border-top: 1px solid var(--couleur-bordure);
+  border-radius: 0 0 16px 16px;
+  background: color-mix(in srgb, var(--couleur-fond) 70%, var(--couleur-surface));
+
+  .actions-formulaire {
+    position: static;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
 }
 
 .total-ouverture {
-  text-align: right;
+  display: flex;
+  flex-direction: column;
+
+  small {
+    color: var(--couleur-texte-doux);
+    font-size: 0.78rem;
+  }
+
+  strong {
+    font-size: 1.3rem;
+  }
 }
 
 .aide {

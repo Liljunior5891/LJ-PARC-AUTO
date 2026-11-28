@@ -10,6 +10,11 @@ import { FichierRecu } from './rapport.service';
 import { AgencesHorsLigneService, ENTETE_CLE_OPERATION } from './agences-hors-ligne.service';
 import {
   Agence,
+  ApportAgence,
+  Apporteur,
+  LigneFonds,
+  SourceApport,
+  SyntheseFonds,
   AttenteOperateur,
   CommissionAttente,
   VersementCommission,
@@ -491,6 +496,41 @@ export class AgencesService {
 
   annulerRemboursement(id: number, motif: string): Observable<CreditAgence> {
     return this.http.post<CreditAgence>(`${this.base}/credits/remboursements/${id}/annulation`, { motif });
+  }
+
+  // ------------------------------------------------------ fonds et apports
+  fonds(agenceId?: number | null): Observable<SyntheseFonds> {
+    return this.http.get<SyntheseFonds>(`${this.base}/fonds`, { params: this.filtres({ agenceId }) });
+  }
+
+  fixerFond(compteId: number, fondAlloue: number | null): Observable<LigneFonds> {
+    return this.http.put<LigneFonds>(`${this.base}/fonds/comptes/${compteId}`, { fondAlloue });
+  }
+
+  apporteurs(): Observable<Apporteur[]> {
+    return this.http.get<Apporteur[]>(`${this.base}/fonds/apporteurs`);
+  }
+
+  enregistrerApporteur(id: number | null, r: { nom: string; telephone?: string; observations?: string; actif?: boolean }): Observable<Apporteur> {
+    return id == null ? this.http.post<Apporteur>(`${this.base}/fonds/apporteurs`, r)
+      : this.http.put<Apporteur>(`${this.base}/fonds/apporteurs/${id}`, r);
+  }
+
+  supprimerApporteur(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/fonds/apporteurs/${id}`);
+  }
+
+  apports(agenceId?: number | null): Observable<ApportAgence[]> {
+    return this.http.get<ApportAgence[]>(`${this.base}/fonds/apports`, { params: this.filtres({ agenceId }) });
+  }
+
+  enregistrerApport(r: { agenceId: number; source: SourceApport; apporteurId?: number | null; montant: number; dateApport?: string;
+                         compteId: number; compteSourceId?: number | null; observations?: string }): Observable<ApportAgence> {
+    return this.http.post<ApportAgence>(`${this.base}/fonds/apports`, r);
+  }
+
+  annulerApport(id: number, motif: string): Observable<ApportAgence> {
+    return this.http.post<ApportAgence>(`${this.base}/fonds/apports/${id}/annulation`, { motif });
   }
 
   // --------------------------------------------------------------- cartes

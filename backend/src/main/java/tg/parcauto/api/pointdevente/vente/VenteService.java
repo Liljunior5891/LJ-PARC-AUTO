@@ -49,6 +49,7 @@ public class VenteService {
     private final tg.parcauto.api.pointdevente.caisse.SessionTravailService sessionsTravail;
     private final ArticleRepository articleRepository;
     private final StockService stockService;
+    private final tg.parcauto.api.pointdevente.stock.LotService lotsService;
     private final NumerotationService numerotation;
     private final ApplicationEventPublisher evenements;
     private final ConditionnementRepository conditionnementRepository;
@@ -181,6 +182,8 @@ public class VenteService {
         for (LigneVente ligne : vente.getLignes()) {
             if (ligne.stockSuivi()) {
                 ligne.setLieu(magasin);
+                // Le manque ne sera couvert par aucune reception : il est compte au dernier cout connu.
+                coutParLots(ligne, vente, false);
                 BigDecimal manque = stockService.sortieConstatee(ligne.getArticle(), magasin, ligne.getQuantiteBase(),
                         "Commande " + vente.getNumero() + " (hors ligne)", vente.getId());
                 if (manque.signum() > 0) {
@@ -247,6 +250,16 @@ public class VenteService {
         ligne.fixerEmporte(emporte);
     }
 
+    /**
+     * Cout d'achat de la ligne pris aux lots les plus anciens (premier entre,
+     * premier sorti), ramene a l'unite de vente de la ligne.
+     */
+    private void coutParLots(LigneVente ligne, Vente vente, boolean aCouvrir) {
+        BigDecimal cout = lotsService.consommer(ligne.getArticle(), ligne.getQuantiteBase(),
+                tg.parcauto.api.pointdevente.stock.SortieLot.Source.VENTE, vente.getId(), aCouvrir);
+        ligne.setPrixAchat(tg.parcauto.api.pointdevente.stock.LotService.unitaire(cout, ligne.getQuantite()));
+    }
+
     /** Libelle imprime : le produit, et son conditionnement s'il n'est pas vendu a l'unite de base. */
     public static String libelle(Article article, Conditionnement conditionnement) {
         String libelle = conditionnement == null ? article.getNom()
@@ -298,6 +311,8 @@ public class VenteService {
         }
         for (LigneVente ligne : vente.getLignes()) {
             if (ligne.stockSuivi()) {
+                // Toute la ligne, part a remettre plus tard comprise : la marge est figee a la vente.
+                coutParLots(ligne, vente, surArrivage);
                 if (multiLieux) {
                     if (ligne.getLieu() == null) {
                         ligne.setLieu(magasin);
@@ -457,6 +472,8 @@ public class VenteService {
             evenements.publishEvent(new AdditionAnnulee(vente.getId(), vente.getCommandeId()));
             return VenteDto.Ticket.de(vente);
         }
+        // Chaque quantite revient dans le lot d'ou elle avait ete prise, a son cout.
+        lotsService.restituerTout(tg.parcauto.api.pointdevente.stock.SortieLot.Source.VENTE, vente.getId());
         boolean multiLieux = lieux.actif();
         // Vente hors ligne : le stock a pu manquer, seul ce qui est reellement sorti doit revenir.
         boolean parMouvements = multiLieux || vente.isHorsLigne();

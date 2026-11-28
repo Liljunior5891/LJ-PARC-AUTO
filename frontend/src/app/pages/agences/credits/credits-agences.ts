@@ -7,7 +7,6 @@ import { Modale } from '../../../shared/modale';
 
 const TYPES: { code: TypeCredit; libelle: string; aide: string }[] = [
   { code: 'EMPRUNT', libelle: 'Credit recu', aide: 'Un pret recu : l\'argent entre au compte choisi, ce n\'est pas un revenu' },
-  { code: 'APPORT', libelle: 'Apport de fonds', aide: 'Argent apporte par le proprietaire ou un associe : pas un revenu' },
   { code: 'AVANCE', libelle: 'Avance accordee', aide: 'Argent prete ou avance par l\'agence : il sort du compte et doit revenir' },
   { code: 'DETTE', libelle: 'Dette', aide: 'Une somme due sans entree d\'argent (achat a credit...) ; le compte est facultatif' }
 ];

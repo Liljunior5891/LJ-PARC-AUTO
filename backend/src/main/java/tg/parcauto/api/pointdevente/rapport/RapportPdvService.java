@@ -85,6 +85,7 @@ public class RapportPdvService {
     private final tg.parcauto.api.pointdevente.tresorerie.RemiseCaisseRepository remiseCaisseRepository;
     private final tg.parcauto.api.pointdevente.reserve.FondsReserveService fondsReserve;
     private final tg.parcauto.api.pointdevente.associe.DepotAssocieRepository depotAssocieRepository;
+    private final tg.parcauto.api.pointdevente.apport.ApportPdvRepository apportRepository;
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientRepository depotClientRepository;
     private final tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository avanceFournisseurRepository;
 
@@ -145,6 +146,7 @@ public class RapportPdvService {
             case JOURNAL_CAISSE -> journalCaisse(debut, fin, periode);
             case JOURNAL_BANQUE -> journalBanque(debut, fin, fuseau, periode);
             case JOURNAL_FONDS_RESERVE -> journalFondsReserve(debut, fin, fuseau, periode);
+            case APPORTS -> apports(jour(debut, fuseau), jourFin(fin, fuseau), periode);
             case DEPENSES -> depenses(jour(debut, fuseau), jourFin(fin, fuseau), periode);
             case DEPENSES_CATEGORIES -> depensesCategories(jour(debut, fuseau), jourFin(fin, fuseau), periode);
             case RESULTAT -> resultat(debut, fin, fuseau, periode);
@@ -891,6 +893,11 @@ public class RapportPdvService {
                     tg.parcauto.api.pointdevente.tresorerie.TresorerieService.libelleVersement(d), d.getAuteurNom(),
                     null, d.getMontant()));
         }
+        // Apports de fonds des associes verses a la banque.
+        for (var a : apportRepository.valides(tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.BANQUE)) {
+            ecritures.add(new Ecriture(a.getDateApport().atTime(12, 0).atZone(fuseau).toInstant(), null, a.getNumero(),
+                    a.libelle(), a.getAuteurNom(), a.getMontant(), null));
+        }
         ecritures.sort(java.util.Comparator.comparing(Ecriture::date));
         BigDecimal solde = BigDecimal.ZERO;
         BigDecimal ouverture = null;
@@ -921,6 +928,56 @@ public class RapportPdvService {
                 .indicateur("Debits", debits, MONTANT)
                 .indicateur("Solde a la fin", solde, MONTANT)
                 .construire();
+    }
+
+    /**
+     * Apports de fonds de la periode : qui a apporte, combien, comment et ou. Les
+     * apports annules restent visibles mais ne comptent pas dans les totaux.
+     */
+    private Rapport apports(java.time.LocalDate du, java.time.LocalDate au, String periode) {
+        Rapport.Constructeur r = new Rapport.Constructeur("APPORTS", "Apports de fonds des associes", periode)
+                .colonne("date", "Date", DATE)
+                .colonne("numero", "Piece", TEXTE)
+                .colonne("apporteur", "Apporteur", TEXTE)
+                .colonne("mode", "Versement", TEXTE)
+                .colonne("reference", "Reference", TEXTE)
+                .colonne("destination", "Verse a", TEXTE)
+                .colonne("montant", "Montant", MONTANT)
+                .colonne("statut", "Statut", TEXTE);
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal banque = BigDecimal.ZERO;
+        BigDecimal especes = BigDecimal.ZERO;
+        java.util.Map<String, BigDecimal> parApporteur = new java.util.TreeMap<>();
+        List<tg.parcauto.api.pointdevente.apport.ApportPdv> liste = new java.util.ArrayList<>(apportRepository.periode(du, au));
+        java.util.Collections.reverse(liste);
+        for (var a : liste) {
+            boolean valide = a.getStatut() == tg.parcauto.api.pointdevente.apport.ApportPdv.Statut.VALIDE;
+            String ou = switch (a.getDestination()) {
+                case BANQUE -> "Banque";
+                case CAISSE -> "Caisse " + a.getSession().getCaisse().getNom() + " (" + a.getSession().getNumero() + ")";
+                case COFFRE -> "Coffre de " + a.getCoffreNom();
+            };
+            r.ligne(a.getDateApport(), a.getNumero(), a.getApporteurNom(), a.getModeVersement().getLibelle(), a.getReference(),
+                    ou, a.getMontant(), valide ? "Valide" : "Annule le " + JOUR.format(a.getAnnuleLe().atZone(ZoneId.of("Africa/Lome")))
+                            + (a.getMotifAnnulation() == null ? "" : " : " + a.getMotifAnnulation()));
+            if (valide) {
+                total = total.add(a.getMontant());
+                if (a.getDestination() == tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.BANQUE) {
+                    banque = banque.add(a.getMontant());
+                } else {
+                    especes = especes.add(a.getMontant());
+                }
+                parApporteur.merge(a.getApporteurNom(), a.getMontant(), BigDecimal::add);
+            }
+        }
+        r.total("montant", total)
+                .indicateur("Total des apports", total, MONTANT)
+                .indicateur("Verses a la banque", banque, MONTANT)
+                .indicateur("Verses en especes (caisse, coffre)", especes, MONTANT);
+        for (var e : parApporteur.entrySet()) {
+            r.indicateur("Apports de " + e.getKey(), e.getValue(), MONTANT);
+        }
+        return r.construire();
     }
 
     /**

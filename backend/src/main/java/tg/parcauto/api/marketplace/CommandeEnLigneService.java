@@ -78,6 +78,7 @@ public class CommandeEnLigneService {
     private final ClientEnLigneService clientEnLigne;
     private final ArticleRepository articleRepository;
     private final StockService stockService;
+    private final tg.parcauto.api.pointdevente.stock.LotService lotsService;
     private final PaiementService paiementService;
     private final tg.parcauto.api.common.LimiteurRequetes limiteur;
     private final NumerotationService numerotation;
@@ -497,9 +498,12 @@ public class CommandeEnLigneService {
                             + disponible.max(BigDecimal.ZERO).stripTrailingZeros().toPlainString() + " disponible(s)");
                 }
             } else if (article.isSuiviStock()) {
-                stockService.appliquer(article, lieux.lieuEnLigne(article, BigDecimal.valueOf(quantite)),
+                var sortie = stockService.appliquer(article, lieux.lieuEnLigne(article, BigDecimal.valueOf(quantite)),
                         TypeMouvementStock.VENTE, BigDecimal.valueOf(quantite),
                         article.getPrixAchat(), "Commande en ligne " + numero, null);
+                // Le cout suit les lots les plus anciens, comme une vente en caisse.
+                lotsService.consommer(article, BigDecimal.valueOf(quantite),
+                        tg.parcauto.api.pointdevente.stock.SortieLot.Source.MOUVEMENT, sortie.getId(), false);
             }
         } else if (offre.getStock() != null) {
             // Deux clients sur la derniere unite : un seul passe.
@@ -520,11 +524,16 @@ public class CommandeEnLigneService {
             if (ligne.getArticleId() != null) {
                 articleRepository.findById(ligne.getArticleId())
                         .filter(Article::isSuiviStock)
-                        .ifPresent(article -> stockService.appliquer(article,
-                                stockService.lieuDuMouvement(article, "Commande en ligne " + commande.getNumero()),
-                                TypeMouvementStock.RETOUR,
-                                BigDecimal.valueOf(ligne.getQuantite()), article.getPrixAchat(),
-                                "Annulation de la commande en ligne " + commande.getNumero(), null));
+                        .ifPresent(article -> {
+                            var sortie = stockService.mouvementDuMotif(article, "Commande en ligne " + commande.getNumero());
+                            BigDecimal quantite = BigDecimal.valueOf(ligne.getQuantite());
+                            stockService.appliquer(article, sortie == null ? null : sortie.getLieu(),
+                                    TypeMouvementStock.RETOUR, quantite, article.getPrixAchat(),
+                                    "Annulation de la commande en ligne " + commande.getNumero(), null);
+                            // Ce qui revient retrouve le lot d'ou il etait sorti.
+                            lotsService.restituer(article, quantite, tg.parcauto.api.pointdevente.stock.SortieLot.Source.MOUVEMENT,
+                                    sortie == null ? -1L : sortie.getId(), article.getPrixAchat());
+                        });
             } else if (ligne.getOffreId() != null) {
                 offreRepository.findById(ligne.getOffreId())
                         .filter(o -> o.getType() == Offre.Type.LIBRE && o.getStock() != null)

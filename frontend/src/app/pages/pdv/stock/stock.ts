@@ -8,7 +8,9 @@ import {
   CommandeFournisseurDetail,
   CommandeFournisseurResume,
   LIBELLES_ETAT_PAIEMENT,
+  LIBELLES_ORIGINE_LOT,
   LIBELLES_STATUT_COMMANDE_FOURNISSEUR,
+  LotsArticle,
   MouvementStock,
   StatutCommandeFournisseur,
   TYPES_MOUVEMENT_MANUELS,
@@ -45,7 +47,7 @@ export class StockPdv implements OnInit {
   readonly lieux = computed(() => this.lieuxService.etat()?.lieux ?? []);
   lieuId: number | null = null;
 
-  readonly onglet = signal<'commandes' | 'mouvements'>('commandes');
+  readonly onglet = signal<'commandes' | 'mouvements' | 'lots'>('commandes');
   readonly libellesStatut = LIBELLES_STATUT_COMMANDE_FOURNISSEUR;
   readonly libellesPaiement = LIBELLES_ETAT_PAIEMENT;
   readonly commandes = signal<Page<CommandeFournisseurResume> | null>(null);
@@ -66,6 +68,16 @@ export class StockPdv implements OnInit {
 
   articleFiltre: number | null = null;
   private readonly suite = new SuiteDePages();
+
+  /** Onglet Lots : le cout d'achat de chaque arrivage d'un produit. */
+  readonly libellesOrigine = LIBELLES_ORIGINE_LOT;
+  articleLots: number | null = null;
+  readonly lots = signal<LotsArticle | null>(null);
+  /** Lot dont part la prochaine vente : le plus ancien encore entame (liste du plus recent au plus ancien). */
+  readonly lotEnCours = computed(() => {
+    const ouverts = (this.lots()?.lots ?? []).filter((l) => l.quantiteRestante > 0);
+    return ouverts.length ? ouverts[ouverts.length - 1].id : null;
+  });
 
   readonly saisie = signal(false);
   articleId: number | null = null;
@@ -111,6 +123,21 @@ export class StockPdv implements OnInit {
       next: (p) => this.mouvements.set(cumulerPage(this.mouvements(), p)),
       error: () => this.erreur.set('Chargement des mouvements impossible.')
     });
+  }
+
+  chargerLots(): void {
+    this.lots.set(null);
+    if (!this.articleLots) {
+      return;
+    }
+    this.service.lots(this.articleLots).subscribe({
+      next: (l) => this.lots.set(l),
+      error: () => this.erreur.set('Chargement des lots impossible.')
+    });
+  }
+
+  uniteDe(id: number | null): string {
+    return this.articles().find((a) => a.id === id)?.unite || 'unite(s)';
   }
 
   // ------------------------------------------------------------ commandes

@@ -53,6 +53,7 @@ public class CommandeService {
     private final TableRestaurantRepository tableRepository;
     private final ArticleRepository articleRepository;
     private final StockService stockService;
+    private final tg.parcauto.api.pointdevente.stock.LotService lotsService;
     private final VenteService venteService;
     private final tg.parcauto.api.pointdevente.caisse.SessionTravailService sessionsTravail;
     private final NumerotationService numerotation;
@@ -418,6 +419,10 @@ public class CommandeService {
         commande.setEnvois(envoi);
         // Categories imprimees sans ecran : personne ne les fera avancer, elles sont pretes des l'impression.
         java.util.Set<Long> imprimeesSansEcran = impression.categoriesImprimeesSansEcran();
+        if (lignes.stream().anyMatch(l -> l.getId() == null)) {
+            // Les lots pris sont rattaches a la ligne : elle doit exister pour qu'une annulation les retrouve.
+            repository.saveAndFlush(commande);
+        }
         for (LigneCommande ligne : lignes) {
             ligne.setEnvoi(envoi);
             ligne.setEnvoyeeLe(maintenant);
@@ -432,6 +437,9 @@ public class CommandeService {
             if (ligne.getArticle().isSuiviStock()) {
                 stockService.appliquer(ligne.getArticle(), magasin, TypeMouvementStock.VENTE, ligne.getQuantite(),
                         null, "Commande " + commande.getNumero() + " - " + commande.repere(), null);
+                BigDecimal cout = lotsService.consommer(ligne.getArticle(), ligne.getQuantite(),
+                        tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE, ligne.getId(), false);
+                ligne.setPrixAchat(tg.parcauto.api.pointdevente.stock.LotService.unitaire(cout, ligne.getQuantite()));
                 ligne.setStockSorti(true);
                 ligne.setLieu(magasin);
             }
@@ -640,6 +648,8 @@ public class CommandeService {
         if (ligne.isStockSorti()) {
             stockService.appliquer(ligne.getArticle(), ligne.getLieu(), TypeMouvementStock.RETOUR, ligne.getQuantite(),
                     null, "Annulation sur la commande " + commande.getNumero(), null);
+            lotsService.restituer(ligne.getArticle(), ligne.getQuantite(),
+                    tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE, ligne.getId(), ligne.getPrixAchat());
             ligne.setStockSorti(false);
         }
     }

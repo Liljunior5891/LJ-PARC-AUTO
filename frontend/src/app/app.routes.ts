@@ -457,6 +457,12 @@ export const routes: Routes = [
                 title: 'Ventes hors ligne — Nova'
               },
               {
+                path: 'apports',
+                canActivate: [roleGuard('ADMIN')],
+                loadComponent: () => import('./pages/pdv/apports/apports').then((m) => m.ApportsPdv),
+                title: 'Apports de fonds — Nova'
+              },
+              {
                 path: 'fonds-reserve',
                 canActivate: [roleGuard('ADMIN', 'GERANT')],
                 loadComponent: () => import('./pages/pdv/fonds-reserve/fonds-reserve').then((m) => m.FondsReservePdv),
@@ -574,6 +580,11 @@ export const routes: Routes = [
             path: 'credits',
             loadComponent: () => import('./pages/agences/credits/credits-agences').then((m) => m.CreditsAgences),
             title: 'Credits et dettes — Nova'
+          },
+          {
+            path: 'fonds',
+            loadComponent: () => import('./pages/agences/fonds/fonds-agences').then((m) => m.FondsAgences),
+            title: 'Fonds et capitaux — Nova'
           },
           {
             path: 'rapprochement',

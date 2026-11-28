@@ -72,7 +72,7 @@ public class LigneCommande extends BaseEntity {
     @Column(name = "prix_unitaire", nullable = false, precision = 16, scale = 2)
     private BigDecimal prixUnitaire;
 
-    @Column(name = "prix_achat", precision = 16, scale = 2)
+    @Column(name = "prix_achat", precision = 20, scale = 6)
     private BigDecimal prixAchat;
 
     @Column(nullable = false, precision = 14, scale = 3)

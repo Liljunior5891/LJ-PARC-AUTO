@@ -287,8 +287,9 @@ export class Shell {
         { libelle: 'Fonds de reserve', route: '/pdv/fonds-associe', description: 'Solde du fonds commun, mes apports et ses depenses', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
         {
           // Argent de l'entreprise hors caisse : coffre, fonds de reserve, associes (selon les options activees).
-          libelle: 'Tresorerie', description: 'Coffre, fonds de reserve et associes', roles: ['ADMIN', 'GERANT'],
+          libelle: 'Tresorerie', description: 'Apports, coffre, fonds de reserve et associes', roles: ['ADMIN', 'GERANT'],
           enfants: [
+            { libelle: 'Apports de fonds', route: '/pdv/apports', description: 'Argent apporte par les associes : banque, caisse ou coffre', roles: ['ADMIN'] },
             { libelle: 'Remises et coffre', route: '/pdv/tresorerie', description: 'Recettes des caissiers, coffre, compte de l\'entreprise', option: 'circuit' },
             { libelle: 'Fonds de reserve', route: '/pdv/fonds-reserve', description: 'Apports des associes et de l\'entreprise, depenses payees par le fonds', option: 'reserve' },
             { libelle: 'Benefices associes', route: '/pdv/benefices', description: 'Part de chaque associe sur la marge de ses produits', roles: ['ADMIN'], option: 'associes' },
@@ -331,6 +332,7 @@ export class Shell {
           enfants: [
             { libelle: 'Mouvements', route: '/agences/mouvements', description: 'Approvisionnements, banque, regularisations', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
             { libelle: 'Credits et dettes', route: '/agences/credits', description: 'Credits, apports, avances et remboursements', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
+            { libelle: 'Fonds et capitaux', route: '/agences/fonds', description: 'Fonds de roulement par produit et apports des associes', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
             { libelle: 'Soldes et tresorerie', route: '/agences/soldes', description: 'Cash, floats, banque et registre des mouvements', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] },
             { libelle: 'Rapprochement', route: '/agences/rapprochement', description: 'Commissions en attente et versements des operateurs', roles: ['ADMIN', 'SUPERVISEUR_AGENCE'] }
           ]

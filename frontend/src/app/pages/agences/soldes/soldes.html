@@ -25,7 +25,7 @@
       }
       @if (agence()) {
         @if (service.peut('SOLDES_INITIAUX') && comptesOuvrables().length) {
-          <button class="bouton" type="button" (click)="ouvrirSaisieOuverture()">Soldes d'ouverture</button>
+          <button class="bouton" type="button" (click)="ouvrirSaisieOuverture()">Soldes de depart</button>
         }
         @if (service.peut('PARAMETRAGE')) {
           <button class="bouton secondaire" type="button" (click)="nouveauCompte()">+ Compte bancaire</button>
@@ -149,10 +149,10 @@
       </div>
     } @else {
       @let a = agence()!;
-      @if (comptesOuvrables().length && service.peut('SOLDES_INITIAUX') && comptesOuvrables().length === a.comptes.length) {
+      @if (premiereOuverture() && service.peut('SOLDES_INITIAUX')) {
         <div class="message info-ouverture">
-          Premiere utilisation de {{ a.nom }} : saisissez les <button type="button" class="lien" (click)="ouvrirSaisieOuverture()">soldes d'ouverture</button>
-          (cash et float de chaque service) avant les premieres operations.
+          Premiere utilisation de {{ a.nom }} : saisissez les <button type="button" class="lien" (click)="ouvrirSaisieOuverture()">soldes de depart</button>
+          (especes de la caisse generale et float de chaque service), de preference avant les premieres operations.
         </div>
       }
       <div class="carte">
@@ -281,29 +281,81 @@
 
 <!-- ================================================== soldes d'ouverture -->
 @if (ouverture() && agence(); as a) {
-  <app-modale [titre]="'Soldes d\'ouverture - ' + a.nom" largeur="700px" [erreur]="erreurModale()" (ferme)="ouverture.set(false)">
-    <form (ngSubmit)="enregistrerOuverture()">
-      <p class="aide">Comptez le cash et relevez le solde de chaque float chez l'operateur. Chaque solde est enregistre une seule fois,
-        comme ecriture d'ouverture horodatee ; ensuite, seule une regularisation tracee le change. Laissez vide un compte a zero.</p>
-      <div class="lignes-ouverture">
-        @for (c of comptesOuvrables(); track c.id) {
-          <label class="ligne-ouverture">
-            <span><strong>{{ c.libelle }}</strong><small>{{ familles[c.famille] }}</small></span>
-            <span class="saisie-montant">
-              <input type="number" min="0" step="1" inputmode="numeric" [name]="'m' + c.id" [(ngModel)]="montantsOuverture[c.id]" placeholder="0" />
-              <span>F</span>
-            </span>
-          </label>
-        }
-      </div>
-      <p class="total-ouverture">Total : <strong class="numerique">{{ totalOuverture() | number: '1.0-0' }} F</strong></p>
+  <app-modale [titre]="'Soldes de depart - ' + a.nom" sousTitre="L'argent present sur chaque compte au demarrage de l'activite"
+              largeur="860px" [erreur]="erreurModale()" (ferme)="ouverture.set(false)">
+    <form class="form-ouverture" (ngSubmit)="enregistrerOuverture()">
+      <ol class="etapes-ouverture">
+        <li><strong>Comptez</strong> les especes de la caisse.</li>
+        <li><strong>Relevez</strong> le solde de chaque float chez l'operateur.</li>
+        <li><strong>Saisissez</strong> les montants ; laissez vide un compte a zero.</li>
+      </ol>
+
+      @for (g of groupesOuverture(); track g.code) {
+        <section class="groupe-ouverture" [class]="'groupe-ouverture groupe-' + g.code">
+          <header>
+            <div>
+              <h3>{{ g.titre }}</h3>
+              <small>{{ g.aide }}</small>
+            </div>
+            <span class="sous-total numerique">{{ totalGroupe(g.comptes) | number: '1.0-0' }} F</span>
+          </header>
+          <div class="lignes-ouverture">
+            @for (c of g.comptes; track c.id) {
+              @if (ouvrable(c)) {
+                <label class="ligne-ouverture" [class.remplie]="(montantsOuverture[c.id] ?? 0) > 0">
+                  <span class="compte">
+                    @if (c.serviceId) { <app-logo-service [nom]="c.libelle" [logo]="logoService(c.serviceId)" [taille]="30" /> }
+                    @else { <span class="pastille-compte" aria-hidden="true">{{ c.type === 'CAISSE_GENERALE' ? 'F' : c.type === 'BANQUE' ? 'B' : '%' }}</span> }
+                    <span class="textes">
+                      <strong>{{ c.libelle }}</strong>
+                      @if (c.nombreMouvements > 0) {
+                        <small class="deja">Deja {{ c.nombreMouvements }} mouvement(s), solde actuel {{ c.solde | number: '1.0-0' }} F : le montant s'y ajoute</small>
+                      } @else if (c.serviceNom) {
+                        <small>{{ c.serviceNom }}</small>
+                      }
+                    </span>
+                  </span>
+                  <span class="saisie-montant">
+                    <input type="number" min="0" step="1" inputmode="numeric" [name]="'m' + c.id" [(ngModel)]="montantsOuverture[c.id]"
+                           placeholder="0" [attr.aria-label]="'Solde de depart de ' + c.libelle" />
+                    <span>F</span>
+                  </span>
+                </label>
+              } @else {
+                <div class="ligne-ouverture verrouillee">
+                  <span class="compte">
+                    @if (c.serviceId) { <app-logo-service [nom]="c.libelle" [logo]="logoService(c.serviceId)" [taille]="30" /> }
+                    @else { <span class="pastille-compte" aria-hidden="true">{{ c.type === 'CAISSE_GENERALE' ? 'F' : c.type === 'BANQUE' ? 'B' : '%' }}</span> }
+                    <span class="textes">
+                      <strong>{{ c.libelle }}</strong>
+                      <small>Solde de depart deja saisi ; une correction passe par une regularisation</small>
+                    </span>
+                  </span>
+                  <span class="montant-fixe numerique">{{ c.ouverture | number: '1.0-0' }} F <span class="cadenas" aria-label="Verrouille">&#128274;</span></span>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      }
+
       <div class="champ">
         <label for="observation">Observation</label>
         <input id="observation" name="observation" maxlength="500" [(ngModel)]="observationOuverture" placeholder="Ex. Inventaire du 07/11 au matin" />
       </div>
-      <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="ouverture.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!totalOuverture()">Enregistrer les soldes</button>
+
+      <p class="aide">Chaque compte recoit son solde de depart une seule fois, dans une ecriture datee. Pour garder la trace de qui a apporte
+        cet argent, enregistrez-le plutot comme apport dans Fonds et capitaux.</p>
+
+      <div class="pied-ouverture">
+        <div class="total-ouverture">
+          <small>{{ nombreSaisis() }} compte(s) saisi(s)</small>
+          <strong class="numerique">{{ totalOuverture() | number: '1.0-0' }} F</strong>
+        </div>
+        <div class="actions-formulaire">
+          <button class="bouton secondaire annuler" type="button" (click)="ouverture.set(false)">Annuler</button>
+          <button class="bouton" type="submit" [disabled]="!totalOuverture()">Enregistrer les soldes</button>
+        </div>
       </div>
     </form>
   </app-modale>

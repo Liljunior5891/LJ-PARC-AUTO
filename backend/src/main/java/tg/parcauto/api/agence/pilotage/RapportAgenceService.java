@@ -72,13 +72,14 @@ public class RapportAgenceService {
         TRANSACTIONS("Transactions", "Detail des transactions validees et annulees", false),
         COMMISSIONS("Commissions", "Commissions par service, reseau et operation", true),
         DEPENSES("Depenses", "Depenses de la periode par categorie", true),
-        MOUVEMENTS("Mouvements", "Mouvements entre comptes et regularisations", false),
+        MOUVEMENTS("Mouvements", "Mouvements entre comptes, regularisations et apports de fonds", false),
         CREDITS("Credits et dettes", "Credits, apports, avances et dettes, restant du", true),
         STOCKS("Stock de cartes", "Lots de cartes, quantites restantes et valeur au cout reel", false),
         VENTES_CARTES("Ventes de cartes", "Ventes de cartes : chiffre d'affaires, cout reel, marge", false),
         RECHARGES("Recharges de cartes", "Recharges de cartes et commissions", false),
         RENTABILITE("Rentabilite", "Revenus par service, marge des cartes, charges et resultat", true),
-        ECARTS("Ecarts de caisse", "Ecarts des fermetures de caisse et des clotures", false);
+        ECARTS("Ecarts de caisse", "Ecarts des fermetures de caisse et des clotures", false),
+        APPORTS("Apports de fonds", "Apports des apporteurs et benefice reinvesti, par compte qui les a recus", true);
 
         private final String titre;
         private final String description;
@@ -133,6 +134,7 @@ public class RapportAgenceService {
             case RECHARGES -> recharges(r, ids, noms, du, au);
             case RENTABILITE -> rentabilite(r, ids, du, au);
             case ECARTS -> ecarts(r, ids, noms, du, au);
+            case APPORTS -> apports(r, ids, noms, du, au);
         }
         return r.construire();
     }
@@ -285,15 +287,74 @@ public class RapportAgenceService {
                 .colonne("type", "Type", Format.TEXTE).colonne("de", "De", Format.TEXTE).colonne("vers", "Vers", Format.TEXTE)
                 .colonne("montant", "Montant", Format.MONTANT).colonne("motif", "Motif", Format.TEXTE).colonne("statut", "Statut", Format.TEXTE)
                 .colonne("valide", "Valide par", Format.TEXTE);
+        List<Object[]> lignes = new java.util.ArrayList<>();
         for (MouvementAgence m : em.createQuery("select m from MouvementAgence m where m.agenceId in :agences and m.dateMouvement >= :debut"
                         + " and m.dateMouvement < :fin order by m.dateMouvement", MouvementAgence.class)
                 .setParameter("agences", agences).setParameter("debut", du.atStartOfDay(JourneeCaisse.FUSEAU).toInstant())
                 .setParameter("fin", au.plusDays(1).atStartOfDay(JourneeCaisse.FUSEAU).toInstant()).setMaxResults(MAX_LIGNES).getResultList()) {
-            r.ligne(m.getDateMouvement(), m.getReference(), noms.get(m.getAgenceId()), m.getType().getLibelle(),
+            lignes.add(new Object[]{m.getDateMouvement(), m.getReference(), noms.get(m.getAgenceId()), m.getType().getLibelle(),
                     m.getCompteSourceId() == null ? "" : comptes.get(m.getCompteSourceId()),
                     m.getCompteDestinationId() == null ? "" : comptes.get(m.getCompteDestinationId()), m.getMontant(), m.getMotif(),
-                    m.getStatut().name().replace('_', ' ').toLowerCase(), m.getValideParNom());
+                    m.getStatut().name().replace('_', ' ').toLowerCase(), m.getValideParNom()});
         }
+        // Les apports de fonds entrent aussi sur les comptes : ils figurent parmi les mouvements.
+        Map<Long, String> apporteurs = nomsApporteurs();
+        for (tg.parcauto.api.agence.fonds.ApportAgence a : apportsPeriode(agences, du, au)) {
+            boolean benefice = a.getSource() == tg.parcauto.api.agence.fonds.ApportAgence.Source.BENEFICE;
+            lignes.add(new Object[]{a.getDateApport().atTime(12, 0).atZone(JourneeCaisse.FUSEAU).toInstant(), a.getNumero(),
+                    noms.get(a.getAgenceId()), benefice ? "Benefice reinvesti" : "Apport de fonds",
+                    benefice ? comptes.get(a.getCompteSourceId()) : apporteurs.getOrDefault(a.getApporteurId(), ""),
+                    comptes.get(a.getCompteId()), a.getMontant(), a.getObservations(),
+                    a.getStatut() == tg.parcauto.api.agence.fonds.ApportAgence.Statut.VALIDE ? "valide" : "annule", a.getAuteurNom()});
+        }
+        lignes.sort(java.util.Comparator.comparing(l -> (java.time.Instant) l[0]));
+        for (Object[] l : lignes) {
+            r.ligne(l);
+        }
+    }
+
+    /** Apports de la periode : qui a apporte, combien, sur quel compte ; les annules ne comptent pas. */
+    private void apports(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
+        Map<Long, String> comptes = nomsComptes(agences);
+        Map<Long, String> apporteurs = nomsApporteurs();
+        r.colonne("date", "Date", Format.DATE).colonne("numero", "Numero", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+                .colonne("apporteur", "Apporteur", Format.TEXTE).colonne("compte", "Verse sur", Format.TEXTE)
+                .colonne("montant", "Montant", Format.MONTANT).colonne("observations", "Observations", Format.TEXTE)
+                .colonne("statut", "Statut", Format.TEXTE).colonne("auteur", "Saisi par", Format.TEXTE);
+        long total = 0;
+        long benefice = 0;
+        Map<String, Long> parApporteur = new java.util.TreeMap<>();
+        for (tg.parcauto.api.agence.fonds.ApportAgence a : apportsPeriode(agences, du, au)) {
+            boolean reinvesti = a.getSource() == tg.parcauto.api.agence.fonds.ApportAgence.Source.BENEFICE;
+            String qui = reinvesti ? "Benefice reinvesti (" + comptes.get(a.getCompteSourceId()) + ")"
+                    : apporteurs.getOrDefault(a.getApporteurId(), "");
+            boolean valide = a.getStatut() == tg.parcauto.api.agence.fonds.ApportAgence.Statut.VALIDE;
+            r.ligne(a.getDateApport(), a.getNumero(), noms.get(a.getAgenceId()), qui, comptes.get(a.getCompteId()), a.getMontant(),
+                    valide ? a.getObservations() : joindre(a.getObservations(), "Annule : " + a.getMotifAnnulation()),
+                    valide ? "valide" : "annule", a.getAuteurNom());
+            if (valide) {
+                total += a.getMontant();
+                if (reinvesti) {
+                    benefice += a.getMontant();
+                } else {
+                    parApporteur.merge(qui, a.getMontant(), Long::sum);
+                }
+            }
+        }
+        r.total("montant", total).indicateur("Total des apports", total, Format.MONTANT)
+                .indicateur("Dont benefice reinvesti", benefice, Format.MONTANT);
+        parApporteur.forEach((qui, montant) -> r.indicateur("Apports de " + qui, montant, Format.MONTANT));
+    }
+
+    private List<tg.parcauto.api.agence.fonds.ApportAgence> apportsPeriode(Set<Long> agences, LocalDate du, LocalDate au) {
+        return em.createQuery("select a from ApportAgence a where a.agenceId in :agences and a.dateApport between :du and :au"
+                        + " order by a.dateApport, a.id", tg.parcauto.api.agence.fonds.ApportAgence.class)
+                .setParameter("agences", agences).setParameter("du", du).setParameter("au", au).setMaxResults(MAX_LIGNES).getResultList();
+    }
+
+    private Map<Long, String> nomsApporteurs() {
+        return em.createQuery("select p from Apporteur p", tg.parcauto.api.agence.fonds.Apporteur.class).getResultList().stream()
+                .collect(Collectors.toMap(tg.parcauto.api.agence.fonds.Apporteur::getId, tg.parcauto.api.agence.fonds.Apporteur::getNom));
     }
 
     private void credits(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms) {
@@ -387,6 +448,28 @@ public class RapportAgenceService {
         r.indicateur("Recharges", nombre, Format.NOMBRE).indicateur("Montant recharge", montant, Format.MONTANT)
                 .indicateur("Commissions (seul revenu)", commissions, Format.MONTANT)
                 .indicateur("Solde de recharge disponible", suivi.recharge().soldeActuel(), Format.MONTANT);
+    }
+
+    /**
+     * Resultat net des agences sur la periode : commissions des transactions
+     * validees et marge des ventes de cartes, moins les depenses et les frais
+     * financiers (meme calcul que le rapport de rentabilite).
+     */
+    @Transactional(readOnly = true)
+    public long resultatNet(Set<Long> agences, LocalDate du, LocalDate au) {
+        if (agences.isEmpty()) {
+            return 0;
+        }
+        long commissions = n(em.createQuery("select coalesce(sum(t.commission), 0) from TransactionAgence t where t.agenceId in :agences"
+                        + " and t.statut = :validee and t.journee between :du and :au")
+                .setParameter("agences", agences).setParameter("validee", TransactionAgence.Statut.VALIDEE)
+                .setParameter("du", du).setParameter("au", au).getSingleResult());
+        long marge = cartes.totaux(agences, du, au).marge();
+        long depenses = n(em.createQuery("select coalesce(sum(d.montant), 0) from DepenseAgence d where d.agenceId in :agences and d.statut = :validee"
+                        + " and d.journee between :du and :au")
+                .setParameter("agences", agences).setParameter("validee", DepenseAgence.Statut.VALIDEE).setParameter("du", du).setParameter("au", au)
+                .getSingleResult());
+        return commissions + marge - depenses - credits.fraisFinanciers(agences, du, au);
     }
 
     private void rentabilite(Rapport.Constructeur r, Set<Long> agences, LocalDate du, LocalDate au) {

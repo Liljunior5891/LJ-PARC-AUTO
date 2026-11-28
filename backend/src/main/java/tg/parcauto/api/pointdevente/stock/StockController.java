@@ -29,6 +29,13 @@ import tg.parcauto.api.security.Autorisations;
 public class StockController {
 
     private final StockService service;
+    private final LotService lots;
+
+    @GetMapping("/lots")
+    @Operation(summary = "Lots d'un article (cout par lot, premier entre premier sorti)")
+    public LotService.LotsArticle lots(@RequestParam Long articleId) {
+        return lots.lotsDe(articleId);
+    }
 
     @GetMapping("/mouvements")
     @Operation(summary = "Historique des mouvements, tous articles ou un seul")

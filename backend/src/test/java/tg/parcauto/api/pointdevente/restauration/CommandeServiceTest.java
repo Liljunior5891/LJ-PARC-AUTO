@@ -50,7 +50,7 @@ class CommandeServiceTest {
         repository = mock(CommandeRepository.class);
         MouvementStockRepository mouvements = mock(MouvementStockRepository.class);
         when(mouvements.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        StockService stockService = new StockService(mock(ArticleRepository.class), mouvements, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class));
+        StockService stockService = new StockService(mock(ArticleRepository.class), mouvements, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class));
         venteService = mock(VenteService.class);
         ArticleRepository articles = mock(ArticleRepository.class);
 
@@ -86,7 +86,8 @@ class CommandeServiceTest {
 
         impression = mock(tg.parcauto.api.pointdevente.impression.ImpressionService.class);
         service = new CommandeService(repository, mock(LigneCommandeRepository.class),
-                mock(TableRestaurantRepository.class), articles, stockService, venteService,
+                mock(TableRestaurantRepository.class), articles, stockService,
+                mock(tg.parcauto.api.pointdevente.stock.LotService.class), venteService,
                 mock(tg.parcauto.api.pointdevente.caisse.SessionTravailService.class), mock(NumerotationService.class),
                 impression, mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class),
                 mock(tg.parcauto.api.pointdevente.caisse.PerimetreCaisse.class));

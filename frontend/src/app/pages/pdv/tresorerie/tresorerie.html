@@ -153,6 +153,13 @@
           <span class="textes"><span class="libelle">Sorties par la banque</span><strong>{{ c.sortiesBanque | number: '1.0-0' }}<em> F</em></strong>
             <small>depenses et paiements de fournisseurs</small></span>
         </div>
+        @if (c.parApports) {
+          <div class="carte-apercu vert">
+            <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18l5-5 4 3 7-8" /><path d="M15 8h5v5" /></svg></span>
+            <span class="textes"><span class="libelle">Apports des associes</span><strong>{{ c.parApports | number: '1.0-0' }}<em> F</em></strong>
+              <small>verses a la banque</small></span>
+          </div>
+        }
         @if (c.versFondsReserve) {
           <div class="carte-apercu orange">
             <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3.5" /><path d="M12 4v4.5M12 15.5V20M4 12h4.5M15.5 12H20" /></svg></span>

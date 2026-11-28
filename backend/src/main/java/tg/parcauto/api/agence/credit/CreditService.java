@@ -94,6 +94,10 @@ public class CreditService {
     // ------------------------------------------------------------------ saisie
 
     public CreditDto creer(Requete r, UtilisateurPrincipal auteur) {
+        if (r.type() == CreditAgence.Type.APPORT) {
+            // Les apports se saisissent dans Fonds et capitaux ; les anciens apports restent consultables ici.
+            throw new BusinessException("Les apports de fonds se saisissent dans Finance > Fonds et capitaux");
+        }
         Agence agence = perimetre.exiger(r.agenceId());
         CompteAgence compte = r.compteId() == null ? null : compte(agence, r.compteId());
         if (compte == null && r.type() != CreditAgence.Type.DETTE) {

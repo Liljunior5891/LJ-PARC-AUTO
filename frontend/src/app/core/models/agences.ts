@@ -886,3 +886,77 @@ export interface VersementCommission {
   auteurNom?: string;
   motifAnnulation?: string;
 }
+
+// ------------------------------------------------------- fonds et apports
+export type SourceApport = 'APPORTEUR' | 'BENEFICE';
+
+export interface LigneFonds {
+  compteId: number;
+  libelle: string;
+  type: TypeCompte;
+  fondAlloue?: number | null;
+  solde: number;
+  /** Solde moins fond alloue : negatif, il manque de l'argent. */
+  ecart?: number | null;
+}
+
+export interface AgenceFonds {
+  agenceId: number;
+  agenceNom: string;
+  lignes: LigneFonds[];
+  besoin: number;
+  disponible: number;
+  aInjecter: number;
+  totalApporte: number;
+}
+
+export interface PartApport {
+  apporteurId?: number | null;
+  nom: string;
+  source: SourceApport;
+  montant: number;
+  part: number;
+}
+
+export interface SyntheseFonds {
+  agences: AgenceFonds[];
+  besoin: number;
+  disponible: number;
+  aInjecter: number;
+  parts: PartApport[];
+  totalApports: number;
+  resultatMois: number;
+  reinvestiMois: number;
+}
+
+export interface Apporteur {
+  id: number;
+  nom: string;
+  telephone?: string;
+  observations?: string;
+  actif: boolean;
+  totalApporte: number;
+}
+
+export interface ApportAgence {
+  id: number;
+  numero: string;
+  agenceId: number;
+  agenceNom: string;
+  source: SourceApport;
+  sourceLibelle: string;
+  apporteurId?: number;
+  apporteurNom?: string;
+  montant: number;
+  dateApport: string;
+  compteId: number;
+  compteNom: string;
+  compteSourceId?: number;
+  compteSourceNom?: string;
+  observations?: string;
+  statut: 'VALIDE' | 'ANNULE';
+  auteurNom?: string;
+  annuleLe?: string;
+  annuleParNom?: string;
+  motifAnnulation?: string;
+}

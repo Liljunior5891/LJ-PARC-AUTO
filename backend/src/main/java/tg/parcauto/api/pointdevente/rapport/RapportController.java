@@ -63,7 +63,7 @@ public class RapportController {
      * l'administrateur.
      */
     private static boolean autorise(TypeRapport type) {
-        if (type != TypeRapport.JOURNAL_BANQUE) {
+        if (type != TypeRapport.JOURNAL_BANQUE && type != TypeRapport.APPORTS) {
             return true;
         }
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
@@ -73,7 +73,8 @@ public class RapportController {
     private static void exigerAutorise(TypeRapport type) {
         if (!autorise(type)) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Le journal de banque est reserve a l'administrateur, comme le compte de l'entreprise");
+                    type == TypeRapport.APPORTS ? "Les apports de fonds sont reserves a l'administrateur"
+                            : "Le journal de banque est reserve a l'administrateur, comme le compte de l'entreprise");
         }
     }
 

@@ -15,6 +15,7 @@
 <nav class="onglets-page" aria-label="Sections">
   <button type="button" [class.actif]="onglet() === 'commandes'" (click)="onglet.set('commandes')">Commandes</button>
   <button type="button" [class.actif]="onglet() === 'mouvements'" (click)="onglet.set('mouvements')">Mouvements de stock</button>
+  <button type="button" [class.actif]="onglet() === 'lots'" (click)="onglet.set('lots')">Lots et cout d'achat</button>
 </nav>
 
 @if (succes()) {
@@ -129,6 +130,76 @@
       }
     }
   </div>
+} @else if (onglet() === 'lots') {
+<div class="carte">
+  <p class="explication-lots">
+    Chaque arrivage garde son cout d'achat. Une vente prend d'abord le lot le plus ancien, puis le suivant :
+    la marge est calculee au cout reel de ce qui est vendu, sans rien changer a la caisse.
+  </p>
+  <div class="grille-formulaire">
+    <div class="champ">
+      <label for="article-lots">Article</label>
+      <select id="article-lots" [(ngModel)]="articleLots" (change)="chargerLots()" data-recherche="toujours">
+        <option [ngValue]="null">Choisir un article</option>
+        @for (a of articles(); track a.id) {
+          <option [ngValue]="a.id">{{ a.nom }} ({{ a.code }})</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (lots(); as l) {
+    <div class="resume-lots">
+      <div><span>Stock a vendre</span><strong>{{ l.quantite | number: '1.0-3' }} {{ uniteDe(l.articleId) }}</strong></div>
+      <div><span>Valeur au cout d'achat</span><strong>{{ l.valeur | number: '1.0-0' }} F</strong></div>
+      <div><span>Cout de la prochaine vente</span>
+        <strong>{{ l.coutProchaineVente != null ? (l.coutProchaineVente | number: '1.0-2') + ' F' : '—' }}</strong></div>
+      @if (l.aCouvrir > 0) {
+        <div class="a-couvrir"><span>Vendu avant arrivage</span>
+          <strong>{{ l.aCouvrir | number: '1.0-3' }} {{ uniteDe(l.articleId) }}</strong>
+          <small>couvert par la prochaine entree</small></div>
+      }
+    </div>
+
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead>
+          <tr>
+            <th>Entree</th>
+            <th>Origine</th>
+            <th class="numerique">Cout unitaire</th>
+            <th class="numerique">Entre</th>
+            <th class="numerique">Reste</th>
+            <th class="numerique">Valeur restante</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lot of l.lots; track lot.id) {
+            <tr [class.lot-epuise]="lot.quantiteRestante <= 0">
+              <td>{{ lot.dateEntree | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                {{ libellesOrigine[lot.origine] }}
+                @if (lot.id === lotEnCours()) { <span class="badge-en-cours">En vente</span> }
+                @if (lot.reference) { <br /><small>{{ lot.reference }}</small> }
+              </td>
+              <td class="numerique">
+                @if (lot.coutUnitaire != null) { {{ lot.coutUnitaire | number: '1.0-2' }} F }
+                @else { <span class="sans-cout" title="Aucun prix d'achat connu : compte pour zero dans la marge">Non renseigne</span> }
+              </td>
+              <td class="numerique">{{ lot.quantiteInitiale | number: '1.0-3' }}</td>
+              <td class="numerique"><strong>{{ lot.quantiteRestante | number: '1.0-3' }}</strong></td>
+              <td class="numerique">{{ (lot.coutUnitaire ?? 0) * lot.quantiteRestante | number: '1.0-0' }} F</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="vide">Aucun lot pour cet article.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (articleLots) {
+    <p class="vide">Chargement...</p>
+  }
+</div>
 } @else {
 <div class="carte">
   <div class="grille-formulaire">
@@ -222,7 +293,7 @@
           <div class="champ">
             <label for="cout">Cout unitaire d'achat (F)</label>
             <input id="cout" name="cout" type="number" min="0" step="any" [(ngModel)]="coutUnitaire" />
-            <small>Devient le cout de reference pour la marge</small>
+            <small>Ouvre un lot a ce cout ; les ventes prennent d'abord les lots plus anciens</small>
           </div>
         }
         @if (lieux().length) {

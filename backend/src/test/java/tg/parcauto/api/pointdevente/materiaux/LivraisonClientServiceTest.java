@@ -57,8 +57,8 @@ class LivraisonClientServiceTest {
 
     @BeforeEach
     void preparer() {
-        stock = new StockService(articles, mouvements, lieux);
-        service = new LivraisonClientService(bons, ventes, stock, numerotation, reglages, soldes, sessionsTravail, lieux, retraits, perimetre, caisses,
+        stock = new StockService(articles, mouvements, lieux, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class));
+        service = new LivraisonClientService(bons, ventes, stock, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class), numerotation, reglages, soldes, sessionsTravail, lieux, retraits, perimetre, caisses,
                 org.mockito.Mockito.mock(DepotClientService.class));
         org.mockito.Mockito.lenient().when(caisses.especesDuTiroir(any())).thenReturn(BigDecimal.valueOf(10_000_000));
         when(numerotation.prochainNumero("BL")).thenReturn("BL-1");

@@ -64,4 +64,8 @@ public class CompteAgence extends BaseEntity {
 
     @Column(nullable = false)
     private boolean actif = true;
+
+    /** Fonds de roulement dont le compte a besoin pour tourner ; vide : pas d'objectif. */
+    @Column(name = "fond_alloue")
+    private Long fondAlloue;
 }

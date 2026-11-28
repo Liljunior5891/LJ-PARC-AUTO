@@ -143,6 +143,39 @@ export interface MouvementStock {
   stockLieuApres?: number | null;
 }
 
+/** Origine d'un lot de cout d'achat. */
+export type OrigineLot = 'STOCK_EXISTANT' | 'ENTREE' | 'INVENTAIRE' | 'RETOUR';
+
+export const LIBELLES_ORIGINE_LOT: Record<OrigineLot, string> = {
+  STOCK_EXISTANT: 'Stock existant',
+  ENTREE: 'Entree',
+  INVENTAIRE: "Surplus d'inventaire",
+  RETOUR: 'Retour'
+};
+
+/** Lot de stock : une entree a son cout ; les ventes prennent d'abord les plus anciens. */
+export interface LotStock {
+  id: number;
+  dateEntree: string;
+  origine: OrigineLot;
+  reference?: string | null;
+  coutUnitaire?: number | null;
+  quantiteInitiale: number;
+  quantiteRestante: number;
+}
+
+export interface LotsArticle {
+  articleId: number;
+  /** Stock encore a vendre, reparti dans les lots. */
+  quantite: number;
+  valeur: number;
+  /** Cout de la prochaine unite vendue : celui du plus ancien lot entame. */
+  coutProchaineVente?: number | null;
+  /** Vendu au-dela du stock (vente sur arrivage), couvert par la prochaine entree. */
+  aCouvrir: number;
+  lots: LotStock[];
+}
+
 // ------------------------------------------------- commandes fournisseurs
 
 export type StatutCommandeFournisseur = 'EN_COURS' | 'PARTIELLE' | 'RECUE' | 'ANNULEE';

@@ -167,8 +167,10 @@ public class SoldeService {
     // ------------------------------------------------------- soldes d'ouverture
 
     /**
-     * Soldes d'ouverture de l'agence, en une seule ecriture horodatee. Un compte
-     * qui a deja des mouvements ne recoit plus de solde d'ouverture.
+     * Soldes d'ouverture de l'agence, en une seule ecriture horodatee. Chaque
+     * compte n'en recoit qu'un. Un compte qui a deja servi (une vente de carte
+     * encaissee avant la saisie, par exemple) peut encore le recevoir : le
+     * montant, l'argent present avant l'activite, s'ajoute a son solde.
      */
     public Etat ouvrir(Long agenceId, Ouverture demande) {
         Agence agence = perimetre.exiger(agenceId);
@@ -188,9 +190,9 @@ public class SoldeService {
             if (compte == null || !compte.getAgenceId().equals(agence.getId())) {
                 throw new BusinessException("Le compte " + s.compteId() + " n'appartient pas a l'agence " + agence.getNom());
             }
-            if (lignes.existsByCompteId(compte.getId())) {
+            if (lignes.existsByCompteIdAndEcritureNature(compte.getId(), NatureEcriture.OUVERTURE)) {
                 throw new BusinessException("Le compte " + compte.getLibelle()
-                        + " a deja des mouvements : son solde ne se corrige plus que par une regularisation");
+                        + " a deja son solde d'ouverture : il ne se corrige plus que par une regularisation");
             }
             mouvements.add(RegistreService.Mouvement.de(compte.getId(), s.montant()));
         }

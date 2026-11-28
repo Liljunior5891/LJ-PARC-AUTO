@@ -15,6 +15,9 @@ public interface LigneRegistreRepository extends JpaRepository<LigneRegistre, Lo
 
     boolean existsByCompteId(Long compteId);
 
+    /** Le compte a deja recu un solde d'ouverture. */
+    boolean existsByCompteIdAndEcritureNature(Long compteId, NatureEcriture nature);
+
     List<LigneRegistre> findByEcritureIdOrderByIdAsc(Long ecritureId);
 
     /** Historique d'un compte, du plus recent au plus ancien. */

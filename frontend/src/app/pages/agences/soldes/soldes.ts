@@ -10,6 +10,17 @@ import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 
+/** Comptes sans solde d'ouverture : ils sont alimentes depuis la caisse generale. */
+const SANS_OUVERTURE: TypeCompte[] = ['CAISSE_CAISSIER', 'PETITE_CAISSE'];
+
+const GROUPES_OUVERTURE: { code: string; titre: string; aide: string; types: TypeCompte[] }[] = [
+  { code: 'especes', titre: 'Especes', aide: 'Billets et pieces comptes dans la caisse de l’agence', types: ['CAISSE_GENERALE'] },
+  { code: 'floats', titre: 'Floats des services', aide: 'Solde releve chez chaque operateur (application, USSD ou releve)', types: ['FLOAT'] },
+  { code: 'recharges', titre: 'Comptes de recharge', aide: 'Solde disponible pour recharger les cartes', types: ['RECHARGE'] },
+  { code: 'banque', titre: 'Banque', aide: 'Solde du releve bancaire', types: ['BANQUE'] },
+  { code: 'autres', titre: 'Autres comptes', aide: 'Commissions deja acquises et fonds d’exploitation', types: ['COMMISSIONS', 'FONDS_EXPLOITATION'] }
+];
+
 const FAMILLES: Record<FamilleCompte, string> = {
   CASH: 'Cash',
   VIRTUEL: 'Virtuel',
@@ -70,7 +81,25 @@ export class SoldesAgences implements OnInit {
   montantsOuverture: Record<number, number | null> = {};
   observationOuverture = '';
   readonly erreurModale = signal<string | null>(null);
-  readonly comptesOuvrables = computed(() => (this.agence()?.comptes ?? []).filter((c) => c.actif && c.nombreMouvements === 0));
+  /**
+   * Comptes qui peuvent encore recevoir leur solde d'ouverture : actifs et
+   * jamais ouverts, meme s'ils ont deja servi (une vente encaissee avant la
+   * saisie). Les caisses des caissiers et les petites caisses partent de zero :
+   * elles sont alimentees depuis la caisse generale.
+   */
+  readonly comptesOuvrables = computed(() => (this.agence()?.comptes ?? []).filter((c) => this.ouvrable(c)));
+  /** Aucun compte de l'agence n'a encore de solde d'ouverture. */
+  readonly premiereOuverture = computed(() => {
+    const comptes = (this.agence()?.comptes ?? []).filter((c) => !SANS_OUVERTURE.includes(c.type));
+    return comptes.length > 0 && comptes.every((c) => c.ouverture === 0);
+  });
+  /** Groupes du formulaire d'ouverture, dans l'ordre ou l'on compte. */
+  readonly groupesOuverture = computed(() => {
+    const comptes = (this.agence()?.comptes ?? []).filter((c) => c.actif && !SANS_OUVERTURE.includes(c.type));
+    return GROUPES_OUVERTURE
+      .map((g) => ({ ...g, comptes: comptes.filter((c) => g.types.includes(c.type)) }))
+      .filter((g) => g.comptes.length);
+  });
 
   // Compte bancaire / reglage d'un compte
   readonly compteEdite = signal<CompteAgence | 'nouveau' | null>(null);
@@ -192,6 +221,18 @@ export class SoldesAgences implements OnInit {
     this.observationOuverture = '';
     this.erreurModale.set(null);
     this.ouverture.set(true);
+  }
+
+  ouvrable(c: CompteAgence): boolean {
+    return c.actif && c.ouverture === 0 && !SANS_OUVERTURE.includes(c.type);
+  }
+
+  totalGroupe(comptes: CompteAgence[]): number {
+    return comptes.reduce((s, c) => s + (this.ouvrable(c) ? Math.max(0, this.montantsOuverture[c.id] ?? 0) : c.ouverture), 0);
+  }
+
+  nombreSaisis(): number {
+    return Object.values(this.montantsOuverture).filter((m) => m != null && m > 0).length;
   }
 
   totalOuverture(): number {

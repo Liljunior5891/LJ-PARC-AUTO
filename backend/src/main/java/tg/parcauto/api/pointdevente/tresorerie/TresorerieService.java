@@ -69,6 +69,8 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientRepository depotsClients;
     /** Avances versees aux fournisseurs (coffre, banque) et remboursements d'avance (banque). */
     private final tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository avancesFournisseurs;
+    /** Apports de fonds des associes : ils entrent a la banque ou dans le coffre d'un gerant. */
+    private final tg.parcauto.api.pointdevente.apport.ApportPdvRepository apports;
 
     private static final long TAILLE_MAX_PIECE = 15L * 1024 * 1024;
     private static final Instant ORIGINE = Instant.parse("2000-01-01T00:00:00Z");
@@ -139,7 +141,9 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
                                    /** Apports directs de l'entreprise au fonds de reserve. */
                                    BigDecimal versFondsReserve,
                                    /** Versements aux associes payes par le compte de l'entreprise. */
-                                   BigDecimal versAssocies) {
+                                   BigDecimal versAssocies,
+                                   /** Apports de fonds verses a la banque. */
+                                   BigDecimal parApports) {
     }
 
     /** Compteurs des validations en attente, pour les pastilles du menu. */
@@ -474,14 +478,26 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
             versAssocies = versAssocies.add(d.getMontant());
             entrees.add(new MouvementCoffre(d.getSoumisLe(), d.getNumero(), libelleVersement(d), null, d.getMontant()));
         }
+        BigDecimal parApports = BigDecimal.ZERO;
+        for (var a : apports.valides(tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.BANQUE)) {
+            parApports = parApports.add(a.getMontant());
+            entrees.add(new MouvementCoffre(a.getDateApport().atTime(12, 0).atZone(java.time.ZoneId.of("Africa/Lome")).toInstant(),
+                    a.getNumero(), a.libelle(), a.getMontant(), null));
+        }
         entrees.sort(Comparator.comparing(MouvementCoffre::date).reversed());
         List<SoldeCoffre> coffres = gerants().stream()
                 .map(g -> new SoldeCoffre((Long) g[0], (String) g[1], solde((Long) g[0])))
                 .sorted(Comparator.comparing(SoldeCoffre::solde).reversed())
                 .toList();
-        return new CompteEntreprise(parDegagements.add(parRemises).add(electroniques).add(rembAvances).subtract(sorties)
-                .subtract(versFonds).subtract(versAssocies), parDegagements, parRemises, electroniques, sorties, coffres,
-                entrees.size() > 150 ? entrees.subList(0, 150) : entrees, versFonds, versAssocies);
+        return new CompteEntreprise(parDegagements.add(parRemises).add(electroniques).add(rembAvances).add(parApports)
+                .subtract(sorties).subtract(versFonds).subtract(versAssocies), parDegagements, parRemises, electroniques,
+                sorties, coffres, entrees.size() > 150 ? entrees.subList(0, 150) : entrees, versFonds, versAssocies, parApports);
+    }
+
+    /** Coffres des gerants et leur solde, pour choisir ou verser un apport en especes. */
+    @Transactional(readOnly = true)
+    public List<SoldeCoffre> coffres() {
+        return gerants().stream().map(g -> new SoldeCoffre((Long) g[0], (String) g[1], solde((Long) g[0]))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -550,6 +566,11 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
                 mouvements.add(new MouvementCoffre(d.getSoumisLe(), d.getNumero(), libelleVersement(d), null, d.getMontant()));
             }
         }
+        for (var a : apports.valides(tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.COFFRE)) {
+            if (gerantId.equals(a.getCoffreId())) {
+                mouvements.add(new MouvementCoffre(a.getEnregistreLe(), a.getNumero(), a.libelle(), a.getMontant(), null));
+            }
+        }
         mouvements.sort(Comparator.comparing(MouvementCoffre::date).reversed());
         return new Coffre(gerantId, nom, solde(gerantId),
                 degagements.findFirstByGerantIdAndStatut(gerantId, DegagementCoffre.Statut.EN_ATTENTE).map(this::dto)
@@ -559,10 +580,11 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
 
     /**
      * Remises recues − depots en banque valides − depenses et paiements payes depuis le coffre
-     * − versements aux associes engages (l'argent est depose a la banque des la saisie).
+     * − versements aux associes engages (l'argent est depose a la banque des la saisie)
+     * + apports de fonds verses dans le coffre.
      */
     public BigDecimal solde(Long gerantId) {
-        return remises.recuParCoffre(gerantId).subtract(degagements.sortiParCoffre(gerantId))
+        return remises.recuParCoffre(gerantId).add(apports.entreDansCoffre(gerantId)).subtract(degagements.sortiParCoffre(gerantId))
                 .subtract(depenses.sortiDuCoffre(gerantId)).subtract(reglementsFournisseurs.sortiDuCoffre(gerantId))
                 .subtract(depotsAssocies.sortiDuCoffre(gerantId)).subtract(avancesFournisseurs.sortiDuCoffre(gerantId));
     }

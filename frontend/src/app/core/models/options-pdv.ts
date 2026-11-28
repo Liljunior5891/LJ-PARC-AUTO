@@ -320,6 +320,8 @@ export interface CompteEntreprise {
   versFondsReserve?: number;
   /** Versements aux associes payes par le compte de l'entreprise. */
   versAssocies?: number;
+  /** Apports de fonds des associes verses a la banque. */
+  parApports?: number;
 }
 
 export interface EnAttenteTresorerie {

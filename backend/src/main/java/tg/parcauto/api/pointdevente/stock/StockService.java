@@ -37,6 +37,7 @@ public class StockService {
     private final ArticleRepository articleRepository;
     private final MouvementStockRepository repository;
     private final LieuStockService lieux;
+    private final LotService lotsService;
 
     public record Saisie(
             @NotNull Long articleId,
@@ -289,6 +290,12 @@ public class StockService {
         });
     }
 
+    /** Dernier mouvement d'un article portant ce motif ; nul s'il n'y en a pas. */
+    @Transactional(readOnly = true)
+    public MouvementStock mouvementDuMotif(Article article, String motif) {
+        return repository.findFirstByArticleIdAndMotifOrderByIdDesc(article.getId(), motif).orElse(null);
+    }
+
     /** Lieu du dernier mouvement portant ce motif : une annulation y remet ce qui en est sorti. */
     @Transactional(readOnly = true)
     public LieuStock lieuDuMouvement(Article article, String motif) {
@@ -317,10 +324,12 @@ public class StockService {
     /** Marchandise perdue en route : elle n'etait plus dans aucun lieu, seul le total baisse. */
     public void perdreEnTransit(Article article, LieuStock lieu, BigDecimal quantite, String motif) {
         article.setStockActuel(article.getStockActuel().subtract(quantite).max(BigDecimal.ZERO));
-        tracer(article, lieu, lieux.ligne(lieu, article), TypeMouvementStock.PERTE, quantite.negate(), motif);
+        MouvementStock perte = tracer(article, lieu, lieux.ligne(lieu, article), TypeMouvementStock.PERTE,
+                quantite.negate(), motif);
+        coutDeSortie(perte, lotsService.consommer(article, quantite, SortieLot.Source.MOUVEMENT, perte.getId(), false));
     }
 
-    private void tracer(Article article, LieuStock lieu, StockLieu s, TypeMouvementStock type, BigDecimal quantite, String motif) {
+    private MouvementStock tracer(Article article, LieuStock lieu, StockLieu s, TypeMouvementStock type, BigDecimal quantite, String motif) {
         MouvementStock mouvement = new MouvementStock();
         mouvement.setArticle(article);
         mouvement.setLieu(lieu);
@@ -330,7 +339,7 @@ public class StockService {
         mouvement.setStockLieuApres(s.getStock());
         mouvement.setDateMouvement(Instant.now());
         mouvement.setMotif(motif);
-        repository.save(mouvement);
+        return repository.save(mouvement);
     }
 
     private String insuffisant(Article article, LieuStock lieu) {
@@ -381,6 +390,42 @@ public class StockService {
         mouvement.setDateMouvement(Instant.now());
         mouvement.setMotif(motif == null || motif.isBlank() ? null : motif.trim());
         mouvement.setVenteId(venteId);
-        return repository.save(mouvement);
+        repository.save(mouvement);
+        suivreLots(mouvement, article, variation);
+        return mouvement;
+    }
+
+    /**
+     * Les entrees ouvrent un lot, les sorties hors vente (sortie, perte, inventaire
+     * en moins) prennent aux plus anciens. Ventes et retours de vente sont suivis
+     * par la vente elle-meme, qui consomme ses lots des l'encaissement.
+     */
+    private void suivreLots(MouvementStock mouvement, Article article, BigDecimal variation) {
+        if (variation.signum() == 0) {
+            return;
+        }
+        switch (mouvement.getType()) {
+            case ENTREE -> lotsService.entrer(article, variation, mouvement.getCoutUnitaire(),
+                    LotStock.Origine.ENTREE, mouvement.getMotif());
+            case INVENTAIRE -> {
+                if (variation.signum() > 0) {
+                    lotsService.entrer(article, variation, null, LotStock.Origine.INVENTAIRE, mouvement.getMotif());
+                } else {
+                    coutDeSortie(mouvement, lotsService.consommer(article, variation.negate(),
+                            SortieLot.Source.MOUVEMENT, mouvement.getId(), false));
+                }
+            }
+            case SORTIE, PERTE -> coutDeSortie(mouvement, lotsService.consommer(article, variation.negate(),
+                    SortieLot.Source.MOUVEMENT, mouvement.getId(), false));
+            default -> {
+            }
+        }
+    }
+
+    /** Une sortie hors vente garde le cout moyen des lots qu'elle a pris. */
+    private static void coutDeSortie(MouvementStock mouvement, BigDecimal coutTotal) {
+        if (coutTotal != null && mouvement.getCoutUnitaire() == null && mouvement.getQuantite().signum() != 0) {
+            mouvement.setCoutUnitaire(coutTotal.divide(mouvement.getQuantite().abs(), 2, java.math.RoundingMode.HALF_UP));
+        }
     }
 }

@@ -267,3 +267,59 @@ tr.cliquable {
 .sans-paiement {
   color: var(--couleur-texte-doux);
 }
+
+/* Lots et cout d'achat : resume du stock a vendre, puis un lot par ligne. */
+.explication-lots {
+  margin: 0 0 0.9rem;
+  color: var(--couleur-texte-doux);
+}
+
+.resume-lots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 10px;
+  }
+
+  span,
+  small {
+    color: var(--couleur-texte-doux);
+    font-size: 0.8rem;
+  }
+
+  strong {
+    font-size: 1.1rem;
+  }
+
+  .a-couvrir {
+    border-color: #f0c27a;
+    background: #fff8ec;
+  }
+}
+
+.badge-en-cours {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--couleur-succes) 14%, #fff);
+  color: var(--couleur-succes);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+tr.lot-epuise td {
+  color: var(--couleur-texte-doux);
+}
+
+.sans-cout {
+  color: #b35f00;
+  font-size: 0.85rem;
+}

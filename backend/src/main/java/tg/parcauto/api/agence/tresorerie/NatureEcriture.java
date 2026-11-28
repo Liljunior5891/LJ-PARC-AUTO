@@ -11,7 +11,8 @@ public enum NatureEcriture {
     DEPENSE("Depense"),
     CREDIT("Credit ou dette"),
     CARTE("Cartes prepayees"),
-    COMMISSION("Versement de commissions");
+    COMMISSION("Versement de commissions"),
+    APPORT("Apport de fonds");
 
     private final String libelle;
 

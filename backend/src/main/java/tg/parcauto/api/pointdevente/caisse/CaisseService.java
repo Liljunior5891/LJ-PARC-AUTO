@@ -251,6 +251,30 @@ public class CaisseService {
         return mouvementRepository.save(m);
     }
 
+    /** Apport de fonds en especes : une entree dans la session ouverte, qui pese sur les especes attendues. */
+    public MouvementCaisse entreeApport(Long sessionId, BigDecimal montant, String motif, UtilisateurPrincipal admin) {
+        return enregistrerMouvement(sessionId, MouvementCaisse.Type.ENTREE, montant,
+                motif.length() <= 255 ? motif : motif.substring(0, 255), admin, false);
+    }
+
+    /**
+     * Annulation d'un apport verse en caisse : son entree disparait, tant que la session est
+     * ouverte et que le tiroir contient encore ces especes (sorties en attente deduites).
+     */
+    public void retirerEntreeApport(Long mouvementId, String piece) {
+        MouvementCaisse m = mouvementRepository.findById(mouvementId)
+                .orElseThrow(() -> new BusinessException("L'entree en caisse de " + piece + " est introuvable"));
+        SessionCaisse session = chargerOuverteVerrouillee(m.getSession().getId());
+        BigDecimal disponible = especesAttendues(session, totaux(session.getId()), mouvements(session.getId()))
+                .subtract(sortiesAttente.enAttenteSession(session.getId()))
+                .subtract(depensesPdv.enAttenteSession(session.getId()));
+        if (m.getMontant().compareTo(disponible) > 0) {
+            throw new BusinessException("Annulation impossible : le tiroir de " + session.getCaisse().getNom()
+                    + " ne contient plus que " + entier(disponible.max(BigDecimal.ZERO)) + " F d'especes disponibles");
+        }
+        mouvementRepository.delete(m);
+    }
+
     /** Retire la sortie d'une depense ou d'un reglement annule, tant que la session est ouverte. */
     public void retirerSortie(MouvementCaisse mouvement, String piece) {
         SessionCaisse session = mouvement.getSession();

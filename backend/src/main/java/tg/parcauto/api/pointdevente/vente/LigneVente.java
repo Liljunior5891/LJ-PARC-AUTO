@@ -53,7 +53,7 @@ public class LigneVente extends BaseEntity {
     private String note;
 
     /** Cout d'achat unitaire au moment de la vente, pour une marge qui ne varie plus ensuite. */
-    @Column(name = "prix_achat", precision = 16, scale = 2)
+    @Column(name = "prix_achat", precision = 20, scale = 6)
     private BigDecimal prixAchat;
 
     /** Conditionnement vendu (tonne, botte, carton) ; nul pour l'unite de base. */

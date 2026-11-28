@@ -56,7 +56,7 @@ class StockParLieuTest {
 
     @BeforeEach
     void preparer() {
-        stock = new StockService(articles, mouvements, lieux);
+        stock = new StockService(articles, mouvements, lieux, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class));
         service = new TransfertService(transferts, articles, lieux, stock, numerotation);
         agoe = lieu(1L, "Agoe", LieuStock.Type.MAGASIN);
         depot = lieu(2L, "Depot", LieuStock.Type.ENTREPOT);

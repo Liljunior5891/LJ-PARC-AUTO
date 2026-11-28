@@ -39,6 +39,7 @@ public class LivraisonClientService {
     private final BonLivraisonRepository repository;
     private final VenteRepository venteRepository;
     private final StockService stockService;
+    private final tg.parcauto.api.pointdevente.stock.LotService lotsService;
     private final NumerotationService numerotation;
     private final ReglageMateriauxService reglages;
     private final SoldeResteRepository soldeRepository;
@@ -217,10 +218,19 @@ public class LivraisonClientService {
                     .divide(ligne.getQuantite(), 2, RoundingMode.HALF_UP);
             BigDecimal total = toute ? ligne.getTotal()
                     : ligne.getPrixUnitaire().multiply(renonce).setScale(2, RoundingMode.HALF_UP).subtract(remise);
+            // Cout d'une unite de base de la ligne, si la quantite rendue n'a plus de lot connu.
+            BigDecimal coutBase = ligne.getPrixAchat() == null || ligne.getQuantiteBase().signum() == 0 ? null
+                    : ligne.getPrixAchat().multiply(ligne.getQuantite())
+                            .divide(ligne.getQuantiteBase(), 4, RoundingMode.HALF_UP);
             BigDecimal base = ligne.solder(renonce);
             ligne.setRemise(ligne.getRemise().subtract(remise));
             ligne.setTotal(ligne.getTotal().subtract(total));
             stockService.liberer(ligne.getArticle(), ligne.getLieu(), base);
+            // Ce que le client ne prend plus redevient du stock a vendre, dans ses lots.
+            if (ligne.stockSuivi()) {
+                lotsService.restituer(ligne.getArticle(), base,
+                        tg.parcauto.api.pointdevente.stock.SortieLot.Source.VENTE, vente.getId(), coutBase);
+            }
             brut = brut.add(total);
 
             LigneSoldeReste l = new LigneSoldeReste();
@@ -297,6 +307,10 @@ public class LivraisonClientService {
             LigneVente ligne = l.getLigneVente();
             ligne.restaurer(l.getQuantite(), l.getQuantiteBase(), l.getRemise(), l.getTotal());
             stockService.reserverSansLimite(ligne.getArticle(), ligne.getLieu(), l.getQuantiteBase());
+            if (ligne.stockSuivi()) {
+                lotsService.consommer(ligne.getArticle(), l.getQuantiteBase(),
+                        tg.parcauto.api.pointdevente.stock.SortieLot.Source.VENTE, vente.getId(), true);
+            }
         }
         vente.setTotalBrut(vente.getTotalBrut().add(solde.getMontantBrut()));
         vente.setRemise(vente.getRemise().add(solde.getMontantBrut().subtract(solde.getMontant())));

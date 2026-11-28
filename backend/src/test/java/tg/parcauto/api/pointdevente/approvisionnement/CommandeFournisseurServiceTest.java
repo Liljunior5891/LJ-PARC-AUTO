@@ -62,7 +62,7 @@ class CommandeFournisseurServiceTest {
                         mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class),
                         mock(tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository.class));
         service = new CommandeFournisseurService(repository, articles,
-                new StockService(articles, mouvements, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class)), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), mock(NumerotationService.class),
+                new StockService(articles, mouvements, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class)), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), mock(NumerotationService.class),
                 fournisseurs);
     }
 

@@ -127,9 +127,6 @@
           <input id="taux" name="taux" type="number" min="0" step="0.01" [(ngModel)]="f.tauxInteret" />
         </div>
       </div>
-      @if (f.type === 'APPORT') {
-        <label class="case"><input type="checkbox" name="remboursable" [(ngModel)]="f.remboursable" /> Apport remboursable</label>
-      }
       <fieldset class="echeancier">
         <legend>Echeancier (facultatif)</legend>
         @for (e of echeances; track $index; let i = $index) {

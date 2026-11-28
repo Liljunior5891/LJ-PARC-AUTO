@@ -21,6 +21,7 @@ import {
   CategoriePdv,
   CategorieRequete,
   Encaissement,
+  LotsArticle,
   MouvementStock,
   SaisieStock,
   SessionCaisse,
@@ -112,6 +113,11 @@ export class PdvService {
       params = params.set('articleId', articleId);
     }
     return this.http.get<Page<MouvementStock>>(`${this.base}/stock/mouvements`, { params });
+  }
+
+  /** Lots d'un article, premier entre premier sorti. */
+  lots(articleId: number): Observable<LotsArticle> {
+    return this.http.get<LotsArticle>(`${this.base}/stock/lots`, { params: new HttpParams().set('articleId', articleId) });
   }
 
   saisirMouvement(saisie: SaisieStock): Observable<MouvementStock> {
