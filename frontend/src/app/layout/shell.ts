@@ -313,6 +313,16 @@ export class Shell {
       ]
     },
     {
+      // Nova Examen : examens en ligne surveilles.
+      id: 'examen', libelle: 'Examen', module: 'EXAMEN',
+      entrees: [
+        { libelle: 'Examens', route: '/examen/examens', description: 'Creer, publier et suivre les examens et devoirs' },
+        { libelle: 'Eleves', route: '/examen/eleves', description: 'Inscriptions, matricules, mots de passe et tiers-temps', roles: ['ADMIN', 'PROF'] },
+        { libelle: 'Professeurs', route: '/examen/profs', description: 'Comptes, domaines et cours des professeurs', roles: ['ADMIN'] },
+        { libelle: 'Etablissements', route: '/examen/structure', description: 'Annees, trimestres, filieres, classes et matieres', roles: ['ADMIN'] }
+      ]
+    },
+    {
       // Agences multiservices : soldes centralises, agences, catalogue et reglages.
       id: 'agences', libelle: 'Agences', module: 'AGENCES',
       entrees: [

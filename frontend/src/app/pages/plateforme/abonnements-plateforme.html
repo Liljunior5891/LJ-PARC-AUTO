@@ -141,6 +141,7 @@
             <li><span>Agences</span><strong>{{ limite(f.maxAgences) }}</strong></li>
             <li><span>Caisses</span><strong>{{ limite(f.maxCaisses) }}</strong></li>
             <li><span>Employes pointes</span><strong>{{ limite(f.maxEmployes) }}</strong></li>
+            <li><span>Eleves</span><strong>{{ limite(f.maxEleves) }}</strong></li>
           </ul>
           <footer>
             <small class="doux">{{ f.abonnes }} entreprise(s) abonnee(s)</small>
@@ -246,6 +247,8 @@
           <input id="fo-c" name="maxCaisses" type="number" min="0" [(ngModel)]="saisieFormule.maxCaisses" placeholder="Illimite" /></div>
         <div class="champ"><label for="fo-e">Employes pointes</label>
           <input id="fo-e" name="maxEmployes" type="number" min="0" [(ngModel)]="saisieFormule.maxEmployes" placeholder="Illimite" /></div>
+        <div class="champ"><label for="fo-el">Eleves (examen)</label>
+          <input id="fo-el" name="maxEleves" type="number" min="0" [(ngModel)]="saisieFormule.maxEleves" placeholder="Illimite" /></div>
       </div>
 
       <div class="cases">

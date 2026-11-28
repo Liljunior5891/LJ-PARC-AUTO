@@ -70,6 +70,13 @@ public enum ModuleApplicatif {
                     + "et historique de chaque employe.",
             true,
             EnumSet.of(Role.ADMIN, Role.GERANT, Role.GESTIONNAIRE_PARC, Role.SUPERVISEUR_AGENCE),
+            List.of()),
+    EXAMEN(
+            "Nova Examen",
+            "Examens en ligne surveilles : etablissements, classes, profs et eleves, tous types de questions, "
+                    + "passation sur PC ou telephone avec detection des sorties, filigrane et reponses gardees hors ligne.",
+            true,
+            EnumSet.of(Role.ADMIN, Role.PROF, Role.SURVEILLANT, Role.CORRECTEUR),
             List.of());
 
     /** Declinaison d'un module, choisie par l'entreprise. */

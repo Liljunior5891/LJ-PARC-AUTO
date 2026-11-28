@@ -1,0 +1,122 @@
+<div class="entete-page">
+  <div>
+    <h1>Professeurs</h1>
+    <p class="sous-titre">Chaque professeur se connecte avec son compte et ne voit que ses cours : une matiere dans une classe.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="nouveau()">+ Nouveau professeur</button>
+  </div>
+</div>
+
+@if (erreur()) {
+  <div class="message erreur">{{ erreur() }}</div>
+}
+
+<div class="carte barre-filtres">
+  <div class="filtres-ligne">
+    <input class="recherche" type="search" placeholder="Nom, e-mail, domaine, matiere..." aria-label="Recherche"
+           [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </div>
+</div>
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Professeur</th><th>Domaine</th><th>Cours</th><th>Etat</th><th></th></tr></thead>
+      <tbody>
+        @for (p of filtres(); track p.id) {
+          <tr [class.inactif]="!p.actif">
+            <td><strong>{{ p.nomComplet }}</strong><small class="sous-ligne">{{ p.email }}{{ p.telephone ? ' · ' + p.telephone : '' }}</small></td>
+            <td>{{ p.domaine || '—' }}</td>
+            <td>
+              @for (c of p.cours; track c.id) { <span class="etiquette-douce">{{ c.matiere }} · {{ c.classe }}</span> }
+              @empty { <span class="sous-ligne">Aucun cours</span> }
+            </td>
+            <td><span class="etiquette" [class.actif]="p.actif" [class.inactif]="!p.actif">{{ p.actif ? 'Actif' : 'Inactif' }}</span></td>
+            <td class="actions-ligne"><button class="bouton secondaire petit info" type="button" (click)="modifier(p)">Modifier</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5"><p class="message vide">Aucun professeur.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (edition(); as ed) {
+  <app-modale [titre]="ed === 'nouveau' ? 'Nouveau professeur' : ed.nomComplet" largeur="820px"
+              [erreur]="erreurFormulaire()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      @if (ed === 'nouveau') {
+        @if (comptes().length) {
+          <div class="champ">
+            <label for="p-compte">Compte existant au profil Professeur</label>
+            <select id="p-compte" name="compte" [(ngModel)]="f.utilisateurId">
+              <option [ngValue]="null">Aucun : creer un nouveau compte</option>
+              @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.nomComplet }} · {{ c.email }}</option> }
+            </select>
+          </div>
+        }
+        @if (!f.utilisateurId) {
+          <div class="grille-formulaire">
+            <div class="champ"><label for="p-nom">Nom <span class="requis">*</span></label>
+              <input id="p-nom" name="nom" required maxlength="100" [(ngModel)]="f.nom" /></div>
+            <div class="champ"><label for="p-prenom">Prenom</label>
+              <input id="p-prenom" name="prenom" maxlength="100" [(ngModel)]="f.prenom" /></div>
+            <div class="champ"><label for="p-email">E-mail de connexion <span class="requis">*</span></label>
+              <input id="p-email" name="email" type="email" required maxlength="150" [(ngModel)]="f.email" /></div>
+            <div class="champ"><label for="p-tel">Telephone</label>
+              <input id="p-tel" name="telephone" maxlength="30" [(ngModel)]="f.telephone" /></div>
+            <div class="champ"><label for="p-mdp">Mot de passe provisoire <span class="requis">*</span></label>
+              <input id="p-mdp" name="motDePasse" type="text" minlength="8" maxlength="72" [(ngModel)]="f.motDePasse" autocomplete="off" />
+              <small>8 caracteres au moins ; le professeur le change a sa premiere connexion.</small></div>
+          </div>
+        }
+      }
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="p-dom">Domaine</label>
+          <input id="p-dom" name="domaine" maxlength="120" [(ngModel)]="f.domaine" placeholder="Ex. Mathematiques et physique" /></div>
+      </div>
+
+      <fieldset class="choix-multiples cours">
+        <legend>Cours</legend>
+        <div class="choix-etablissement"><app-selecteur-etablissement (change)="changer($event)" /></div>
+        @if (structure(); as s) {
+          @if (!s.classes.length || !s.matieres.length) {
+            <p class="aucun">Creez d'abord des classes et des matieres pour cet etablissement.</p>
+          } @else {
+            <div class="tableau-conteneur">
+              <table class="grille-cours">
+                <thead>
+                  <tr><th></th>@for (m of s.matieres; track m.id) { <th>{{ m.code || m.nom }}</th> }</tr>
+                </thead>
+                <tbody>
+                  @for (c of s.classes; track c.id) {
+                    <tr>
+                      <th>{{ c.nom }}</th>
+                      @for (m of s.matieres; track m.id) {
+                        <td><input type="checkbox" [attr.aria-label]="m.nom + ' en ' + c.nom"
+                                   [checked]="coches().has(cle(c.id, m.id))" (change)="basculer(c.id, m.id)" /></td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @if (coursAilleurs()) {
+            <small>Et {{ coursAilleurs() }} cours dans d'autres etablissements.</small>
+          }
+        }
+      </fieldset>
+
+      @if (ed !== 'nouveau') {
+        <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Professeur actif</label>
+      }
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours()">{{ enCours() ? 'Enregistrement...' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  </app-modale>
+}

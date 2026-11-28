@@ -62,6 +62,22 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/presence/borne/borne').then((m) => m.BornePresencePage),
     title: 'Borne de pointage'
   },
+  // Nova Examen : espace eleve, sans compte utilisateur ni menu (session propre a l'eleve).
+  {
+    path: 'eleve',
+    loadComponent: () => import('./pages/eleve/connexion-eleve').then((m) => m.ConnexionEleve),
+    title: 'Espace eleve — Nova Examen'
+  },
+  {
+    path: 'eleve/examens',
+    loadComponent: () => import('./pages/eleve/espace-eleve').then((m) => m.EspaceEleve),
+    title: 'Mes examens — Nova Examen'
+  },
+  {
+    path: 'eleve/passation/:copieId',
+    loadComponent: () => import('./pages/eleve/passation/passation-eleve').then((m) => m.PassationEleve),
+    title: 'Examen en cours — Nova Examen'
+  },
   {
     path: 'connexion',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
@@ -551,6 +567,48 @@ export const routes: Routes = [
             path: 'reglages',
             loadComponent: () => import('./pages/presence/reglages/reglages-presence').then((m) => m.ReglagesPresence),
             title: 'Horaire — Nova'
+          }
+        ]
+      },
+
+      // --- Module Nova Examen ---------------------------------------------------
+      {
+        path: 'examen',
+        canActivate: [moduleGuard('EXAMEN')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'examens' },
+          {
+            path: 'examens',
+            loadComponent: () => import('./pages/examen/examens/examens-liste').then((m) => m.ExamensListe),
+            title: 'Examens — Nova'
+          },
+          {
+            path: 'examens/:id',
+            loadComponent: () => import('./pages/examen/edition/edition-examen').then((m) => m.EditionExamen),
+            title: 'Examen — Nova'
+          },
+          {
+            path: 'examens/:id/suivi',
+            loadComponent: () => import('./pages/examen/suivi/suivi-examen').then((m) => m.SuiviExamenPage),
+            title: 'Suivi des copies — Nova'
+          },
+          {
+            path: 'eleves',
+            canActivate: [roleGuard('ADMIN', 'PROF')],
+            loadComponent: () => import('./pages/examen/eleves/eleves-examen').then((m) => m.ElevesExamen),
+            title: 'Eleves — Nova'
+          },
+          {
+            path: 'profs',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/examen/profs/profs-examen').then((m) => m.ProfsExamen),
+            title: 'Professeurs — Nova'
+          },
+          {
+            path: 'structure',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/examen/structure/structure-examen').then((m) => m.StructureExamen),
+            title: 'Etablissements — Nova'
           }
         ]
       },

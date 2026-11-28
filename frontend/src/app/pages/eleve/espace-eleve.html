@@ -1,0 +1,102 @@
+<div class="page-eleve">
+  <div class="marque">
+    <img src="nova-detoure.png" alt="" />
+    <div>
+      <strong>{{ service.profil()?.nomComplet }}</strong>
+      <span class="doux bloc">{{ service.profil()?.matricule }}{{ service.profil()?.classe ? ' · ' + service.profil()?.classe : '' }} · {{ service.profil()?.etablissement }}</span>
+    </div>
+    <button class="bouton secondaire petit deconnexion" type="button" (click)="deconnecter()">Deconnexion</button>
+  </div>
+
+  @if (hors()) { <div class="message erreur">Pas de connexion internet : la liste n'est peut-etre pas a jour.</div> }
+  @if (erreur() && !aCommencer()) { <div class="message erreur">{{ erreur() }}</div> }
+
+  @if (copiesLocales().length) {
+    <div class="carte-eleve alerte">
+      <h2>Copie a terminer sur cet appareil</h2>
+      <p class="doux">Une copie commencee ici n'a pas encore ete envoyee. Reprenez-la pour l'envoyer.</p>
+      @for (id of copiesLocales(); track id) {
+        <button class="bouton" type="button" (click)="reprendre(id)">Reprendre la copie</button>
+      }
+    </div>
+  }
+
+  @if (service.profil()?.motDePasseAChanger) {
+    <form class="carte-eleve" (ngSubmit)="changerMotDePasse()">
+      <h2>Choisissez votre mot de passe</h2>
+      <p class="doux">Le mot de passe donne par l'etablissement est provisoire. Choisissez-en un que vous seul connaissez.</p>
+      @if (erreurMdp()) { <div class="message erreur">{{ erreurMdp() }}</div> }
+      <div class="champ-eleve"><label for="m-a">Mot de passe actuel</label>
+        <input id="m-a" name="actuel" type="password" required [(ngModel)]="mdp.actuel" autocomplete="current-password" /></div>
+      <div class="champ-eleve"><label for="m-n">Nouveau mot de passe (6 caracteres au moins)</label>
+        <input id="m-n" name="nouveau" type="password" required minlength="6" [(ngModel)]="mdp.nouveau" autocomplete="new-password" /></div>
+      <div class="champ-eleve"><label for="m-c">Confirmation</label>
+        <input id="m-c" name="confirmation" type="password" required [(ngModel)]="mdp.confirmation" autocomplete="new-password" /></div>
+      <button class="bouton large" type="submit" [disabled]="mdp.nouveau.length < 6">Enregistrer</button>
+    </form>
+  } @else {
+    <div class="carte-eleve">
+      <div class="titre-liste"><h2>Examens disponibles</h2><button class="bouton secondaire petit" type="button" (click)="charger()">Actualiser</button></div>
+      @for (e of disponibles(); track e.id) {
+        <button class="examen" type="button" (click)="ouvrir(e)">
+          <span class="infos">
+            <strong>{{ e.titre }}</strong>
+            <small>{{ libellesType[e.type] }} · {{ e.matiere }} · {{ e.dureeEffectiveMinutes }} min · {{ e.questions }} questions</small>
+            <small>Jusqu'au {{ e.fin | date: 'dd/MM HH:mm' }}</small>
+          </span>
+          <span class="action">{{ e.etat === 'DISPONIBLE' ? 'Commencer' : (e.etat === 'VERROUILLEE' ? 'Bloquee' : 'Reprendre') }} →</span>
+        </button>
+      } @empty {
+        <p class="doux">Aucun examen a passer en ce moment.</p>
+      }
+    </div>
+
+    @if (aVenir().length) {
+      <div class="carte-eleve">
+        <h2>A venir</h2>
+        @for (e of aVenir(); track e.id) {
+          <div class="examen passif">
+            <span class="infos"><strong>{{ e.titre }}</strong>
+              <small>{{ e.matiere }} · le {{ e.debut | date: 'dd/MM a HH:mm' }} · {{ e.dureeEffectiveMinutes }} min</small></span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (passes().length) {
+      <div class="carte-eleve">
+        <h2>Examens passes</h2>
+        @for (e of passes(); track e.id) {
+          <div class="examen passif">
+            <span class="infos"><strong>{{ e.titre }}</strong><small>{{ e.matiere }} · {{ libelleEtat(e) }}</small></span>
+            <span class="note">@if (e.note !== null && e.note !== undefined) { {{ e.note }} / {{ e.noteSur }} } @else if (e.etat === 'REMISE') { <small>Note pas encore publiee</small> }</span>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (aCommencer(); as e) {
+  <div class="voile" role="dialog" aria-modal="true" aria-labelledby="t-commencer">
+    <form class="carte-eleve fenetre" (ngSubmit)="commencer()">
+      <h2 id="t-commencer">{{ e.titre }}</h2>
+      <p class="doux">{{ e.matiere }} · {{ e.dureeEffectiveMinutes }} minutes · {{ e.questions }} questions</p>
+      <ul class="regles">
+        <li>L'examen s'ouvre en plein ecran. Ne le quittez pas : chaque sortie est notee.</li>
+        <li>Vos reponses sont enregistrees au fur et a mesure, meme si le reseau coupe.</li>
+        <li>Le temps commence des que vous cliquez sur « Commencer ».</li>
+      </ul>
+      @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+      @if (e.codeRequis) {
+        <div class="champ-eleve"><label for="x-code">Code d'acces donne par le surveillant</label>
+          <input id="x-code" name="code" class="code" required maxlength="8" autocomplete="off" [(ngModel)]="code" /></div>
+      }
+      <div class="actions">
+        <button class="bouton secondaire" type="button" (click)="aCommencer.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours() || (e.codeRequis && code.trim().length < 4)">
+          {{ enCours() ? 'Ouverture...' : 'Commencer' }}</button>
+      </div>
+    </form>
+  </div>
+}

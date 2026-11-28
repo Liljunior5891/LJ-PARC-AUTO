@@ -1,0 +1,244 @@
+@if (p?.filigrane && c?.entree && !terminee()) {
+  <div class="filigrane" aria-hidden="true">
+    @for (t of filigrane(); track $index) { <span>{{ t }}</span> }
+  </div>
+}
+
+@if (terminee(); as t) {
+  <div class="ecran-central">
+    <div class="carte-fin">
+      <div class="icone">✔</div>
+      <h1>Copie remise</h1>
+      <p>Votre copie a bien ete recue. Vous verrez votre note quand votre professeur l'aura publiee.</p>
+      @if (t.tardive) { <p class="doux">Certaines reponses sont arrivees apres la fin (connexion perdue) : votre professeur en sera informe.</p> }
+      <button class="bouton" type="button" (click)="retourEspace()">Retour a mes examens</button>
+    </div>
+  </div>
+} @else if (erreur() && !c) {
+  <div class="ecran-central"><div class="carte-fin"><p class="message erreur">{{ erreur() }}</p>
+    <button class="bouton" type="button" (click)="retourEspace()">Retour</button></div></div>
+} @else if (c && p) {
+  @if (!c.entree) {
+    <div class="ecran-central">
+      <div class="carte-fin consignes">
+        <h1>{{ p.titre }}</h1>
+        <p class="doux">{{ p.matiere }} · {{ p.questions.length }} questions · temps restant {{ chrono() }}</p>
+        @if (p.consignes) { <div class="texte-consignes">{{ p.consignes }}</div> }
+        <ul class="regles">
+          @if (p.pleinEcran) { <li>L'examen s'affiche en plein ecran ; en sortir est note.</li> }
+          <li>Quitter l'onglet ou passer a une autre application est note comme une sortie
+            ({{ p.sortiesTolerees }} toleree{{ p.sortiesTolerees > 1 ? 's' : '' }}).</li>
+          @if (p.bloquerCopier) { <li>Le copier-coller et le clic droit sont desactives.</li> }
+          @if (p.filigrane) { <li>Votre nom et votre matricule apparaissent en filigrane sur l'ecran.</li> }
+          <li>Vos reponses sont gardees sur cet appareil si le reseau coupe : ne fermez pas la page.</li>
+          @if (!p.retourArriere) { <li>Vous ne pourrez pas revenir a une question deja passee.</li> }
+        </ul>
+        <button class="bouton large" type="button" (click)="entrer()">Entrer dans l'examen</button>
+      </div>
+    </div>
+  } @else {
+    <div class="passation" [class.sans-selection]="p.bloquerCopier">
+      <header class="barre">
+        <div class="titre"><strong>{{ p.titre }}</strong><small>{{ p.eleve }} · {{ p.matricule }}</small></div>
+        <div class="etat-reseau" [class.hors]="!enLigne()">
+          {{ enLigne() ? (envoiEnAttente() ? 'Envoi...' : 'Enregistre') : 'Hors ligne · reponses gardees' }}
+        </div>
+        <div class="chrono" [class.urgent]="restantMs() < 5 * 60000">{{ chrono() }}</div>
+      </header>
+
+      @if (avertissement()) {
+        <div class="bandeau" role="alert">{{ avertissement() }} <button type="button" (click)="avertissement.set(null)">OK</button></div>
+      }
+
+      <div class="corps">
+        <nav class="numeros" aria-label="Questions">
+          @for (q of p.questions; track q.id; let i = $index) {
+            <button type="button" [class.courante]="i === c.position" [class.repondue]="estRepondue(q)" [class.close]="estClose(q)"
+                    [disabled]="!p.retourArriere && i < c.position" (click)="aller(i)">{{ i + 1 }}</button>
+          }
+        </nav>
+
+        @if (question; as q) {
+          <section class="question" [class.fermee]="estClose(q)">
+            <div class="entete-question">
+              <span>Question {{ c.position + 1 }} / {{ p.questions.length }}</span>
+              <span>{{ q.points }} pt{{ q.points > 1 ? 's' : '' }}</span>
+              @if (tempsQuestionRestant(q) !== null) {
+                <span class="temps-question" [class.urgent]="tempsQuestionRestant(q)! < 15">⏱ {{ tempsQuestionRestant(q) }} s</span>
+              }
+            </div>
+            <p class="enonce">{{ q.enonce }}</p>
+
+            @if (q.mediaNature && medias()[q.id]; as url) {
+              <div class="media">
+                @switch (q.mediaNature) {
+                  @case ('IMAGE') { <img [src]="url" alt="Illustration de la question" draggable="false" /> }
+                  @case ('AUDIO') { <audio controls controlsList="nodownload" [src]="url"></audio> }
+                  @case ('VIDEO') { <video controls controlsList="nodownload" disablePictureInPicture [src]="url"></video> }
+                  @case ('PDF') { <object [attr.data]="url" type="application/pdf" class="pdf" aria-label="Document"></object> }
+                }
+              </div>
+            }
+
+            @if (estClose(q)) { <p class="message info">Le temps de cette question est ecoule.</p> }
+
+            <div class="reponse">
+              @switch (q.type) {
+                @case ('QCM_UNIQUE') {
+                  @for (ch of q.contenu.choix; track ch.id) {
+                    <label class="choix" [class.coche]="valeur(q) === ch.id">
+                      <input type="radio" [name]="'q' + q.id" [checked]="valeur(q) === ch.id" [disabled]="!active || estClose(q)"
+                             (change)="repondre(q, ch.id)" /> <span>{{ ch.texte }}</span>
+                    </label>
+                  }
+                }
+                @case ('QCM_MULTIPLE') {
+                  <p class="aide">{{ q.contenu.nombreBonnes }} bonne{{ (q.contenu.nombreBonnes ?? 0) > 1 ? 's' : '' }} reponse{{ (q.contenu.nombreBonnes ?? 0) > 1 ? 's' : '' }}</p>
+                  @for (ch of q.contenu.choix; track ch.id) {
+                    <label class="choix" [class.coche]="coche(q, ch.id)">
+                      <input type="checkbox" [checked]="coche(q, ch.id)" [disabled]="!active || estClose(q)" (change)="cocherMultiple(q, ch.id)" />
+                      <span>{{ ch.texte }}</span>
+                    </label>
+                  }
+                }
+                @case ('VRAI_FAUX') {
+                  <div class="vrai-faux">
+                    <button type="button" [class.coche]="valeur(q) === true" [disabled]="!active || estClose(q)" (click)="repondre(q, true)">Vrai</button>
+                    <button type="button" [class.coche]="valeur(q) === false" [disabled]="!active || estClose(q)" (click)="repondre(q, false)">Faux</button>
+                  </div>
+                }
+                @case ('REPONSE_COURTE') {
+                  <input class="saisie" type="text" maxlength="500" autocomplete="off" spellcheck="false" [value]="texte(q)"
+                         [disabled]="!active || estClose(q)" (input)="repondre(q, $any($event.target).value)" placeholder="Votre reponse" />
+                }
+                @case ('NUMERIQUE') {
+                  <div class="nombre">
+                    <input class="saisie" type="text" inputmode="decimal" maxlength="40" autocomplete="off" [value]="texte(q)"
+                           [disabled]="!active || estClose(q)" (input)="repondre(q, $any($event.target).value)" placeholder="Votre reponse" />
+                    @if (q.contenu.unite) { <span>{{ q.contenu.unite }}</span> }
+                  </div>
+                }
+                @case ('APPARIEMENT') {
+                  @for (g of q.contenu.gauche; track g.id) {
+                    <div class="paire">
+                      <span>{{ g.texte }}</span>
+                      <select [value]="paire(q, g.id)" [disabled]="!active || estClose(q)" (change)="apparier(q, g.id, $any($event.target).value)">
+                        <option value="">Choisir...</option>
+                        @for (d of q.contenu.droite; track d.id) { <option [value]="d.id" [selected]="paire(q, g.id) === d.id">{{ d.texte }}</option> }
+                      </select>
+                    </div>
+                  }
+                }
+                @case ('ORDRE') {
+                  <p class="aide">Remettez les elements dans le bon ordre avec les fleches.</p>
+                  @for (e of ordreActuel(q); track e.id; let i = $index; let dernier = $last) {
+                    <div class="element-ordre">
+                      <span class="rang">{{ i + 1 }}</span><span class="texte">{{ e.texte }}</span>
+                      <button type="button" [disabled]="!active || estClose(q) || i === 0" (click)="deplacer(q, i, -1)" aria-label="Monter">↑</button>
+                      <button type="button" [disabled]="!active || estClose(q) || dernier" (click)="deplacer(q, i, 1)" aria-label="Descendre">↓</button>
+                    </div>
+                  }
+                }
+                @case ('TEXTE_A_TROUS') {
+                  <p class="texte-trous">
+                    @for (s of segments(q); track $index) {
+                      @if (estTrou(s)) {
+                        <input class="trou" type="text" maxlength="200" autocomplete="off" spellcheck="false" [value]="trou(q, s.trou)"
+                               [disabled]="!active || estClose(q)" (input)="remplirTrou(q, s.trou, $any($event.target).value)" />
+                      } @else { <span>{{ $any(s).texte }}</span> }
+                    }
+                  </p>
+                }
+                @case ('REDACTION') {
+                  <textarea class="redaction" rows="12" spellcheck="false" [value]="texte(q)" [disabled]="!active || estClose(q)"
+                            (input)="repondre(q, $any($event.target).value)" placeholder="Votre reponse"></textarea>
+                  <p class="aide" [class.depasse]="q.contenu.motsMax && mots(q) > q.contenu.motsMax">
+                    {{ mots(q) }} mot{{ mots(q) > 1 ? 's' : '' }}{{ q.contenu.motsMax ? ' sur ' + q.contenu.motsMax + ' au plus' : '' }}</p>
+                }
+                @case ('FICHIER') {
+                  <label class="bouton secondaire depot">
+                    {{ envoiFichier() === q.id ? 'Envoi...' : (texte(q) ? 'Remplacer le fichier' : 'Choisir un fichier') }}
+                    <input type="file" hidden [disabled]="!active || estClose(q)" (change)="deposer(q, $event)"
+                           [attr.accept]="q.contenu.extensions?.length ? '.' + q.contenu.extensions!.join(',.') : null" />
+                  </label>
+                  @if (texte(q)) { <p class="aide">✔ {{ texte(q) }}</p> }
+                }
+              }
+            </div>
+
+            <div class="navigation">
+              <button class="bouton secondaire" type="button" [disabled]="!p.retourArriere || c.position === 0" (click)="aller(c.position - 1)">← Precedente</button>
+              @if (c.position < p.questions.length - 1) {
+                <button class="bouton" type="button" (click)="aller(c.position + 1)">Suivante →</button>
+              } @else {
+                <button class="bouton" type="button" [disabled]="!active" (click)="demanderRemise()">Remettre ma copie</button>
+              }
+            </div>
+          </section>
+        }
+      </div>
+      <footer class="pied">
+        <span>{{ p.questions.length - nonRepondues() }} / {{ p.questions.length }} repondues</span>
+        <button class="bouton secondaire petit" type="button" [disabled]="!active" (click)="demanderRemise()">Remettre ma copie</button>
+      </footer>
+    </div>
+
+    @if (c.verrouillee && !c.remise) {
+      <div class="voile-total">
+        <div class="carte-fin">
+          <div class="icone alerte">🔒</div>
+          <h2>Copie bloquee</h2>
+          <p>Vous avez quitte l'examen trop souvent. Appelez le surveillant : lui seul peut debloquer votre copie.</p>
+          <p class="doux">Le temps continue de s'ecouler · {{ chrono() }}</p>
+        </div>
+      </div>
+    } @else if (c.remise) {
+      <div class="voile-total">
+        <div class="carte-fin">
+          <h2>Remise en cours</h2>
+          @if (enLigne()) {
+            <p>Envoi de votre copie...</p>
+          } @else {
+            <p><strong>Votre copie est gardee sur cet appareil.</strong> Elle sera envoyee des que la connexion reviendra.
+              Ne fermez pas cette page et ne videz pas le navigateur.</p>
+          }
+        </div>
+      </div>
+    } @else if (horsPleinEcran()) {
+      <div class="voile-total">
+        <div class="carte-fin">
+          <div class="icone alerte">⚠</div>
+          <h2>Vous avez quitte le plein ecran</h2>
+          <p>Cette sortie a ete notee. Revenez en plein ecran pour continuer.</p>
+          <button class="bouton large" type="button" (click)="revenirPleinEcran()">Revenir a l'examen</button>
+        </div>
+      </div>
+    }
+
+    @if (confirmation()) {
+      <div class="voile-total">
+        <div class="carte-fin">
+          <h2>Remettre votre copie ?</h2>
+          @if (nonRepondues()) { <p><strong>{{ nonRepondues() }} question(s) sans reponse.</strong></p> }
+          <p>Une fois remise, vous ne pourrez plus modifier vos reponses.</p>
+          <div class="actions">
+            <button class="bouton secondaire" type="button" (click)="confirmation.set(false)">Continuer l'examen</button>
+            <button class="bouton" type="button" (click)="remettre(false)">Remettre</button>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  @if (sessionExpiree()) {
+    <div class="voile-total">
+      <div class="carte-fin">
+        <h2>Session expiree</h2>
+        <p>Vos reponses sont gardees sur cet appareil. Reconnectez-vous puis reprenez la copie pour les envoyer.</p>
+        <button class="bouton large" type="button" (click)="reconnecter()">Me reconnecter</button>
+      </div>
+    </div>
+  }
+} @else {
+  <div class="ecran-central"><p class="doux">Ouverture de la copie...</p></div>
+}

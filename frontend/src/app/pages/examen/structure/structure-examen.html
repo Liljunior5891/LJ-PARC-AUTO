@@ -1,0 +1,226 @@
+<div class="entete-page">
+  <div>
+    <h1>Etablissements</h1>
+    <p class="sous-titre">Annees scolaires, trimestres ou semestres, filieres, classes et matieres de chaque etablissement.</p>
+  </div>
+  <div class="actions-entete">
+    <app-selecteur-etablissement (change)="changer($event)" />
+    <button class="bouton secondaire" type="button" (click)="nouvelEtablissement()">+ Etablissement</button>
+  </div>
+</div>
+
+@if (erreur()) {
+  <div class="message erreur">{{ erreur() }}</div>
+}
+
+@if (aucunEtablissement()) {
+  <div class="carte vide-module">
+    <p>Aucun etablissement pour l'instant. Commencez par creer le premier : ecole, campus ou centre de formation.</p>
+    <button class="bouton" type="button" (click)="nouvelEtablissement()">Creer un etablissement</button>
+  </div>
+}
+
+@if (etablissement(); as e) {
+  <div class="carte fiche-etablissement">
+    <div>
+      <h2>{{ e.nom }} @if (!e.actif) { <span class="phase CLOS">Inactif</span> }</h2>
+      <p class="sous-ligne">{{ e.adresse || 'Adresse non renseignee' }}{{ e.telephone ? ' · ' + e.telephone : '' }}</p>
+    </div>
+    <div class="code-etablissement">
+      <span>Code de connexion des eleves</span>
+      <strong>{{ e.codePublic }}</strong>
+    </div>
+    <button class="bouton secondaire petit" type="button" (click)="modifierEtablissement()">Modifier</button>
+  </div>
+
+  <div class="onglets">
+    <button type="button" [class.actif]="onglet() === 'annees'" (click)="onglet.set('annees')">Annees et periodes</button>
+    <button type="button" [class.actif]="onglet() === 'classes'" (click)="onglet.set('classes')">Classes</button>
+    <button type="button" [class.actif]="onglet() === 'matieres'" (click)="onglet.set('matieres')">Matieres</button>
+    <button type="button" [class.actif]="onglet() === 'filieres'" (click)="onglet.set('filieres')">Filieres</button>
+  </div>
+
+  @if (structure(); as s) {
+    @switch (onglet()) {
+      @case ('annees') {
+        <div class="carte">
+          <div class="titre-carte">
+            <h3>Annees scolaires</h3>
+            <button class="bouton petit" type="button" (click)="nouvelleAnnee()">+ Annee scolaire</button>
+          </div>
+          @for (a of s.annees; track a.id) {
+            <div class="annee">
+              <div class="annee-entete">
+                <strong>{{ a.libelle }}</strong>
+                @if (a.courante) { <span class="phase OUVERT">Annee en cours</span> }
+                <small class="sous-ligne">{{ a.debut }} → {{ a.fin }} · {{ a.decoupage === 'TRIMESTRE' ? 'Trimestres' : 'Semestres' }}</small>
+                <button class="bouton secondaire petit" type="button" (click)="modifierAnnee(a)">Modifier</button>
+              </div>
+              <div class="periodes">
+                @for (p of a.periodes; track p.id) {
+                  <button type="button" class="periode" (click)="modifierPeriode(p)" title="Modifier la periode">
+                    <strong>{{ p.libelle }}</strong><small>{{ p.debut }} → {{ p.fin }}</small>
+                  </button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <p class="message vide">Aucune annee scolaire. Creez-en une : ses trimestres ou semestres sont crees avec elle.</p>
+          }
+        </div>
+      }
+      @case ('classes') {
+        <div class="carte">
+          <div class="titre-carte">
+            <h3>Classes</h3>
+            <button class="bouton petit" type="button" (click)="nouvelleClasse()" [disabled]="!s.annees.length">+ Classe</button>
+          </div>
+          @if (!s.annees.length) { <p class="aide">Creez d'abord une annee scolaire.</p> }
+          <div class="tableau-conteneur">
+            <table class="tableau">
+              <thead><tr><th>Classe</th><th>Annee</th><th>Filiere</th><th>Eleves</th><th></th></tr></thead>
+              <tbody>
+                @for (c of s.classes; track c.id) {
+                  <tr [class.inactif]="!c.actif">
+                    <td><strong>{{ c.nom }}</strong>@if (c.niveau) { <small class="sous-ligne">{{ c.niveau }}</small> }</td>
+                    <td>{{ c.annee }}</td>
+                    <td>{{ c.filiere || '—' }}</td>
+                    <td>{{ c.eleves }}</td>
+                    <td class="actions-ligne"><button class="bouton secondaire petit info" type="button" (click)="modifierClasse(c)">Modifier</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5"><p class="message vide">Aucune classe.</p></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+      @case ('matieres') {
+        <div class="carte">
+          <div class="titre-carte">
+            <h3>Matieres</h3>
+            <button class="bouton petit" type="button" (click)="nouvelleMatiere()">+ Matiere</button>
+          </div>
+          <div class="tableau-conteneur">
+            <table class="tableau">
+              <thead><tr><th>Matiere</th><th>Code</th><th>Coefficient</th><th></th></tr></thead>
+              <tbody>
+                @for (m of s.matieres; track m.id) {
+                  <tr [class.inactif]="!m.actif">
+                    <td><strong>{{ m.nom }}</strong></td>
+                    <td>{{ m.code || '—' }}</td>
+                    <td>{{ m.coefficient }}</td>
+                    <td class="actions-ligne"><button class="bouton secondaire petit info" type="button" (click)="modifierMatiere(m)">Modifier</button></td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="4"><p class="message vide">Aucune matiere.</p></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+      @case ('filieres') {
+        <div class="carte">
+          <div class="titre-carte">
+            <h3>Filieres et departements</h3>
+            <button class="bouton petit" type="button" (click)="nouvelleFiliere()">+ Filiere</button>
+          </div>
+          <p class="aide">Facultatif : regroupe les classes (Serie C, Licence Gestion, Departement Sciences...).</p>
+          @for (x of s.filieres; track x.id) {
+            <button class="etiquette-douce bouton-etiquette" type="button" (click)="modifierFiliere(x)">{{ x.nom }}</button>
+          } @empty {
+            <p class="message vide">Aucune filiere.</p>
+          }
+        </div>
+      }
+    }
+  }
+}
+
+@if (edition(); as ed) {
+  <app-modale [titre]="titreEdition(ed)" largeur="560px" [erreur]="erreurFormulaire()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        @switch (ed.quoi) {
+          @case ('etablissement') {
+            <div class="champ champ-pleine"><label for="s-nom">Nom <span class="requis">*</span></label>
+              <input id="s-nom" name="nom" required maxlength="120" [(ngModel)]="f.nom" placeholder="Ex. College Saint-Joseph, Campus de Lome" /></div>
+            <div class="champ champ-pleine"><label for="s-adr">Adresse</label>
+              <input id="s-adr" name="adresse" maxlength="255" [(ngModel)]="f.adresse" /></div>
+            <div class="champ"><label for="s-tel">Telephone</label>
+              <input id="s-tel" name="telephone" maxlength="30" [(ngModel)]="f.telephone" /></div>
+            @if (ed.id !== null) {
+              <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Etablissement actif</label>
+            } @else {
+              <p class="aide champ-pleine">Un code de connexion est attribue a l'etablissement : les eleves le tapent avec leur matricule.</p>
+            }
+          }
+          @case ('annee') {
+            <div class="champ"><label for="s-lib">Libelle <span class="requis">*</span></label>
+              <input id="s-lib" name="libelle" required maxlength="40" [(ngModel)]="f.libelle" /></div>
+            <div class="champ"><label for="s-dec">Decoupage</label>
+              <select id="s-dec" name="decoupage" [(ngModel)]="f.decoupage" [disabled]="ed.id !== null">
+                <option value="TRIMESTRE">Trimestres</option>
+                <option value="SEMESTRE">Semestres</option>
+              </select></div>
+            <div class="champ"><label for="s-deb">Debut <span class="requis">*</span></label>
+              <input id="s-deb" name="debut" type="date" required [(ngModel)]="f.debut" /></div>
+            <div class="champ"><label for="s-fin">Fin <span class="requis">*</span></label>
+              <input id="s-fin" name="fin" type="date" required [(ngModel)]="f.fin" /></div>
+            <label class="case"><input type="checkbox" name="courante" [(ngModel)]="f.courante" /> Annee en cours</label>
+            @if (ed.id === null) {
+              <p class="aide champ-pleine">Les trimestres (ou semestres) sont crees avec des durees egales ; ajustez leurs dates ensuite.</p>
+            }
+          }
+          @case ('periode') {
+            <div class="champ champ-pleine"><label for="s-plib">Libelle</label>
+              <input id="s-plib" name="libelle" required maxlength="40" [(ngModel)]="f.libelle" /></div>
+            <div class="champ"><label for="s-pdeb">Debut</label>
+              <input id="s-pdeb" name="debut" type="date" required [(ngModel)]="f.debut" /></div>
+            <div class="champ"><label for="s-pfin">Fin</label>
+              <input id="s-pfin" name="fin" type="date" required [(ngModel)]="f.fin" /></div>
+          }
+          @case ('filiere') {
+            <div class="champ champ-pleine"><label for="s-fnom">Nom <span class="requis">*</span></label>
+              <input id="s-fnom" name="nom" required maxlength="100" [(ngModel)]="f.nom" /></div>
+          }
+          @case ('classe') {
+            <div class="champ"><label for="s-cnom">Nom <span class="requis">*</span></label>
+              <input id="s-cnom" name="nom" required maxlength="80" [(ngModel)]="f.nom" placeholder="Ex. Terminale C1, L2 Gestion" /></div>
+            <div class="champ"><label for="s-cniv">Niveau</label>
+              <input id="s-cniv" name="niveau" maxlength="40" [(ngModel)]="f.niveau" placeholder="Ex. Terminale, Licence 2" /></div>
+            <div class="champ"><label for="s-cann">Annee scolaire <span class="requis">*</span></label>
+              <select id="s-cann" name="anneeId" [(ngModel)]="f.anneeId">
+                @for (a of structure()?.annees ?? []; track a.id) { <option [ngValue]="a.id">{{ a.libelle }}</option> }
+              </select></div>
+            <div class="champ"><label for="s-cfil">Filiere</label>
+              <select id="s-cfil" name="filiereId" [(ngModel)]="f.filiereId">
+                <option [ngValue]="null">Aucune</option>
+                @for (x of structure()?.filieres ?? []; track x.id) { <option [ngValue]="x.id">{{ x.nom }}</option> }
+              </select></div>
+            @if (ed.id !== null) {
+              <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Classe active</label>
+            }
+          }
+          @case ('matiere') {
+            <div class="champ"><label for="s-mnom">Nom <span class="requis">*</span></label>
+              <input id="s-mnom" name="nom" required maxlength="100" [(ngModel)]="f.nom" /></div>
+            <div class="champ"><label for="s-mcode">Code</label>
+              <input id="s-mcode" name="code" maxlength="20" [(ngModel)]="f.code" placeholder="Ex. MATH" /></div>
+            <div class="champ"><label for="s-mcoef">Coefficient</label>
+              <input id="s-mcoef" name="coefficient" type="number" min="0.01" step="0.5" [(ngModel)]="f.coefficient" /></div>
+            @if (ed.id !== null) {
+              <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Matiere active</label>
+            }
+          }
+        }
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours()">{{ enCours() ? 'Enregistrement...' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  </app-modale>
+}

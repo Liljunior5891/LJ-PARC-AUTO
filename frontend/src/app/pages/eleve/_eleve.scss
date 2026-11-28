@@ -1,0 +1,95 @@
+/* Espace eleve : pages sans le menu de l'application, lisibles sur telephone. */
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #f3f6fb;
+}
+
+.page-eleve {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.marque {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+
+  /* Logo blanc sur une pastille sombre, comme dans le menu de l'application. */
+  img {
+    height: 38px;
+    padding: 0.45rem 0.6rem;
+    border-radius: 10px;
+    background: #0f1115;
+    box-sizing: border-box;
+  }
+
+  strong {
+    font-size: 1.05rem;
+  }
+
+  span {
+    color: var(--couleur-texte-doux);
+    font-size: 0.85rem;
+  }
+}
+
+.carte-eleve {
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+
+  & + & {
+    margin-top: 1rem;
+  }
+
+  h1 {
+    margin: 0 0 0.35rem;
+    font-size: 1.3rem;
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+  }
+}
+
+.champ-eleve {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.9rem;
+
+  label {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  input {
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  input.code {
+    text-transform: uppercase;
+    letter-spacing: 0.2rem;
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+  }
+}
+
+.bouton.large {
+  width: 100%;
+  padding: 0.8rem;
+  font-size: 1rem;
+}
+
+.doux {
+  color: var(--couleur-texte-doux);
+  font-size: 0.85rem;
+}

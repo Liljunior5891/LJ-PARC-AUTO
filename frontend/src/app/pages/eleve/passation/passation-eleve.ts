@@ -1,0 +1,684 @@
+import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { EtatCopie, Passation, QuestionEleve } from '../../../core/models/examen';
+import { CopieLocale, EspaceEleveService } from '../../../core/services/espace-eleve.service';
+
+type Segment = { texte: string } | { trou: string };
+
+/**
+ * Ecran de passation. Tout ce que fait l'eleve est garde sur l'appareil
+ * d'abord (reponses, sorties, remise), puis envoye au serveur des que le reseau
+ * le permet : une coupure ne fait rien perdre et ne bloque pas l'examen.
+ * <p>
+ * Surveillance : plein ecran, sortie de l'onglet ou de l'application, copier-
+ * coller, clic droit, raccourcis et impression sont detectes et notes. Les
+ * captures d'ecran ne peuvent pas etre bloquees par un navigateur ; le filigrane
+ * au nom de l'eleve rend toute photo de l'ecran reconnaissable.
+ */
+@Component({
+  selector: 'app-passation-eleve',
+  imports: [FormsModule],
+  templateUrl: './passation-eleve.html',
+  styleUrl: './passation-eleve.scss'
+})
+export class PassationEleve implements OnInit, OnDestroy {
+  private readonly service = inject(EspaceEleveService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  /** Copie gardee sur l'appareil ; modifiee sur place puis enregistree par {@link garder}. */
+  c: CopieLocale | null = null;
+  readonly maintenant = signal(Date.now());
+  readonly enLigne = signal(navigator.onLine);
+  readonly envoiEnAttente = signal(false);
+  readonly erreur = signal<string | null>(null);
+  readonly avertissement = signal<string | null>(null);
+  readonly horsPleinEcran = signal(false);
+  readonly confirmation = signal(false);
+  readonly terminee = signal<{ tardive: boolean } | null>(null);
+  readonly sessionExpiree = signal(false);
+  readonly medias = signal<Record<number, string>>({});
+  readonly envoiFichier = signal<number | null>(null);
+
+  private copieId = 0;
+  private enSynchro = false;
+  private sortieEnCours = false;
+  private tic = 0;
+  private dernierRaccourci = 0;
+  private minuterie?: ReturnType<typeof setInterval>;
+  private synchroPrevue?: ReturnType<typeof setTimeout>;
+  private readonly pleinEcranPossible = !!document.fullscreenEnabled;
+
+  // ------------------------------------------------------------ cycle de vie
+
+  ngOnInit(): void {
+    this.copieId = Number(this.route.snapshot.paramMap.get('copieId'));
+    if (!this.service.jeton && !this.service.lireCopie(this.copieId)) {
+      this.router.navigate(['/eleve'], { replaceUrl: true });
+      return;
+    }
+    this.c = this.service.lireCopie(this.copieId);
+    if (this.c) {
+      this.chargerMedias(this.c.passation);
+    }
+    this.rafraichirDepuisServeur();
+    this.minuterie = setInterval(() => this.chaqueSeconde(), 1000);
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.minuterie);
+    clearTimeout(this.synchroPrevue);
+    Object.values(this.medias()).forEach((u) => URL.revokeObjectURL(u));
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => undefined);
+    }
+  }
+
+  /** Relit la copie au serveur (temps ajoute, deblocage) sans perdre ce qui n'est pas encore envoye. */
+  private rafraichirDepuisServeur(): void {
+    if (!this.service.jeton) {
+      return;
+    }
+    this.service.reprendre(this.copieId).subscribe({
+      next: (p) => {
+        const decalage = new Date(p.maintenant).getTime() - Date.now();
+        if (!this.c) {
+          this.c = {
+            passation: p, decalage, incidents: [], sorties: p.sorties, position: 0, tempsQuestions: {}, questionsCloses: [],
+            verrouillee: p.statut === 'VERROUILLEE', remise: null, entree: false,
+            reponses: Object.fromEntries(p.reponses.map((r) => [String(r.questionId),
+              { valeur: r.valeur, reponduLe: r.reponduLe ?? p.maintenant, envoyee: true }]))
+          };
+          this.chargerMedias(p);
+        } else {
+          this.c.passation = { ...p, reponses: [] };
+          this.c.decalage = decalage;
+          this.c.sorties = Math.max(this.c.sorties, p.sorties);
+          if (!this.aEnvoyer()) {
+            this.c.verrouillee = p.statut === 'VERROUILLEE';
+          }
+          // Reponses connues du serveur mais pas de l'appareil (autre appareil, cache vide).
+          for (const r of p.reponses) {
+            if (!this.c.reponses[String(r.questionId)]) {
+              this.c.reponses[String(r.questionId)] = { valeur: r.valeur, reponduLe: r.reponduLe ?? p.maintenant, envoyee: true };
+            }
+          }
+        }
+        this.garder();
+        this.synchroniser();
+      },
+      error: (e) => {
+        if (e?.status === 401) {
+          this.sessionExpiree.set(true);
+        } else if (e?.status === 409 && !this.c?.remise) {
+          // Copie deja remise (par le serveur ou un surveillant).
+          this.terminer(false);
+        } else if (!this.c) {
+          this.erreur.set(e?.status === 0 ? 'Pas de connexion internet : impossible d\'ouvrir la copie.'
+            : e?.error?.message ?? 'Copie introuvable.');
+        }
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ etat derive
+
+  get p(): Passation | null {
+    return this.c?.passation ?? null;
+  }
+
+  get question(): QuestionEleve | null {
+    return this.p?.questions[this.c!.position] ?? null;
+  }
+
+  /** La copie accepte des reponses : entree, ni bloquee, ni remise, ni terminee. */
+  get active(): boolean {
+    return !!this.c && this.c.entree && !this.c.verrouillee && !this.c.remise && !this.terminee();
+  }
+
+  restantMs(): number {
+    if (!this.c) {
+      return 0;
+    }
+    return new Date(this.c.passation.finPrevue).getTime() - (this.maintenant() + this.c.decalage);
+  }
+
+  chrono(): string {
+    const s = Math.max(0, Math.floor(this.restantMs() / 1000));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const z = (n: number) => String(n).padStart(2, '0');
+    return h ? `${h}:${z(m)}:${z(s % 60)}` : `${z(m)}:${z(s % 60)}`;
+  }
+
+  tempsQuestionRestant(q: QuestionEleve): number | null {
+    if (!q.dureeSecondes || !this.c) {
+      return null;
+    }
+    return Math.max(0, q.dureeSecondes - (this.c.tempsQuestions[String(q.id)] ?? 0));
+  }
+
+  estClose(q: QuestionEleve): boolean {
+    return !!this.c?.questionsCloses.includes(q.id);
+  }
+
+  valeur(q: QuestionEleve): unknown {
+    return this.c?.reponses[String(q.id)]?.valeur ?? null;
+  }
+
+  estRepondue(q: QuestionEleve): boolean {
+    const v = this.valeur(q);
+    if (v === null || v === undefined || v === '') {
+      return false;
+    }
+    if (Array.isArray(v)) {
+      return v.length > 0;
+    }
+    if (typeof v === 'object') {
+      return Object.values(v as object).some((x) => x !== null && String(x).trim() !== '');
+    }
+    return String(v).trim() !== '';
+  }
+
+  nonRepondues(): number {
+    return (this.p?.questions ?? []).filter((q) => !this.estRepondue(q)).length;
+  }
+
+  aEnvoyer(): boolean {
+    return !!this.c && (Object.values(this.c.reponses).some((r) => !r.envoyee) || this.c.incidents.some((i) => !i.envoye)
+      || !!this.c.remise);
+  }
+
+  filigrane(): string[] {
+    const p = this.p;
+    if (!p) {
+      return [];
+    }
+    const heure = new Date(this.maintenant()).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return Array.from({ length: 48 }, () => `${p.eleve} · ${p.matricule} · ${heure}`);
+  }
+
+  // ------------------------------------------------------------ entree et navigation
+
+  entrer(): void {
+    if (!this.c) {
+      return;
+    }
+    if (this.p?.pleinEcran && this.pleinEcranPossible) {
+      document.documentElement.requestFullscreen().catch(() => undefined);
+    }
+    this.c.entree = true;
+    this.garder();
+  }
+
+  revenirPleinEcran(): void {
+    document.documentElement.requestFullscreen().then(() => this.horsPleinEcran.set(false)).catch(() => undefined);
+  }
+
+  aller(i: number): void {
+    if (!this.c || !this.p || i < 0 || i >= this.p.questions.length) {
+      return;
+    }
+    if (!this.p.retourArriere && i < this.c.position) {
+      return;
+    }
+    this.c.position = i;
+    this.garder();
+  }
+
+  // ------------------------------------------------------------ reponses
+
+  repondre(q: QuestionEleve, valeur: unknown): void {
+    if (!this.c || !this.active || this.estClose(q)) {
+      return;
+    }
+    this.c.reponses[String(q.id)] = {
+      valeur, reponduLe: new Date(Date.now() + this.c.decalage).toISOString(), envoyee: false
+    };
+    this.garder();
+    this.prevoirSynchro();
+  }
+
+  cocherMultiple(q: QuestionEleve, id: string): void {
+    const actuel = (this.valeur(q) as string[] | null) ?? [];
+    this.repondre(q, actuel.includes(id) ? actuel.filter((x) => x !== id) : [...actuel, id]);
+  }
+
+  coche(q: QuestionEleve, id: string): boolean {
+    return ((this.valeur(q) as string[] | null) ?? []).includes(id);
+  }
+
+  apparier(q: QuestionEleve, gauche: string, droite: string): void {
+    const actuel = { ...((this.valeur(q) as Record<string, string> | null) ?? {}) };
+    actuel[gauche] = droite;
+    this.repondre(q, actuel);
+  }
+
+  paire(q: QuestionEleve, gauche: string): string {
+    return ((this.valeur(q) as Record<string, string> | null) ?? {})[gauche] ?? '';
+  }
+
+  ordreActuel(q: QuestionEleve): { id: string; texte: string }[] {
+    const elements = q.contenu.elements ?? [];
+    const v = this.valeur(q) as string[] | null;
+    if (!v || v.length !== elements.length) {
+      return elements;
+    }
+    return v.map((id) => elements.find((e) => e.id === id)!).filter(Boolean);
+  }
+
+  deplacer(q: QuestionEleve, i: number, sens: number): void {
+    const ids = this.ordreActuel(q).map((e) => e.id);
+    const j = i + sens;
+    if (j < 0 || j >= ids.length) {
+      return;
+    }
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    this.repondre(q, ids);
+  }
+
+  segments(q: QuestionEleve): Segment[] {
+    const texte = q.contenu.texte ?? '';
+    const morceaux = texte.split(/\[\[([A-Za-z0-9_-]{1,10})]]/);
+    return morceaux.map((m, i) => (i % 2 === 1 ? { trou: m } : { texte: m })).filter((s) => !('texte' in s) || s.texte !== '');
+  }
+
+  estTrou(s: Segment): s is { trou: string } {
+    return 'trou' in s;
+  }
+
+  remplirTrou(q: QuestionEleve, id: string, texte: string): void {
+    const actuel = { ...((this.valeur(q) as Record<string, string> | null) ?? {}) };
+    actuel[id] = texte;
+    this.repondre(q, actuel);
+  }
+
+  trou(q: QuestionEleve, id: string): string {
+    return ((this.valeur(q) as Record<string, string> | null) ?? {})[id] ?? '';
+  }
+
+  mots(q: QuestionEleve): number {
+    const v = this.valeur(q);
+    return typeof v === 'string' ? v.trim().split(/\s+/).filter(Boolean).length : 0;
+  }
+
+  texte(q: QuestionEleve): string {
+    const v = this.valeur(q);
+    return v === null || v === undefined ? '' : String(v);
+  }
+
+  deposer(q: QuestionEleve, evenement: Event): void {
+    const fichier = (evenement.target as HTMLInputElement).files?.[0];
+    if (!fichier || !this.c || !this.active) {
+      return;
+    }
+    if (!this.enLigne()) {
+      this.avertissement.set('Le depot d\'un fichier demande une connexion internet.');
+      return;
+    }
+    this.envoiFichier.set(q.id);
+    this.service.deposerFichier(this.copieId, q.id, fichier).subscribe({
+      next: () => {
+        this.envoiFichier.set(null);
+        this.c!.reponses[String(q.id)] = { valeur: fichier.name, reponduLe: new Date().toISOString(), envoyee: true };
+        this.garder();
+      },
+      error: (e) => {
+        this.envoiFichier.set(null);
+        this.avertissement.set(e?.error?.message ?? 'Envoi du fichier impossible.');
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ remise
+
+  demanderRemise(): void {
+    this.confirmation.set(true);
+  }
+
+  remettre(auto: boolean, motif?: string): void {
+    if (!this.c || this.c.remise) {
+      return;
+    }
+    this.confirmation.set(false);
+    this.c.remise = { auto, motif };
+    this.garder();
+    this.synchroniser();
+  }
+
+  private terminer(tardive: boolean): void {
+    this.terminee.set({ tardive });
+    this.service.effacerCopie(this.copieId);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => undefined);
+    }
+  }
+
+  retourEspace(): void {
+    this.router.navigate(['/eleve/examens']);
+  }
+
+  // ------------------------------------------------------------ surveillance
+
+  private incident(type: string, detail?: string): void {
+    if (!this.c || !this.c.entree || this.terminee()) {
+      return;
+    }
+    this.c.incidents.push({
+      cle: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      type, survenuLe: new Date(Date.now() + this.c.decalage).toISOString(), detail, envoye: false
+    });
+    this.garder();
+    this.prevoirSynchro();
+  }
+
+  /** Sortie de l'examen : notee, comptee, et sanctionnee selon les reglages au-dela de la limite. */
+  private sortie(type: 'SORTIE_ECRAN' | 'SORTIE_PLEIN_ECRAN', detail: string): void {
+    if (!this.c || !this.active || !this.p) {
+      return;
+    }
+    this.incident(type, detail);
+    if (this.p.type === 'ENTRAINEMENT') {
+      return;
+    }
+    this.c.sorties++;
+    const tolerees = this.p.sortiesTolerees;
+    if (this.c.sorties > tolerees) {
+      if (this.p.reactionSortie === 'VERROUILLER') {
+        this.c.verrouillee = true;
+      } else if (this.p.reactionSortie === 'SOUMETTRE') {
+        this.remettre(true, 'Sorties de l\'examen au-dela de la limite');
+      } else {
+        this.avertissement.set(`Sortie n°${this.c.sorties} notee : vous avez depasse les ${tolerees} sorties tolerees.`);
+      }
+    } else {
+      this.avertissement.set(`Attention : vous avez quitte l'examen (${this.c.sorties} sur ${tolerees} tolerees). Chaque sortie est notee.`);
+    }
+    this.garder();
+    this.synchroniser();
+  }
+
+  @HostListener('document:visibilitychange')
+  surVisibilite(): void {
+    if (document.hidden) {
+      if (!this.sortieEnCours) {
+        this.sortieEnCours = true;
+        this.sortie('SORTIE_ECRAN', 'Onglet ou application quittee');
+      }
+    } else if (this.sortieEnCours) {
+      this.sortieEnCours = false;
+      this.incident('RETOUR');
+    }
+  }
+
+  @HostListener('window:blur')
+  surPerteFocus(): void {
+    // Une autre fenetre prend la main sans que l'onglet soit masque (fenetre flottante, autre ecran).
+    setTimeout(() => {
+      if (!document.hidden && !document.hasFocus() && !this.sortieEnCours) {
+        this.sortieEnCours = true;
+        this.sortie('SORTIE_ECRAN', 'Fenetre quittee');
+      }
+    }, 400);
+  }
+
+  @HostListener('window:focus')
+  surFocus(): void {
+    if (this.sortieEnCours && !document.hidden) {
+      this.sortieEnCours = false;
+      this.incident('RETOUR');
+    }
+  }
+
+  @HostListener('document:fullscreenchange')
+  surPleinEcran(): void {
+    if (!this.p?.pleinEcran || !this.pleinEcranPossible) {
+      return;
+    }
+    if (!document.fullscreenElement && this.active) {
+      this.horsPleinEcran.set(true);
+      this.sortie('SORTIE_PLEIN_ECRAN', 'Plein ecran quitte');
+    } else if (document.fullscreenElement) {
+      this.horsPleinEcran.set(false);
+    }
+  }
+
+  @HostListener('document:copy', ['$event'])
+  @HostListener('document:cut', ['$event'])
+  surCopie(e: ClipboardEvent): void {
+    if (this.p?.bloquerCopier && this.active) {
+      e.preventDefault();
+      this.incident('COPIER');
+    }
+  }
+
+  @HostListener('document:paste', ['$event'])
+  surCollage(e: ClipboardEvent): void {
+    if (this.p?.bloquerCopier && this.active) {
+      e.preventDefault();
+      this.incident('COLLER');
+      this.avertissement.set('Le copier-coller est desactive pendant l\'examen.');
+    }
+  }
+
+  @HostListener('document:contextmenu', ['$event'])
+  surClicDroit(e: MouseEvent): void {
+    if (this.p?.bloquerCopier && this.active) {
+      e.preventDefault();
+      this.incident('CLIC_DROIT');
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  surTouche(e: KeyboardEvent): void {
+    if (!this.p?.bloquerCopier || !this.active) {
+      return;
+    }
+    const k = e.key.toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    const interdit = (ctrl && ['c', 'v', 'x', 'a', 'p', 's', 'u'].includes(k)) || k === 'f12'
+      || (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(k));
+    if (interdit) {
+      e.preventDefault();
+      if (Date.now() - this.dernierRaccourci > 3000) {
+        this.dernierRaccourci = Date.now();
+        this.incident(k === 'f12' || e.shiftKey ? 'OUTILS_DEVELOPPEUR' : 'RACCOURCI', e.key);
+      }
+    }
+  }
+
+  @HostListener('document:keyup', ['$event'])
+  surToucheRelachee(e: KeyboardEvent): void {
+    if (e.key === 'PrintScreen' && this.active) {
+      this.incident('RACCOURCI', 'Impression ecran');
+      navigator.clipboard?.writeText('').catch(() => undefined);
+    }
+  }
+
+  @HostListener('window:beforeprint')
+  surImpression(): void {
+    if (this.active) {
+      this.incident('IMPRESSION');
+    }
+  }
+
+  @HostListener('window:online')
+  surRetourReseau(): void {
+    this.enLigne.set(true);
+    this.incident('RETOUR_RESEAU');
+    this.synchroniser();
+  }
+
+  @HostListener('window:offline')
+  surPerteReseau(): void {
+    this.enLigne.set(false);
+    this.incident('PERTE_RESEAU');
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  surDepart(e: BeforeUnloadEvent): void {
+    if (this.c?.entree && !this.terminee()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  }
+
+  // ------------------------------------------------------------ minuterie et envoi
+
+  private chaqueSeconde(): void {
+    this.maintenant.set(Date.now());
+    this.tic++;
+    const c = this.c;
+    if (!c || this.terminee()) {
+      return;
+    }
+    if (this.active && this.restantMs() <= 0) {
+      this.remettre(true, 'Temps ecoule');
+      return;
+    }
+    // Temps limite de la question affichee (ecoule seulement quand l'eleve la voit).
+    const q = this.question;
+    if (q?.dureeSecondes && this.active && !document.hidden && !this.estClose(q)) {
+      const k = String(q.id);
+      c.tempsQuestions[k] = (c.tempsQuestions[k] ?? 0) + 1;
+      if (c.tempsQuestions[k] >= q.dureeSecondes) {
+        c.questionsCloses.push(q.id);
+        this.incident('TEMPS_QUESTION_ECOULE', `Question ${q.numero}`);
+        if (c.position < c.passation.questions.length - 1) {
+          c.position++;
+        }
+      }
+      if (this.tic % 5 === 0) {
+        this.garder();
+      }
+    }
+    if (this.tic % 5 === 0) {
+      if (this.aEnvoyer()) {
+        this.synchroniser();
+      } else if (this.tic % 15 === 0 || (c.verrouillee && this.tic % 5 === 0)) {
+        this.lireEtat();
+      }
+    }
+  }
+
+  private prevoirSynchro(): void {
+    clearTimeout(this.synchroPrevue);
+    this.synchroPrevue = setTimeout(() => this.synchroniser(), 1500);
+  }
+
+  /** Envoie tout ce qui attend : reponses, incidents, remise. */
+  synchroniser(): void {
+    const c = this.c;
+    if (!c || this.enSynchro || !this.service.jeton || this.terminee() || !this.aEnvoyer()) {
+      this.envoiEnAttente.set(!!c && this.aEnvoyer());
+      return;
+    }
+    const reponses = Object.entries(c.reponses).filter(([, r]) => !r.envoyee)
+      .map(([id, r]) => ({ questionId: Number(id), valeur: r.valeur, reponduLe: r.reponduLe }));
+    const incidents = c.incidents.filter((i) => !i.envoye)
+      .map(({ cle, type, survenuLe, detail }) => ({ cle, type, survenuLe, detail }));
+    const remise = c.remise;
+    this.enSynchro = true;
+    this.envoiEnAttente.set(true);
+    this.service.synchroniser(this.copieId, {
+      reponses, incidents, remettre: !!remise, auto: remise?.auto ?? false, motif: remise?.motif
+    }).subscribe({
+      next: (etat) => {
+        this.enSynchro = false;
+        this.enLigne.set(true);
+        for (const r of reponses) {
+          const locale = c.reponses[String(r.questionId)];
+          if (locale && locale.reponduLe === r.reponduLe) {
+            locale.envoyee = true;
+          }
+        }
+        const envoyees = new Set(incidents.map((i) => i.cle));
+        c.incidents.forEach((i) => {
+          if (envoyees.has(i.cle)) {
+            i.envoye = true;
+          }
+        });
+        // Les incidents deja envoyes ne servent plus a rien sur l'appareil.
+        c.incidents = c.incidents.filter((i) => !i.envoye);
+        this.appliquer(etat, remise !== null);
+        this.envoiEnAttente.set(this.aEnvoyer());
+      },
+      error: (e) => {
+        this.enSynchro = false;
+        if (e?.status === 401) {
+          this.sessionExpiree.set(true);
+        } else if (e?.status === 0) {
+          this.enLigne.set(false);
+        } else if (e?.status === 404 || e?.status === 409) {
+          this.erreur.set(e?.error?.message ?? 'Copie refusee par le serveur.');
+        }
+      }
+    });
+  }
+
+  private lireEtat(): void {
+    if (!this.service.jeton || !this.enLigne()) {
+      return;
+    }
+    this.service.etat(this.copieId).subscribe({
+      next: (etat) => this.appliquer(etat, false),
+      error: (e) => {
+        if (e?.status === 0) {
+          this.enLigne.set(false);
+        }
+      }
+    });
+  }
+
+  private appliquer(etat: EtatCopie, remiseEnvoyee: boolean): void {
+    const c = this.c;
+    if (!c) {
+      return;
+    }
+    c.passation.finPrevue = etat.finPrevue;
+    c.decalage = new Date(etat.maintenant).getTime() - Date.now();
+    c.sorties = Math.max(c.sorties, etat.sorties);
+    if (etat.statut === 'REMISE') {
+      this.garder();
+      this.terminer(etat.remiseTardive);
+      return;
+    }
+    if (remiseEnvoyee && c.remise && !c.remise.auto && etat.statut === 'VERROUILLEE') {
+      // Remise refusee tant que la copie est bloquee : l'eleve attend le surveillant.
+      c.remise = null;
+    }
+    if (!this.aEnvoyer() || etat.statut === 'VERROUILLEE') {
+      c.verrouillee = etat.statut === 'VERROUILLEE';
+    }
+    if (etat.message) {
+      this.avertissement.set(etat.message);
+    }
+    this.garder();
+  }
+
+  private garder(): void {
+    if (this.c) {
+      this.service.ecrireCopie(this.c);
+    }
+  }
+
+  private chargerMedias(p: Passation): void {
+    if (!this.service.jeton) {
+      return;
+    }
+    for (const q of p.questions) {
+      if (q.mediaNature && !this.medias()[q.id]) {
+        this.service.media(p.copieId, q.id).subscribe({
+          next: (blob) => this.medias.update((m) => ({ ...m, [q.id]: URL.createObjectURL(blob) }))
+        });
+      }
+    }
+  }
+
+  /** Session expiree : la copie reste sur l'appareil, elle sera reprise apres la reconnexion. */
+  reconnecter(): void {
+    this.service.oublierSession();
+    this.router.navigate(['/eleve'], { queryParams: { code: this.service.dernierCode } });
+  }
+}

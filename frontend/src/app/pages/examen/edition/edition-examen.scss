@@ -1,0 +1,208 @@
+@use '../examen-commun';
+
+.retour {
+  font-size: 0.82rem;
+  color: var(--couleur-texte-doux);
+  text-decoration: none;
+}
+
+h1 .phase {
+  vertical-align: middle;
+  margin-left: 0.4rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+fieldset.choix-multiples {
+  border: 1px solid var(--couleur-bordure);
+  padding: 0.75rem 1rem 1rem;
+}
+
+.message.succes,
+.message.erreur {
+  margin-bottom: 1rem;
+}
+
+.avec-bouton {
+  display: flex;
+  gap: 0.4rem;
+
+  input {
+    flex: 1;
+    text-transform: uppercase;
+  }
+}
+
+.grille-cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.case-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+/* Dans le bloc Surveillance, cases et libelles de champs gardent leur allure ordinaire (pas de pastille). */
+.surveillance label.case-ligne,
+.surveillance .champ label {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.surveillance .champ label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--couleur-texte-doux);
+  cursor: default;
+}
+
+.titre-questions {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.question {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--couleur-bordure);
+
+  .numero {
+    flex: 0 0 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #eef4fb;
+    color: var(--couleur-primaire);
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+
+  .corps {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ligne-titre {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .enonce {
+    margin: 0.35rem 0;
+    white-space: pre-wrap;
+  }
+
+  .reponse {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #1d7a3e;
+  }
+
+  .media {
+    margin: 0.3rem 0 0;
+    font-size: 0.8rem;
+  }
+
+  .outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-end;
+    gap: 0.3rem;
+    max-width: 280px;
+  }
+}
+
+.lien {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--couleur-primaire);
+  cursor: pointer;
+  text-decoration: underline;
+
+  &.danger {
+    color: #b42318;
+    margin-left: 0.5rem;
+  }
+}
+
+.ajout-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--couleur-bordure);
+
+  span {
+    font-size: 0.85rem;
+    color: var(--couleur-texte-doux);
+  }
+}
+
+.editeur-type {
+  margin: 1rem 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--rayon);
+  background: #f7f9fc;
+}
+
+.ligne-choix {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+
+  input:not([type='radio']):not([type='checkbox']) {
+    flex: 1;
+  }
+
+  .rang {
+    min-width: 2.5rem;
+    font-weight: 600;
+    color: var(--couleur-texte-doux);
+  }
+}
+
+.vrai-faux {
+  display: flex;
+  gap: 1.5rem;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+}
+
+.apercu {
+  max-width: 100%;
+  max-height: 70vh;
+}

@@ -89,6 +89,18 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
       'Retards, absents et ponctualite du jour, en direct',
       'Historique de chaque employe, consultable aussi par l\'employe avec son PIN'
     ]
+  },
+  EXAMEN: {
+    icone: '📝',
+    accueil: '/examen/examens',
+    fonctionnalites: [
+      'Plusieurs etablissements, annees scolaires en trimestres ou semestres, filieres, classes et matieres',
+      'Profs avec leur domaine et leurs cours, eleves avec matricule et tiers-temps',
+      'Tous types de questions : QCM, vrai/faux, reponse courte, nombre, appariement, ordre, texte a trous, redaction, fichier',
+      'Passation sur PC ou telephone : plein ecran, sorties detectees, copier-coller bloque, filigrane au nom de l\'eleve',
+      'Reponses gardees sur l\'appareil en cas de coupure et envoyees au retour du reseau',
+      'Suivi en direct des copies, journal d\'incidents, deblocage et temps ajoute'
+    ]
   }
 };
 
@@ -119,7 +131,8 @@ export const PROFILS_MODULES: Record<CodeModule, Role[]> = {
   POINT_DE_VENTE: ['ADMIN', 'GERANT', 'CAISSIER', 'SERVEUR', 'PREPARATEUR', 'MAGASINIER', 'ASSOCIE'],
   MARKETPLACE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'],
   AGENCES: ['ADMIN', 'SUPERVISEUR_AGENCE', 'CAISSIER_AGENCE'],
-  PRESENCE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC', 'SUPERVISEUR_AGENCE']
+  PRESENCE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC', 'SUPERVISEUR_AGENCE'],
+  EXAMEN: ['ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR']
 };
 
 export interface DemandeInscription {

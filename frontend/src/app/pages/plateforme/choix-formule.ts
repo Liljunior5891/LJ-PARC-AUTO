@@ -41,6 +41,7 @@ export interface Recapitulatif {
             <li>{{ limite(f.maxAgences, 'Agences') }}</li>
             <li>{{ limite(f.maxCaisses, 'Caisses') }}</li>
             <li>{{ limite(f.maxEmployes, 'Employes pointes') }}</li>
+            <li>{{ limite(f.maxEleves, 'Eleves') }}</li>
           </ul>
         </button>
       } @empty {

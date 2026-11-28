@@ -1,0 +1,133 @@
+<div class="entete-page">
+  <div>
+    <h1>Eleves</h1>
+    <p class="sous-titre">L'eleve se connecte a l'espace eleve avec le code de l'etablissement, son matricule et son mot de passe.</p>
+  </div>
+  <div class="actions-entete">
+    <app-selecteur-etablissement (change)="changer($event)" />
+    @if (admin && etablissement()) {
+      <button class="bouton" type="button" (click)="nouvel()">+ Nouvel eleve</button>
+    }
+  </div>
+</div>
+
+@if (erreur()) {
+  <div class="message erreur">{{ erreur() }}</div>
+}
+
+@if (etablissement(); as etab) {
+  <div class="carte barre-filtres">
+    <div class="filtres-ligne">
+      <input class="recherche" type="search" placeholder="Nom, matricule, telephone, parent..." aria-label="Recherche"
+             [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      <select aria-label="Classe" [ngModel]="classeFiltre()" (ngModelChange)="classeFiltre.set($event)">
+        <option [ngValue]="null">Toutes les classes</option>
+        @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+      </select>
+      <label class="case"><input type="checkbox" [checked]="voirInactifs()" (change)="voirInactifs.set(!voirInactifs())" /> Voir les inactifs</label>
+      <span class="sous-ligne">Espace eleve : {{ adresseEspace() }} · code {{ etab.codePublic }}</span>
+    </div>
+  </div>
+
+  <div class="carte">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Eleve</th><th>Classe</th><th>Contact</th><th>Amenagement</th><th>Etat</th><th></th></tr></thead>
+        <tbody>
+          @for (e of filtres(); track e.id) {
+            <tr [class.inactif]="!e.actif">
+              <td><strong>{{ e.nomComplet }}</strong><small class="sous-ligne">{{ e.matricule }}</small></td>
+              <td>{{ e.classe || '—' }}</td>
+              <td>{{ e.telephone || '—' }}@if (e.telephoneParent) { <small class="sous-ligne">Parent : {{ e.nomParent || '' }} {{ e.telephoneParent }}</small> }</td>
+              <td>@if (e.tiersTemps) { <span class="etiquette-douce">Tiers-temps</span> } @else { — }</td>
+              <td>
+                <span class="etiquette" [class.actif]="e.actif" [class.inactif]="!e.actif">{{ e.actif ? 'Actif' : 'Inactif' }}</span>
+                @if (e.motDePasseAChanger) { <small class="sous-ligne">Jamais connecte</small> }
+              </td>
+              <td class="actions-ligne">
+                @if (admin) {
+                  <button class="bouton secondaire petit info" type="button" (click)="modifier(e)">Modifier</button>
+                  <button class="bouton secondaire petit" type="button" (click)="aReinitialiser.set(e)">Mot de passe</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><p class="message vide">Aucun eleve.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (edition(); as ed) {
+  <app-modale [titre]="ed === 'nouvel' ? 'Nouvel eleve' : ed.nomComplet" largeur="720px"
+              [erreur]="erreurFormulaire()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="el-nom">Nom <span class="requis">*</span></label>
+          <input id="el-nom" name="nom" required maxlength="80" [(ngModel)]="f.nom" /></div>
+        <div class="champ"><label for="el-prenom">Prenom</label>
+          <input id="el-prenom" name="prenom" maxlength="80" [(ngModel)]="f.prenom" /></div>
+        <div class="champ"><label for="el-mat">Matricule</label>
+          <input id="el-mat" name="matricule" maxlength="30" [(ngModel)]="f.matricule" [disabled]="ed !== 'nouvel'"
+                 placeholder="Laisser vide pour le generer" /></div>
+        <div class="champ"><label for="el-classe">Classe</label>
+          <select id="el-classe" name="classeId" [(ngModel)]="f.classeId">
+            <option [ngValue]="null">Aucune</option>
+            @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+          </select></div>
+        <div class="champ"><label for="el-sexe">Sexe</label>
+          <select id="el-sexe" name="sexe" [(ngModel)]="f.sexe">
+            <option value="">—</option><option value="F">Fille</option><option value="M">Garcon</option>
+          </select></div>
+        <div class="champ"><label for="el-naiss">Date de naissance</label>
+          <input id="el-naiss" name="naissance" type="date" [(ngModel)]="f.dateNaissance" /></div>
+        <div class="champ"><label for="el-tel">Telephone</label>
+          <input id="el-tel" name="telephone" maxlength="30" [(ngModel)]="f.telephone" /></div>
+        <div class="champ"><label for="el-email">E-mail</label>
+          <input id="el-email" name="email" type="email" maxlength="150" [(ngModel)]="f.email" /></div>
+        <div class="champ"><label for="el-parent">Parent ou tuteur</label>
+          <input id="el-parent" name="nomParent" maxlength="120" [(ngModel)]="f.nomParent" /></div>
+        <div class="champ"><label for="el-telp">Telephone du parent</label>
+          <input id="el-telp" name="telephoneParent" maxlength="30" [(ngModel)]="f.telephoneParent" /></div>
+      </div>
+      <label class="case"><input type="checkbox" name="tiersTemps" [(ngModel)]="f.tiersTemps" /> Tiers-temps : temps supplementaire a chaque examen</label>
+      @if (ed !== 'nouvel') {
+        <br /><label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Eleve actif</label>
+      } @else {
+        <p class="aide">Un mot de passe provisoire sera genere et affiche une seule fois apres l'enregistrement.</p>
+      }
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours() || !f.nom.trim()">{{ enCours() ? 'Enregistrement...' : 'Enregistrer' }}</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (acces(); as r) {
+  <app-modale titre="Acces de l'eleve" [sousTitre]="r.eleve.nomComplet" largeur="480px" (ferme)="acces.set(null)">
+    <p>Remettez ces informations a l'eleve. Le mot de passe ne sera plus affiche ensuite.</p>
+    <ul class="acces">
+      <li><span>Adresse</span><strong>{{ adresseEspace() }}</strong></li>
+      <li><span>Code etablissement</span><strong>{{ r.codeEtablissement }}</strong></li>
+      <li><span>Matricule</span><strong>{{ r.eleve.matricule }}</strong></li>
+    </ul>
+    <div class="code-affiche">{{ r.motDePasse }}</div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="imprimerAcces(r)">🖨 Imprimer la fiche</button>
+      <button class="bouton" type="button" (click)="acces.set(null)">C'est note</button>
+    </div>
+  </app-modale>
+}
+
+@if (aReinitialiser(); as e) {
+  <app-modale titre="Nouveau mot de passe" [sousTitre]="e.nomComplet" largeur="460px" (ferme)="aReinitialiser.set(null)">
+    <p>L'ancien mot de passe ne marchera plus et l'eleve sera deconnecte de ses appareils.</p>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="aReinitialiser.set(null)">Annuler</button>
+      <button class="bouton" type="button" (click)="reinitialiser()">Generer un mot de passe</button>
+    </div>
+  </app-modale>
+}

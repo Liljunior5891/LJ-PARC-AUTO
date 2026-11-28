@@ -125,6 +125,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.PAYMENT_REQUIRED, ex.getMessage(), req, null);
     }
 
+    /** Espace eleve de Nova Examen : session absente ou expiree, retour a la connexion. */
+    @ExceptionHandler(tg.parcauto.api.examen.passation.ContexteEleveInterceptor.SessionEleveExpireeException.class)
+    public ResponseEntity<Map<String, Object>> handleSessionEleve(RuntimeException ex, HttpServletRequest req) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), req, null);
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Map<String, Object>> handleAuth(AuthenticationException ex, HttpServletRequest req) {
         return build(HttpStatus.UNAUTHORIZED, "Identifiants invalides", req, null);

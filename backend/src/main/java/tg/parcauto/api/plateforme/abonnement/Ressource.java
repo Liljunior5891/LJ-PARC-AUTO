@@ -10,7 +10,8 @@ public enum Ressource {
     VEHICULES("Vehicules", "camion", " AND actif"),
     AGENCES("Agences", "agc_agence", " AND actif"),
     CAISSES("Caisses de point de vente", "pdv_caisse", " AND actif"),
-    EMPLOYES("Employes (presence)", "pres_employe", " AND actif");
+    EMPLOYES("Employes (presence)", "pres_employe", " AND actif"),
+    ELEVES("Eleves (examen)", "exa_eleve", " AND actif");
 
     private final String libelle;
     private final String table;

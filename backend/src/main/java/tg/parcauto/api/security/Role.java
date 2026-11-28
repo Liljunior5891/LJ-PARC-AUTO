@@ -36,7 +36,13 @@ public enum Role {
     /** Agences multiservices : controle les agences qui lui sont confiees (annulations, mouvements, clotures). */
     SUPERVISEUR_AGENCE("Superviseur d'agence"),
     /** Agences multiservices : saisit les operations de son agence sur sa propre caisse. */
-    CAISSIER_AGENCE("Caissier d'agence");
+    CAISSIER_AGENCE("Caissier d'agence"),
+    /** Nova Examen : cree et suit les examens des classes et matieres qui lui sont confiees. */
+    PROF("Professeur"),
+    /** Nova Examen : surveille les examens en cours (sorties, deblocage des copies, temps ajoute). */
+    SURVEILLANT("Surveillant"),
+    /** Nova Examen : corrige les copies des examens. */
+    CORRECTEUR("Correcteur");
 
     private final String libelle;
 

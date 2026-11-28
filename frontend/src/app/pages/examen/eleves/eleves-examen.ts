@@ -1,0 +1,155 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../../core/auth/auth.service';
+import { Classe, Eleve, EleveAvecMotDePasse, EleveRequete, Etablissement } from '../../../core/models/examen';
+import { ExamenService } from '../../../core/services/examen.service';
+import { Modale } from '../../../shared/modale';
+import { imprimerDocument } from '../../../shared/ticket-pdv';
+import { SelecteurEtablissement } from '../selecteur-etablissement';
+
+/**
+ * Eleves d'un etablissement : inscription, classe, tiers-temps, mot de passe
+ * provisoire (montre une seule fois, avec le code de l'etablissement a remettre).
+ */
+@Component({
+  selector: 'app-eleves-examen',
+  imports: [FormsModule, Modale, SelecteurEtablissement],
+  templateUrl: './eleves-examen.html',
+  styleUrl: './eleves-examen.scss'
+})
+export class ElevesExamen {
+  private readonly service = inject(ExamenService);
+  private readonly auth = inject(AuthService);
+
+  readonly etablissement = signal<Etablissement | null>(null);
+  readonly eleves = signal<Eleve[]>([]);
+  readonly classes = signal<Classe[]>([]);
+  readonly classeFiltre = signal<number | null>(null);
+  readonly recherche = signal('');
+  readonly voirInactifs = signal(false);
+  readonly erreur = signal<string | null>(null);
+  readonly erreurFormulaire = signal<string | null>(null);
+  readonly enCours = signal(false);
+  readonly edition = signal<Eleve | 'nouvel' | null>(null);
+  readonly acces = signal<EleveAvecMotDePasse | null>(null);
+  readonly aReinitialiser = signal<Eleve | null>(null);
+  readonly admin = this.auth.aRole('ADMIN');
+
+  f: EleveRequete = this.vide(0);
+
+  readonly filtres = computed(() => {
+    const q = this.recherche().trim().toLowerCase();
+    return this.eleves().filter((e) => (this.voirInactifs() || e.actif)
+      && (!this.classeFiltre() || e.classeId === this.classeFiltre())
+      && (!q || [e.nomComplet, e.matricule, e.telephone, e.nomParent].some((v) => v?.toLowerCase().includes(q))));
+  });
+
+  changer(e: Etablissement | null): void {
+    this.etablissement.set(e);
+    this.classeFiltre.set(null);
+    this.eleves.set([]);
+    this.classes.set([]);
+    if (e) {
+      this.charger();
+      this.service.structure(e.id).subscribe({ next: (s) => this.classes.set(s.classes.filter((c) => c.actif)) });
+    }
+  }
+
+  private charger(): void {
+    const e = this.etablissement();
+    if (!e) {
+      return;
+    }
+    this.service.eleves(e.id).subscribe({
+      next: (l) => this.eleves.set(l),
+      error: (err) => this.erreur.set(err?.error?.message ?? 'Chargement impossible.')
+    });
+  }
+
+  nouvel(): void {
+    this.f = this.vide(this.etablissement()!.id);
+    this.f.classeId = this.classeFiltre();
+    this.erreurFormulaire.set(null);
+    this.edition.set('nouvel');
+  }
+
+  modifier(e: Eleve): void {
+    this.f = {
+      etablissementId: e.etablissementId, classeId: e.classeId ?? null, matricule: e.matricule, nom: e.nom,
+      prenom: e.prenom ?? '', sexe: e.sexe ?? '', dateNaissance: e.dateNaissance ?? null, telephone: e.telephone ?? '',
+      email: e.email ?? '', nomParent: e.nomParent ?? '', telephoneParent: e.telephoneParent ?? '', tiersTemps: e.tiersTemps,
+      actif: e.actif
+    };
+    this.erreurFormulaire.set(null);
+    this.edition.set(e);
+  }
+
+  enregistrer(): void {
+    const ed = this.edition();
+    if (!ed || this.enCours() || !this.f.nom.trim()) {
+      return;
+    }
+    this.enCours.set(true);
+    const fin = () => {
+      this.enCours.set(false);
+      this.edition.set(null);
+      this.charger();
+    };
+    const echec = (e: { error?: { message?: string } }) => {
+      this.enCours.set(false);
+      this.erreurFormulaire.set(e?.error?.message ?? 'Enregistrement impossible.');
+    };
+    if (ed === 'nouvel') {
+      this.service.creerEleve(this.f).subscribe({ next: (r) => { fin(); this.acces.set(r); }, error: echec });
+    } else {
+      this.service.modifierEleve(ed.id, this.f).subscribe({ next: fin, error: echec });
+    }
+  }
+
+  reinitialiser(): void {
+    const e = this.aReinitialiser();
+    if (!e) {
+      return;
+    }
+    this.service.reinitialiserMotDePasse(e.id).subscribe({
+      next: (r) => {
+        this.aReinitialiser.set(null);
+        this.acces.set(r);
+        this.charger();
+      },
+      error: (err) => this.erreur.set(err?.error?.message ?? 'Reinitialisation impossible.')
+    });
+  }
+
+  /** Adresse de l'espace eleve, a donner avec le code. */
+  adresseEspace(): string {
+    return `${location.origin}/eleve`;
+  }
+
+  /** Fiche de connexion a remettre a l'eleve. */
+  imprimerAcces(r: EleveAvecMotDePasse): void {
+    const e = r.eleve;
+    const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    imprimerDocument(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Acces ${x(e.matricule)}</title>
+<style>
+  @page { size: 85mm 60mm; margin: 0; }
+  body { margin: 0; width: 85mm; height: 60mm; font-family: Arial, sans-serif; padding: 4mm; box-sizing: border-box;
+         border: 1px dashed #999; }
+  h1 { margin: 0 0 2mm; font-size: 12pt; } p { margin: 1mm 0; font-size: 9pt; }
+  b { font-family: 'Courier New', monospace; font-size: 11pt; letter-spacing: .5mm; }
+  small { color: #555; font-size: 7.5pt; }
+</style></head><body>
+  <h1>${x(e.nomComplet)}</h1>
+  <p>Adresse : <b>${x(this.adresseEspace())}</b></p>
+  <p>Code etablissement : <b>${x(r.codeEtablissement)}</b></p>
+  <p>Matricule : <b>${x(e.matricule)}</b></p>
+  <p>Mot de passe provisoire : <b>${x(r.motDePasse)}</b></p>
+  <small>A changer a la premiere connexion. Ne le communiquez a personne.</small>
+</body></html>`);
+  }
+
+  private vide(etablissementId: number): EleveRequete {
+    return { etablissementId, classeId: null, matricule: '', nom: '', prenom: '', sexe: '', dateNaissance: null,
+      telephone: '', email: '', nomParent: '', telephoneParent: '', tiersTemps: false, actif: true };
+  }
+}

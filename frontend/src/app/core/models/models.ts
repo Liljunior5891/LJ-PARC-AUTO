@@ -25,10 +25,16 @@ export type Role =
   /** Agences multiservices : superviseur des agences qui lui sont confiees. */
   | 'SUPERVISEUR_AGENCE'
   /** Agences multiservices : caissier d'une agence. */
-  | 'CAISSIER_AGENCE';
+  | 'CAISSIER_AGENCE'
+  /** Nova Examen : cree et suit les examens de ses cours. */
+  | 'PROF'
+  /** Nova Examen : surveille les examens en cours. */
+  | 'SURVEILLANT'
+  /** Nova Examen : corrige les copies. */
+  | 'CORRECTEUR';
 
 /** Modules de la plateforme ; une entreprise n'accede qu'a ceux qu'elle a actives. */
-export type CodeModule = 'GESTION_PARC' | 'POINT_DE_VENTE' | 'MARKETPLACE' | 'AGENCES' | 'PRESENCE';
+export type CodeModule = 'GESTION_PARC' | 'POINT_DE_VENTE' | 'MARKETPLACE' | 'AGENCES' | 'PRESENCE' | 'EXAMEN';
 
 export interface UtilisateurCourant {
   id: number;

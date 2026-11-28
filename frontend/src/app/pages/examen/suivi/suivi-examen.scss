@@ -1,0 +1,57 @@
+@use '../examen-commun';
+
+.retour {
+  font-size: 0.82rem;
+  color: var(--couleur-texte-doux);
+  text-decoration: none;
+}
+
+h1 .phase {
+  vertical-align: middle;
+  margin-left: 0.4rem;
+}
+
+.chiffres .alerte {
+  border-color: #f2b8b5;
+  background: #fff5f5;
+
+  strong {
+    color: #b42318;
+  }
+}
+
+tr.ligne-alerte td {
+  background: #fff5f5;
+}
+
+.alerte-texte {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.journal {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--couleur-bordure);
+    font-size: 0.88rem;
+  }
+
+  .heure {
+    font-variant-numeric: tabular-nums;
+    color: var(--couleur-texte-doux);
+  }
+
+  .SORTIE_ECRAN, .SORTIE_PLEIN_ECRAN, .VERROUILLAGE, .COPIER, .COLLER {
+    color: #b42318;
+  }
+
+  .DEBLOCAGE, .TEMPS_AJOUTE, .REMISE {
+    color: #1d7a3e;
+  }
+}

@@ -79,7 +79,7 @@ public class AbonnementService {
                              /** Prix mensuel de chaque module disponible (zero si non renseigne). */
                              Map<String, BigDecimal> prix,
                              Integer maxUtilisateurs, Integer maxVehicules, Integer maxAgences, Integer maxCaisses,
-                             Integer maxEmployes, boolean active, boolean miseEnAvant, int ordre,
+                             Integer maxEmployes, Integer maxEleves, boolean active, boolean miseEnAvant, int ordre,
                              /** Entreprises abonnees a cette formule. */
                              long abonnes) {
     }
@@ -89,6 +89,7 @@ public class AbonnementService {
                                  @NotNull Map<ModuleApplicatif, @NotNull @PositiveOrZero BigDecimal> prix,
                                  @Min(1) Integer maxUtilisateurs, @Min(0) Integer maxVehicules,
                                  @Min(0) Integer maxAgences, @Min(0) Integer maxCaisses, @Min(0) Integer maxEmployes,
+                                 @Min(0) Integer maxEleves,
                                  boolean active, boolean miseEnAvant, int ordre) {
     }
 
@@ -941,6 +942,7 @@ public class AbonnementService {
         f.setMaxAgences(r.maxAgences());
         f.setMaxCaisses(r.maxCaisses());
         f.setMaxEmployes(r.maxEmployes());
+        f.setMaxEleves(r.maxEleves());
         f.setActive(r.active());
         f.setMiseEnAvant(r.miseEnAvant());
         f.setOrdre(r.ordre());
@@ -952,7 +954,7 @@ public class AbonnementService {
                 .forEach(m -> prix.put(m.name(), f.prixDe(m)));
         return new FormuleVue(f.getId(), f.getNom(), f.getDescription(), prix,
                 f.getMaxUtilisateurs(), f.getMaxVehicules(), f.getMaxAgences(), f.getMaxCaisses(),
-                f.getMaxEmployes(), f.isActive(), f.isMiseEnAvant(), f.getOrdre(), abonnes);
+                f.getMaxEmployes(), f.getMaxEleves(), f.isActive(), f.isMiseEnAvant(), f.getOrdre(), abonnes);
     }
 
     private ParametresVue vue(ParametresAbonnement p) {

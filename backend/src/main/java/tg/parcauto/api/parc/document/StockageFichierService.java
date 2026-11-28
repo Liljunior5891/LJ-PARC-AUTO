@@ -37,13 +37,18 @@ public class StockageFichierService {
 
     /** Enregistre le fichier et retourne son chemin relatif au dossier racine. */
     public String enregistrer(MultipartFile fichier, String sousDossier) {
+        return enregistrer(fichier, sousDossier, EXTENSIONS_AUTORISEES);
+    }
+
+    /** Variante avec sa propre liste d'extensions (medias des examens : audio, video). */
+    public String enregistrer(MultipartFile fichier, String sousDossier, Set<String> extensionsAutorisees) {
         if (fichier == null || fichier.isEmpty()) {
             throw new BusinessException("Fichier vide");
         }
         String nomOriginal = Path.of(fichier.getOriginalFilename() == null ? "fichier"
                 : fichier.getOriginalFilename()).getFileName().toString();
         String extension = extension(nomOriginal);
-        if (!EXTENSIONS_AUTORISEES.contains(extension)) {
+        if (!extensionsAutorisees.contains(extension)) {
             throw new BusinessException("Extension de fichier non autorisee : " + extension);
         }
         try {

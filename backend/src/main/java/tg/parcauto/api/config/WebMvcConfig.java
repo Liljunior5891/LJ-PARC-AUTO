@@ -17,6 +17,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final ContexteBoutiqueInterceptor contexteBoutique;
     private final tg.parcauto.api.gps.ContexteGpsInterceptor contexteGps;
     private final tg.parcauto.api.presence.ContextePresenceInterceptor contextePresence;
+    private final tg.parcauto.api.examen.passation.ContexteEleveInterceptor contexteEleve;
     private final tg.parcauto.api.plateforme.abonnement.LectureSeuleInterceptor lectureSeule;
     private final tg.parcauto.api.plateforme.abonnement.AccesPublicInterceptor accesPublic;
     private final TriAutorise triAutorise;
@@ -33,10 +34,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/public/presence/lieux/**", "/api/public/presence/bornes/**").order(0);
         // Traceurs GPS : l'entreprise vient du jeton GPS.
         registry.addInterceptor(contexteGps).addPathPatterns("/api/public/gps/**").order(0);
+        // Espace eleve de Nova Examen : l'entreprise vient du code de l'etablissement ou du jeton de session.
+        registry.addInterceptor(contexteEleve).addPathPatterns("/api/public/examen/**").order(0);
         // Entreprise suspendue ou abonnement expire : memes regles sur les points publics a jeton.
         registry.addInterceptor(accesPublic)
                 .addPathPatterns("/api/public/qr/**", "/api/public/boutiques/**", "/api/public/suivi/**",
-                        "/api/public/presence/lieux/**", "/api/public/presence/bornes/**", "/api/public/gps/**")
+                        "/api/public/presence/lieux/**", "/api/public/presence/bornes/**", "/api/public/gps/**",
+                        "/api/public/examen/**")
                 .order(1);
         registry.addInterceptor(controleModule).addPathPatterns("/api/**").order(1);
         // Tri sur un champ interne : refuse partout.

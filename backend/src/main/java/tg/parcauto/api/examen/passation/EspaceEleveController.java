@@ -1,0 +1,133 @@
+package tg.parcauto.api.examen.passation;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import tg.parcauto.api.examen.epreuve.MediaExamen;
+import tg.parcauto.api.plateforme.module.ModuleApplicatif;
+import tg.parcauto.api.plateforme.module.ModuleRequis;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Espace eleve de Nova Examen, sans compte utilisateur : connexion par le code
+ * de l'etablissement, puis jeton de session dans l'en-tete
+ * {@value ContexteEleveInterceptor#EN_TETE} ({@link ContexteEleveInterceptor}).
+ */
+@RestController
+@RequestMapping("/api/public/examen")
+@RequiredArgsConstructor
+@ModuleRequis(value = ModuleApplicatif.EXAMEN, publique = true)
+@Tag(name = "Examen - espace eleve")
+public class EspaceEleveController {
+
+    private final SessionEleveService sessions;
+    private final PassationService passation;
+    private final tg.parcauto.api.examen.structure.StructureService structure;
+
+    // ------------------------------------------------------------- connexion
+
+    @GetMapping("/etablissements/{code}")
+    @Operation(summary = "Verifie le code de l'etablissement et rend son nom")
+    public Map<String, Object> etablissement(@PathVariable String code, HttpServletRequest requete) {
+        var e = structure.etablissement((Long) requete.getAttribute(ContexteEleveInterceptor.ETABLISSEMENT));
+        return Map.of("code", e.getCodePublic(), "nom", e.getNom());
+    }
+
+    @PostMapping("/etablissements/{code}/connexion")
+    @Operation(summary = "Connexion de l'eleve : matricule et mot de passe")
+    public SessionEleveService.Ouverture connecter(@PathVariable String code,
+                                                   @Valid @RequestBody SessionEleveService.Connexion c,
+                                                   HttpServletRequest requete) {
+        return sessions.connecter((Long) requete.getAttribute(ContexteEleveInterceptor.ETABLISSEMENT), c,
+                requete.getRemoteAddr(), requete.getHeader("User-Agent"));
+    }
+
+    // ------------------------------------------------------------- session
+
+    @GetMapping("/eleve/moi")
+    public SessionEleveService.Profil moi(HttpServletRequest requete) {
+        return sessions.profil(eleve(requete));
+    }
+
+    @PostMapping("/eleve/mot-de-passe")
+    public SessionEleveService.Profil changerMotDePasse(@Valid @RequestBody SessionEleveService.ChangementMotDePasse r,
+                                                        HttpServletRequest requete) {
+        return sessions.changerMotDePasse(eleve(requete), (Long) requete.getAttribute(ContexteEleveInterceptor.SESSION), r);
+    }
+
+    @PostMapping("/eleve/deconnexion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deconnecter(HttpServletRequest requete) {
+        sessions.deconnecter((Long) requete.getAttribute(ContexteEleveInterceptor.SESSION));
+    }
+
+    // ------------------------------------------------------------- examens
+
+    @GetMapping("/eleve/examens")
+    @Operation(summary = "Examens de la classe de l'eleve : a venir, disponibles, remis, notes publiees")
+    public List<PassationService.ExamenEleve> examens(HttpServletRequest requete) {
+        return passation.mesExamens(eleve(requete));
+    }
+
+    @PostMapping("/eleve/examens/{id}/commencer")
+    @Operation(summary = "Ouvre la copie (ou la reprend) : questions dans l'ordre tire pour l'eleve, sans les reponses")
+    public PassationService.Passation commencer(@PathVariable Long id, @Valid @RequestBody(required = false) PassationService.Commencer c,
+                                                HttpServletRequest requete) {
+        return passation.commencer(eleve(requete), id, c);
+    }
+
+    @GetMapping("/eleve/copies/{id}")
+    public PassationService.Passation reprendre(@PathVariable Long id, HttpServletRequest requete) {
+        return passation.reprendre(eleve(requete), id);
+    }
+
+    @PostMapping("/eleve/copies/{id}/synchronisation")
+    @Operation(summary = "Envoie les reponses et incidents gardes par l'appareil ; peut remettre la copie")
+    public PassationService.Etat synchroniser(@PathVariable Long id, @Valid @RequestBody PassationService.Lot lot,
+                                              HttpServletRequest requete) {
+        return passation.synchroniser(eleve(requete), id, lot);
+    }
+
+    @GetMapping("/eleve/copies/{id}/etat")
+    @Operation(summary = "Etat de la copie : statut, sorties, fin prevue (temps ajoute, deblocage)")
+    public PassationService.Etat etat(@PathVariable Long id, HttpServletRequest requete) {
+        return passation.etat(eleve(requete), id);
+    }
+
+    @PostMapping(value = "/eleve/copies/{id}/questions/{questionId}/fichier", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PassationService.Etat deposer(@PathVariable Long id, @PathVariable Long questionId,
+                                         @RequestPart("fichier") MultipartFile fichier, HttpServletRequest requete) {
+        return passation.deposerFichier(eleve(requete), id, questionId, fichier);
+    }
+
+    @GetMapping("/eleve/copies/{id}/questions/{questionId}/media")
+    public ResponseEntity<Resource> media(@PathVariable Long id, @PathVariable Long questionId, HttpServletRequest requete) {
+        PassationService.Media m = passation.media(eleve(requete), id, questionId);
+        return MediaExamen.reponse(m.contenu(), m.nom());
+    }
+
+    private static Long eleve(HttpServletRequest requete) {
+        Object id = requete.getAttribute(ContexteEleveInterceptor.ELEVE);
+        if (id == null) {
+            throw new ContexteEleveInterceptor.SessionEleveExpireeException();
+        }
+        return (Long) id;
+    }
+}

@@ -54,7 +54,8 @@ const COULEURS_MODULES: Record<CodeModule, string> = {
   POINT_DE_VENTE: 'orange',
   MARKETPLACE: 'violet',
   AGENCES: 'vert',
-  PRESENCE: 'rouge'
+  PRESENCE: 'rouge',
+  EXAMEN: 'bleu'
 };
 
 const LIBELLES_MODULES: Record<CodeModule, string> = {
@@ -62,7 +63,8 @@ const LIBELLES_MODULES: Record<CodeModule, string> = {
   POINT_DE_VENTE: 'Point de vente',
   MARKETPLACE: 'Marketplace',
   AGENCES: 'Agences multiservices',
-  PRESENCE: 'Gestion de presence'
+  PRESENCE: 'Gestion de presence',
+  EXAMEN: 'Nova Examen'
 };
 
 /**

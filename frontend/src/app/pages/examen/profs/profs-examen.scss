@@ -1,0 +1,26 @@
+@use '../examen-commun';
+
+.choix-etablissement {
+  margin-bottom: 0.6rem;
+}
+
+.grille-cours {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+
+  th, td {
+    padding: 0.35rem 0.55rem;
+    border: 1px solid var(--couleur-bordure);
+    text-align: center;
+  }
+
+  tbody th {
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}

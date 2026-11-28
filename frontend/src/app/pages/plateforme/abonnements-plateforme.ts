@@ -204,7 +204,7 @@ export class AbonnementsPlateforme implements OnInit {
       prix: Object.fromEntries(MODULES_FACTURABLES.map((m) => [m.code, Number(s.prix?.[m.code]) || 0])),
       maxUtilisateurs: nettoyer(s.maxUtilisateurs),
       maxVehicules: nettoyer(s.maxVehicules), maxAgences: nettoyer(s.maxAgences),
-      maxCaisses: nettoyer(s.maxCaisses), maxEmployes: nettoyer(s.maxEmployes), ordre: Number(s.ordre) || 0
+      maxCaisses: nettoyer(s.maxCaisses), maxEmployes: nettoyer(s.maxEmployes), maxEleves: nettoyer(s.maxEleves), ordre: Number(s.ordre) || 0
     };
     if (!requete.nom) {
       this.erreurFormule.set('Donnez un nom a la formule.');
@@ -247,7 +247,7 @@ export class AbonnementsPlateforme implements OnInit {
     return {
       nom: '', description: '', prix: Object.fromEntries(MODULES_FACTURABLES.map((m) => [m.code, 0])),
       maxUtilisateurs: null, maxVehicules: null,
-      maxAgences: null, maxCaisses: null, maxEmployes: null, active: true, miseEnAvant: false, ordre: this.formules().length + 1
+      maxAgences: null, maxCaisses: null, maxEmployes: null, maxEleves: null, active: true, miseEnAvant: false, ordre: this.formules().length + 1
     };
   }
 

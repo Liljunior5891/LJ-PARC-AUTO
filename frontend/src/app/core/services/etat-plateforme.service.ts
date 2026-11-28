@@ -65,6 +65,9 @@ export function moduleDeLaPage(url: string): CodeModule | null {
   if (sous('/presence') || sous('/pointage') || sous('/borne-presence')) {
     return 'PRESENCE';
   }
+  if (sous('/examen') || sous('/eleve')) {
+    return 'EXAMEN';
+  }
   if (sous('/marketplace') || sous('/boutique') || sous('/suivi') || sous('/marche')) {
     return 'MARKETPLACE';
   }

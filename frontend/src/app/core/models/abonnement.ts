@@ -7,7 +7,8 @@ export const MODULES_FACTURABLES: { code: CodeModule; libelle: string }[] = [
   { code: 'POINT_DE_VENTE', libelle: 'Point de vente' },
   { code: 'MARKETPLACE', libelle: 'Marketplace' },
   { code: 'AGENCES', libelle: 'Agences multiservices' },
-  { code: 'PRESENCE', libelle: 'Gestion de presence' }
+  { code: 'PRESENCE', libelle: 'Gestion de presence' },
+  { code: 'EXAMEN', libelle: 'Nova Examen' }
 ];
 
 export type Periodicite = 'MENSUEL' | 'TRIMESTRIEL' | 'SEMESTRIEL' | 'ANNUEL';
@@ -65,6 +66,7 @@ export interface Formule {
   maxAgences?: number | null;
   maxCaisses?: number | null;
   maxEmployes?: number | null;
+  maxEleves?: number | null;
   active: boolean;
   miseEnAvant: boolean;
   ordre: number;

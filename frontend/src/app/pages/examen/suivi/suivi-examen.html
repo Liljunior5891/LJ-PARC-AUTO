@@ -1,0 +1,115 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" [routerLink]="['/examen/examens', suivi()?.examenId]">← Examen</a>
+    <h1>Suivi des copies @if (suivi(); as s) { <span class="phase" [class]="'phase ' + s.phase">{{ libellesPhase[s.phase] }}</span> }</h1>
+    <p class="sous-titre">{{ suivi()?.titre }} · actualise toutes les 10 secondes</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="charger()">Actualiser</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (suivi(); as s) {
+  <div class="chiffres">
+    <div><strong>{{ s.attendus }}</strong><span>eleves attendus</span></div>
+    <div><strong>{{ s.enCours }}</strong><span>composent</span></div>
+    <div [class.alerte]="s.verrouillees > 0"><strong>{{ s.verrouillees }}</strong><span>copies bloquees</span></div>
+    <div><strong>{{ s.remises }}</strong><span>copies remises</span></div>
+    <div><strong>{{ s.attendus - s.commences }}</strong><span>pas commence</span></div>
+  </div>
+
+  <div class="carte barre-filtres">
+    <div class="filtres-ligne">
+      <input class="recherche" type="search" placeholder="Eleve, matricule, classe..." aria-label="Recherche"
+             [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      <select aria-label="Etat" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
+        <option value="">Tous les etats</option>
+        @for (e of etats(); track e) { <option [value]="e">{{ libellesEtat[e] }}</option> }
+      </select>
+    </div>
+  </div>
+
+  <div class="carte">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Eleve</th><th>Etat</th><th>Temps</th><th>Sorties</th><th>Points auto</th><th></th></tr></thead>
+        <tbody>
+          @for (l of lignes(); track l.eleveId) {
+            <tr [class.ligne-alerte]="l.etat === 'VERROUILLEE'">
+              <td>
+                <strong>{{ l.eleve }}</strong>
+                <small class="sous-ligne">{{ l.matricule }}{{ l.classe ? ' · ' + l.classe : '' }}{{ l.tiersTemps ? ' · tiers-temps' : '' }}</small>
+              </td>
+              <td>
+                <span class="phase" [class]="'phase ' + l.etat">{{ libellesEtat[l.etat] }}</span>
+                @if (l.remiseTardive) { <small class="sous-ligne alerte-texte">Reponses arrivees apres la fin (hors ligne)</small> }
+                @if (l.motifRemise) { <small class="sous-ligne">{{ l.motifRemise }}</small> }
+              </td>
+              <td>
+                @if (restant(l) !== null) { <strong>{{ restant(l) }} min</strong> restantes }
+                @else if (l.remiseLe) { remise a {{ l.remiseLe | date: 'HH:mm' }} }
+                @else if (l.commenceeLe) { commencee a {{ l.commenceeLe | date: 'HH:mm' }} }
+                @else { — }
+              </td>
+              <td [class.alerte-texte]="l.sorties > s.sortiesTolerees">{{ l.sorties }} / {{ s.sortiesTolerees }}
+                @if (l.incidents) { <small class="sous-ligne">{{ l.incidents }} evenement(s)</small> }</td>
+              <td>{{ l.pointsAuto ?? '—' }}@if (l.aCorriger) { <small class="sous-ligne">+ questions a corriger</small> }</td>
+              <td class="actions-ligne">
+                @if (l.copieId) {
+                  <button class="bouton secondaire petit" type="button" (click)="ouvrirJournal(l)">Journal</button>
+                  @if (peutAgir && l.etat === 'VERROUILLEE') {
+                    <button class="bouton petit" type="button" (click)="debloquer(l)">Debloquer</button>
+                  }
+                  @if (peutAgir && (l.etat === 'EN_COURS' || l.etat === 'VERROUILLEE' || l.etat === 'TEMPS_ECOULE')) {
+                    <button class="bouton secondaire petit info" type="button" (click)="minutes = 10; ajoutTemps.set(l)">+ Temps</button>
+                    <button class="bouton secondaire petit" type="button" (click)="aRemettre.set(l)">Remettre</button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><p class="message vide">Aucun eleve dans ces classes.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (journal(); as j) {
+  <app-modale titre="Journal de la copie" [sousTitre]="j.ligne.eleve + ' · ' + j.ligne.matricule" largeur="620px" (ferme)="journal.set(null)">
+    <ul class="journal">
+      @for (i of j.incidents; track i.id) {
+        <li [class]="'evt ' + i.type">
+          <span class="heure">{{ i.survenuLe | date: 'HH:mm:ss' }}</span>
+          <span>{{ libelleIncident(i.type) }}@if (i.detail) { <small class="sous-ligne">{{ i.detail }}</small> }</span>
+        </li>
+      } @empty {
+        <li>Aucun evenement : l'eleve n'a pas quitte l'examen.</li>
+      }
+    </ul>
+  </app-modale>
+}
+
+@if (ajoutTemps(); as l) {
+  <app-modale titre="Ajouter du temps" [sousTitre]="l.eleve" largeur="420px" (ferme)="ajoutTemps.set(null)">
+    <div class="champ"><label for="t-min">Minutes supplementaires</label>
+      <input id="t-min" type="number" min="1" max="240" [(ngModel)]="minutes" /></div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="ajoutTemps.set(null)">Annuler</button>
+      <button class="bouton" type="button" (click)="confirmerTemps()">Ajouter</button>
+    </div>
+  </app-modale>
+}
+
+@if (aRemettre(); as l) {
+  <app-modale titre="Remettre la copie" [sousTitre]="l.eleve" largeur="460px" (ferme)="aRemettre.set(null)">
+    <p>La copie est remise avec les reponses deja recues ; l'eleve ne pourra plus repondre.</p>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="aRemettre.set(null)">Annuler</button>
+      <button class="bouton" type="button" (click)="confirmerRemise()">Remettre</button>
+    </div>
+  </app-modale>
+}

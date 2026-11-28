@@ -61,6 +61,9 @@ public class Formule extends EntiteAuditee {
     @Column(name = "max_employes")
     private Integer maxEmployes;
 
+    @Column(name = "max_eleves")
+    private Integer maxEleves;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -83,6 +86,7 @@ public class Formule extends EntiteAuditee {
             case AGENCES -> maxAgences;
             case CAISSES -> maxCaisses;
             case EMPLOYES -> maxEmployes;
+            case ELEVES -> maxEleves;
         };
     }
 }
