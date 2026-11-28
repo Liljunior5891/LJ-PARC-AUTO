@@ -10,7 +10,7 @@ import java.sql.PreparedStatement;
  * Pose les logos par defaut sur les operateurs des entreprises deja inscrites
  * qui n'en ont pas encore (un logo choisi par l'entreprise est garde).
  */
-public class V104__logos_par_defaut_des_operateurs extends BaseJavaMigration {
+public class V101_1__logos_par_defaut_des_operateurs extends BaseJavaMigration {
 
     private static final String[] CODES = {"MIXX", "MOOV", "XPRESS_CASH", "KEAZ", "CORIS", "RAPID_TRANSFER",
             "WESTERN_UNION", "MONEYGRAM", "RIA", "KORI", "CARTES_XPRESS"};
