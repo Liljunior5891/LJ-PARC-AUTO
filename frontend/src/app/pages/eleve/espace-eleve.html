@@ -68,8 +68,32 @@
         <h2>Examens passes</h2>
         @for (e of passes(); track e.id) {
           <div class="examen passif">
-            <span class="infos"><strong>{{ e.titre }}</strong><small>{{ e.matiere }} · {{ libelleEtat(e) }}</small></span>
-            <span class="note">@if (e.note !== null && e.note !== undefined) { {{ e.note }} / {{ e.noteSur }} } @else if (e.etat === 'REMISE') { <small>Note pas encore publiee</small> }</span>
+            <span class="infos"><strong>{{ e.titre }}</strong><small>{{ libellesType[e.type] }} · {{ e.matiere }} · {{ libelleEtat(e) }}</small>
+              @if (e.type === 'ENTRAINEMENT' && e.tentative > 0) {
+                <small>Essai n° {{ e.tentative }}@if (e.meilleureNote != null) { · meilleure note {{ e.meilleureNote }} / {{ e.noteSur }} }</small>
+              }</span>
+            <span class="note">@if (e.note !== null && e.note !== undefined) { {{ e.note }} / {{ e.noteSur }} } @else if (e.etat === 'REMISE') { <small>{{ e.type === 'ENTRAINEMENT' ? 'Correction en attente' : 'Note pas encore publiee' }}</small> }
+              @if (e.resultatDisponible) {
+                <button class="bouton secondaire petit" type="button" (click)="voirResultat(e)">Voir ma copie</button>
+              }
+              @if (e.certificat) {
+                <button class="bouton secondaire petit" type="button" (click)="certificat(e)">Certificat</button>
+              }
+              @if (e.peutRecommencer) {
+                <button class="bouton petit" type="button" (click)="ouvrir(e)">Recommencer</button>
+              }</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (periodes().length) {
+      <div class="carte-eleve">
+        <h2>Mes bulletins</h2>
+        @for (p of periodes(); track p.libelle) {
+          <div class="examen passif">
+            <span class="infos"><strong>{{ p.libelle }}</strong><small>Moyennes par matiere, rang et appreciations</small></span>
+            <span class="note"><button class="bouton secondaire petit" type="button" (click)="bulletin(p)">Telecharger (PDF)</button></span>
           </div>
         }
       </div>
@@ -92,9 +116,15 @@
         <div class="champ-eleve"><label for="x-code">Code d'acces donne par le surveillant</label>
           <input id="x-code" name="code" class="code" required maxlength="8" autocomplete="off" [(ngModel)]="code" /></div>
       }
+      @if (e.entreeSalle) {
+        <div class="champ-eleve"><label for="x-salle">Code de la salle (6 chiffres affiches par le surveillant)</label>
+          <input id="x-salle" name="codeSalle" class="code" required maxlength="7" inputmode="numeric" autocomplete="off"
+                 [(ngModel)]="codeSalle" />
+          <small class="doux">Sur telephone, scannez plutot le code QR affiche dans la salle : il remplit ce champ.</small></div>
+      }
       <div class="actions">
         <button class="bouton secondaire" type="button" (click)="aCommencer.set(null)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="enCours() || (e.codeRequis && code.trim().length < 4)">
+        <button class="bouton" type="submit" [disabled]="enCours() || (e.codeRequis && code.trim().length < 4) || (e.entreeSalle && !codeSalleValide())">
           {{ enCours() ? 'Ouverture...' : 'Commencer' }}</button>
       </div>
     </form>

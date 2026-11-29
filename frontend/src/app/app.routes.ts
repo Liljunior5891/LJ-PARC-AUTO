@@ -79,6 +79,42 @@ export const routes: Routes = [
     title: 'Examen en cours — Nova Examen'
   },
   {
+    path: 'eleve/entree/:examenId/:code',
+    loadComponent: () => import('./pages/eleve/espace-eleve').then((m) => m.EspaceEleve),
+    title: 'Entree en salle — Nova Examen'
+  },
+  {
+    path: 'eleve/resultats/:copieId',
+    loadComponent: () => import('./pages/eleve/resultat-eleve').then((m) => m.ResultatEleve),
+    title: 'Mon resultat — Nova Examen'
+  },
+  // Nova Examen, pages publiques : verification des certificats, concours ouverts au public.
+  {
+    path: 'verifier',
+    loadComponent: () => import('./pages/public-examen/verification-certificat').then((m) => m.VerificationCertificat),
+    title: 'Verifier un certificat — Nova Examen'
+  },
+  {
+    path: 'verifier/:code',
+    loadComponent: () => import('./pages/public-examen/verification-certificat').then((m) => m.VerificationCertificat),
+    title: 'Verifier un certificat — Nova Examen'
+  },
+  {
+    path: 'concours/:code',
+    loadComponent: () => import('./pages/public-examen/concours-public').then((m) => m.ConcoursPublicPage),
+    title: 'Concours — Nova Examen'
+  },
+  {
+    path: 'concours/:code/suivi/:jeton',
+    loadComponent: () => import('./pages/public-examen/suivi-inscription').then((m) => m.SuiviInscriptionPage),
+    title: 'Mon inscription — Nova Examen'
+  },
+  {
+    path: 'concours/:code/:id',
+    loadComponent: () => import('./pages/public-examen/concours-public').then((m) => m.ConcoursPublicPage),
+    title: 'Inscription au concours — Nova Examen'
+  },
+  {
     path: 'connexion',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
     title: 'Connexion — Nova'
@@ -473,17 +509,14 @@ export const routes: Routes = [
                 title: 'Ventes hors ligne — Nova'
               },
               {
-                path: 'apports',
-                canActivate: [roleGuard('ADMIN')],
-                loadComponent: () => import('./pages/pdv/apports/apports').then((m) => m.ApportsPdv),
-                title: 'Apports de fonds — Nova'
-              },
-              {
-                path: 'fonds-reserve',
+                // Apports des associes et fonds de reserve, en onglets.
+                path: 'fonds',
                 canActivate: [roleGuard('ADMIN', 'GERANT')],
-                loadComponent: () => import('./pages/pdv/fonds-reserve/fonds-reserve').then((m) => m.FondsReservePdv),
-                title: 'Fonds de reserve — Nova'
+                loadComponent: () => import('./pages/pdv/fonds/fonds').then((m) => m.FondsPdv),
+                title: 'Fonds — Nova'
               },
+              { path: 'apports', redirectTo: '/pdv/fonds?onglet=apports' },
+              { path: 'fonds-reserve', redirectTo: '/pdv/fonds?onglet=reserve' },
               {
                 path: 'validations-caisse',
                 canActivate: [roleGuard('ADMIN', 'GERANT')],
@@ -591,6 +624,42 @@ export const routes: Routes = [
             path: 'examens/:id/suivi',
             loadComponent: () => import('./pages/examen/suivi/suivi-examen').then((m) => m.SuiviExamenPage),
             title: 'Suivi des copies — Nova'
+          },
+          {
+            path: 'examens/:id/entree',
+            canActivate: [roleGuard('ADMIN', 'PROF', 'SURVEILLANT')],
+            loadComponent: () => import('./pages/examen/entree/entree-salle').then((m) => m.EntreeSalle),
+            title: 'Code d\'entree — Nova'
+          },
+          {
+            path: 'examens/:id/correction',
+            canActivate: [roleGuard('ADMIN', 'PROF', 'CORRECTEUR')],
+            loadComponent: () => import('./pages/examen/correction/correction-liste').then((m) => m.CorrectionListe),
+            title: 'Correction — Nova'
+          },
+          {
+            path: 'examens/:id/correction/:copieId',
+            canActivate: [roleGuard('ADMIN', 'PROF', 'CORRECTEUR')],
+            loadComponent: () => import('./pages/examen/correction/correction-copie').then((m) => m.CorrectionCopie),
+            title: 'Correction d\'une copie — Nova'
+          },
+          {
+            path: 'examens/:id/statistiques',
+            canActivate: [roleGuard('ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR')],
+            loadComponent: () => import('./pages/examen/statistiques/statistiques-examen').then((m) => m.StatistiquesExamenPage),
+            title: 'Statistiques — Nova'
+          },
+          {
+            path: 'examens/:id/inscriptions',
+            canActivate: [roleGuard('ADMIN', 'PROF')],
+            loadComponent: () => import('./pages/examen/inscriptions/inscriptions-concours').then((m) => m.InscriptionsConcours),
+            title: 'Inscriptions au concours — Nova'
+          },
+          {
+            path: 'bulletins',
+            canActivate: [roleGuard('ADMIN', 'PROF')],
+            loadComponent: () => import('./pages/examen/bulletins/bulletins-examen').then((m) => m.BulletinsExamen),
+            title: 'Bulletins — Nova'
           },
           {
             path: 'eleves',

@@ -60,6 +60,20 @@ class Simulateur(BaseHTTPRequestHandler):
     cle = "simulation-locale"
     rappel = "http://127.0.0.1:8085/api/public/paygate/abonnements"
 
+    def _corps(self):
+        """Corps de la requete, envoye avec Content-Length ou en morceaux (Transfer-Encoding: chunked,
+        comme le fait le client HTTP de Spring quand la longueur n'est pas connue d'avance)."""
+        if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+            morceaux = b""
+            while True:
+                taille = int(self.rfile.readline().strip().split(b";")[0] or b"0", 16)
+                if taille == 0:
+                    self.rfile.readline()
+                    return morceaux
+                morceaux += self.rfile.read(taille)
+                self.rfile.readline()
+        return self.rfile.read(int(self.headers.get("Content-Length", "0")))
+
     def _json(self, code, corps):
         donnees = json.dumps(corps).encode()
         self.send_response(code)
@@ -69,9 +83,8 @@ class Simulateur(BaseHTTPRequestHandler):
         self.wfile.write(donnees)
 
     def do_POST(self):
-        longueur = int(self.headers.get("Content-Length", "0"))
         try:
-            corps = json.loads(self.rfile.read(longueur) or b"{}")
+            corps = json.loads(self._corps() or b"{}")
         except ValueError:
             return self._json(400, {"error": "json"})
         if corps.get("auth_token") != self.cle:

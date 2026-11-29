@@ -31,6 +31,13 @@ import tg.parcauto.api.examen.personne.EleveRepository;
 import tg.parcauto.api.examen.structure.Matiere;
 import tg.parcauto.api.examen.structure.StructureService;
 import tg.parcauto.api.parc.document.StockageFichierService;
+import tg.parcauto.api.presence.SecuritePresence;
+import tg.parcauto.api.examen.epreuve.RenduReponse;
+import tg.parcauto.api.examen.certificat.Certificat;
+import tg.parcauto.api.examen.certificat.CertificatRepository;
+import tg.parcauto.api.examen.concours.Inscription;
+import tg.parcauto.api.examen.concours.InscriptionRepository;
+import tg.parcauto.api.examen.concours.StatutInscription;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -80,13 +87,23 @@ public class PassationService {
     private final StructureService structure;
     private final StockageFichierService stockage;
     private final LimiteurRequetes limiteur;
+    private final SecuritePresence codesQr;
+    private final PhotoCopieRepository photos;
+    private final InscriptionRepository inscriptions;
+    private final CertificatRepository certificats;
     private final SecureRandom hasard = new SecureRandom();
 
     // ================================================================ vues et requetes
 
     public record ExamenEleve(Long id, String titre, TypeExamen type, String matiere, Instant debut, Instant fin,
                               int dureeMinutes, int dureeEffectiveMinutes, boolean codeRequis, String etat,
-                              Long copieId, BigDecimal note, BigDecimal noteSur, long questions) {
+                              Long copieId, BigDecimal note, BigDecimal noteSur, long questions,
+                              /** Code de la salle a saisir (ou QR a scanner) pour commencer. */
+                              boolean entreeSalle, boolean resultatDisponible,
+                              /** Entrainement : numero de l'essai, nouvel essai possible, meilleure note. */
+                              int tentative, boolean peutRecommencer, BigDecimal meilleureNote,
+                              /** Certificat de reussite a telecharger. */
+                              boolean certificat) {
     }
 
     public record QuestionEleve(Long id, int numero, TypeQuestion type, String enonce, BigDecimal points,
@@ -104,7 +121,7 @@ public class PassationService {
                             List<QuestionEleve> questions, List<ReponseEnregistree> reponses) {
     }
 
-    public record Commencer(@Size(max = 8) String code) {
+    public record Commencer(@Size(max = 8) String code, @Size(max = 6) String codeSalle) {
     }
 
     public record ReponseEnvoi(@NotNull Long questionId, JsonNode valeur, Instant reponduLe) {
@@ -133,10 +150,16 @@ public class PassationService {
     @Transactional(readOnly = true)
     public List<ExamenEleve> mesExamens(Long eleveId) {
         Eleve e = eleve(eleveId);
-        if (e.getClasseId() == null) {
-            return List.of();
+        List<Examen> liste = new ArrayList<>(e.getClasseId() == null ? List.of() : examens.visiblesPourClasse(e.getClasseId()));
+        // Candidat a un concours : les concours ou son inscription est reglee.
+        Set<Long> dejaVus = liste.stream().map(Examen::getId).collect(Collectors.toSet());
+        for (Inscription i : inscriptions.findByEleveIdAndStatut(eleveId, StatutInscription.PAYEE)) {
+            if (dejaVus.add(i.getExamenId())) {
+                examens.findById(i.getExamenId()).filter(x -> x.getStatut() != StatutExamen.BROUILLON).ifPresent(liste::add);
+            }
         }
-        List<Examen> liste = examens.visiblesPourClasse(e.getClasseId());
+        Set<Long> avecCertificat = certificats.findByEleveIdAndRevoqueFalse(eleveId).stream()
+                .map(Certificat::getCopieId).collect(Collectors.toSet());
         Map<Long, Copie> parExamen = copies.findByEleveId(eleveId).stream()
                 .collect(Collectors.toMap(Copie::getExamenId, Function.identity()));
         Map<Long, Matiere> matieres = structure.matieresParId(liste.stream().map(Examen::getMatiereId).collect(Collectors.toSet()));
@@ -154,11 +177,20 @@ public class PassationService {
             } else {
                 etat = "DISPONIBLE";
             }
-            BigDecimal note = c != null && x.isNotesPubliees() ? c.getNote() : null;
+            boolean entrainement = x.getType() == TypeExamen.ENTRAINEMENT;
+            boolean remise = c != null && c.getStatut() == StatutCopie.REMISE;
+            // L'entrainement donne sa note des que la copie est corrigee, sans publication.
+            boolean resultat = remise && (x.isNotesPubliees()
+                    || (entrainement && c.getEtatCorrection() == EtatCorrection.CORRIGEE));
+            BigDecimal note = resultat ? c.getNote() : null;
+            boolean recommencer = entrainement && remise && x.getStatut() == StatutExamen.PUBLIE
+                    && !x.isNotesPubliees() && !maintenant.isBefore(x.getDebut()) && maintenant.isBefore(x.getFin());
             Matiere m = matieres.get(x.getMatiereId());
             vues.add(new ExamenEleve(x.getId(), x.getTitre(), x.getType(), m == null ? "" : m.getNom(), x.getDebut(),
                     x.getFin(), x.getDureeMinutes(), dureeEffective(x, e), x.getCodeAcces() != null, etat,
-                    c == null ? null : c.getId(), note, x.getNoteSur(), questions.countByExamenId(x.getId())));
+                    c == null ? null : c.getId(), note, x.getNoteSur(), questions.countByExamenId(x.getId()),
+                    x.isEntreeQr(), resultat, c == null ? 0 : c.getTentative(), recommencer,
+                    c == null ? null : meilleure(c), c != null && avecCertificat.contains(c.getId())));
         }
         return vues;
     }
@@ -168,18 +200,31 @@ public class PassationService {
     public Passation commencer(Long eleveId, Long examenId, Commencer demande) {
         Eleve e = eleve(eleveId);
         Examen x = examens.findById(examenId).orElseThrow(() -> new ResourceNotFoundException("Examen introuvable"));
-        if (e.getClasseId() == null || !x.getClasses().contains(e.getClasseId()) || x.getStatut() == StatutExamen.BROUILLON) {
+        boolean parClasse = e.getClasseId() != null && x.getClasses().contains(e.getClasseId());
+        if (x.getStatut() == StatutExamen.BROUILLON || (!parClasse
+                && !inscriptions.existsByExamenIdAndEleveIdAndStatut(examenId, eleveId, StatutInscription.PAYEE))) {
             throw new ResourceNotFoundException("Examen introuvable");
         }
         Copie existante = copies.findByExamenIdAndEleveId(examenId, eleveId).orElse(null);
+        int tentative = 1;
+        BigDecimal meilleure = null;
         if (existante != null) {
-            if (existante.getStatut() == StatutCopie.REMISE) {
+            if (existante.getStatut() != StatutCopie.REMISE) {
+                return passation(existante, x, e);
+            }
+            if (x.getType() != TypeExamen.ENTRAINEMENT) {
                 throw new BusinessException("Vous avez deja remis votre copie pour cet examen");
             }
-            return passation(existante, x, e);
+            if (x.getStatut() == StatutExamen.CLOS || Instant.now().isAfter(x.getFin())) {
+                throw new BusinessException("Cet entrainement est termine");
+            }
+            // Entrainement : nouvel essai. L'ancienne copie s'efface, sa note compte pour la meilleure.
+            tentative = existante.getTentative() + 1;
+            meilleure = meilleure(existante);
+            effacer(existante);
         }
         Instant maintenant = Instant.now();
-        if (x.getStatut() == StatutExamen.CLOS || maintenant.isAfter(x.getFin())) {
+        if (x.getStatut() == StatutExamen.CLOS || maintenant.isAfter(x.getFin()) || x.isNotesPubliees()) {
             throw new BusinessException("Cet examen est termine");
         }
         if (maintenant.isBefore(x.getDebut())) {
@@ -192,6 +237,16 @@ public class PassationService {
             if (!java.security.MessageDigest.isEqual(saisi.getBytes(), x.getCodeAcces().getBytes())) {
                 limiteur.noter(cle);
                 throw new BusinessException("Code d'acces incorrect : demandez-le a votre surveillant");
+            }
+        }
+        if (x.isEntreeQr()) {
+            // En salle : le code change toutes les 30 s sur l'ecran du surveillant ; il ne se transmet pas a distance.
+            String cle = "examen-salle:" + eleveId;
+            limiteur.verifier(cle, 10, Duration.ofMinutes(10), "Trop de codes faux : patientez quelques minutes");
+            String saisi = demande == null || demande.codeSalle() == null ? "" : demande.codeSalle().trim();
+            if (x.getSecretQr() == null || !codesQr.codeValide(x.getSecretQr(), saisi)) {
+                limiteur.noter(cle);
+                throw new BusinessException("Code de la salle incorrect ou expire : scannez le code affiche par le surveillant");
             }
         }
         List<Question> qs = questions.findByExamenIdOrderByOrdreAsc(examenId);
@@ -222,6 +277,12 @@ public class PassationService {
         c.setFinPrevue(fin.isAfter(finFenetre) ? finFenetre : fin);
         c.setOrdreQuestions(ContenuQuestion.ecrire(ordre));
         c.setOrdreChoix(ContenuQuestion.ecrire(ordreChoix));
+        c.setNumeroAnonyme(numeroAnonyme(examenId));
+        c.setTentative(tentative);
+        c.setMeilleureNote(meilleure);
+        if (x.isEntreeQr()) {
+            c.setEntreeSalleLe(maintenant);
+        }
         try {
             c = copies.saveAndFlush(c);
         } catch (DataIntegrityViolationException doublon) {
@@ -229,6 +290,55 @@ public class PassationService {
             throw new BusinessException("Votre copie vient d'etre ouverte : rechargez la page");
         }
         return passation(c, x, e);
+    }
+
+    /** Meilleure note de l'eleve sur ses essais (entrainement), copie courante comprise. */
+    private static BigDecimal meilleure(Copie c) {
+        if (c.getNote() == null || c.getStatut() != StatutCopie.REMISE) {
+            return c.getMeilleureNote();
+        }
+        return c.getMeilleureNote() == null || c.getNote().compareTo(c.getMeilleureNote()) > 0 ? c.getNote() : c.getMeilleureNote();
+    }
+
+    /**
+     * Efface une copie d'entrainement avant un nouvel essai : fichiers remis et photos compris.
+     * Les fichiers ne quittent le disque qu'une fois le nouvel essai enregistre : si un controle
+     * le refuse ensuite (code faux, fenetre fermee), l'ancienne copie revient intacte.
+     */
+    private void effacer(Copie c) {
+        List<String> fichiers = new ArrayList<>();
+        reponses.findByCopieId(c.getId()).forEach(r -> fichiers.add(r.getFichierChemin()));
+        photos.findByCopieIdOrderByPriseLeAsc(c.getId()).forEach(p -> fichiers.add(p.getChemin()));
+        copies.delete(c);
+        copies.flush();
+        Runnable supprimer = () -> fichiers.stream().filter(Objects::nonNull).forEach(stockage::supprimer);
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            supprimer.run();
+                        }
+                    });
+        } else {
+            supprimer.run();
+        }
+    }
+
+    private static final String ALPHABET_ANONYME = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    /** Numero de copie tire au hasard (lettres et chiffres sans ambiguite), unique dans l'examen. */
+    private String numeroAnonyme(Long examenId) {
+        for (int essai = 0; essai < 20; essai++) {
+            StringBuilder s = new StringBuilder();
+            for (int i = 0; i < 6; i++) {
+                s.append(ALPHABET_ANONYME.charAt(hasard.nextInt(ALPHABET_ANONYME.length())));
+            }
+            if (!copies.existsByExamenIdAndNumeroAnonyme(examenId, s.toString())) {
+                return s.toString();
+            }
+        }
+        throw new IllegalStateException("Numero anonyme introuvable");
     }
 
     @Transactional(readOnly = true)
@@ -416,6 +526,7 @@ public class PassationService {
         }
         c.setPointsAuto(obtenus);
         c.setACorriger(aCorriger);
+        c.setEtatCorrection(aCorriger ? EtatCorrection.A_CORRIGER : EtatCorrection.CORRIGEE);
         // Sans question a corriger a la main, la note est connue tout de suite (publiee plus tard par le prof).
         c.setNote(aCorriger || total.signum() == 0 ? null
                 : obtenus.multiply(x.getNoteSur()).divide(total, 2, RoundingMode.HALF_UP));
@@ -497,6 +608,87 @@ public class PassationService {
             throw new ResourceNotFoundException("Question introuvable");
         }
         return questions.findById(questionId).orElseThrow(() -> new ResourceNotFoundException("Question introuvable"));
+    }
+
+    // ================================================================ camera
+
+    /** Au plus une photo par demi-intervalle (10 s minimum) et 500 par copie : l'exces est ignore. */
+    static final int PHOTOS_MAX = 500;
+    private static final long TAILLE_MAX_PHOTO = 400_000;
+
+    public void deposerPhoto(Long eleveId, Long copieId, MultipartFile fichier) {
+        Copie c = copie(eleveId, copieId);
+        Examen x = examens.findById(c.getExamenId()).orElseThrow();
+        if (!x.isCamera() || c.getStatut() == StatutCopie.REMISE) {
+            throw new BusinessException("Cette copie n'attend pas de photo");
+        }
+        if (fichier == null || fichier.isEmpty() || fichier.getSize() > TAILLE_MAX_PHOTO) {
+            throw new BusinessException("Photo vide ou trop lourde");
+        }
+        Instant maintenant = Instant.now();
+        int ecart = Math.max(10, x.getCameraIntervalleSecondes() / 2);
+        boolean tropTot = photos.findFirstByCopieIdOrderByPriseLeDesc(c.getId())
+                .map(p -> p.getPriseLe().isAfter(maintenant.minusSeconds(ecart))).orElse(false);
+        if (tropTot || photos.countByCopieId(c.getId()) >= PHOTOS_MAX) {
+            return;
+        }
+        PhotoCopie p = new PhotoCopie();
+        p.setCopieId(c.getId());
+        p.setPriseLe(maintenant);
+        p.setChemin(stockage.enregistrer(fichier, "examens-photos/" + c.getId(), Set.of("jpg", "jpeg")));
+        photos.save(p);
+    }
+
+    // ================================================================ resultat publie
+
+    public record LigneResultat(int numero, TypeQuestion type, String enonce, BigDecimal pointsMax, BigDecimal points,
+                                String commentaire, String votreReponse, String bonneReponse, String explication) {
+    }
+
+    public record Resultat(Long copieId, String titre, String matiere, TypeExamen type, BigDecimal note,
+                           BigDecimal noteSur, Instant publieesLe, boolean corrigeVisible, BigDecimal moyenne,
+                           BigDecimal noteMin, BigDecimal noteMax, int notes, List<LigneResultat> questions,
+                           int tentative, BigDecimal meilleureNote, boolean certificat) {
+    }
+
+    /** Copie corrigee, visible par l'eleve une fois les notes publiees ; le corrige seulement si le prof l'a permis. */
+    @Transactional(readOnly = true)
+    public Resultat resultat(Long eleveId, Long copieId) {
+        Copie c = copie(eleveId, copieId);
+        Examen x = examens.findById(c.getExamenId()).orElseThrow();
+        boolean entrainement = x.getType() == TypeExamen.ENTRAINEMENT;
+        if (c.getStatut() != StatutCopie.REMISE || !(x.isNotesPubliees()
+                || (entrainement && c.getEtatCorrection() == EtatCorrection.CORRIGEE))) {
+            throw new BusinessException(entrainement ? "Votre copie attend encore la correction du prof"
+                    : "Les notes de cet examen ne sont pas encore publiees");
+        }
+        // L'entrainement montre toujours le corrige : il sert a apprendre.
+        boolean corrige = x.isCorrigeVisible() || entrainement;
+        Map<Long, Reponse> parQuestion = reponses.findByCopieId(c.getId()).stream()
+                .collect(Collectors.toMap(Reponse::getQuestionId, Function.identity()));
+        List<LigneResultat> lignes = new ArrayList<>();
+        int numero = 1;
+        for (Question q : questions.findByExamenIdOrderByOrdreAsc(x.getId())) {
+            JsonNode d = ContenuQuestion.lire(q.getDonnees());
+            Reponse r = parQuestion.get(q.getId());
+            lignes.add(new LigneResultat(numero++, q.getType(), q.getEnonce(), q.getPoints(),
+                    r == null || r.getPoints() == null ? BigDecimal.ZERO : r.getPoints(),
+                    r == null ? null : r.getCommentaire(),
+                    r == null ? null : RenduReponse.eleve(q.getType(), d,
+                            r.getValeur() == null ? null : ContenuQuestion.lire(r.getValeur()), r.getFichierNom()),
+                    corrige ? RenduReponse.attendue(q.getType(), d) : null,
+                    corrige ? q.getExplication() : null));
+        }
+        List<BigDecimal> notes = copies.findByExamenId(x.getId()).stream().map(Copie::getNote)
+                .filter(Objects::nonNull).toList();
+        BigDecimal moyenne = notes.isEmpty() ? null : notes.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(notes.size()), 2, RoundingMode.HALF_UP);
+        return new Resultat(c.getId(), x.getTitre(), structure.matiere(x.getMatiereId()).getNom(), x.getType(),
+                c.getNote(), x.getNoteSur(), x.getNotesPublieesLe(), corrige, moyenne,
+                notes.stream().min(BigDecimal::compareTo).orElse(null),
+                notes.stream().max(BigDecimal::compareTo).orElse(null), notes.size(), lignes,
+                c.getTentative(), meilleure(c),
+                certificats.findByCopieId(c.getId()).filter(z -> !z.isRevoque()).isPresent());
     }
 
     // ================================================================ outils

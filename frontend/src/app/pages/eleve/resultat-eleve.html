@@ -1,0 +1,59 @@
+<div class="page-eleve">
+  <div class="marque">
+    <img src="nova-detoure.png" alt="" />
+    <div>
+      <strong>{{ service.profil()?.nomComplet }}</strong>
+      <span class="doux bloc">{{ service.profil()?.matricule }}{{ service.profil()?.classe ? ' · ' + service.profil()?.classe : '' }}</span>
+    </div>
+    <a class="bouton secondaire petit deconnexion" routerLink="/eleve/examens">← Mes examens</a>
+  </div>
+
+  @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+  @if (resultat(); as r) {
+    <div class="carte-eleve synthese">
+      <div>
+        <h2>{{ r.titre }}</h2>
+        <p class="doux">{{ r.matiere }}@if (r.publieesLe) { · notes publiees le {{ r.publieesLe | date: 'dd/MM/yyyy' }} }
+          @if (r.type === 'ENTRAINEMENT') { · entrainement, essai n° {{ r.tentative }}@if (r.meilleureNote != null) { · meilleure note {{ r.meilleureNote | number: '1.0-2' }} / {{ r.noteSur }} } }</p>
+        @if (r.certificat) {
+          <button class="bouton petit" type="button" (click)="certificat()">Telecharger mon certificat</button>
+        }
+      </div>
+      <div class="note-finale">
+        @if (r.note != null) { <strong>{{ r.note | number: '1.0-2' }}</strong><span>/ {{ r.noteSur }}</span> } @else { <span>—</span> }
+      </div>
+    </div>
+
+    @if (r.notes > 1) {
+      <div class="chiffres-eleve">
+        <div><strong>{{ r.moyenne | number: '1.0-2' }}</strong><span>moyenne</span></div>
+        <div><strong>{{ r.noteMax | number: '1.0-2' }}</strong><span>meilleure note</span></div>
+        <div><strong>{{ r.noteMin | number: '1.0-2' }}</strong><span>plus basse</span></div>
+        <div><strong>{{ r.notes }}</strong><span>copies notees</span></div>
+      </div>
+    }
+
+    @for (q of r.questions; track q.numero) {
+      <div class="carte-eleve question" [class]="'carte-eleve question ' + etat(q.points, q.pointsMax)">
+        <div class="tete">
+          <span class="numero">{{ q.numero }}</span>
+          <small class="doux">{{ libelleType(q.type) }}</small>
+          <span class="points">{{ q.points | number: '1.0-2' }} / {{ q.pointsMax | number: '1.0-2' }}</span>
+        </div>
+        <p class="enonce">{{ q.enonce }}</p>
+        <div class="bloc"><span class="libelle">Votre reponse</span>
+          <div class="texte">{{ q.votreReponse ?? 'Pas de reponse' }}</div></div>
+        @if (q.bonneReponse) {
+          <div class="bloc bonne"><span class="libelle">Reponse attendue</span><div class="texte">{{ q.bonneReponse }}</div></div>
+        }
+        @if (q.explication) {
+          <div class="bloc"><span class="libelle">Explication</span><div class="texte">{{ q.explication }}</div></div>
+        }
+        @if (q.commentaire) {
+          <div class="bloc commentaire"><span class="libelle">Commentaire du correcteur</span><div class="texte">{{ q.commentaire }}</div></div>
+        }
+      </div>
+    }
+  }
+</div>

@@ -10,6 +10,7 @@ import {
   LIBELLES_INCIDENT,
   LIBELLES_PHASE,
   LigneSuivi,
+  PhotoCopie,
   SuiviExamen
 } from '../../../core/models/examen';
 import { ExamenService } from '../../../core/services/examen.service';
@@ -35,7 +36,9 @@ export class SuiviExamenPage implements OnInit, OnDestroy {
   readonly filtre = signal<EtatLigneSuivi | ''>('');
   readonly recherche = signal('');
   readonly erreur = signal<string | null>(null);
-  readonly journal = signal<{ ligne: LigneSuivi; incidents: IncidentCopie[] } | null>(null);
+  readonly journal = signal<{ ligne: LigneSuivi; incidents: IncidentCopie[]; photos: PhotoCopie[] } | null>(null);
+  /** Photos de la camera chargees avec le jeton de connexion, par identifiant. */
+  readonly photosUrl = signal<Record<number, string>>({});
   readonly ajoutTemps = signal<LigneSuivi | null>(null);
   readonly aRemettre = signal<LigneSuivi | null>(null);
   minutes = 10;
@@ -43,6 +46,7 @@ export class SuiviExamenPage implements OnInit, OnDestroy {
   readonly libellesEtat = LIBELLES_ETAT_SUIVI;
   readonly libellesPhase = LIBELLES_PHASE;
   readonly peutAgir = this.auth.aRole('ADMIN', 'SURVEILLANT', 'PROF');
+  readonly peutCorriger = this.auth.aRole('ADMIN', 'PROF', 'CORRECTEUR');
 
   readonly lignes = computed(() => {
     const q = this.recherche().trim().toLowerCase();
@@ -60,12 +64,14 @@ export class SuiviExamenPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.minuterie);
+    Object.values(this.photosUrl()).forEach((u) => URL.revokeObjectURL(u));
   }
 
   charger(): void {
     this.service.suivi(this.id).subscribe({
       next: (s) => {
         this.suivi.set(s);
+        s.lignes.forEach((l) => l.dernierePhotoId && this.chargerPhoto(l.dernierePhotoId));
         this.erreur.set(null);
       },
       error: (e) => this.erreur.set(e?.error?.message ?? 'Chargement impossible.')
@@ -89,7 +95,39 @@ export class SuiviExamenPage implements OnInit, OnDestroy {
     if (!l.copieId) {
       return;
     }
-    this.service.incidents(l.copieId).subscribe({ next: (i) => this.journal.set({ ligne: l, incidents: i }) });
+    const copieId = l.copieId;
+    this.service.incidents(copieId).subscribe({
+      next: (i) => {
+        this.journal.set({ ligne: l, incidents: i, photos: [] });
+        if (this.suivi()?.camera && this.peutAgir) {
+          this.service.photos(copieId).subscribe({
+            next: (p) => {
+              const j = this.journal();
+              if (j && j.ligne.copieId === copieId) {
+                this.journal.set({ ...j, photos: p });
+                p.forEach((x) => this.chargerPhoto(x.id));
+              }
+            }
+          });
+        }
+      }
+    });
+  }
+
+  private readonly enChargement = new Set<number>();
+
+  private chargerPhoto(id: number): void {
+    if (this.photosUrl()[id] || this.enChargement.has(id) || !this.peutAgir) {
+      return;
+    }
+    this.enChargement.add(id);
+    this.service.photo(id).subscribe({
+      next: (b) => {
+        this.enChargement.delete(id);
+        this.photosUrl.update((m) => ({ ...m, [id]: URL.createObjectURL(b) }));
+      },
+      error: () => this.enChargement.delete(id)
+    });
   }
 
   libelleIncident(type: string): string {

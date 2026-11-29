@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Page } from '../../../core/models/models';
-import { SessionCaisse, Ticket, VenteResume } from '../../../core/models/pdv';
+import { CoutsVente, SessionCaisse, Ticket, VenteResume } from '../../../core/models/pdv';
 import { PdvService } from '../../../core/services/pdv.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
 import { SocieteService } from '../../../core/services/societe.service';
@@ -17,7 +17,8 @@ import { datesDePeriode } from '../../../shared/periodes';
 @Component({
   selector: 'app-ventes-pdv',
   imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale],
-  templateUrl: './ventes.html'
+  templateUrl: './ventes.html',
+  styleUrl: './ventes.scss'
 })
 export class VentesPdv implements OnInit {
   private readonly service = inject(PdvService);
@@ -43,6 +44,10 @@ export class VentesPdv implements OnInit {
   private readonly suite = new SuiteDePages();
 
   readonly detail = signal<Ticket | null>(null);
+  /** Cout d'achat FIFO de la vente ouverte : administrateur et gerant seulement. */
+  readonly couts = signal<CoutsVente | null>(null);
+  /** Lignes dont les lots d'achat sont deplies. */
+  readonly lotsOuverts = signal<number[]>([]);
   readonly annulation = signal(false);
   motif = '';
 
@@ -112,7 +117,24 @@ export class VentesPdv implements OnInit {
   }
 
   ouvrir(vente: VenteResume): void {
+    this.couts.set(null);
+    this.lotsOuverts.set([]);
     this.service.ticket(vente.id).subscribe({ next: (t) => this.detail.set(t) });
+    if (this.peutAnnuler) {
+      this.service.coutsVente(vente.id).subscribe({
+        next: (c) => {
+          this.couts.set(c);
+          // Le prix d'achat a change entre les lots : le detail s'ouvre de lui-meme.
+          this.lotsOuverts.set(c.lignes.map((l, i) => (l.plusieursCouts ? i : -1)).filter((i) => i >= 0));
+        },
+        error: () => this.couts.set(null)
+      });
+    }
+  }
+
+  basculerLots(index: number): void {
+    const ouverts = this.lotsOuverts();
+    this.lotsOuverts.set(ouverts.includes(index) ? ouverts.filter((i) => i !== index) : [...ouverts, index]);
   }
 
   imprimer(ticket: Ticket): void {

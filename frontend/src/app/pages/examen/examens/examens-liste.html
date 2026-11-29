@@ -59,6 +59,9 @@
                 @if (e.phase !== 'BROUILLON') {
                   <a class="bouton secondaire petit info" [routerLink]="['/examen/examens', e.id, 'suivi']">Suivi</a>
                 }
+                @if (peutCorriger && e.remises > 0) {
+                  <a class="bouton petit" [class.secondaire]="!e.aCorriger" [routerLink]="['/examen/examens', e.id, 'correction']">Correction{{ e.aCorriger ? ' (' + e.aCorriger + ')' : '' }}</a>
+                }
                 <a class="bouton secondaire petit" [routerLink]="['/examen/examens', e.id]">{{ e.peutModifier ? 'Ouvrir' : 'Voir' }}</a>
               </td>
             </tr>

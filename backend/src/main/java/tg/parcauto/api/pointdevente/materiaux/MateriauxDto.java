@@ -338,7 +338,16 @@ public final class MateriauxDto {
     /** Quantite emportee d'un produit du devis ; le reste sera livre plus tard. */
     public record Emporte(@NotNull Long articleId, Long conditionnementId, @NotNull @PositiveOrZero BigDecimal quantite,
                           /** Avec des entrepots : lieu de retrait ; nul : le magasin de la caisse. */
-                          Long lieuId) {
+                          Long lieuId,
+                          /**
+                           * Ligne repartie entre plusieurs lieux : quantite du devis retiree a ce lieu
+                           * ({@code quantite} en est la part emportee tout de suite). Nul : toute la ligne.
+                           */
+                          @jakarta.validation.constraints.Positive BigDecimal quantiteLieu) {
+
+        public Emporte(Long articleId, Long conditionnementId, BigDecimal quantite, Long lieuId) {
+            this(articleId, conditionnementId, quantite, lieuId, null);
+        }
     }
 
     // ----------------------------------------------------- conditionnements

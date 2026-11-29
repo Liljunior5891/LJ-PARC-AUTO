@@ -17,7 +17,9 @@ import {
   TypeQuestion,
   libelleTypeQuestion
 } from '../../../core/models/examen';
-import { ExamenService } from '../../../core/services/examen.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ExamenService, telecharger } from '../../../core/services/examen.service';
+import { ResultatImportQuestions } from '../../../core/models/examen';
 import { Modale } from '../../../shared/modale';
 
 /** Question en cours d'edition : tous les champs de tous les types, convertis a l'enregistrement. */
@@ -56,6 +58,7 @@ interface QuestionSaisie {
 })
 export class EditionExamen implements OnInit {
   private readonly service = inject(ExamenService);
+  readonly peutCorriger = inject(AuthService).aRole('ADMIN', 'PROF', 'CORRECTEUR');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -125,6 +128,9 @@ export class EditionExamen implements OnInit {
       melangerReponses: d.melangerReponses, retourArriere: d.retourArriere, pleinEcran: d.pleinEcran, bloquerCopier: d.bloquerCopier,
       filigrane: d.filigrane, reactionSortie: d.reactionSortie, sortiesTolerees: d.sortiesTolerees, camera: d.camera,
       cameraIntervalleSecondes: d.cameraIntervalleSecondes, tiersTempsPourcent: d.tiersTempsPourcent,
+      entreeQr: d.entreeQr, anonymat: d.anonymat, doubleCorrection: d.doubleCorrection, ecartArbitrage: d.ecartArbitrage,
+      certificat: d.certificat, seuilCertificat: d.seuilCertificat ?? null, intituleCertificat: d.intituleCertificat ?? '',
+      inscriptionPublique: d.inscriptionPublique, fraisInscription: d.fraisInscription ?? 0, placesMax: d.placesMax ?? null,
       debutLocal: this.versLocal(r.debut), finLocal: this.versLocal(r.fin)
     };
     this.classesChoisies.set(new Set(this.f.classes));
@@ -144,6 +150,40 @@ export class EditionExamen implements OnInit {
     });
   }
 
+  // ------------------------------------------------------------ import Excel des questions
+
+  readonly importQuestions = signal<ResultatImportQuestions | null>(null);
+  readonly importEnCours = signal(false);
+
+  modeleQuestions(): void {
+    this.service.modeleQuestions().subscribe({ next: (b) => telecharger(b, 'modele-questions.xlsx') });
+  }
+
+  importerQuestions(evt: Event): void {
+    const champ = evt.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    const d = this.detail();
+    champ.value = '';
+    if (!fichier || !d) {
+      return;
+    }
+    this.importEnCours.set(true);
+    this.importQuestions.set(null);
+    this.service.importerQuestions(d.resume.id, fichier).subscribe({
+      next: (r) => {
+        this.importEnCours.set(false);
+        this.importQuestions.set(r);
+        if (r.creees) {
+          this.service.examen(d.resume.id).subscribe((x) => this.appliquer(x));
+        }
+      },
+      error: (e) => {
+        this.importEnCours.set(false);
+        this.erreur.set(e?.error?.message ?? 'Import impossible.');
+      }
+    });
+  }
+
   genererCode(): void {
     this.service.codeAcces().subscribe({ next: (r) => (this.f.codeAcces = r.code) });
   }
@@ -152,7 +192,7 @@ export class EditionExamen implements OnInit {
     if (this.enCours()) {
       return;
     }
-    if (!this.f.matiereId || !this.classesChoisies().size || !this.f.debutLocal || !this.f.finLocal) {
+    if (!this.f.matiereId || (!this.classesChoisies().size && !this.f.inscriptionPublique) || !this.f.debutLocal || !this.f.finLocal) {
       this.erreur.set('Choisissez la matiere, au moins une classe, et la fenetre de passation.');
       return;
     }
@@ -161,7 +201,11 @@ export class EditionExamen implements OnInit {
       ...reste, classes: [...this.classesChoisies()], debut: new Date(debutLocal).toISOString(), fin: new Date(finLocal).toISOString(),
       dureeMinutes: Number(this.f.dureeMinutes), noteSur: Number(this.f.noteSur), coefficient: Number(this.f.coefficient),
       sortiesTolerees: Number(this.f.sortiesTolerees), tiersTempsPourcent: Number(this.f.tiersTempsPourcent),
-      cameraIntervalleSecondes: Number(this.f.cameraIntervalleSecondes)
+      cameraIntervalleSecondes: Number(this.f.cameraIntervalleSecondes), ecartArbitrage: Number(this.f.ecartArbitrage),
+      seuilCertificat: this.f.seuilCertificat === null || (this.f.seuilCertificat as unknown) === '' ? null : Number(this.f.seuilCertificat),
+      fraisInscription: Number(this.f.fraisInscription) || 0,
+      placesMax: this.f.placesMax === null || (this.f.placesMax as unknown) === '' ? null : Number(this.f.placesMax),
+      inscriptionPublique: this.f.type === 'CONCOURS' && this.f.inscriptionPublique
     };
     this.enCours.set(true);
     this.erreur.set(null);
@@ -467,6 +511,8 @@ export class EditionExamen implements OnInit {
       debut: debut.toISOString(), fin: fin.toISOString(), dureeMinutes: 60, noteSur: 20, coefficient: 1, codeAcces: '',
       melangerQuestions: true, melangerReponses: true, retourArriere: true, pleinEcran: true, bloquerCopier: true, filigrane: true,
       reactionSortie: 'AVERTIR', sortiesTolerees: 3, camera: false, cameraIntervalleSecondes: 60, tiersTempsPourcent: 33,
+      entreeQr: false, anonymat: false, doubleCorrection: false, ecartArbitrage: 2,
+      certificat: false, seuilCertificat: null, intituleCertificat: '', inscriptionPublique: false, fraisInscription: 0, placesMax: null,
       debutLocal: this.versLocal(debut.toISOString()), finLocal: this.versLocal(fin.toISOString())
     };
   }

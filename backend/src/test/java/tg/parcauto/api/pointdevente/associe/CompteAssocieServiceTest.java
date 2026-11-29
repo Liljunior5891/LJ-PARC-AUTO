@@ -38,6 +38,7 @@ class CompteAssocieServiceTest {
     private DepotAssocieRepository depots;
     private FondsReserveService fonds;
     private TresorerieService tresorerie;
+    private ReglagePdvService reglages;
     private CompteAssocieService service;
     private final Utilisateur ama = utilisateur(7L, Role.ASSOCIE);
 
@@ -48,7 +49,8 @@ class CompteAssocieServiceTest {
         depots = mock(DepotAssocieRepository.class);
         fonds = mock(FondsReserveService.class);
         tresorerie = mock(TresorerieService.class);
-        ReglagePdvService reglages = mock(ReglagePdvService.class);
+        reglages = mock(ReglagePdvService.class);
+        reglage(false);
         NumerotationService numerotation = mock(NumerotationService.class);
         when(numerotation.prochainNumero(anyString())).thenReturn("VAS-2026-0001");
         when(associes.compteAssocie(7L)).thenReturn(ama);
@@ -64,6 +66,57 @@ class CompteAssocieServiceTest {
         service = new CompteAssocieService(associes, parts, mock(ClotureAssociesRepository.class),
                 mock(ClotureParts.class), depots, fonds, reglages, tresorerie, numerotation,
                 mock(StockageFichierService.class), ventes);
+    }
+
+    /** Reglages du point de vente : associes actifs, versement a la fin du mois ou a tout moment. */
+    private void reglage(boolean anticipe) {
+        when(reglages.lire()).thenReturn(new ReglagePdvService.Reglages(true, false, BigDecimal.ZERO, false, 5,
+                BigDecimal.TEN, false, anticipe));
+    }
+
+    /** Part deja gagnee par l'associe 7 dans le mois en cours. */
+    private void partDuMois(String part) {
+        when(associes.benefices(any(), any())).thenReturn(new AssocieService.Benefices(null, null, BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
+                List.of(new AssocieService.BeneficeAssocie(7L, "Ama", null, BigDecimal.ZERO, BigDecimal.ZERO,
+                        new BigDecimal(part), List.of())), false));
+    }
+
+    @Test
+    @DisplayName("A la fin du mois (par defaut) : la part du mois en cours ne se verse pas")
+    void finDuMoisIgnoreLeMoisEnCours() {
+        partDuMois("50000");
+        when(depots.total(eq(7L), any())).thenReturn(new BigDecimal("100000"));
+        UtilisateurPrincipal gerant = principal(utilisateur(3L, Role.GERANT));
+
+        assertThatThrownBy(() -> service.creerDepot(depot("10000", DepotAssocie.Source.BANQUE), gerant))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("mois en cours");
+    }
+
+    @Test
+    @DisplayName("A tout moment : on verse aussi la part deja gagnee ce mois-ci, pas au-dela")
+    void versementAnticipe() {
+        reglage(true);
+        partDuMois("50000");
+        when(depots.total(eq(7L), any())).thenReturn(new BigDecimal("100000"));
+        UtilisateurPrincipal gerant = principal(utilisateur(3L, Role.GERANT));
+
+        assertThatThrownBy(() -> service.creerDepot(depot("60000", DepotAssocie.Source.BANQUE), gerant))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("50");
+        assertThat(service.creerDepot(depot("50000", DepotAssocie.Source.BANQUE), gerant).statut())
+                .isEqualTo(DepotAssocie.Statut.EN_ATTENTE);
+    }
+
+    @Test
+    @DisplayName("Trop verse apres une baisse de la part : c'est une avance, aucun nouveau versement")
+    void avanceApresBaisse() {
+        reglage(true);
+        partDuMois("-20000");
+        when(depots.total(eq(7L), any())).thenReturn(new BigDecimal("100000"));
+        UtilisateurPrincipal gerant = principal(utilisateur(3L, Role.GERANT));
+
+        assertThatThrownBy(() -> service.creerDepot(depot("1000", DepotAssocie.Source.BANQUE), gerant))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("avance de 20");
     }
 
     private CompteAssocieService.DepotRequete depot(String montant, DepotAssocie.Source source) {

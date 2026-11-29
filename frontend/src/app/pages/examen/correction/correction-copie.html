@@ -1,0 +1,125 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" [routerLink]="['/examen/examens', examenId, 'correction']">← Toutes les copies</a>
+    <h1>{{ fiche()?.libelle ?? 'Copie' }}
+      @if (fiche(); as f) { <span class="phase" [class]="'phase ' + f.etat">{{ libellesEtat[f.etat] }}</span> }
+    </h1>
+    <p class="sous-titre">{{ fiche()?.titre }}
+      @if (fiche(); as f) {
+        @if (f.classe) { · {{ f.classe }} }
+        @if (f.doubleCorrection || f.tour === 3) { · {{ libelleTour(f.tour) }} }
+      }
+    </p>
+  </div>
+  <div class="actions-entete">
+    @if (fiche()?.precedente; as p) {
+      <a class="bouton secondaire" [routerLink]="['/examen/examens', examenId, 'correction', p]">← Precedente</a>
+    }
+    @if (fiche()?.suivante; as s) {
+      <a class="bouton secondaire" [routerLink]="['/examen/examens', examenId, 'correction', s]">Suivante →</a>
+    }
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (fiche(); as f) {
+  @if (f.lectureSeule) { <div class="message info">{{ f.motifLectureSeule }}</div> }
+  @if (f.remiseTardive) { <div class="message erreur">Des reponses sont arrivees apres la fin prevue (eleve hors ligne) : a vous de juger.</div> }
+  @if (f.motifRemise) { <div class="message info">Copie remise d'office : {{ f.motifRemise }}</div> }
+  @if (f.tour === 3 && !f.lectureSeule) {
+    <div class="message info">Arbitrage : les points proposes sont la moyenne des deux correcteurs. Votre correction devient la note finale.</div>
+  }
+
+  @for (q of f.questions; track q.questionId) {
+    <div class="carte question-correction" [class.sans-reponse]="!q.repondu">
+      <div class="tete">
+        <span class="numero">{{ q.numero }}</span>
+        <span class="etiquette-douce">{{ libelleType(q.type) }}</span>
+        <span class="bareme">sur {{ q.pointsMax | number: '1.0-2' }} pt{{ q.pointsMax > 1 ? 's' : '' }}</span>
+        @if (q.automatique && q.pointsAuto != null) {
+          <span class="auto">Correction automatique : {{ q.pointsAuto | number: '1.0-2' }}</span>
+        }
+      </div>
+      <p class="enonce">{{ q.enonce }}</p>
+
+      <div class="bloc reponse-eleve">
+        <span class="libelle">Reponse de l'eleve</span>
+        @if (!q.repondu) { <em>Pas de reponse</em> }
+        @else if (q.fichierNom) { <button class="lien" type="button" (click)="ouvrirFichier(q)">Ouvrir {{ q.fichierNom }}</button> }
+        @else { <div class="texte">{{ q.reponse }}</div> }
+      </div>
+      @if (q.attendue) {
+        <div class="bloc attendue"><span class="libelle">Reponse attendue</span><div class="texte">{{ q.attendue }}</div></div>
+      }
+      @if (q.explication) {
+        <div class="bloc explication"><span class="libelle">Explication de l'auteur</span><div class="texte">{{ q.explication }}</div></div>
+      }
+      @if (q.autresTours.length) {
+        <div class="bloc autres-tours">
+          @for (t of q.autresTours; track t.tour) {
+            <div><strong>{{ libelleTour(t.tour) }}{{ t.correcteur ? ' (' + t.correcteur + ')' : '' }}</strong> :
+              {{ t.points != null ? (t.points | number: '1.0-2') : '—' }}
+              @if (t.commentaire) { <small class="sous-ligne">« {{ t.commentaire }} »</small> }</div>
+          }
+        </div>
+      }
+
+      <div class="saisie">
+        <div class="champ points">
+          <label [for]="'p-' + q.questionId">Points</label>
+          <div class="avec-raccourcis">
+            <input [id]="'p-' + q.questionId" type="number" min="0" [max]="q.pointsMax" step="0.25"
+                   [(ngModel)]="saisies[q.questionId].points" [disabled]="f.lectureSeule || !q.repondu" />
+            @if (!f.lectureSeule && q.repondu) {
+              <button class="bouton secondaire petit" type="button" (click)="mettre(q, 0)">0</button>
+              <button class="bouton secondaire petit" type="button" (click)="mettre(q, q.pointsMax / 2)">½</button>
+              <button class="bouton secondaire petit" type="button" (click)="mettre(q, q.pointsMax)">Tout</button>
+            }
+          </div>
+        </div>
+        <div class="champ commentaire">
+          <label [for]="'c-' + q.questionId">Commentaire pour l'eleve</label>
+          <textarea [id]="'c-' + q.questionId" rows="2" maxlength="5000" [(ngModel)]="saisies[q.questionId].commentaire"
+                    [disabled]="f.lectureSeule"></textarea>
+        </div>
+      </div>
+      @if (ia() && !f.lectureSeule && aideIa(q)) {
+        <div class="aide-ia">
+          @if (suggestions()[q.questionId]; as s) {
+            <div class="suggestion">
+              <strong>Suggestion de l'IA : {{ s.points | number: '1.0-2' }} / {{ s.pointsMax | number: '1.0-2' }}</strong>
+              <p>« {{ s.commentaire }} »</p>
+              <small class="sous-ligne">{{ s.justification }}</small>
+              <div class="actions-ia">
+                <button class="bouton petit" type="button" (click)="reprendre(q)">Reprendre la suggestion</button>
+                <button class="bouton petit secondaire" type="button" (click)="suggerer(q)" [disabled]="iaEnCours() === q.questionId">Redemander</button>
+              </div>
+            </div>
+          } @else {
+            <button class="bouton petit secondaire" type="button" (click)="suggerer(q)" [disabled]="iaEnCours() !== null">
+              {{ iaEnCours() === q.questionId ? 'L\'IA lit la reponse...' : 'Suggestion de l\'IA' }}</button>
+            <small class="sous-ligne">L'IA propose, vous decidez : rien n'est enregistre sans vous. Le nom de l'eleve n'est pas transmis.</small>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <div class="barre-totale">
+    <div>
+      <strong>{{ total() | number: '1.0-2' }} / {{ f.totalPoints | number: '1.0-2' }} pts</strong>
+      @if (noteProvisoire() != null) { <span> · {{ noteProvisoire() | number: '1.0-2' }} / {{ f.noteSur }}</span> }
+      @if (restantes()) { <small class="sous-ligne">{{ restantes() }} question(s) a noter</small> }
+      @if (f.note != null) { <small class="sous-ligne">Note retenue : {{ f.note | number: '1.0-2' }} / {{ f.noteSur }}</small> }
+    </div>
+    @if (!f.lectureSeule) {
+      <div class="actions">
+        <button class="bouton secondaire" type="button" (click)="enregistrer(false)" [disabled]="enCours()">Enregistrer le brouillon</button>
+        <button class="bouton" type="button" (click)="enregistrer(true)" [disabled]="enCours() || restantes() > 0">
+          {{ f.terminee ? 'Mettre a jour' : 'Terminer la correction' }}</button>
+      </div>
+    }
+  </div>
+}

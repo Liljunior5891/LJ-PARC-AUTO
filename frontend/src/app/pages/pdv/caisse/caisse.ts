@@ -37,6 +37,16 @@ import { MESSAGE_ANNULATION } from '../../../core/operation/operation.intercepto
 import { imprimerBonsCuisine } from '../../../shared/bon-cuisine';
 
 /** Ligne du panier en cours de constitution. */
+/** Part d'une ligne retiree dans un lieu : quantite de la ligne, et ce qui en est emporte tout de suite. */
+interface PartLieu {
+  lieuId: number;
+  quantite: number | null;
+  emporte: number | null;
+}
+
+/** Arrondi au millieme, pour comparer des quantites decimales. */
+const arrondi = (n: number) => Math.round(n * 1000) / 1000;
+
 interface LignePanier {
   article: ArticlePdv;
   /** Quincaillerie : conditionnement vendu (tonne, botte, carton) ; absent pour l'unite de base. */
@@ -163,7 +173,8 @@ export class Caisse implements OnInit, OnDestroy {
   readonly lieux = computed(() => this.lieuxService.etat()?.lieux ?? []);
   readonly magasin = signal<LieuCourt | null>(null);
   readonly disponibilites = signal<DisponibiliteLieu[]>([]);
-  readonly lieuxLignes = signal<Record<string, number>>({});
+  /** Repartition de chaque ligne entre les lieux (une part par lieu, au moins une). */
+  readonly parts = signal<Record<string, PartLieu[]>>({});
   readonly bonsRetrait = signal<BonRetrait[]>([]);
   /** Le choix des lieux s'applique, sauf a une commande en ligne, remise en une fois au comptoir. */
   readonly choixLieux = computed(() => this.multiLieux() && !this.commandeEnLigne());
@@ -286,19 +297,46 @@ export class Caisse implements OnInit, OnDestroy {
       && lignes.some((l, i) => valeurs[i] < l.quantite);
   });
   /** Chaque lieu a la marchandise (sauf vente sur arrivage) et on n'emporte que depuis le magasin de la caisse. */
-  readonly lignesLieuxValides = computed(() => {
+  readonly lignesLieuxValides = computed(() => this.problemeLieux() === null);
+
+  /** Ce qui empeche d'encaisser avec la repartition actuelle, ou null. */
+  readonly problemeLieux = computed<string | null>(() => {
     const lignes = this.lignesARemettre();
-    if (lignes.some((l) => !this.lieuLigne(l))) {
-      return false;
-    }
     const parLieu = new Map<string, number>();
     for (const l of lignes) {
-      const c = `${l.article.id}:${this.lieuLigne(l)}`;
-      parLieu.set(c, (parLieu.get(c) ?? 0) + unitesDeBase(l));
+      const parts = this.partsDe(l);
+      if (parts.length === 0 || parts.some((p) => !p.lieuId)) {
+        return `Choisissez le lieu de retrait de ${l.article.nom}.`;
+      }
+      if (new Set(parts.map((p) => p.lieuId)).size < parts.length) {
+        return `${l.article.nom} : le meme lieu est choisi deux fois.`;
+      }
+      if (parts.some((_, i) => this.quantitePart(l, i) <= 0)) {
+        return `${l.article.nom} : chaque lieu doit avoir une quantite.`;
+      }
+      const reste = this.resteARepartir(l);
+      if (reste !== 0) {
+        return `${l.article.nom} : ${reste > 0 ? 'il reste ' + reste + ' a repartir' : 'la repartition depasse la quantite vendue de ' + -reste}.`;
+      }
+      parts.forEach((p, i) => {
+        const c = `${l.article.id}:${p.lieuId}`;
+        parLieu.set(c, (parLieu.get(c) ?? 0) + this.quantitePart(l, i) * (l.conditionnement?.coefficient ?? 1));
+      });
+      if (parts.some((p, i) => (p.emporte ?? 0) < 0 || (p.emporte ?? 0) > this.maximumEmportePart(l, i))) {
+        return `${l.article.nom} : la quantite emportee depasse ce qui est disponible au comptoir.`;
+      }
     }
-    const dispoOk = this.reglages()?.venteSurArrivage || lignes.every((l) =>
-      (parLieu.get(`${l.article.id}:${this.lieuLigne(l)}`) ?? 0) <= this.dispoAuLieu(l.article.id, this.lieuLigne(l)));
-    return !!dispoOk && lignes.every((l) => this.emporte(l) >= 0 && this.emporte(l) <= this.maximumEmporteAuLieu(l));
+    if (!this.reglages()?.venteSurArrivage) {
+      for (const [c, besoin] of parLieu) {
+        const [articleId, lieuId] = c.split(':').map(Number);
+        if (arrondi(besoin) > this.dispoAuLieu(articleId, lieuId)) {
+          const nom = lignes.find((l) => l.article.id === articleId)?.article.nom ?? '';
+          const lieu = this.lieux().find((x) => x.id === lieuId)?.nom ?? '';
+          return `${lieu} n'a pas assez de ${nom} (${this.dispoAuLieu(articleId, lieuId)} disponible).`;
+        }
+      }
+    }
+    return null;
   });
   /** Credit propose a l'encaissement : active par l'administrateur, et permis a ce profil. */
   readonly creditPossible = computed(() => {
@@ -605,7 +643,17 @@ export class Caisse implements OnInit, OnDestroy {
   }
 
   cleLigne(l: LignePanier): string {
-    return cle(l);
+    return this.clePart(l);
+  }
+
+  /**
+   * Cle propre a une ligne du panier : un devis peut contenir deux fois le meme produit
+   * (a deux prix), et chaque ligne a alors sa propre repartition entre les lieux.
+   */
+  clePart(l: LignePanier): string {
+    const memes = this.panier().filter((x) => cle(x) === cle(l));
+    const rang = memes.indexOf(l);
+    return rang > 0 ? `${cle(l)}#${rang}` : cle(l);
   }
 
   choisirMode(mode: ModePaiementPdv): void {
@@ -635,18 +683,11 @@ export class Caisse implements OnInit, OnDestroy {
         this.lieuxService.disponibilites(articles).subscribe({
           next: (d) => {
             this.disponibilites.set(d);
-            const lieux: Record<string, number> = {};
-            const emportes: Record<string, number | null> = {};
+            const parts: Record<string, PartLieu[]> = {};
             for (const l of this.lignesARemettre()) {
-              const besoin = unitesDeBase(l);
-              // Au comptoir s'il y a de quoi servir, sinon le premier lieu qui a tout.
-              const ailleurs = d.find((x) => x.articleId === l.article.id && x.disponible >= besoin);
-              const ici = this.dispoAuLieu(l.article.id, magasin.id) >= besoin;
-              lieux[cle(l)] = ici ? magasin.id : ailleurs?.lieuId ?? magasin.id;
-              emportes[cle(l)] = ici ? l.quantite : 0;
+              parts[this.clePart(l)] = this.proposerParts(l, magasin.id);
             }
-            this.lieuxLignes.set(lieux);
-            this.emportes.set(emportes);
+            this.parts.set(parts);
           },
           error: () => this.erreur.set('Lecture du stock des lieux impossible.')
         });
@@ -655,8 +696,153 @@ export class Caisse implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Au comptoir s'il a tout, sinon le premier lieu qui a tout ; si aucun lieu n'a tout,
+   * la ligne se repartit d'elle-meme : le comptoir d'abord, puis les autres lieux.
+   */
+  private proposerParts(l: LignePanier, magasinId: number): PartLieu[] {
+    const coef = l.conditionnement?.coefficient ?? 1;
+    const dispo = (lieuId: number) => Math.floor((this.dispoAuLieu(l.article.id, lieuId) / coef) * 1000) / 1000;
+    if (dispo(magasinId) >= l.quantite) {
+      return [{ lieuId: magasinId, quantite: l.quantite, emporte: l.quantite }];
+    }
+    const ordre = [magasinId, ...this.lieux().map((x) => x.id).filter((id) => id !== magasinId)];
+    const entier = ordre.find((id) => dispo(id) >= l.quantite);
+    if (entier !== undefined) {
+      return [{ lieuId: entier, quantite: l.quantite, emporte: 0 }];
+    }
+    const parts: PartLieu[] = [];
+    let reste = l.quantite;
+    for (const id of ordre) {
+      const pris = Math.min(reste, dispo(id));
+      if (pris > 0) {
+        parts.push({ lieuId: id, quantite: arrondi(pris), emporte: id === magasinId ? arrondi(pris) : 0 });
+        reste = arrondi(reste - pris);
+      }
+      if (reste <= 0) {
+        break;
+      }
+    }
+    // Pas assez nulle part (vente sur arrivage) : le reste attend au premier lieu.
+    if (reste > 0) {
+      if (parts.length) {
+        parts[0].quantite = arrondi((parts[0].quantite ?? 0) + reste);
+      } else {
+        parts.push({ lieuId: magasinId, quantite: l.quantite, emporte: 0 });
+      }
+    }
+    return parts;
+  }
+
+  partsDe(l: LignePanier): PartLieu[] {
+    return this.parts()[this.clePart(l)] ?? [];
+  }
+
+  /** Lieu de la premiere part : celui de toute la ligne quand elle n'est pas repartie. */
   lieuLigne(l: LignePanier): number {
-    return this.lieuxLignes()[cle(l)];
+    return this.partsDe(l)[0]?.lieuId;
+  }
+
+  /** Quantite d'une part ; une seule part couvre toute la ligne. */
+  quantitePart(l: LignePanier, index: number): number {
+    const parts = this.partsDe(l);
+    return parts.length === 1 ? l.quantite : parts[index]?.quantite ?? 0;
+  }
+
+  /** Quantite encore a placer dans un lieu (negative si la repartition depasse). */
+  resteARepartir(l: LignePanier): number {
+    const parts = this.partsDe(l);
+    return arrondi(l.quantite - parts.reduce((s, _, i) => s + this.quantitePart(l, i), 0));
+  }
+
+  /** Total emporte tout de suite pour la ligne, toutes parts confondues. */
+  emporteLieux(l: LignePanier): number {
+    return arrondi(this.partsDe(l).reduce((s, p) => s + (p.emporte ?? 0), 0));
+  }
+
+  private modifierParts(l: LignePanier, maj: (parts: PartLieu[]) => PartLieu[]): void {
+    this.parts.update((v) => ({ ...v, [this.clePart(l)]: maj((v[this.clePart(l)] ?? []).map((p) => ({ ...p }))) }));
+  }
+
+  changerLieuPart(l: LignePanier, index: number, lieuId: number): void {
+    this.modifierParts(l, (parts) => {
+      parts[index].lieuId = lieuId;
+      parts[index].emporte = lieuId === this.magasin()?.id ? this.maximumEmportePartAu(l, lieuId, this.quantitePart(l, index)) : 0;
+      return parts;
+    });
+  }
+
+  changerQuantitePart(l: LignePanier, index: number, quantite: number | null): void {
+    this.modifierParts(l, (parts) => {
+      parts[index].quantite = quantite;
+      const max = this.maximumEmportePartAu(l, parts[index].lieuId, quantite ?? 0);
+      if ((parts[index].emporte ?? 0) > max) {
+        parts[index].emporte = max;
+      }
+      return parts;
+    });
+  }
+
+  changerEmportePart(l: LignePanier, index: number, valeur: number | null): void {
+    this.modifierParts(l, (parts) => {
+      parts[index].emporte = valeur;
+      return parts;
+    });
+  }
+
+  /** Ajoute un lieu a la ligne, avec ce qui reste a repartir, dans un lieu qui a encore du stock. */
+  ajouterPart(l: LignePanier): void {
+    this.modifierParts(l, (parts) => {
+      if (parts.length === 1) {
+        parts[0].quantite = l.quantite;
+      }
+      const pris = new Set(parts.map((p) => p.lieuId));
+      const libres = this.lieux().filter((x) => !pris.has(x.id));
+      const lieu = libres.find((x) => this.dispoAuLieu(l.article.id, x.id) > 0) ?? libres[0];
+      if (!lieu) {
+        return parts;
+      }
+      const reste = Math.max(0, arrondi(l.quantite - parts.reduce((s, p) => s + (p.quantite ?? 0), 0)));
+      parts.push({ lieuId: lieu.id, quantite: reste || null, emporte: 0 });
+      return parts;
+    });
+  }
+
+  retirerPart(l: LignePanier, index: number): void {
+    this.modifierParts(l, (parts) => {
+      parts.splice(index, 1);
+      if (parts.length === 1) {
+        parts[0].quantite = l.quantite;
+      }
+      return parts;
+    });
+  }
+
+  /** Un lieu de plus est possible : il en reste un qui n'est pas deja choisi pour la ligne. */
+  peutAjouterPart(l: LignePanier): boolean {
+    return this.partsDe(l).length < this.lieux().length;
+  }
+
+  maximumEmportePart(l: LignePanier, index: number): number {
+    const part = this.partsDe(l)[index];
+    return part ? this.maximumEmportePartAu(l, part.lieuId, this.quantitePart(l, index)) : 0;
+  }
+
+  /** On n'emporte que ce qui est au magasin de la caisse ; ailleurs, tout part avec le bon de retrait. */
+  private maximumEmportePartAu(l: LignePanier, lieuId: number, quantite: number): number {
+    if (lieuId !== this.magasin()?.id) {
+      return 0;
+    }
+    const disponible = Math.floor((this.dispoAuLieu(l.article.id, lieuId) / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
+    return Math.max(0, Math.min(quantite, disponible));
+  }
+
+  /** Lignes envoyees au serveur : une par part, chacune avec son lieu et ce qui est emporte. */
+  private lignesParLieu(l: LignePanier): { quantite: number; quantiteLivree: number | null; lieuId: number | null }[] {
+    if (!(this.choixLieux() && l.article.suiviStock)) {
+      return [{ quantite: l.quantite, quantiteLivree: this.resteALivrer() && l.article.suiviStock ? this.emporte(l) : null, lieuId: null }];
+    }
+    return this.partsDe(l).map((p, i) => ({ quantite: this.quantitePart(l, i), quantiteLivree: p.emporte ?? 0, lieuId: p.lieuId }));
   }
 
   dispoAuLieu(articleId: number, lieuId: number): number {
@@ -668,7 +854,11 @@ export class Caisse implements OnInit, OnDestroy {
 
   /** Lieu commun a toutes les lignes, ou null quand elles se retirent dans des lieux differents. */
   readonly lieuCommun = computed(() => {
-    const ids = new Set(this.lignesAvecLieu().map((l) => this.lieuLigne(l)));
+    const lignes = this.lignesAvecLieu();
+    if (lignes.some((l) => this.partsDe(l).length !== 1)) {
+      return null;
+    }
+    const ids = new Set(lignes.map((l) => this.lieuLigne(l)));
     return ids.size === 1 ? [...ids][0] ?? null : null;
   });
 
@@ -687,20 +877,10 @@ export class Caisse implements OnInit, OnDestroy {
     }
   }
 
+  /** Toute la ligne dans un seul lieu (la repartition eventuelle est abandonnee). */
   changerLieuLigne(l: LignePanier, lieuId: number): void {
-    this.lieuxLignes.update((v) => ({ ...v, [cle(l)]: lieuId }));
-    const ici = lieuId === this.magasin()?.id;
-    const disponible = Math.floor((this.dispoAuLieu(l.article.id, lieuId) / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
-    this.changerEmporte(l, ici ? Math.max(0, Math.min(l.quantite, disponible)) : 0);
-  }
-
-  /** On n'emporte que ce qui est au magasin de la caisse ; ailleurs, tout part avec le bon de retrait. */
-  maximumEmporteAuLieu(l: LignePanier): number {
-    if (this.lieuLigne(l) !== this.magasin()?.id) {
-      return 0;
-    }
-    const disponible = Math.floor((this.dispoAuLieu(l.article.id, this.lieuLigne(l)) / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
-    return Math.max(0, Math.min(l.quantite, disponible));
+    this.parts.update((v) => ({ ...v, [this.clePart(l)]: [{ lieuId, quantite: l.quantite, emporte: 0 }] }));
+    this.changerLieuPart(l, 0, lieuId);
   }
 
   imprimerRetrait(b: BonRetrait): void {
@@ -803,13 +983,14 @@ export class Caisse implements OnInit, OnDestroy {
     }
     this.service
       .encaisser({
-        lignes: this.panier().map((l) => ({
+        // Une ligne repartie entre plusieurs lieux part en autant de lignes, chacune avec son lieu.
+        lignes: this.panier().flatMap((l) => this.lignesParLieu(l).map((p) => ({
           articleId: l.article.id,
-          quantite: l.quantite,
+          quantite: p.quantite,
           conditionnementId: l.conditionnement?.id ?? null,
-          quantiteLivree: (this.resteALivrer() || this.choixLieux()) && l.article.suiviStock ? this.emporte(l) : null,
-          lieuId: this.choixLieux() && l.article.suiviStock ? this.lieuLigne(l) : null
-        })),
+          quantiteLivree: p.quantiteLivree,
+          lieuId: p.lieuId
+        }))),
         remise: this.remise() || 0,
         modePaiement: this.modeEnvoye(),
         montantRecu: this.modeEnvoye() === 'ESPECES' ? this.montantRecu() : null,
@@ -865,7 +1046,7 @@ export class Caisse implements OnInit, OnDestroy {
       return 'un devis ou une commande en ligne s\'encaisse avec le reseau';
     }
     if (this.resteALivrer() || (this.choixLieux() && this.panier().some((l) => l.article.suiviStock
-        && this.lieuLigne(l) !== this.magasin()?.id))) {
+        && (this.partsDe(l).length > 1 || this.lieuLigne(l) !== this.magasin()?.id)))) {
       return 'une livraison en plusieurs fois ou depuis un autre lieu attend le retour du reseau';
     }
     return null;
@@ -942,12 +1123,20 @@ export class Caisse implements OnInit, OnDestroy {
           acompte: this.credit() ? this.acompte() ?? 0 : null,
           depot: this.depotUtilise() || null,
           emportes: this.resteALivrer() || this.choixLieux()
-            ? this.panier().map((l) => ({
-                articleId: l.article.id,
-                conditionnementId: l.conditionnement?.id ?? null,
-                quantite: l.article.suiviStock ? this.emporte(l) : l.quantite,
-                lieuId: this.choixLieux() && l.article.suiviStock ? this.lieuLigne(l) : null
-              }))
+            ? this.panier().flatMap((l) => {
+                if (!l.article.suiviStock) {
+                  return [{ articleId: l.article.id, conditionnementId: l.conditionnement?.id ?? null, quantite: l.quantite,
+                    lieuId: null, quantiteLieu: null }];
+                }
+                // Une part par lieu : la ligne du devis est decoupee de la meme facon.
+                return this.lignesParLieu(l).map((p) => ({
+                  articleId: l.article.id,
+                  conditionnementId: l.conditionnement?.id ?? null,
+                  quantite: p.quantiteLivree ?? 0,
+                  lieuId: p.lieuId,
+                  quantiteLieu: p.lieuId === null ? null : p.quantite
+                }));
+              })
             : null
         })
         .subscribe({

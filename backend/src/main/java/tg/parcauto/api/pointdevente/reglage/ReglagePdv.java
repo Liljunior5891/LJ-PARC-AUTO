@@ -51,4 +51,11 @@ public class ReglagePdv extends BaseEntity {
     /** Fonds de reserve commun : alimente par les apports des associes et de l'entreprise. */
     @Column(name = "fonds_reserve_actif", nullable = false)
     private boolean fondsReserveActif;
+
+    /**
+     * Versement des associes : faux, seulement les parts des mois termines ; vrai, a tout
+     * moment, sur la part deja gagnee dans le mois en cours (estimation) en plus.
+     */
+    @Column(name = "versement_associes_anticipe", nullable = false)
+    private boolean versementAssociesAnticipe;
 }

@@ -127,7 +127,24 @@ public class DevisService {
         if (e.emportes() != null) {
             e.emportes().forEach(x -> emportes.merge(x.articleId() + ":" + x.conditionnementId(), x.quantite(), BigDecimal::add));
         }
+        // Lignes reparties entre plusieurs lieux : leurs parts, par produit, dans l'ordre d'envoi.
+        java.util.Map<String, java.util.ArrayDeque<Part>> partsParProduit = new java.util.HashMap<>();
+        if (e.emportes() != null) {
+            for (MateriauxDto.Emporte x : e.emportes()) {
+                if (x.quantiteLieu() != null && x.lieuId() != null) {
+                    partsParProduit.computeIfAbsent(x.articleId() + ":" + x.conditionnementId(), k -> new java.util.ArrayDeque<>())
+                            .add(new Part(x.lieuId(), x.quantiteLieu(), x.quantite().min(x.quantiteLieu())));
+                }
+            }
+        }
+        verifierRepartition(devis, partsParProduit);
         for (LigneDevis l : devis.getLignes()) {
+            java.util.ArrayDeque<Part> parts = partsParProduit.get(l.getArticle().getId() + ":"
+                    + (l.getConditionnement() == null ? null : l.getConditionnement().getId()));
+            if (parts != null) {
+                lignes.addAll(repartir(l, parts));
+                continue;
+            }
             LigneVente ligne = venteService.ligne(l.getArticle(), l.getConditionnement(), l.getQuantite(), l.getRemise(),
                     l.getPrixUnitaire());
             if (e.emportes() != null) {
@@ -154,6 +171,80 @@ public class DevisService {
         devis.setStatut(Devis.Statut.CONVERTI);
         devis.setVenteId(vente.getId());
         return VenteDto.Ticket.de(vente);
+    }
+
+    /** Part restant a placer : lieu, quantite, et ce qui en est emporte tout de suite. */
+    private static final class Part {
+        final Long lieuId;
+        BigDecimal quantite;
+        BigDecimal emporte;
+
+        Part(Long lieuId, BigDecimal quantite, BigDecimal emporte) {
+            this.lieuId = lieuId;
+            this.quantite = quantite;
+            this.emporte = emporte;
+        }
+    }
+
+    /**
+     * Par produit reparti : les parts couvrent exactement les lignes du devis de ce produit
+     * (un devis peut le contenir deux fois, a deux prix), sans lieu en double pour une ligne.
+     */
+    private void verifierRepartition(Devis devis, java.util.Map<String, java.util.ArrayDeque<Part>> parts) {
+        parts.forEach((cle, file) -> {
+            BigDecimal devise = devis.getLignes().stream()
+                    .filter(l -> cle.equals(l.getArticle().getId() + ":"
+                            + (l.getConditionnement() == null ? null : l.getConditionnement().getId())))
+                    .map(LigneDevis::getQuantite).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal reparti = file.stream().map(p -> p.quantite).reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (reparti.compareTo(devise) != 0) {
+                String nom = devis.getLignes().stream().filter(l -> cle.startsWith(l.getArticle().getId() + ":"))
+                        .findFirst().map(l -> l.getArticle().getNom()).orElse("Un produit");
+                throw new BusinessException(nom + " : la repartition entre les lieux ("
+                        + reparti.stripTrailingZeros().toPlainString() + ") ne correspond pas a la quantite du devis ("
+                        + devise.stripTrailingZeros().toPlainString() + ")");
+            }
+        });
+    }
+
+    /**
+     * Ligne du devis retiree dans plusieurs lieux : elle prend les parts dans l'ordre
+     * (une part peut se partager entre deux lignes du meme produit), une ligne de vente
+     * par lieu, au prix du devis ; la remise de la ligne est partagee au prorata.
+     */
+    private List<LigneVente> repartir(LigneDevis l, java.util.ArrayDeque<Part> parts) {
+        java.util.LinkedHashMap<Long, BigDecimal[]> parLieu = new java.util.LinkedHashMap<>();
+        BigDecimal reste = l.getQuantite();
+        while (reste.signum() > 0 && !parts.isEmpty()) {
+            Part p = parts.peekFirst();
+            BigDecimal pris = p.quantite.min(reste);
+            BigDecimal emporte = p.emporte.min(pris);
+            BigDecimal[] cumul = parLieu.computeIfAbsent(p.lieuId, k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+            cumul[0] = cumul[0].add(pris);
+            cumul[1] = cumul[1].add(emporte);
+            p.quantite = p.quantite.subtract(pris);
+            p.emporte = p.emporte.subtract(emporte);
+            reste = reste.subtract(pris);
+            if (p.quantite.signum() == 0) {
+                parts.pollFirst();
+            }
+        }
+        List<LigneVente> lignes = new ArrayList<>();
+        BigDecimal remise = l.getRemise() == null ? BigDecimal.ZERO : l.getRemise();
+        BigDecimal remiseRestante = remise;
+        int i = 0;
+        for (var entree : parLieu.entrySet()) {
+            BigDecimal quantite = entree.getValue()[0];
+            BigDecimal remisePart = ++i == parLieu.size() ? remiseRestante
+                    : remise.multiply(quantite).divide(l.getQuantite(), 0, java.math.RoundingMode.HALF_UP);
+            remiseRestante = remiseRestante.subtract(remisePart);
+            LigneVente ligne = venteService.ligne(l.getArticle(), l.getConditionnement(), quantite, remisePart,
+                    l.getPrixUnitaire());
+            ligne.setLieu(lieux.demande(entree.getKey()));
+            venteService.emporter(ligne, entree.getValue()[1]);
+            lignes.add(ligne);
+        }
+        return lignes;
     }
 
     /** La vente nee du devis est annulee : le devis redevient encaissable. */

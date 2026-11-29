@@ -30,6 +30,7 @@
             ({{ p.sortiesTolerees }} toleree{{ p.sortiesTolerees > 1 ? 's' : '' }}).</li>
           @if (p.bloquerCopier) { <li>Le copier-coller et le clic droit sont desactives.</li> }
           @if (p.filigrane) { <li>Votre nom et votre matricule apparaissent en filigrane sur l'ecran.</li> }
+          @if (p.camera) { <li>La camera prend une photo de vous toutes les {{ p.cameraIntervalleSecondes }} secondes : autorisez-la.</li> }
           <li>Vos reponses sont gardees sur cet appareil si le reseau coupe : ne fermez pas la page.</li>
           @if (!p.retourArriere) { <li>Vous ne pourrez pas revenir a une question deja passee.</li> }
         </ul>
@@ -38,6 +39,10 @@
     </div>
   } @else {
     <div class="passation" [class.sans-selection]="p.bloquerCopier">
+      @if (cameraRefusee()) {
+        <div class="alerte-camera">Camera refusee ou indisponible : le surveillant en est informe.
+          <button class="bouton secondaire petit" type="button" (click)="demarrerCamera()">Reessayer</button></div>
+      }
       <header class="barre">
         <div class="titre"><strong>{{ p.titre }}</strong><small>{{ p.eleve }} · {{ p.matricule }}</small></div>
         <div class="etat-reseau" [class.hors]="!enLigne()">

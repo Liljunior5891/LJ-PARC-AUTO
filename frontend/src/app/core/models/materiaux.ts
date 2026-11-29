@@ -333,7 +333,7 @@ export interface EncaissementDevis {
   /** Part payee avec l'argent depose par le client. */
   depot?: number | null;
   /** Ce que le client emporte maintenant ; absent : tout. */
-  emportes?: { articleId: number; conditionnementId?: number | null; quantite: number; lieuId?: number | null }[] | null;
+  emportes?: { articleId: number; conditionnementId?: number | null; quantite: number; lieuId?: number | null; quantiteLieu?: number | null }[] | null;
 }
 
 export interface Conditionnement {

@@ -6,6 +6,7 @@
   <div class="actions-entete">
     <app-selecteur-etablissement (change)="changer($event)" />
     @if (admin && etablissement()) {
+      <button class="bouton secondaire" type="button" (click)="ouvrirImport()">Importer (Excel)</button>
       <button class="bouton" type="button" (click)="nouvel()">+ Nouvel eleve</button>
     }
   </div>
@@ -129,5 +130,56 @@
       <button class="bouton secondaire annuler" type="button" (click)="aReinitialiser.set(null)">Annuler</button>
       <button class="bouton" type="button" (click)="reinitialiser()">Generer un mot de passe</button>
     </div>
+  </app-modale>
+}
+
+@if (importOuvert()) {
+  <app-modale titre="Importer des eleves" largeur="760px" (ferme)="importOuvert.set(false)">
+    @if (importResultat(); as r) {
+      @if (r.creees) {
+        <div class="message succes">{{ r.creees }} eleve(s) cree(s).
+          @if (r.messages) { {{ r.messages }} message(s) WhatsApp en cours d'envoi. }
+          Les mots de passe ne seront plus affiches : telechargez ou imprimez les acces maintenant.</div>
+        <div class="actions-formulaire">
+          <button class="bouton secondaire" type="button" (click)="exporterAcces(r)">Telecharger les acces (Excel/CSV)</button>
+          <button class="bouton secondaire" type="button" (click)="imprimerTousAcces(r)">Imprimer les fiches</button>
+        </div>
+        <div class="tableau-conteneur">
+          <table class="tableau">
+            <thead><tr><th>Eleve</th><th>Classe</th><th>Matricule</th><th>Mot de passe</th></tr></thead>
+            <tbody>
+              @for (e of r.eleves; track e.matricule) {
+                <tr><td>{{ e.nom }}</td><td>{{ e.classe ?? '—' }}</td><td><code>{{ e.matricule }}</code></td><td><code>{{ e.motDePasse }}</code></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="message erreur">Rien n'a ete importe. Corrigez le fichier puis recommencez :
+          <ul>@for (e of r.erreurs; track $index) { <li>{{ e.ligne ? 'Ligne ' + e.ligne + ' : ' : '' }}{{ e.message }}</li> }</ul>
+        </div>
+        <button class="bouton secondaire" type="button" (click)="importResultat.set(null)">Reessayer</button>
+      }
+    } @else {
+      <p>Fichier Excel (.xlsx) ou CSV : une ligne par eleve. Colonnes reconnues : Matricule (vide = tire au hasard), Nom, Prenom, Sexe,
+        Date de naissance, Classe, Telephone, Email, Nom du parent, Telephone du parent, Tiers temps.
+        Tout le fichier est verifie avant la moindre creation.</p>
+      <p><button class="bouton petit secondaire" type="button" (click)="modeleEleves()">Telecharger le modele</button></p>
+      <div class="grille-formulaire">
+        <div class="champ"><label for="imp-fichier">Fichier</label>
+          <input id="imp-fichier" type="file" accept=".xlsx,.csv" (change)="choisirFichier($event)" /></div>
+        <div class="champ"><label for="imp-classe">Classe si la colonne est vide</label>
+          <select id="imp-classe" [(ngModel)]="importClasseId">
+            <option [ngValue]="null">Aucune</option>
+            @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+          </select></div>
+      </div>
+      <label class="case-ligne"><input type="checkbox" [(ngModel)]="importWhatsApp" />
+        Envoyer ses identifiants a chaque eleve (et a son parent) par WhatsApp</label>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="importOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="button" (click)="importer()" [disabled]="!importFichier || enCours()">{{ enCours() ? 'Import...' : 'Importer' }}</button>
+      </div>
+    }
   </app-modale>
 }

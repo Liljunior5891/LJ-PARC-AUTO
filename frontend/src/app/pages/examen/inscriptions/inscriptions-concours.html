@@ -1,0 +1,60 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" [routerLink]="['/examen/examens', id]">← Examen</a>
+    <h1>Inscriptions au concours</h1>
+    <p class="sous-titre">{{ examen()?.resume?.titre }}
+      @if (examen(); as x) { · frais : {{ x.fraisInscription ? (x.fraisInscription | number: '1.0-0') + ' FCFA' : 'gratuit' }}
+        @if (x.placesMax) { · {{ x.placesMax }} places } }
+    </p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="charger()">Actualiser</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (examen(); as x) {
+  @if (!x.inscriptionPublique) {
+    <div class="message">L'inscription en ligne n'est pas ouverte pour cet examen (reglages : « Concours ouvert au public »).</div>
+  } @else if (codeEtablissement()) {
+    <div class="carte">
+      <strong>Lien a diffuser aux candidats</strong>
+      <p><code>{{ lienPublic() }}</code></p>
+      <button class="bouton petit secondaire" type="button" (click)="copier()">{{ copie() ? 'Lien copie ✓' : 'Copier le lien' }}</button>
+      <small class="sous-ligne">Le concours doit etre publie. Chaque candidat recoit par WhatsApp son lien de suivi, puis ses identifiants une fois les frais payes.</small>
+    </div>
+  }
+}
+
+@if (liste(); as l) {
+  <div class="chiffres">
+    <div><strong>{{ l.payees }}</strong><span>inscrits (payes)</span></div>
+    <div><strong>{{ l.enAttente }}</strong><span>paiements en attente</span></div>
+    <div><strong>{{ l.encaisse | number: '1.0-0' }}</strong><span>FCFA encaisses</span></div>
+  </div>
+  <div class="carte">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Candidat</th><th>Contact</th><th>Etat</th><th>Montant</th><th>Matricule</th><th>Inscrit le</th></tr></thead>
+        <tbody>
+          @for (i of l.inscriptions; track i.id) {
+            <tr>
+              <td><strong>{{ i.candidat }}</strong></td>
+              <td>{{ i.telephone }}@if (i.email) { <small class="sous-ligne">{{ i.email }}</small> }</td>
+              <td>
+                <span class="etiquette-douce">{{ i.statut === 'PAYEE' ? 'Inscrit' : i.statut === 'EN_ATTENTE' ? 'Paiement en attente' : 'Echoue' }}</span>
+                @if (i.referencePaiement) { <small class="sous-ligne">Ref. {{ i.referencePaiement }}</small> }
+              </td>
+              <td>{{ i.montant ? (i.montant | number: '1.0-0') + ' FCFA' : 'Gratuit' }}@if (i.reseau) { <small class="sous-ligne">{{ i.reseau }}</small> }</td>
+              <td>{{ i.matricule ?? '—' }}</td>
+              <td>{{ i.creeLe | date: 'dd/MM/yyyy HH:mm' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><p class="message vide">Aucune inscription pour l'instant.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

@@ -1,0 +1,96 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" [routerLink]="['/examen/examens', id]">← Examen</a>
+    <h1>Statistiques</h1>
+    <p class="sous-titre">{{ stats()?.titre }}
+      @if (stats(); as s) { @if (!s.notesPubliees) { · notes pas encore publiees (chiffres provisoires) } }
+    </p>
+  </div>
+  <div class="actions-entete">
+    <a class="bouton secondaire" [routerLink]="['/examen/examens', id, 'correction']">Correction</a>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (stats(); as s) {
+  <div class="chiffres">
+    <div><strong>{{ s.copies }}</strong><span>copies remises{{ s.attendus ? ' sur ' + s.attendus + ' eleves' : '' }}</span></div>
+    <div><strong>{{ s.moyenne != null ? (s.moyenne | number: '1.0-2') : '—' }}</strong><span>moyenne / {{ s.noteSur }}</span></div>
+    <div><strong>{{ s.mediane != null ? (s.mediane | number: '1.0-2') : '—' }}</strong><span>mediane</span></div>
+    <div><strong>{{ s.min != null ? (s.min | number: '1.0-2') : '—' }} – {{ s.max != null ? (s.max | number: '1.0-2') : '—' }}</strong><span>plus basse – plus haute</span></div>
+    <div><strong>{{ s.tauxReussite }} %</strong><span>ont la moyenne</span></div>
+    @if (s.ecartType != null) { <div><strong>{{ s.ecartType | number: '1.0-2' }}</strong><span>ecart-type</span></div> }
+  </div>
+
+  <div class="grille-deux">
+    <div class="carte">
+      <h2>Repartition des notes</h2>
+      @if (s.notees) {
+        <div class="histogramme" role="img" [attr.aria-label]="'Repartition des ' + s.notees + ' notes'">
+          @for (t of s.repartition; track t.libelle) {
+            <div class="colonne" [title]="t.nombre + ' copie(s) entre ' + t.libelle">
+              <span class="valeur">{{ t.nombre || '' }}</span>
+              <div class="barre" [style.height.%]="t.nombre * 100 / maxTranche()"></div>
+              <span class="etiquette">{{ t.libelle }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="message vide">Aucune note encore : les copies attendent leur correction.</p>
+      }
+    </div>
+
+    <div class="carte">
+      <h2>Par classe</h2>
+      <table class="tableau">
+        <thead><tr><th>Classe</th><th>Copies</th><th>Moyenne</th></tr></thead>
+        <tbody>
+          @for (c of s.classes; track c.classe) {
+            <tr>
+              <td>{{ c.classe }}</td>
+              <td>{{ c.copies }}{{ c.attendus ? ' / ' + c.attendus : '' }}</td>
+              <td>{{ c.moyenne != null ? (c.moyenne | number: '1.0-2') : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="carte">
+    <h2>Question par question</h2>
+    <p class="sous-titre">Reussite = points complets. Les questions en rouge ont moins d'un tiers de reussite : a revoir en classe, ou enonce a verifier.</p>
+    @for (q of s.questions; track q.questionId) {
+      <div class="question-stat" [class.difficile]="difficile(q.reussite, q.corrigees)">
+        <div class="tete">
+          <strong>Q{{ q.numero }}</strong>
+          <span class="type">{{ libelleType(q.type) }} · {{ q.pointsMax | number: '1.0-2' }} pt(s)</span>
+          <span class="moy">Moyenne : {{ q.moyenne != null ? (q.moyenne | number: '1.0-2') : '—' }}</span>
+        </div>
+        <p class="enonce">{{ q.enonce }}</p>
+        <div class="jauge" [attr.aria-label]="q.reussite + ' % de reussite'">
+          <span class="ok" [style.width.%]="q.reussite"></span>
+          <span class="partiel" [style.width.%]="q.partiel"></span>
+          <span class="nul" [style.width.%]="q.echec"></span>
+        </div>
+        <small class="sous-ligne">{{ q.reussite }} % reussite · {{ q.partiel }} % partielle · {{ q.echec }} % zero
+          · {{ q.sansReponse }} % sans reponse
+          @if (q.corrigees < s.copies) { · {{ s.copies - q.corrigees }} copie(s) pas encore corrigee(s) }</small>
+        @if (q.choix.length) {
+          <div class="choix">
+            @for (c of q.choix; track c.id) {
+              <div class="ligne-choix" [class.bonne]="c.bonne">
+                <span class="texte">{{ c.bonne ? '✓ ' : '' }}{{ c.texte }}</span>
+                <span class="barre-choix"><span [style.width.%]="c.nombre * 100 / maxChoix(q.choix)"></span></span>
+                <span class="nombre">{{ c.nombre }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @empty {
+      <p class="message vide">Pas de question.</p>
+    }
+  </div>
+}

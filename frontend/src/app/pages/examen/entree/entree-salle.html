@@ -1,0 +1,25 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" [routerLink]="['/examen/examens', id, 'suivi']">← Suivi des copies</a>
+    <h1>Code d'entree en salle</h1>
+    <p class="sous-titre">A projeter ou a montrer aux eleves : il change toutes les 30 secondes.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="pleinEcran()">Plein ecran</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="zone" #zone>
+  <h2>{{ titre() }}</h2>
+  <div class="contenu">
+    <div class="qr" [innerHTML]="qr()"></div>
+    <div class="cote">
+      <p class="consigne">Scannez le code avec votre telephone, ou tapez ce code dans votre espace eleve :</p>
+      <div class="code">{{ code().slice(0, 3) }} {{ code().slice(3) }}</div>
+      <div class="barre"><span [style.width.%]="restant() / 30 * 100"></span></div>
+      <p class="restant">Nouveau code dans {{ restant() }} s</p>
+    </div>
+  </div>
+</div>

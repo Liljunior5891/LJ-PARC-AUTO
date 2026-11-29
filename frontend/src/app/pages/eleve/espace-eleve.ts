@@ -1,9 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { ExamenEleve, LIBELLES_TYPE_EXAMEN } from '../../core/models/examen';
+import { Location } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { ExamenEleve, LIBELLES_TYPE_EXAMEN, PeriodeEleve } from '../../core/models/examen';
+import { telecharger } from '../../core/services/examen.service';
 import { EspaceEleveService } from '../../core/services/espace-eleve.service';
+
+/** Examen ouvert par le code QR de la salle, garde le temps de la connexion. */
+const CLE_ENTREE = 'nova.eleve.entree';
 
 /**
  * Examens de l'eleve : a venir, disponibles (code d'acces si besoin), en
@@ -19,6 +24,8 @@ import { EspaceEleveService } from '../../core/services/espace-eleve.service';
 export class EspaceEleve implements OnInit {
   readonly service = inject(EspaceEleveService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
 
   readonly examens = signal<ExamenEleve[]>([]);
   readonly erreur = signal<string | null>(null);
@@ -27,8 +34,10 @@ export class EspaceEleve implements OnInit {
   readonly enCours = signal(false);
   readonly libellesType = LIBELLES_TYPE_EXAMEN;
   code = '';
+  codeSalle = '';
   mdp = { actuel: '', nouveau: '', confirmation: '' };
   readonly erreurMdp = signal<string | null>(null);
+  readonly periodes = signal<PeriodeEleve[]>([]);
 
   readonly disponibles = computed(() => this.examens().filter((e) => ['DISPONIBLE', 'EN_COURS', 'VERROUILLEE'].includes(e.etat)));
   readonly aVenir = computed(() => this.examens().filter((e) => e.etat === 'A_VENIR'));
@@ -37,6 +46,12 @@ export class EspaceEleve implements OnInit {
   readonly copiesLocales = signal<number[]>([]);
 
   ngOnInit(): void {
+    // Code QR de la salle scanne avec le telephone : garde le temps de la connexion si besoin.
+    const examenId = this.route.snapshot.paramMap.get('examenId');
+    if (examenId) {
+      sessionStorage.setItem(CLE_ENTREE, JSON.stringify({ examenId: Number(examenId), code: this.route.snapshot.paramMap.get('code') ?? '' }));
+      this.location.replaceState('/eleve/examens');
+    }
     if (!this.service.jeton) {
       this.router.navigate(['/eleve'], { replaceUrl: true });
       return;
@@ -47,9 +62,11 @@ export class EspaceEleve implements OnInit {
   }
 
   charger(): void {
+    this.service.bulletins().subscribe({ next: (p) => this.periodes.set(p.filter((x) => x.notes)), error: () => this.periodes.set([]) });
     this.service.examens().subscribe({
       next: (l) => {
         this.examens.set(l);
+        this.entreeEnAttente(l);
         this.hors.set(false);
       },
       error: (e) => this.gererErreur(e)
@@ -66,8 +83,56 @@ export class EspaceEleve implements OnInit {
       return;
     }
     this.code = '';
+    this.codeSalle = '';
     this.erreur.set(null);
     this.aCommencer.set(e);
+  }
+
+  /** Apres le scan du QR de la salle : ouvre l'examen avec le code deja rempli. */
+  private entreeEnAttente(liste: ExamenEleve[]): void {
+    let entree: { examenId: number; code: string } | null = null;
+    try {
+      entree = JSON.parse(sessionStorage.getItem(CLE_ENTREE) ?? 'null');
+    } catch {
+      entree = null;
+    }
+    sessionStorage.removeItem(CLE_ENTREE);
+    const e = entree ? liste.find((x) => x.id === entree!.examenId) : undefined;
+    if (!e || !['DISPONIBLE', 'EN_COURS', 'VERROUILLEE'].includes(e.etat)) {
+      if (entree) {
+        this.erreur.set('Cet examen n\'est pas disponible pour vous en ce moment.');
+      }
+      return;
+    }
+    this.ouvrir(e);
+    this.codeSalle = entree!.code;
+  }
+
+  codeSalleValide(): boolean {
+    return /^\d{6}$/.test(this.codeSalle.replace(/\s/g, ''));
+  }
+
+  bulletin(p: PeriodeEleve): void {
+    this.service.bulletinPdf(p.id).subscribe({
+      next: (b) => telecharger(b, `bulletin-${p.libelle}.pdf`.replace(/\s+/g, '-')),
+      error: () => this.erreur.set('Bulletin indisponible pour le moment.')
+    });
+  }
+
+  certificat(e: ExamenEleve): void {
+    if (!e.copieId) {
+      return;
+    }
+    this.service.certificatPdf(e.copieId).subscribe({
+      next: (b) => telecharger(b, `certificat-${e.titre}.pdf`.replace(/\s+/g, '-')),
+      error: () => this.erreur.set('Certificat indisponible pour le moment.')
+    });
+  }
+
+  voirResultat(e: ExamenEleve): void {
+    if (e.copieId) {
+      this.router.navigate(['/eleve/resultats', e.copieId]);
+    }
   }
 
   commencer(): void {
@@ -76,7 +141,7 @@ export class EspaceEleve implements OnInit {
       return;
     }
     this.enCours.set(true);
-    this.service.commencer(e.id, e.codeRequis ? this.code.trim() : null).subscribe({
+    this.service.commencer(e.id, e.codeRequis ? this.code.trim() : null, e.entreeSalle ? this.codeSalle.replace(/\s/g, '') : null).subscribe({
       next: (p) => {
         this.enCours.set(false);
         this.service.ecrireCopie({

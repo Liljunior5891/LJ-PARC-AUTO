@@ -1,0 +1,110 @@
+.synthese {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h2 {
+    margin: 0;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+  }
+}
+
+.note-finale {
+  text-align: right;
+  white-space: nowrap;
+
+  strong {
+    font-size: 2.4rem;
+    color: var(--couleur-primaire);
+  }
+
+  span {
+    margin-left: 0.25rem;
+    color: #667085;
+  }
+}
+
+.chiffres-eleve {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
+  margin: 1rem 0;
+
+  div {
+    padding: 0.7rem;
+    border-radius: 12px;
+    background: #fff;
+    text-align: center;
+  }
+
+  strong {
+    display: block;
+    font-size: 1.3rem;
+  }
+
+  span {
+    font-size: 0.78rem;
+    color: #667085;
+  }
+}
+
+.question {
+  border-left: 4px solid #d0d5dd;
+
+  &.juste { border-left-color: #1d7a3e; }
+  &.partiel { border-left-color: #d68a00; }
+  &.faux { border-left-color: #b42318; }
+
+  .tete {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .numero {
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: #eef4fb;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+
+  .points {
+    margin-left: auto;
+    font-weight: 700;
+  }
+
+  .enonce {
+    white-space: pre-wrap;
+  }
+}
+
+.bloc {
+  margin: 0.45rem 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: #f5f7fa;
+
+  .libelle {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #667085;
+    margin-bottom: 0.2rem;
+  }
+
+  .texte {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &.bonne { background: #eef8f1; }
+  &.commentaire { background: #fff8e8; }
+}

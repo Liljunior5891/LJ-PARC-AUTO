@@ -1,0 +1,207 @@
+@use '../examen-commun';
+
+.retour {
+  font-size: 0.82rem;
+  color: var(--couleur-texte-doux);
+  text-decoration: none;
+}
+
+h1 .phase {
+  vertical-align: middle;
+  margin-left: 0.4rem;
+}
+
+.phase {
+  &.A_CORRIGER { background: #fff4dc; color: #8a5a00; }
+  &.SECOND_TOUR { background: #e8f0fb; color: #2456a6; }
+  &.ARBITRAGE { background: #fde7e7; color: #b42318; }
+  &.CORRIGEE { background: #e3f5e9; color: #1d7a3e; }
+}
+
+.chiffres .alerte {
+  border-color: #f2b8b5;
+  background: #fff5f5;
+
+  strong {
+    color: #b42318;
+  }
+}
+
+tr.ligne-alerte td {
+  background: #fff5f5;
+}
+
+.alerte-texte {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.message {
+  margin-bottom: 1rem;
+}
+
+.publication {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  p {
+    margin: 0.3rem 0 0.5rem;
+    color: var(--couleur-texte-doux);
+    font-size: 0.88rem;
+  }
+}
+
+.case-ligne {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+// ------------------------------------------------------------------ fiche de correction
+
+.question-correction {
+  margin-bottom: 1rem;
+
+  &.sans-reponse {
+    opacity: 0.8;
+  }
+
+  .tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .numero {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: #eef4fb;
+    color: var(--couleur-primaire);
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+
+  .bareme {
+    font-size: 0.82rem;
+    color: var(--couleur-texte-doux);
+  }
+
+  .auto {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: #1d7a3e;
+    font-weight: 600;
+  }
+
+  .enonce {
+    white-space: pre-wrap;
+    margin: 0.6rem 0;
+  }
+}
+
+.bloc {
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--rayon);
+  background: #f7f9fc;
+
+  .libelle {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--couleur-texte-doux);
+    margin-bottom: 0.25rem;
+  }
+
+  .texte {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &.attendue {
+    background: #eef8f1;
+  }
+
+  &.autres-tours {
+    background: #fff8e8;
+    font-size: 0.88rem;
+  }
+}
+
+.saisie {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  gap: 1rem;
+  margin-top: 0.75rem;
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.avec-raccourcis {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  input {
+    width: 90px;
+  }
+}
+
+.lien {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--couleur-primaire);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.barre-totale {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(15, 30, 60, 0.08);
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+.aide-ia {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed #b9c8e6;
+  border-radius: 8px;
+  background: #f6f9ff;
+
+  .suggestion p {
+    margin: 0.3rem 0;
+    font-style: italic;
+  }
+
+  .actions-ia {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+}

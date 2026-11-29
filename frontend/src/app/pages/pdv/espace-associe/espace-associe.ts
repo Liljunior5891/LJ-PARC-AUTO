@@ -30,7 +30,7 @@ type Onglet = 'tableau' | 'compte' | 'fonds';
   styleUrl: './espace-associe.scss'
 })
 export class EspaceAssociePdv implements OnInit {
-  private readonly options = inject(OptionsPdvService);
+  readonly options = inject(OptionsPdvService);
   private readonly route = inject(ActivatedRoute);
   private readonly monId = inject(AuthService).utilisateur()?.id;
   readonly libellesDepot = LIBELLES_STATUT_DEPOT;

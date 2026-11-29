@@ -470,25 +470,48 @@
                   <strong class="total-recap">{{ prixLigne(l) * l.quantite | number: '1.0-0' }} F</strong>
                 </div>
                 @if (choixLieux() && l.article.suiviStock) {
-                  <div class="retrait-ligne">
-                    <div class="champ">
-                      <label>Lieu de retrait</label>
-                      <select [attr.aria-label]="'Lieu de retrait de ' + l.article.nom" [ngModelOptions]="{ standalone: true }"
-                              [ngModel]="lieuLigne(l)" (ngModelChange)="changerLieuLigne(l, $event)">
-                        @for (lieu of lieux(); track lieu.id) {
-                          <option [ngValue]="lieu.id">{{ lieu.nom }} ({{ dispoAuLieu(l.article.id, lieu.id) | number: '1.0-3' }} dispo)</option>
-                        }
-                      </select>
+                  @let parts = partsDe(l);
+                  @for (p of parts; track $index; let j = $index) {
+                    <div class="retrait-ligne" [class.repartie]="parts.length > 1">
+                      <div class="champ">
+                        @if (j === 0) { <label>Lieu de retrait</label> }
+                        <select [attr.aria-label]="'Lieu de retrait de ' + l.article.nom" [ngModelOptions]="{ standalone: true }"
+                                [ngModel]="p.lieuId" (ngModelChange)="changerLieuPart(l, j, $event)">
+                          @for (lieu of lieux(); track lieu.id) {
+                            <option [ngValue]="lieu.id">{{ lieu.nom }} ({{ dispoAuLieu(l.article.id, lieu.id) | number: '1.0-3' }} dispo)</option>
+                          }
+                        </select>
+                      </div>
+                      @if (parts.length > 1) {
+                        <div class="champ champ-emporte">
+                          @if (j === 0) { <label>Quantite</label> }
+                          <input type="number" min="0" step="any" [ngModelOptions]="{ standalone: true }"
+                                 [attr.aria-label]="'Quantite de ' + l.article.nom + ' a ce lieu'"
+                                 [ngModel]="p.quantite" (ngModelChange)="changerQuantitePart(l, j, $event)" />
+                        </div>
+                      }
+                      <div class="champ champ-emporte">
+                        @if (j === 0) { <label>Emporte ici</label> }
+                        <input type="number" min="0" [max]="maximumEmportePart(l, j)" step="any"
+                               [disabled]="p.lieuId !== magasin()?.id" [ngModelOptions]="{ standalone: true }"
+                               [attr.aria-label]="'Quantite emportee de ' + l.article.nom"
+                               [ngModel]="p.emporte" (ngModelChange)="changerEmportePart(l, j, $event)" />
+                      </div>
+                      @if (parts.length > 1) {
+                        <button type="button" class="retirer-part" (click)="retirerPart(l, j)"
+                                [attr.aria-label]="'Retirer ce lieu pour ' + l.article.nom" title="Retirer ce lieu">×</button>
+                      }
                     </div>
-                    <div class="champ champ-emporte">
-                      <label>Emporte ici</label>
-                      <input type="number" min="0" [max]="maximumEmporteAuLieu(l)" step="any"
-                             [disabled]="lieuLigne(l) !== magasin()?.id" [ngModelOptions]="{ standalone: true }"
-                             [attr.aria-label]="'Quantite emportee de ' + l.article.nom"
-                             [ngModel]="emporte(l)" (ngModelChange)="changerEmporte(l, $event)" />
-                    </div>
-                    @if (l.quantite - emporte(l) > 0) {
-                      <span class="pastille-bon">🎫 {{ l.quantite - emporte(l) | number: '1.0-3' }} avec le bon de retrait</span>
+                  }
+                  <div class="pied-repartition">
+                    @if (peutAjouterPart(l)) {
+                      <button type="button" class="lien-repartir" (click)="ajouterPart(l)">+ Retirer aussi dans un autre lieu</button>
+                    }
+                    @if (parts.length > 1 && resteARepartir(l) !== 0) {
+                      <span class="reste-repartir">{{ resteARepartir(l) > 0 ? 'Reste a repartir : ' : 'En trop : ' }}{{ (resteARepartir(l) > 0 ? resteARepartir(l) : -resteARepartir(l)) | number: '1.0-3' }}</span>
+                    }
+                    @if (l.quantite - emporteLieux(l) > 0) {
+                      <span class="pastille-bon">🎫 {{ l.quantite - emporteLieux(l) | number: '1.0-3' }} avec {{ parts.length > 1 ? 'les bons' : 'le bon' }} de retrait</span>
                     }
                   </div>
                 } @else if (resteALivrer() && l.article.suiviStock) {
@@ -506,7 +529,7 @@
             }
           </ul>
           @if (choixLieux() && !lignesLieuxValides()) {
-            <small class="alerte-recap">Un lieu n'a pas assez de marchandise : choisissez-en un autre, ou corrigez la quantite emportee.</small>
+            <small class="alerte-recap">{{ problemeLieux() }}</small>
           }
           @if (!choixLieux() && resteALivrer() && !emportesValides()) {
             <small class="alerte-recap">Indiquez une quantite entre 0 et ce qui est disponible, avec au moins un reste a livrer.</small>

@@ -27,13 +27,20 @@ public class PayGateRappelController {
 
     private final PaiementEnLigneService service;
     private final LimiteurRequetes limiteur;
+    private final tg.parcauto.api.examen.concours.InscriptionConcours concours;
 
     @PostMapping("/abonnements")
     @Operation(summary = "Rappel de PayGate apres un paiement (verifie ensuite aupres de PayGate)")
     public ResponseEntity<Void> rappel(@RequestBody(required = false) JsonNode corps, HttpServletRequest requete) {
         limiteur.exiger("paygate-rappel:" + requete.getRemoteAddr(), 120, Duration.ofMinutes(1), "Trop de rappels");
         if (corps != null && corps.hasNonNull("identifier")) {
-            service.rappel(corps.get("identifier").asText());
+            String identifiant = corps.get("identifier").asText();
+            // Une seule adresse de rappel chez PayGate : les frais de concours (CON...) passent aussi par ici.
+            if (identifiant.startsWith("CON")) {
+                concours.rappel(identifiant);
+            } else {
+                service.rappel(identifiant);
+            }
         }
         return ResponseEntity.ok().build();
     }

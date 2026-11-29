@@ -40,6 +40,8 @@ public class EspaceEleveController {
     private final SessionEleveService sessions;
     private final PassationService passation;
     private final tg.parcauto.api.examen.structure.StructureService structure;
+    private final tg.parcauto.api.examen.bilan.BulletinService bulletins;
+    private final tg.parcauto.api.examen.certificat.CertificatService certificats;
 
     // ------------------------------------------------------------- connexion
 
@@ -117,10 +119,46 @@ public class EspaceEleveController {
         return passation.deposerFichier(eleve(requete), id, questionId, fichier);
     }
 
+    @PostMapping(value = "/eleve/copies/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Photo de la camera pendant l'examen (quand l'examen la demande)")
+    public void photo(@PathVariable Long id, @RequestPart("photo") MultipartFile photo, HttpServletRequest requete) {
+        passation.deposerPhoto(eleve(requete), id, photo);
+    }
+
+    @GetMapping("/eleve/copies/{id}/resultat")
+    @Operation(summary = "Copie corrigee, une fois les notes publiees")
+    public PassationService.Resultat resultat(@PathVariable Long id, HttpServletRequest requete) {
+        return passation.resultat(eleve(requete), id);
+    }
+
     @GetMapping("/eleve/copies/{id}/questions/{questionId}/media")
     public ResponseEntity<Resource> media(@PathVariable Long id, @PathVariable Long questionId, HttpServletRequest requete) {
         PassationService.Media m = passation.media(eleve(requete), id, questionId);
         return MediaExamen.reponse(m.contenu(), m.nom());
+    }
+
+    @GetMapping("/eleve/bulletins")
+    @Operation(summary = "Periodes de l'annee et presence de notes publiees")
+    public List<tg.parcauto.api.examen.bilan.BulletinService.PeriodeEleve> bulletins(HttpServletRequest requete) {
+        return bulletins.periodesEleve(eleve(requete));
+    }
+
+    @GetMapping("/eleve/bulletins/pdf")
+    @Operation(summary = "Bulletin PDF de l'eleve pour une periode (sans periode : l'annee)")
+    public ResponseEntity<byte[]> bulletinPdf(@org.springframework.web.bind.annotation.RequestParam(required = false) Long periodeId,
+                                              HttpServletRequest requete) {
+        Long id = eleve(requete);
+        var b = bulletins.bulletinEleve(id, periodeId);
+        return tg.parcauto.api.examen.bilan.BilanController.fichierPdf(
+                tg.parcauto.api.examen.bilan.PdfExamen.bulletins(b, id), "bulletin-" + b.periode());
+    }
+
+    @GetMapping("/eleve/copies/{id}/certificat")
+    @Operation(summary = "Certificat de reussite de la copie (PDF)")
+    public ResponseEntity<byte[]> certificat(@PathVariable Long id, HttpServletRequest requete) {
+        return tg.parcauto.api.examen.bilan.BilanController.fichierPdf(certificats.pdfEleve(eleve(requete), id),
+                "certificat-" + id);
     }
 
     private static Long eleve(HttpServletRequest requete) {

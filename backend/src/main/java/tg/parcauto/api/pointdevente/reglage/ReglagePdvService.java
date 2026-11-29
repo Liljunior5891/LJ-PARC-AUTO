@@ -30,12 +30,21 @@ public class ReglagePdvService {
                            /** Remise maximale d'un caissier, en % du ticket. */
                            BigDecimal remiseMaxCaissierPourcent,
                            /** Fonds de reserve commun, alimente par les apports des associes et de l'entreprise. */
-                           boolean fondsReserveActif) {
+                           boolean fondsReserveActif,
+                           /** Versement des associes possible a tout moment, sans attendre la fin du mois. */
+                           boolean versementAssociesAnticipe) {
+
+        public Reglages(boolean associesActif, boolean circuitCaisseActif, BigDecimal ecartTolere,
+                        boolean validationDepensesCaisse, int minutesVerrouCaisse, BigDecimal remiseMaxCaissierPourcent,
+                        boolean fondsReserveActif) {
+            this(associesActif, circuitCaisseActif, ecartTolere, validationDepensesCaisse, minutesVerrouCaisse,
+                    remiseMaxCaissierPourcent, fondsReserveActif, false);
+        }
 
         /** Pour les profils qui n'ont pas a connaitre le fonds de reserve (caissier, serveur, associe...). */
         public Reglages sansFondsReserve() {
             return new Reglages(associesActif, circuitCaisseActif, ecartTolere, validationDepensesCaisse,
-                    minutesVerrouCaisse, remiseMaxCaissierPourcent, false);
+                    minutesVerrouCaisse, remiseMaxCaissierPourcent, false, versementAssociesAnticipe);
         }
     }
 
@@ -48,7 +57,16 @@ public class ReglagePdvService {
                           /** Absent : inchange. */
                           @PositiveOrZero @jakarta.validation.constraints.DecimalMax("100") BigDecimal remiseMaxCaissierPourcent,
                           /** Absent : inchange. */
-                          Boolean fondsReserveActif) {
+                          Boolean fondsReserveActif,
+                          /** Absent : inchange. */
+                          Boolean versementAssociesAnticipe) {
+
+        public Requete(Boolean associesActif, Boolean circuitCaisseActif, BigDecimal ecartTolere,
+                       Boolean validationDepensesCaisse, Integer minutesVerrouCaisse,
+                       BigDecimal remiseMaxCaissierPourcent, Boolean fondsReserveActif) {
+            this(associesActif, circuitCaisseActif, ecartTolere, validationDepensesCaisse, minutesVerrouCaisse,
+                    remiseMaxCaissierPourcent, fondsReserveActif, null);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -56,8 +74,8 @@ public class ReglagePdvService {
         return repository.findFirstByOrderByIdAsc()
                 .map(r -> new Reglages(r.isAssociesActif(), r.isCircuitCaisseActif(), r.getEcartTolere(),
                         r.isValidationDepensesCaisse(), r.getMinutesVerrouCaisse(), r.getRemiseMaxCaissierPourcent(),
-                        r.isFondsReserveActif()))
-                .orElse(new Reglages(false, false, BigDecimal.ZERO, false, 5, BigDecimal.TEN, false));
+                        r.isFondsReserveActif(), r.isVersementAssociesAnticipe()))
+                .orElse(new Reglages(false, false, BigDecimal.ZERO, false, 5, BigDecimal.TEN, false, false));
     }
 
     public Reglages modifier(Requete r) {
@@ -86,6 +104,9 @@ public class ReglagePdvService {
         }
         if (r.remiseMaxCaissierPourcent() != null) {
             reglage.setRemiseMaxCaissierPourcent(r.remiseMaxCaissierPourcent());
+        }
+        if (r.versementAssociesAnticipe() != null) {
+            reglage.setVersementAssociesAnticipe(r.versementAssociesAnticipe());
         }
         appliquerFondsReserve(reglage, r, auteur);
         repository.save(reglage);

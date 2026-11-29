@@ -44,13 +44,17 @@ import java.util.stream.Collectors;
  * <p>
  * Le gerant verse cette part par un depot en banque, depuis son coffre ou le
  * compte de l'entreprise, bordereau joint ; il ne verse pas plus que ce qui reste
- * du sur les mois clos. L'associe valide le depot, qui credite alors son
+ * du sur les mois clos, ou, si l'administrateur l'a permis (versement anticipe),
+ * sur les mois clos et la part deja gagnee dans le mois en cours. Si cette part
+ * baisse ensuite (vente annulee), le trop-verse reste une avance : le reste a
+ * verser devient negatif et les parts suivantes l'absorbent. L'associe valide le depot, qui credite alors son
  * sous-compte, ou le refuse avec un motif : le gerant le corrige et le soumet de
  * nouveau, ou l'annule. Le sous-compte ne bouge qu'a la validation.
  * <p>
  * Depuis son sous-compte, l'associe apporte au fonds de reserve commun.
  * <ul>
- *   <li>reste a verser = parts des mois clos - depots engages (non annules) ;</li>
+ *   <li>reste a verser = parts des mois clos (+ estimation du mois, en versement anticipe)
+ *       - depots engages (non annules) ; negatif : avance ;</li>
  *   <li>solde du sous-compte = depots valides - apports au fonds.</li>
  * </ul>
  */
@@ -164,7 +168,7 @@ public class CompteAssocieService {
             BigDecimal engage = depots.total(u.getId(), ENGAGES);
             BigDecimal valide = depots.total(u.getId(), Set.of(DepotAssocie.Statut.VALIDE));
             lignes.add(new Ligne(u.getId(), u.nomComplet(), u.getEmail(), u.isActif(), closes,
-                    e.estimation(u.getId()), valide, engage.subtract(valide), closes.subtract(engage),
+                    e.estimation(u.getId()), valide, engage.subtract(valide), e.versable(u.getId()).subtract(engage),
                     valide.subtract(fonds.totalApportsDe(u.getId()))));
         }
         return new Synthese(lignes, depots.findAllByOrderBySoumisLeDesc(PageRequest.of(0, 200)).stream()
@@ -325,13 +329,19 @@ public class CompteAssocieService {
         List<Depot> liste = depots.findByAssocieIdOrderBySoumisLeDesc(u.getId()).stream()
                 .filter(d -> d.getStatut() != DepotAssocie.Statut.ANNULE).map(Depot::de).toList();
         return new Compte(u.getId(), u.nomComplet(), closes, e.estimation(u.getId()), valide, engage.subtract(valide),
-                closes.subtract(engage), apports, valide.subtract(apports),
+                e.versable(u.getId()).subtract(engage), apports, valide.subtract(apports),
                 liste.stream().filter(d -> d.statut() == DepotAssocie.Statut.EN_ATTENTE).count(),
                 mois, liste, fonds.apportsDe(u.getId()));
     }
 
     /** Parts figees de tous les mois clos, et estimation du mois en cours par associe. */
-    private record Etat(List<PartMensuelle> figees, Map<Long, AssocieService.BeneficeAssocie> moisEnCours) {
+    private record Etat(List<PartMensuelle> figees, Map<Long, AssocieService.BeneficeAssocie> moisEnCours,
+                        boolean anticipe) {
+
+        /** Ce qui peut etre verse : mois clos, plus le mois en cours en versement anticipe. */
+        BigDecimal versable(Long associeId) {
+            return anticipe ? closes(associeId).add(estimation(associeId)) : closes(associeId);
+        }
 
         BigDecimal closes(Long associeId) {
             return figees.stream().filter(p -> p.getAssocieId().equals(associeId)).map(PartMensuelle::getPart)
@@ -349,7 +359,8 @@ public class CompteAssocieService {
         YearMonth courant = YearMonth.now(FUSEAU);
         AssocieService.Benefices b = associes.benefices(debut(courant), debut(courant.plusMonths(1)));
         return new Etat(parts.findAllByOrderByMoisAsc(), b.associes().stream()
-                .collect(Collectors.toMap(AssocieService.BeneficeAssocie::associeId, x -> x, (x, y) -> x)));
+                .collect(Collectors.toMap(AssocieService.BeneficeAssocie::associeId, x -> x, (x, y) -> x)),
+                reglages.lire().versementAssociesAnticipe());
     }
 
     /**
@@ -407,14 +418,25 @@ public class CompteAssocieService {
     private void appliquer(DepotAssocie d, DepotRequete r, UtilisateurPrincipal auteur, BigDecimal dejaEngage) {
         BigDecimal montant = r.montant().setScale(2, RoundingMode.HALF_UP);
         figerMoisTermines(true);
-        BigDecimal closes = parts.findAllByOrderByMoisAsc().stream()
+        BigDecimal versable = parts.findAllByOrderByMoisAsc().stream()
                 .filter(p -> p.getAssocieId().equals(d.getAssocieId())).map(PartMensuelle::getPart)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal reste = closes.subtract(depots.total(d.getAssocieId(), ENGAGES)).add(dejaEngage);
+        // Versement anticipe : la part deja gagnee dans le mois en cours s'ajoute aux mois clos.
+        boolean anticipe = reglages.lire().versementAssociesAnticipe();
+        if (anticipe) {
+            YearMonth courant = YearMonth.now(FUSEAU);
+            versable = versable.add(associes.benefices(debut(courant), debut(courant.plusMonths(1))).associes().stream()
+                    .filter(b -> b.associeId().equals(d.getAssocieId())).map(AssocieService.BeneficeAssocie::part)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
+        BigDecimal reste = versable.subtract(depots.total(d.getAssocieId(), ENGAGES)).add(dejaEngage);
         if (montant.compareTo(reste) > 0) {
-            throw new BusinessException("Il ne reste a verser a " + d.getAssocieNom() + " que "
-                    + FondsReserveService.entier(reste.max(BigDecimal.ZERO))
-                    + " F sur les mois termines (le mois en cours n'est verse qu'a sa fin)");
+            String detail = anticipe ? " (mois termines et part deja gagnee ce mois-ci)"
+                    : " sur les mois termines (le mois en cours n'est verse qu'a sa fin)";
+            throw new BusinessException(reste.signum() < 0
+                    ? d.getAssocieNom() + " a deja recu une avance de " + FondsReserveService.entier(reste.negate())
+                            + " F : elle sera deduite de ses prochaines parts"
+                    : "Il ne reste a verser a " + d.getAssocieNom() + " que " + FondsReserveService.entier(reste) + " F" + detail);
         }
         if (r.dateDepot().isAfter(LocalDate.now(FUSEAU))) {
             throw new BusinessException("La date du bordereau ne peut pas etre dans le futur");

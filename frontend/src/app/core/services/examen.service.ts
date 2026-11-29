@@ -24,7 +24,19 @@ import {
   QuestionRequete,
   StatutExamen,
   StructureEtablissement,
-  SuiviExamen
+  SuiviExamen,
+  EntreeSalle,
+  FicheCorrection,
+  ListeCorrection,
+  PhotoCopie,
+  SaisieCorrection,
+  StatistiquesExamen,
+  BulletinClasse,
+  CertificatVue,
+  ResultatImportEleves,
+  ResultatImportQuestions,
+  ListeInscriptions,
+  SuggestionIa
 } from '../models/examen';
 
 const CLE_ETABLISSEMENT = 'nova.examen.etablissement';
@@ -200,4 +212,133 @@ export class ExamenService {
   remettre(copieId: number): Observable<void> {
     return this.http.post<void>(`${this.base}/copies/${copieId}/remise`, {});
   }
+
+  // ------------------------------------------------------------ salle et camera
+
+  entree(examenId: number): Observable<EntreeSalle> {
+    return this.http.get<EntreeSalle>(`${this.base}/examens/${examenId}/entree`, { params: { origine: window.location.origin } });
+  }
+
+  photos(copieId: number): Observable<PhotoCopie[]> {
+    return this.http.get<PhotoCopie[]>(`${this.base}/copies/${copieId}/photos`);
+  }
+
+  photo(photoId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/photos/${photoId}`, { responseType: 'blob' });
+  }
+
+  // ------------------------------------------------------------ correction et publication
+
+  correction(examenId: number): Observable<ListeCorrection> {
+    return this.http.get<ListeCorrection>(`${this.base}/examens/${examenId}/correction`);
+  }
+
+  ficheCorrection(copieId: number): Observable<FicheCorrection> {
+    return this.http.get<FicheCorrection>(`${this.base}/correction/copies/${copieId}`);
+  }
+
+  enregistrerCorrection(copieId: number, saisie: SaisieCorrection): Observable<FicheCorrection> {
+    return this.http.put<FicheCorrection>(`${this.base}/correction/copies/${copieId}`, saisie);
+  }
+
+  fichierCopie(copieId: number, questionId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/correction/copies/${copieId}/questions/${questionId}/fichier`, { responseType: 'blob' });
+  }
+
+  publierNotes(examenId: number, corrigeVisible: boolean, prevenir = false): Observable<ListeCorrection> {
+    return this.http.post<ListeCorrection>(`${this.base}/examens/${examenId}/publication`, { corrigeVisible, prevenir });
+  }
+
+  retirerPublication(examenId: number): Observable<ListeCorrection> {
+    return this.http.delete<ListeCorrection>(`${this.base}/examens/${examenId}/publication`);
+  }
+
+  // ------------------------------------------------------------ aide de l'IA
+
+  iaActive(): Observable<{ active: boolean }> {
+    return this.http.get<{ active: boolean }>(`${this.base}/correction/ia`);
+  }
+
+  suggestion(copieId: number, questionId: number): Observable<SuggestionIa> {
+    return this.http.post<SuggestionIa>(`${this.base}/correction/copies/${copieId}/questions/${questionId}/suggestion`, {});
+  }
+
+  // ------------------------------------------------------------ statistiques et bulletins
+
+  statistiques(examenId: number): Observable<StatistiquesExamen> {
+    return this.http.get<StatistiquesExamen>(`${this.base}/examens/${examenId}/statistiques`);
+  }
+
+  bulletin(classeId: number, periodeId: number | null): Observable<BulletinClasse> {
+    const params: Record<string, string> = { classeId: String(classeId) };
+    if (periodeId) {
+      params['periodeId'] = String(periodeId);
+    }
+    return this.http.get<BulletinClasse>(`${this.base}/bulletins`, { params });
+  }
+
+  bulletinPdf(classeId: number, periodeId: number | null, eleveId?: number): Observable<Blob> {
+    const params: Record<string, string> = { classeId: String(classeId) };
+    if (periodeId) {
+      params['periodeId'] = String(periodeId);
+    }
+    if (eleveId) {
+      params['eleveId'] = String(eleveId);
+    }
+    return this.http.get(`${this.base}/bulletins/pdf`, { params, responseType: 'blob' });
+  }
+
+  // ------------------------------------------------------------ certificats
+
+  certificats(examenId: number): Observable<CertificatVue[]> {
+    return this.http.get<CertificatVue[]>(`${this.base}/examens/${examenId}/certificats`);
+  }
+
+  certificatPdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.base}/certificats/${id}/pdf`, { responseType: 'blob' });
+  }
+
+  // ------------------------------------------------------------ import Excel
+
+  importerEleves(etablissementId: number, classeId: number | null, envoyerIdentifiants: boolean, fichier: File): Observable<ResultatImportEleves> {
+    const form = new FormData();
+    form.append('fichier', fichier);
+    const params: Record<string, string> = { etablissementId: String(etablissementId), envoyerIdentifiants: String(envoyerIdentifiants) };
+    if (classeId) {
+      params['classeId'] = String(classeId);
+    }
+    return this.http.post<ResultatImportEleves>(`${this.base}/eleves/import`, form, { params });
+  }
+
+  modeleEleves(): Observable<Blob> {
+    return this.http.get(`${this.base}/eleves/import/modele`, { responseType: 'blob' });
+  }
+
+  importerQuestions(examenId: number, fichier: File): Observable<ResultatImportQuestions> {
+    const form = new FormData();
+    form.append('fichier', fichier);
+    return this.http.post<ResultatImportQuestions>(`${this.base}/examens/${examenId}/questions/import`, form);
+  }
+
+  modeleQuestions(): Observable<Blob> {
+    return this.http.get(`${this.base}/questions/import/modele`, { responseType: 'blob' });
+  }
+
+  // ------------------------------------------------------------ concours
+
+  inscriptions(examenId: number): Observable<ListeInscriptions> {
+    return this.http.get<ListeInscriptions>(`${this.base}/examens/${examenId}/inscriptions`);
+  }
+}
+
+/** Fait telecharger un fichier recu de l'API. */
+export function telecharger(contenu: Blob, nom: string): void {
+  const url = URL.createObjectURL(contenu);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }

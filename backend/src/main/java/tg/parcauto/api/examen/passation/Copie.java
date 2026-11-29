@@ -75,4 +75,24 @@ public class Copie extends BaseEntity {
 
     @Column(precision = 6, scale = 2)
     private BigDecimal note;
+
+    /** Numero montre aux correcteurs quand l'examen est anonyme ; unique dans l'examen. */
+    @Column(name = "numero_anonyme", nullable = false, length = 8, updatable = false)
+    private String numeroAnonyme;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "etat_correction", length = 12)
+    private EtatCorrection etatCorrection;
+
+    /** Code de la salle valide : l'eleve a commence devant le surveillant. */
+    @Column(name = "entree_salle_le")
+    private Instant entreeSalleLe;
+
+    /** Numero de l'essai : un entrainement se repasse autant de fois que voulu. */
+    @Column(nullable = false)
+    private int tentative = 1;
+
+    /** Meilleure note des essais precedents (entrainement). */
+    @Column(name = "meilleure_note", precision = 6, scale = 2)
+    private BigDecimal meilleureNote;
 }

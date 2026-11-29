@@ -64,6 +64,20 @@
                     en cochant le profil Associe.</p>
                 }
               </div>
+              <fieldset class="choix-versement">
+                <legend>Versement des parts</legend>
+                <label [class.choisi]="!f.versementAssociesAnticipe">
+                  <input type="radio" name="versementAssociesAnticipe" [value]="false" [checked]="!f.versementAssociesAnticipe" (change)="f.versementAssociesAnticipe = false" />
+                  <span><strong>Attendre la fin du mois</strong>
+                    <small>On ne verse que les parts des mois termines, figees au 1er du mois suivant.</small></span>
+                </label>
+                <label [class.choisi]="f.versementAssociesAnticipe">
+                  <input type="radio" name="versementAssociesAnticipe" [value]="true" [checked]="!!f.versementAssociesAnticipe" (change)="f.versementAssociesAnticipe = true" />
+                  <span><strong>A tout moment</strong>
+                    <small>On peut aussi verser la part deja gagnee dans le mois en cours. Si elle baisse ensuite (vente annulee),
+                      le trop-verse devient une avance deduite des prochaines parts.</small></span>
+                </label>
+              </fieldset>
               <p class="note-bloc">Plusieurs associes peuvent partager un produit, sans depasser 100 % : le reste revient a l'entreprise.
                 Un rattachement au produit l'emporte sur celui de sa categorie. Pour ouvrir d'autres ecrans a un associe,
                 ajoutez-lui d'autres profils dans <a routerLink="/utilisateurs">Utilisateurs</a>.</p>
@@ -145,7 +159,7 @@
             </ol>
             <p class="note-bloc">Un apport est definitif. Une depense du gerant payee par le fonds attend l'approbation de l'administrateur (3 demandes en attente au plus par gerant) ;
               desactiver le fonds refuse d'office les demandes encore en attente, le solde reste acquis au fonds.
-              <a routerLink="/pdv/fonds-reserve">Voir le fonds</a></p>
+              <a routerLink="/pdv/fonds" [queryParams]="{ onglet: 'reserve' }">Voir le fonds</a></p>
           </div>
         }
       </section>

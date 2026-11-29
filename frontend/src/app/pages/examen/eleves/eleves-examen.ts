@@ -1,8 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
-import { Classe, Eleve, EleveAvecMotDePasse, EleveRequete, Etablissement } from '../../../core/models/examen';
-import { ExamenService } from '../../../core/services/examen.service';
+import { Classe, Eleve, EleveAvecMotDePasse, EleveRequete, Etablissement, ResultatImportEleves } from '../../../core/models/examen';
+import { ExamenService, telecharger } from '../../../core/services/examen.service';
 import { Modale } from '../../../shared/modale';
 import { imprimerDocument } from '../../../shared/ticket-pdv';
 import { SelecteurEtablissement } from '../selecteur-etablissement';
@@ -36,6 +36,75 @@ export class ElevesExamen {
   readonly admin = this.auth.aRole('ADMIN');
 
   f: EleveRequete = this.vide(0);
+
+  // Import Excel
+  readonly importOuvert = signal(false);
+  readonly importResultat = signal<ResultatImportEleves | null>(null);
+  importClasseId: number | null = null;
+  importWhatsApp = false;
+  importFichier: File | null = null;
+
+  ouvrirImport(): void {
+    this.importResultat.set(null);
+    this.importFichier = null;
+    this.importClasseId = this.classeFiltre();
+    this.importWhatsApp = false;
+    this.importOuvert.set(true);
+  }
+
+  modeleEleves(): void {
+    this.service.modeleEleves().subscribe({ next: (b) => telecharger(b, 'modele-eleves.xlsx') });
+  }
+
+  choisirFichier(evt: Event): void {
+    this.importFichier = (evt.target as HTMLInputElement).files?.[0] ?? null;
+  }
+
+  importer(): void {
+    const e = this.etablissement();
+    if (!e || !this.importFichier) {
+      return;
+    }
+    this.enCours.set(true);
+    this.service.importerEleves(e.id, this.importClasseId, this.importWhatsApp, this.importFichier).subscribe({
+      next: (r) => {
+        this.enCours.set(false);
+        this.importResultat.set(r);
+        if (r.creees) {
+          this.charger();
+        }
+      },
+      error: (err) => {
+        this.enCours.set(false);
+        this.importResultat.set({ lues: 0, creees: 0, codeEtablissement: '', eleves: [], messages: 0,
+          erreurs: [{ ligne: 0, message: err?.error?.message ?? 'Import impossible.' }] });
+      }
+    });
+  }
+
+  /** Liste des acces crees (CSV, a ouvrir dans Excel) : a remettre aux eleves. */
+  exporterAcces(r: ResultatImportEleves): void {
+    const lignes = [['Nom', 'Classe', 'Code etablissement', 'Matricule', 'Mot de passe provisoire'],
+      ...r.eleves.map((x) => [x.nom, x.classe ?? '', r.codeEtablissement, x.matricule, x.motDePasse])];
+    const csv = '\ufeff' + lignes.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    telecharger(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'acces-eleves.csv');
+  }
+
+  imprimerTousAcces(r: ResultatImportEleves): void {
+    const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const cartes = r.eleves.map((e) => `<div class="carte"><h1>${x(e.nom)}</h1>
+      <p>Adresse : <b>${x(this.adresseEspace())}</b></p><p>Code etablissement : <b>${x(r.codeEtablissement)}</b></p>
+      <p>Matricule : <b>${x(e.matricule)}</b></p><p>Mot de passe provisoire : <b>${x(e.motDePasse)}</b></p>
+      <small>A changer a la premiere connexion.</small></div>`).join('');
+    imprimerDocument(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Acces des eleves</title>
+<style>
+  @page { size: A4; margin: 10mm; }
+  body { font-family: Arial, sans-serif; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .carte { border: 1px dashed #999; padding: 4mm; break-inside: avoid; }
+  h1 { margin: 0 0 2mm; font-size: 11pt; } p { margin: 1mm 0; font-size: 9pt; }
+  b { font-family: 'Courier New', monospace; } small { color: #555; font-size: 7.5pt; }
+</style></head><body>${cartes}</body></html>`);
+  }
 
   readonly filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();

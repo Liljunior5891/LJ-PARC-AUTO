@@ -206,6 +206,8 @@ export interface ExamenResume {
   auteur?: string | null;
   peutModifier: boolean;
   notesPubliees: boolean;
+  aCorriger: number;
+  entreeQr: boolean;
 }
 
 /** Reglages propres au type de question (voir ContenuQuestion cote serveur). */
@@ -266,6 +268,16 @@ export interface ExamenDetail {
   cameraIntervalleSecondes: number;
   tiersTempsPourcent: number;
   corrigeVisible: boolean;
+  entreeQr: boolean;
+  anonymat: boolean;
+  doubleCorrection: boolean;
+  ecartArbitrage: number;
+  certificat: boolean;
+  seuilCertificat?: number | null;
+  intituleCertificat?: string | null;
+  inscriptionPublique: boolean;
+  fraisInscription: number;
+  placesMax?: number | null;
   questionsFigees: boolean;
   questions: QuestionExamen[];
 }
@@ -295,6 +307,16 @@ export interface ExamenRequete {
   camera: boolean;
   cameraIntervalleSecondes: number;
   tiersTempsPourcent: number;
+  entreeQr: boolean;
+  anonymat: boolean;
+  doubleCorrection: boolean;
+  ecartArbitrage: number;
+  certificat: boolean;
+  seuilCertificat: number | null;
+  intituleCertificat: string;
+  inscriptionPublique: boolean;
+  fraisInscription: number;
+  placesMax: number | null;
 }
 
 // ------------------------------------------------------------------ suivi des copies
@@ -325,6 +347,9 @@ export interface LigneSuivi {
   pointsAuto?: number | null;
   aCorriger: boolean;
   note?: number | null;
+  entreeSalleLe?: string | null;
+  dernierePhotoId?: number | null;
+  etatCorrection?: EtatCorrection | null;
 }
 
 export interface SuiviExamen {
@@ -333,6 +358,8 @@ export interface SuiviExamen {
   phase: PhaseExamen;
   sortiesTolerees: number;
   maintenant: string;
+  entreeQr: boolean;
+  camera: boolean;
   attendus: number;
   commences: number;
   enCours: number;
@@ -405,6 +432,12 @@ export interface ExamenEleve {
   note?: number | null;
   noteSur: number;
   questions: number;
+  entreeSalle: boolean;
+  resultatDisponible: boolean;
+  tentative: number;
+  peutRecommencer: boolean;
+  meilleureNote?: number | null;
+  certificat: boolean;
 }
 
 /** Ce que l'eleve voit d'une question : jamais les bonnes reponses. */
@@ -476,4 +509,391 @@ export interface EtatCopie {
   refusees: number;
   remiseTardive: boolean;
   message?: string | null;
+}
+
+// ------------------------------------------------------------------ phase 2 : correction, publication, salle, camera
+
+export type EtatCorrection = 'A_CORRIGER' | 'SECOND_TOUR' | 'ARBITRAGE' | 'CORRIGEE';
+
+export const LIBELLES_ETAT_CORRECTION: Record<EtatCorrection, string> = {
+  A_CORRIGER: 'A corriger', SECOND_TOUR: 'Second correcteur', ARBITRAGE: 'Arbitrage', CORRIGEE: 'Corrigee'
+};
+
+export interface TourCorrection {
+  tour: number;
+  correcteur?: string | null;
+  moi: boolean;
+  terminee: boolean;
+  total?: number | null;
+}
+
+export interface LigneCorrection {
+  copieId: number;
+  libelle: string;
+  classe?: string | null;
+  etat: EtatCorrection;
+  note?: number | null;
+  pointsAuto?: number | null;
+  remiseTardive: boolean;
+  remiseAuto: boolean;
+  tours: TourCorrection[];
+  monTour?: number | null;
+}
+
+export interface ListeCorrection {
+  examenId: number;
+  titre: string;
+  type: TypeExamen;
+  noteSur: number;
+  totalPoints: number;
+  anonyme: boolean;
+  doubleCorrection: boolean;
+  ecartArbitrage: number;
+  notesPubliees: boolean;
+  notesPublieesLe?: string | null;
+  corrigeVisible: boolean;
+  arbitre: boolean;
+  fenetreOuverte: boolean;
+  enCours: number;
+  aCorriger: number;
+  secondTour: number;
+  arbitrage: number;
+  corrigees: number;
+  copies: LigneCorrection[];
+}
+
+export interface PointsTour {
+  tour: number;
+  correcteur?: string | null;
+  points?: number | null;
+  commentaire?: string | null;
+}
+
+export interface QuestionCorrection {
+  questionId: number;
+  numero: number;
+  type: TypeQuestion;
+  enonce: string;
+  pointsMax: number;
+  automatique: boolean;
+  repondu: boolean;
+  reponse?: string | null;
+  fichierNom?: string | null;
+  attendue?: string | null;
+  explication?: string | null;
+  pointsAuto?: number | null;
+  points?: number | null;
+  commentaire?: string | null;
+  autresTours: PointsTour[];
+}
+
+export interface FicheCorrection {
+  copieId: number;
+  examenId: number;
+  titre: string;
+  libelle: string;
+  classe?: string | null;
+  etat: EtatCorrection;
+  tour: number;
+  doubleCorrection: boolean;
+  terminee: boolean;
+  lectureSeule: boolean;
+  motifLectureSeule?: string | null;
+  noteSur: number;
+  totalPoints: number;
+  note?: number | null;
+  remiseTardive: boolean;
+  motifRemise?: string | null;
+  questions: QuestionCorrection[];
+  precedente?: number | null;
+  suivante?: number | null;
+}
+
+export interface SaisieCorrection {
+  tour: number;
+  points: Record<number, { points: number | null; commentaire: string | null }>;
+  terminer: boolean;
+}
+
+export interface EntreeSalle {
+  examenId: number;
+  titre: string;
+  code: string;
+  adresse: string;
+  svg: string;
+  secondesRestantes: number;
+}
+
+export interface PhotoCopie {
+  id: number;
+  priseLe: string;
+}
+
+export interface LigneResultat {
+  numero: number;
+  type: TypeQuestion;
+  enonce: string;
+  pointsMax: number;
+  points: number;
+  commentaire?: string | null;
+  votreReponse?: string | null;
+  bonneReponse?: string | null;
+  explication?: string | null;
+}
+
+export interface ResultatEleve {
+  copieId: number;
+  titre: string;
+  matiere: string;
+  type: TypeExamen;
+  note?: number | null;
+  noteSur: number;
+  publieesLe?: string | null;
+  corrigeVisible: boolean;
+  moyenne?: number | null;
+  noteMin?: number | null;
+  noteMax?: number | null;
+  notes: number;
+  questions: LigneResultat[];
+  tentative: number;
+  meilleureNote?: number | null;
+  certificat: boolean;
+}
+
+// ------------------------------------------------------------------ statistiques
+
+export interface TrancheNotes {
+  libelle: string;
+  nombre: number;
+}
+
+export interface ChoixStat {
+  id: string;
+  texte: string;
+  bonne: boolean;
+  nombre: number;
+}
+
+export interface QuestionStat {
+  questionId: number;
+  numero: number;
+  type: TypeQuestion;
+  enonce: string;
+  pointsMax: number;
+  moyenne?: number | null;
+  corrigees: number;
+  reussite: number;
+  partiel: number;
+  echec: number;
+  sansReponse: number;
+  choix: ChoixStat[];
+}
+
+export interface ClasseStat {
+  classe: string;
+  attendus: number;
+  copies: number;
+  moyenne?: number | null;
+}
+
+export interface StatistiquesExamen {
+  examenId: number;
+  titre: string;
+  type: TypeExamen;
+  noteSur: number;
+  notesPubliees: boolean;
+  attendus: number;
+  copies: number;
+  notees: number;
+  moyenne?: number | null;
+  mediane?: number | null;
+  min?: number | null;
+  max?: number | null;
+  ecartType?: number | null;
+  tauxReussite: number;
+  repartition: TrancheNotes[];
+  classes: ClasseStat[];
+  questions: QuestionStat[];
+}
+
+// ------------------------------------------------------------------ bulletins
+
+export interface MatiereBulletin {
+  matiereId: number;
+  nom: string;
+  coefficient: number;
+}
+
+export interface NoteMatiere {
+  matiereId: number;
+  moyenne?: number | null;
+  notes: number;
+  examens: number;
+}
+
+export interface LigneBulletin {
+  eleveId: number;
+  matricule: string;
+  nom: string;
+  notes: NoteMatiere[];
+  moyenne?: number | null;
+  rang?: number | null;
+}
+
+export interface StatMatiere {
+  matiereId: number;
+  moyenne?: number | null;
+  min?: number | null;
+  max?: number | null;
+}
+
+export interface BulletinClasse {
+  classeId: number;
+  classe: string;
+  periodeId?: number | null;
+  periode: string;
+  annee: string;
+  etablissement: string;
+  examens: number;
+  matieres: MatiereBulletin[];
+  eleves: LigneBulletin[];
+  stats: StatMatiere[];
+  moyenneClasse?: number | null;
+  moyenneMin?: number | null;
+  moyenneMax?: number | null;
+}
+
+export interface PeriodeEleve {
+  id: number | null;
+  libelle: string;
+  notes: boolean;
+}
+
+// ------------------------------------------------------------------ certificats
+
+export interface CertificatVue {
+  id: number;
+  copieId: number;
+  eleve: string;
+  matricule: string;
+  note: number;
+  code: string;
+  delivreLe: string;
+  revoque: boolean;
+}
+
+export interface VerificationCertificat {
+  valide: boolean;
+  revoque: boolean;
+  candidat: string;
+  examen: string;
+  matiere: string;
+  etablissement: string;
+  organisation: string;
+  note?: number | null;
+  noteSur: number;
+  mention?: string | null;
+  delivreLe: string;
+  code: string;
+}
+
+// ------------------------------------------------------------------ import Excel
+
+export interface ErreurImport {
+  ligne: number;
+  message: string;
+}
+
+export interface EleveImporte {
+  ligne: number;
+  matricule: string;
+  nom: string;
+  classe?: string | null;
+  motDePasse: string;
+  telephone?: string | null;
+}
+
+export interface ResultatImportEleves {
+  lues: number;
+  creees: number;
+  codeEtablissement: string;
+  eleves: EleveImporte[];
+  erreurs: ErreurImport[];
+  messages: number;
+}
+
+export interface ResultatImportQuestions {
+  lues: number;
+  creees: number;
+  erreurs: ErreurImport[];
+}
+
+// ------------------------------------------------------------------ concours
+
+export interface ConcoursPublic {
+  id: number;
+  titre: string;
+  matiere: string;
+  consignes?: string | null;
+  debut: string;
+  fin: string;
+  dureeMinutes: number;
+  frais: number;
+  placesRestantes?: number | null;
+  paiementEnLigne: boolean;
+  inscriptionOuverte: boolean;
+  etablissement: string;
+}
+
+export interface DemandeInscription {
+  nom: string;
+  prenom: string;
+  dateNaissance: string | null;
+  telephone: string;
+  email: string;
+  reseau: 'FLOOZ' | 'TMONEY' | '';
+  telephonePaiement: string;
+}
+
+export interface SuiviInscription {
+  jeton?: string | null;
+  statut: 'EN_ATTENTE' | 'PAYEE' | 'ECHOUEE';
+  concours: string;
+  montant: number;
+  message: string;
+  codeEtablissement: string;
+  matricule?: string | null;
+  motDePasse?: string | null;
+  debut: string;
+  fin: string;
+}
+
+export interface InscriptionVue {
+  id: number;
+  candidat: string;
+  telephone: string;
+  email?: string | null;
+  statut: 'EN_ATTENTE' | 'PAYEE' | 'ECHOUEE';
+  montant: number;
+  reseau?: string | null;
+  creeLe: string;
+  payeeLe?: string | null;
+  matricule?: string | null;
+  referencePaiement?: string | null;
+}
+
+export interface ListeInscriptions {
+  payees: number;
+  enAttente: number;
+  encaisse: number;
+  inscriptions: InscriptionVue[];
+}
+
+// ------------------------------------------------------------------ IA
+
+export interface SuggestionIa {
+  points: number;
+  pointsMax: number;
+  commentaire: string;
+  justification: string;
 }

@@ -8,6 +8,11 @@ import java.util.Optional;
 
 public interface ExamenRepository extends JpaRepository<Examen, Long> {
 
+    /** L'examen, verrouille jusqu'a la fin de la transaction (inscriptions simultanees a un concours). */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select e from Examen e where e.id = :id")
+    Optional<Examen> verrouiller(@org.springframework.data.repository.query.Param("id") Long id);
+
     List<Examen> findByEtablissementIdOrderByDebutDesc(Long etablissementId);
 
     List<Examen> findByAuteurIdOrderByDebutDesc(Long auteurId);

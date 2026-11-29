@@ -465,3 +465,15 @@
     display: none;
   }
 }
+
+.alerte-camera {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  background: #fde7e7;
+  color: #b42318;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

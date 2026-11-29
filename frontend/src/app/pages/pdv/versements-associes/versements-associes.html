@@ -55,7 +55,13 @@
               <td class="numerique">{{ a.partsCloses | number: '1.0-0' }}</td>
               <td class="numerique">{{ a.verse | number: '1.0-0' }}</td>
               <td class="numerique">{{ a.enCours | number: '1.0-0' }}</td>
-              <td class="numerique"><strong [class.du]="a.resteAVerser > 0">{{ a.resteAVerser | number: '1.0-0' }}</strong></td>
+              <td class="numerique">
+                @if (a.resteAVerser < 0) {
+                  <small class="avance" title="Verse en avance : deduit des prochaines parts">avance {{ -a.resteAVerser | number: '1.0-0' }}</small>
+                } @else {
+                  <strong [class.du]="a.resteAVerser > 0">{{ a.resteAVerser | number: '1.0-0' }}</strong>
+                }
+              </td>
               <td class="numerique"><small>{{ a.estimation | number: '1.0-0' }}</small></td>
               <td class="numerique">{{ a.solde | number: '1.0-0' }}</td>
               <td class="actions-ligne">

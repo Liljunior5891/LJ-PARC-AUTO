@@ -287,9 +287,10 @@ export class Shell {
           // Argent de l'entreprise hors caisse : coffre, fonds de reserve, associes (selon les options activees).
           libelle: 'Tresorerie', roles: ['ADMIN', 'GERANT'],
           enfants: [
-            { libelle: 'Apports de fonds', route: '/pdv/apports', roles: ['ADMIN'] },
+            // Apports (administrateur) et fonds de reserve (option) : un seul ecran a onglets.
+            { libelle: 'Fonds', route: '/pdv/fonds', roles: ['ADMIN'] },
+            { libelle: 'Fonds', route: '/pdv/fonds', roles: ['GERANT'], sansRoles: ['ADMIN'], option: 'reserve' },
             { libelle: 'Remises et coffre', route: '/pdv/tresorerie', option: 'circuit' },
-            { libelle: 'Fonds de reserve', route: '/pdv/fonds-reserve', option: 'reserve' },
             { libelle: 'Benefices associes', route: '/pdv/benefices', roles: ['ADMIN'], option: 'associes' },
             { libelle: 'Versements aux associes', route: '/pdv/versements-associes', option: 'associes' },
             // Gerant ou administrateur qui est aussi associe : son propre compte.
@@ -315,6 +316,7 @@ export class Shell {
       id: 'examen', libelle: 'Examen', module: 'EXAMEN',
       entrees: [
         { libelle: 'Examens', route: '/examen/examens' },
+        { libelle: 'Bulletins', route: '/examen/bulletins', roles: ['ADMIN', 'PROF'] },
         { libelle: 'Eleves', route: '/examen/eleves', roles: ['ADMIN', 'PROF'] },
         { libelle: 'Professeurs', route: '/examen/profs', roles: ['ADMIN'] },
         { libelle: 'Etablissements', route: '/examen/structure', roles: ['ADMIN'] }

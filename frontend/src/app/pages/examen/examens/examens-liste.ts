@@ -27,6 +27,7 @@ export class ExamensListe {
   readonly libellesPhase = LIBELLES_PHASE;
   readonly libellesType = LIBELLES_TYPE_EXAMEN;
   readonly peutCreer = this.auth.aRole('ADMIN', 'PROF');
+  readonly peutCorriger = this.auth.aRole('ADMIN', 'PROF', 'CORRECTEUR');
 
   readonly filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();

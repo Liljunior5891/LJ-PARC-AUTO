@@ -35,6 +35,7 @@ import java.time.temporal.ChronoUnit;
 public class VenteController {
 
     private final VenteService service;
+    private final CoutVenteService couts;
 
     @PostMapping
     @PreAuthorize(Autorisations.PDV_CAISSE)
@@ -100,6 +101,13 @@ public class VenteController {
     @Operation(summary = "Commande complete, pour consultation ou reimpression du recu")
     public VenteDto.Ticket ticket(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.ticket(id, principal);
+    }
+
+    @GetMapping("/{id}/couts")
+    @PreAuthorize(Autorisations.PDV_GESTION)
+    @Operation(summary = "Cout d'achat FIFO et marge de chaque ligne, avec les lots d'achat vendus")
+    public CoutVenteService.Couts couts(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return couts.couts(id, principal);
     }
 
     @PostMapping("/{id}/annulation")

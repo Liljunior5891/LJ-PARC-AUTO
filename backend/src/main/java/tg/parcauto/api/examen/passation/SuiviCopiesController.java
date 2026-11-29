@@ -59,6 +59,30 @@ public class SuiviCopiesController {
         service.ajouterTemps(id, minutes, p.getNomComplet(), perimetre.de(p), p.getId());
     }
 
+    @GetMapping("/examens/{id}/entree")
+    @PreAuthorize(SURVEILLANCE)
+    @Operation(summary = "Code de la salle (QR et 6 chiffres), qui change toutes les 30 s")
+    public SuiviCopiesService.EntreeSalle entree(@PathVariable Long id, @RequestParam String origine,
+                                                 @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return service.entree(id, origine, perimetre.de(p), p.getId());
+    }
+
+    @GetMapping("/copies/{id}/photos")
+    @PreAuthorize(SURVEILLANCE)
+    public List<SuiviCopiesService.PhotoVue> photos(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return service.photos(id, perimetre.de(p), p.getId());
+    }
+
+    @GetMapping("/photos/{id}")
+    @PreAuthorize(SURVEILLANCE)
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> photo(
+            @PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.IMAGE_JPEG)
+                .header("Cache-Control", "private, max-age=3600")
+                .body(service.photo(id, perimetre.de(p), p.getId()));
+    }
+
     @PostMapping("/copies/{id}/remise")
     @PreAuthorize(SURVEILLANCE)
     @ResponseStatus(HttpStatus.NO_CONTENT)

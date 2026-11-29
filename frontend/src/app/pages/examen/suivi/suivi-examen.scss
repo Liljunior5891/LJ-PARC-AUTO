@@ -55,3 +55,47 @@ tr.ligne-alerte td {
     color: #1d7a3e;
   }
 }
+
+.vignette {
+  float: left;
+  width: 40px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 4px;
+  margin-right: 0.5rem;
+  cursor: pointer;
+}
+
+.titre-photos {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.bande-photos {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+
+  figure {
+    margin: 0;
+    flex: 0 0 auto;
+    text-align: center;
+  }
+
+  img,
+  .photo-attente {
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #eef1f5;
+    display: block;
+  }
+
+  figcaption {
+    font-size: 0.72rem;
+    color: var(--couleur-texte-doux);
+  }
+}

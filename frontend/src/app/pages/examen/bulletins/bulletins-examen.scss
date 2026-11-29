@@ -1,0 +1,30 @@
+@use '../examen-commun';
+
+.bulletin {
+  th.note, td.note {
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  th small {
+    display: block;
+    font-weight: 400;
+    font-size: 0.7rem;
+    color: var(--couleur-texte-doux);
+  }
+
+  .faible {
+    color: #b42318;
+  }
+
+  tfoot td {
+    font-weight: 600;
+    border-top: 2px solid #d5dce6;
+  }
+}
+
+.aide {
+  font-size: 0.8rem;
+  color: var(--couleur-texte-doux);
+  margin-top: 0.6rem;
+}

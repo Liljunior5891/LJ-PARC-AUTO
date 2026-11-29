@@ -1,0 +1,62 @@
+/* Cout d'achat FIFO dans le detail d'une vente (administrateur et gerant). */
+.lien-lots {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--couleur-primaire);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.badge-cout {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #fff4e0;
+  color: #96660a;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.doux {
+  display: block;
+  color: var(--couleur-texte-doux);
+  font-size: 0.72rem;
+}
+
+.perte {
+  color: var(--couleur-danger);
+}
+
+.ligne-lots > td {
+  padding-top: 0;
+  background: #f7f9fb;
+}
+
+.lots-vendus {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+
+  th,
+  td {
+    padding: 0.3rem 0.5rem;
+    border-bottom: 1px dashed var(--couleur-bordure);
+  }
+
+  th {
+    color: var(--couleur-texte-doux);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .numerique {
+    text-align: right;
+  }
+}

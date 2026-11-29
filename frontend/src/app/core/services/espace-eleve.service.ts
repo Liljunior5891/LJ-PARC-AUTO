@@ -2,7 +2,7 @@ import { HttpBackend, HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EtatCopie, ExamenEleve, OuvertureSession, Passation, ProfilEleve } from '../models/examen';
+import { EtatCopie, ExamenEleve, OuvertureSession, Passation, PeriodeEleve, ProfilEleve, ResultatEleve } from '../models/examen';
 
 const CLE_JETON = 'nova.eleve.jeton';
 const CLE_PROFIL = 'nova.eleve.profil';
@@ -125,8 +125,8 @@ export class EspaceEleveService {
     return this.http.get<ExamenEleve[]>(`${this.base}/eleve/examens`, this.entetes());
   }
 
-  commencer(examenId: number, code: string | null): Observable<Passation> {
-    return this.http.post<Passation>(`${this.base}/eleve/examens/${examenId}/commencer`, { code }, this.entetes());
+  commencer(examenId: number, code: string | null, codeSalle: string | null = null): Observable<Passation> {
+    return this.http.post<Passation>(`${this.base}/eleve/examens/${examenId}/commencer`, { code, codeSalle }, this.entetes());
   }
 
   reprendre(copieId: number): Observable<Passation> {
@@ -150,6 +150,29 @@ export class EspaceEleveService {
     donnees.append('fichier', fichier);
     return this.http.post<EtatCopie>(`${this.base}/eleve/copies/${copieId}/questions/${questionId}/fichier`, donnees,
       this.entetes());
+  }
+
+  envoyerPhoto(copieId: number, photo: Blob): Observable<void> {
+    const donnees = new FormData();
+    donnees.append('photo', photo, 'photo.jpg');
+    return this.http.post<void>(`${this.base}/eleve/copies/${copieId}/photos`, donnees, this.entetes());
+  }
+
+  resultat(copieId: number): Observable<ResultatEleve> {
+    return this.http.get<ResultatEleve>(`${this.base}/eleve/copies/${copieId}/resultat`, this.entetes());
+  }
+
+  bulletins(): Observable<PeriodeEleve[]> {
+    return this.http.get<PeriodeEleve[]>(`${this.base}/eleve/bulletins`, this.entetes());
+  }
+
+  bulletinPdf(periodeId: number | null): Observable<Blob> {
+    const params: Record<string, string> = periodeId ? { periodeId: String(periodeId) } : {};
+    return this.http.get(`${this.base}/eleve/bulletins/pdf`, { ...this.entetes(), params, responseType: 'blob' });
+  }
+
+  certificatPdf(copieId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/eleve/copies/${copieId}/certificat`, { ...this.entetes(), responseType: 'blob' });
   }
 
   media(copieId: number, questionId: number): Observable<Blob> {

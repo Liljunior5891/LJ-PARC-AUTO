@@ -1,0 +1,131 @@
+@use '../examen-commun';
+
+.retour {
+  font-size: 0.82rem;
+  color: var(--couleur-texte-doux);
+  text-decoration: none;
+}
+
+.grille-deux {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.histogramme {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 200px;
+  padding-top: 1rem;
+
+  .colonne {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .barre {
+    width: 100%;
+    min-height: 2px;
+    background: #2f6fb5;
+    border-radius: 4px 4px 0 0;
+  }
+
+  .valeur {
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+
+  .etiquette {
+    font-size: 0.68rem;
+    color: var(--couleur-texte-doux);
+    margin-top: 4px;
+    white-space: nowrap;
+  }
+}
+
+.question-stat {
+  border-top: 1px solid #e6eaf0;
+  padding: 0.8rem 0;
+
+  &.difficile .tete strong {
+    color: #b42318;
+  }
+
+  .tete {
+    display: flex;
+    gap: 0.8rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+
+  .type, .moy {
+    font-size: 0.8rem;
+    color: var(--couleur-texte-doux);
+  }
+
+  .enonce {
+    margin: 0.3rem 0 0.4rem;
+  }
+}
+
+.jauge {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #eef1f5;
+
+  .ok { background: #1d7a3e; }
+  .partiel { background: #e0a526; }
+  .nul { background: #c94a3f; }
+}
+
+.choix {
+  margin-top: 0.5rem;
+  display: grid;
+  gap: 4px;
+}
+
+.ligne-choix {
+  display: grid;
+  grid-template-columns: minmax(120px, 2fr) 3fr 40px;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.85rem;
+
+  &.bonne .texte {
+    font-weight: 600;
+    color: #1d7a3e;
+  }
+
+  .barre-choix {
+    height: 8px;
+    background: #eef1f5;
+    border-radius: 4px;
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      background: #7d93b5;
+    }
+  }
+
+  &.bonne .barre-choix span {
+    background: #1d7a3e;
+  }
+
+  .nombre {
+    text-align: right;
+  }
+}

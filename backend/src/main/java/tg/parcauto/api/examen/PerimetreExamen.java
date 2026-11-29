@@ -38,7 +38,7 @@ public class PerimetreExamen {
     public record Cours(Long classeId, Long matiereId) {
     }
 
-    public record Perimetre(boolean admin, boolean lecteur, boolean correcteur, Long profId, Set<Cours> cours,
+    public record Perimetre(boolean admin, boolean lecteur, boolean correcteur, boolean surveillant, Long profId, Set<Cours> cours,
                             Set<Long> classes, Set<Long> etablissements) {
 
         /** Voit toute l'entreprise (administrateur, surveillant, correcteur). */
@@ -52,15 +52,16 @@ public class PerimetreExamen {
         boolean lecteur = a(p, Role.SURVEILLANT) || a(p, Role.CORRECTEUR);
         Prof prof = a(p, Role.PROF) ? profs.findByUtilisateurId(p.getId()).filter(Prof::isActif).orElse(null) : null;
         boolean correcteur = a(p, Role.CORRECTEUR);
+        boolean surveillant = a(p, Role.SURVEILLANT);
         if (prof == null) {
-            return new Perimetre(admin, lecteur, correcteur, null, Set.of(), Set.of(), Set.of());
+            return new Perimetre(admin, lecteur, correcteur, surveillant, null, Set.of(), Set.of(), Set.of());
         }
         List<AffectationProf> liste = affectations.findByProfId(prof.getId());
         Set<Cours> cours = liste.stream().map(x -> new Cours(x.getClasseId(), x.getMatiereId())).collect(Collectors.toSet());
         Set<Long> classesProf = cours.stream().map(Cours::classeId).collect(Collectors.toSet());
         Set<Long> etablissements = classes.findByIdIn(classesProf).stream().map(Classe::getEtablissementId)
                 .collect(Collectors.toSet());
-        return new Perimetre(admin, lecteur, correcteur, prof.getId(), cours, classesProf, etablissements);
+        return new Perimetre(admin, lecteur, correcteur, surveillant, prof.getId(), cours, classesProf, etablissements);
     }
 
     public void exigerAdmin(UtilisateurPrincipal p) {
@@ -86,11 +87,29 @@ public class PerimetreExamen {
         if (pe.admin()) {
             return;
         }
+        // Concours ouvert au public, sans classe : le prof doit enseigner cette matiere quelque part.
+        if (classesExamen.isEmpty() && pe.cours().stream().noneMatch(c -> c.matiereId().equals(matiereId))) {
+            throw new AccessDeniedException("Vous n'enseignez pas cette matiere : seul l'administrateur peut ouvrir ce concours");
+        }
         for (Long c : classesExamen) {
             if (!pe.cours().contains(new Cours(c, matiereId))) {
                 throw new AccessDeniedException("Vous n'enseignez pas cette matiere dans toutes les classes choisies");
             }
         }
+    }
+
+
+    /**
+     * Peut corriger les copies de l'examen : l'administrateur, tout correcteur,
+     * et le prof qui a cree l'examen ou qui en enseigne la matiere.
+     */
+    public boolean peutCorriger(Perimetre pe, Examen e, Long utilisateurId) {
+        return pe.admin() || pe.correcteur() || estAuteurOuEnseignant(pe, e, utilisateurId);
+    }
+
+    /** Tranche les arbitrages et publie les notes : l'administrateur, ou le prof de l'examen. */
+    public boolean arbitre(Perimetre pe, Examen e, Long utilisateurId) {
+        return pe.admin() || estAuteurOuEnseignant(pe, e, utilisateurId);
     }
 
     private static boolean estAuteurOuEnseignant(Perimetre pe, Examen e, Long utilisateurId) {

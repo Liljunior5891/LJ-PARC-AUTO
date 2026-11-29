@@ -1,0 +1,77 @@
+<div class="entete-page">
+  <div>
+    <h1>Bulletins</h1>
+    <p class="sous-titre">Moyennes par matiere et rang, a partir des notes publiees des devoirs et examens.</p>
+  </div>
+  <div class="actions-entete">
+    <app-selecteur-etablissement (change)="changer($event)" />
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (structure()) {
+  <div class="carte barre-filtres">
+    <div class="filtres-ligne">
+      <select aria-label="Classe" [(ngModel)]="classeId" (ngModelChange)="changerClasse()">
+        @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}{{ c.annee ? ' (' + c.annee + ')' : '' }}</option> }
+      </select>
+      <select aria-label="Periode" [(ngModel)]="periodeId" (ngModelChange)="charger()">
+        @for (p of periodes(); track p.id) { <option [ngValue]="p.id">{{ p.libelle }}</option> }
+        <option [ngValue]="null">Annee complete</option>
+      </select>
+      @if (bulletin()) { <button class="bouton" type="button" (click)="pdf()">Bulletins PDF de la classe</button> }
+    </div>
+  </div>
+  @if (!classes().length) { <p class="message vide">Creez d'abord des classes (menu Structure).</p> }
+}
+
+@if (bulletin(); as b) {
+  <div class="chiffres">
+    <div><strong>{{ b.eleves.length }}</strong><span>eleves</span></div>
+    <div><strong>{{ b.examens }}</strong><span>examens notes</span></div>
+    <div><strong>{{ b.moyenneClasse != null ? (b.moyenneClasse | number: '1.0-2') : '—' }}</strong><span>moyenne de la classe</span></div>
+    <div><strong>{{ b.moyenneMax != null ? (b.moyenneMax | number: '1.0-2') : '—' }}</strong><span>meilleure moyenne</span></div>
+  </div>
+
+  <div class="carte">
+    @if (!b.matieres.length) {
+      <p class="message vide">Aucune note publiee sur cette periode. Les examens doivent etre rattaches a la periode et leurs notes publiees.</p>
+    } @else {
+      <div class="tableau-conteneur">
+        <table class="tableau bulletin">
+          <thead>
+            <tr>
+              <th>Rang</th><th>Eleve</th>
+              @for (m of b.matieres; track m.matiereId) { <th class="note">{{ m.nom }}<small>coef. {{ m.coefficient | number: '1.0-2' }}</small></th> }
+              <th class="note">Moyenne</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of b.eleves; track l.eleveId) {
+              <tr>
+                <td>{{ l.rang ?? '—' }}</td>
+                <td><strong>{{ l.nom }}</strong><small class="sous-ligne">{{ l.matricule }}</small></td>
+                @for (n of l.notes; track n.matiereId) {
+                  <td class="note" [class.faible]="n.moyenne != null && n.moyenne < 10">
+                    {{ n.moyenne != null ? (n.moyenne | number: '1.2-2') : 'Abs.' }}
+                  </td>
+                }
+                <td class="note"><strong [class.faible]="l.moyenne != null && l.moyenne < 10">{{ l.moyenne != null ? (l.moyenne | number: '1.2-2') : '—' }}</strong></td>
+                <td class="actions-ligne"><button class="bouton petit secondaire" type="button" (click)="pdf(l.eleveId, l.matricule)">PDF</button></td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td></td><td>Moyenne de la classe</td>
+              @for (s of b.stats; track s.matiereId) { <td class="note">{{ s.moyenne != null ? (s.moyenne | number: '1.2-2') : '—' }}</td> }
+              <td class="note">{{ b.moyenneClasse != null ? (b.moyenneClasse | number: '1.2-2') : '—' }}</td><td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="aide">Un eleve absent a un examen n'a pas de note pour cet examen : sa moyenne porte sur les autres. « Abs. » = aucune note dans la matiere.</p>
+    }
+  </div>
+}

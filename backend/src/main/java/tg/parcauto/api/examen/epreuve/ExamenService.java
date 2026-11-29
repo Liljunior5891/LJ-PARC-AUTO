@@ -5,7 +5,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -64,7 +63,7 @@ public class ExamenService {
     // ================================================================ vues et requetes
 
     public record ExamenRequete(@NotNull Long etablissementId, @NotNull Long matiereId, Long periodeId,
-                                @NotEmpty Set<@NotNull Long> classes,
+                                @NotNull Set<@NotNull Long> classes,
                                 @NotBlank @Size(max = 150) String titre,
                                 @Size(max = 20_000) String consignes,
                                 @NotNull TypeExamen type,
@@ -79,7 +78,13 @@ public class ExamenService {
                                 @Min(0) @Max(100) int sortiesTolerees,
                                 boolean camera,
                                 @Min(15) @Max(600) int cameraIntervalleSecondes,
-                                @Min(0) @Max(200) int tiersTempsPourcent) {
+                                @Min(0) @Max(200) int tiersTempsPourcent,
+                                boolean entreeQr, boolean anonymat, boolean doubleCorrection,
+                                @DecimalMin("0") BigDecimal ecartArbitrage,
+                                boolean certificat, @DecimalMin("0") BigDecimal seuilCertificat,
+                                @Size(max = 150) String intituleCertificat,
+                                boolean inscriptionPublique, @DecimalMin("0") BigDecimal fraisInscription,
+                                @Min(1) Integer placesMax) {
     }
 
     public record Libelle(Long id, String nom) {
@@ -89,7 +94,9 @@ public class ExamenService {
                                String phase, Long matiereId, String matiere, Long periodeId, List<Libelle> classes,
                                Instant debut, Instant fin, int dureeMinutes, BigDecimal noteSur, long questions,
                                BigDecimal totalPoints, long copies, long remises, Long auteurId, String auteur,
-                               boolean peutModifier, boolean notesPubliees) {
+                               boolean peutModifier, boolean notesPubliees,
+                               /** Copies remises qui attendent une correction ou un arbitrage. */
+                               long aCorriger, boolean entreeQr) {
     }
 
     public record QuestionVue(Long id, int ordre, TypeQuestion type, String enonce, BigDecimal points,
@@ -102,6 +109,9 @@ public class ExamenService {
                                boolean pleinEcran, boolean bloquerCopier, boolean filigrane,
                                ReactionSortie reactionSortie, int sortiesTolerees, boolean camera,
                                int cameraIntervalleSecondes, int tiersTempsPourcent, boolean corrigeVisible,
+                               boolean entreeQr, boolean anonymat, boolean doubleCorrection, BigDecimal ecartArbitrage,
+                               boolean certificat, BigDecimal seuilCertificat, String intituleCertificat,
+                               boolean inscriptionPublique, BigDecimal fraisInscription, Integer placesMax,
                                /** Des copies existent : les questions ne changent plus. */
                                boolean questionsFigees, List<QuestionVue> questions) {
     }
@@ -142,6 +152,9 @@ public class ExamenService {
                 e.isMelangerQuestions(), e.isMelangerReponses(), e.isRetourArriere(), e.isPleinEcran(),
                 e.isBloquerCopier(), e.isFiligrane(), e.getReactionSortie(), e.getSortiesTolerees(), e.isCamera(),
                 e.getCameraIntervalleSecondes(), e.getTiersTempsPourcent(), e.isCorrigeVisible(),
+                e.isEntreeQr(), e.isAnonymat(), e.isDoubleCorrection(), e.getEcartArbitrage(),
+                e.isCertificat(), e.getSeuilCertificat(), e.getIntituleCertificat(),
+                e.isInscriptionPublique(), e.getFraisInscription(), e.getPlacesMax(),
                 copies.countByExamenId(id) > 0, qs);
     }
 
@@ -173,7 +186,10 @@ public class ExamenService {
                     e.getDebut(), e.getFin(), e.getDureeMinutes(), e.getNoteSur(), qs.size(),
                     qs.stream().map(Question::getPoints).reduce(BigDecimal.ZERO, BigDecimal::add),
                     lesCopies.size(), lesCopies.stream().filter(c -> c.getStatut() == StatutCopie.REMISE).count(),
-                    e.getAuteurId(), auteurs.get(e.getAuteurId()), peutModifier(pe, e, utilisateurId), e.isNotesPubliees()));
+                    e.getAuteurId(), auteurs.get(e.getAuteurId()), peutModifier(pe, e, utilisateurId), e.isNotesPubliees(),
+                    lesCopies.stream().filter(c -> c.getEtatCorrection() != null
+                            && c.getEtatCorrection() != tg.parcauto.api.examen.passation.EtatCorrection.CORRIGEE).count(),
+                    e.isEntreeQr()));
         }
         return vues;
     }
@@ -233,6 +249,15 @@ public class ExamenService {
         if (!m.getEtablissementId().equals(r.etablissementId())) {
             throw new BusinessException("Cette matiere appartient a un autre etablissement");
         }
+        if (r.classes().isEmpty() && !r.inscriptionPublique()) {
+            throw new BusinessException("Choisissez au moins une classe (ou ouvrez l'inscription au public)");
+        }
+        if (r.inscriptionPublique() && r.type() != TypeExamen.CONCOURS) {
+            throw new BusinessException("L'inscription en ligne est reservee aux concours");
+        }
+        if (r.seuilCertificat() != null && r.seuilCertificat().compareTo(r.noteSur()) > 0) {
+            throw new BusinessException("La note minimale du certificat depasse la note maximale");
+        }
         Map<Long, Classe> classes = structure.classesParId(r.classes());
         if (classes.size() != r.classes().size()
                 || classes.values().stream().anyMatch(c -> !c.getEtablissementId().equals(r.etablissementId()))) {
@@ -272,6 +297,22 @@ public class ExamenService {
         e.setCamera(r.camera());
         e.setCameraIntervalleSecondes(r.cameraIntervalleSecondes());
         e.setTiersTempsPourcent(r.tiersTempsPourcent());
+        if (e.getId() != null && e.isDoubleCorrection() != r.doubleCorrection()
+                && copies.existsByExamenIdAndStatut(e.getId(), StatutCopie.REMISE)) {
+            throw new BusinessException("Des copies sont remises : la double correction ne change plus");
+        }
+        e.setEntreeQr(r.entreeQr());
+        e.setAnonymat(r.anonymat());
+        e.setDoubleCorrection(r.doubleCorrection());
+        e.setEcartArbitrage(r.ecartArbitrage() == null ? BigDecimal.valueOf(2) : r.ecartArbitrage());
+        e.setCertificat(r.certificat());
+        e.setSeuilCertificat(r.certificat() ? r.seuilCertificat() : null);
+        e.setIntituleCertificat(r.intituleCertificat() == null || r.intituleCertificat().isBlank() ? null
+                : r.intituleCertificat().trim());
+        e.setInscriptionPublique(r.inscriptionPublique());
+        e.setFraisInscription(r.inscriptionPublique() && r.fraisInscription() != null
+                ? r.fraisInscription().setScale(0, java.math.RoundingMode.HALF_UP) : BigDecimal.ZERO);
+        e.setPlacesMax(r.inscriptionPublique() ? r.placesMax() : null);
     }
 
     private static String code(String saisi) {

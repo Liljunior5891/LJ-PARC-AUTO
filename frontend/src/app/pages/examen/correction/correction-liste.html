@@ -1,0 +1,149 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" [routerLink]="['/examen/examens', id]">← Examen</a>
+    <h1>Correction
+      @if (liste()?.notesPubliees) { <span class="phase CORRIGEE">Notes publiees</span> }
+    </h1>
+    <p class="sous-titre">{{ liste()?.titre }}
+      @if (liste(); as l) {
+        · {{ l.doubleCorrection ? 'double correction (arbitrage au-dela de ' + l.ecartArbitrage + ' pts)' : 'correction simple' }}
+        @if (l.anonyme) { · anonyme }
+      }
+    </p>
+  </div>
+  <div class="actions-entete">
+    @if (voitSuivi) { <a class="bouton secondaire" [routerLink]="['/examen/examens', id, 'suivi']">Suivi des copies</a> }
+    <a class="bouton secondaire" [routerLink]="['/examen/examens', id, 'statistiques']">Statistiques</a>
+    <button class="bouton secondaire" type="button" (click)="charger()">Actualiser</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (liste(); as l) {
+  <div class="chiffres">
+    <div><strong>{{ l.copies.length }}</strong><span>copies remises</span></div>
+    <div [class.alerte]="l.aCorriger > 0"><strong>{{ l.aCorriger }}</strong><span>a corriger</span></div>
+    @if (l.doubleCorrection) {
+      <div><strong>{{ l.secondTour }}</strong><span>attendent le 2e correcteur</span></div>
+      <div [class.alerte]="l.arbitrage > 0"><strong>{{ l.arbitrage }}</strong><span>en arbitrage</span></div>
+    }
+    <div><strong>{{ l.corrigees }}</strong><span>corrigees</span></div>
+    @if (l.enCours) { <div><strong>{{ l.enCours }}</strong><span>pas encore remises</span></div> }
+  </div>
+
+  @if (l.arbitre) {
+    <div class="carte publication">
+      @if (l.notesPubliees) {
+        <div>
+          <strong>Notes publiees le {{ l.notesPublieesLe | date: 'dd/MM/yyyy HH:mm' }}</strong>
+          <p>Chaque eleve voit sa note, la moyenne de l'examen et le detail de sa copie.</p>
+          <label class="case-ligne"><input type="checkbox" [(ngModel)]="corrigeVisible" (change)="publier()" [disabled]="enCours()" />
+            Montrer aussi le corrige (bonnes reponses et explications)</label>
+        </div>
+        <button class="bouton secondaire" type="button" (click)="retirer()" [disabled]="enCours()">Retirer la publication</button>
+      } @else {
+        <div>
+          <strong>Publication des notes</strong>
+          <p>{{ blocage() ?? 'Toutes les copies sont corrigees : vous pouvez publier.' }}
+            @if (l.anonyme) { La publication leve l'anonymat. }</p>
+          <label class="case-ligne"><input type="checkbox" [(ngModel)]="corrigeVisible" /> Montrer aussi le corrige aux eleves</label>
+          <label class="case-ligne"><input type="checkbox" [(ngModel)]="prevenir" /> Prevenir chaque eleve et son parent par WhatsApp (note publiee)</label>
+        </div>
+        <button class="bouton" type="button" (click)="confirmerPublication.set(true)" [disabled]="!!blocage() || enCours()">Publier les notes</button>
+      }
+    </div>
+  }
+
+  <div class="carte barre-filtres">
+    <div class="filtres-ligne">
+      <input class="recherche" type="search" [placeholder]="l.anonyme ? 'Numero de copie...' : 'Eleve, matricule, classe...'" aria-label="Recherche"
+             [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      <select aria-label="Filtre" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
+        <option value="">Toutes les copies</option>
+        <option value="MOI">A corriger par moi</option>
+        <option value="A_CORRIGER">A corriger</option>
+        @if (l.doubleCorrection) {
+          <option value="SECOND_TOUR">Second correcteur</option>
+          <option value="ARBITRAGE">Arbitrage</option>
+        }
+        <option value="CORRIGEE">Corrigees</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="carte">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Copie</th><th>Etat</th><th>Corrections</th><th>Note</th><th></th></tr></thead>
+        <tbody>
+          @for (c of lignes(); track c.copieId) {
+            <tr [class.ligne-alerte]="c.etat === 'ARBITRAGE'">
+              <td>
+                <strong>{{ c.libelle }}</strong>
+                @if (c.classe) { <small class="sous-ligne">{{ c.classe }}</small> }
+                @if (c.remiseTardive) { <small class="sous-ligne alerte-texte">Reponses arrivees apres la fin (hors ligne)</small> }
+              </td>
+              <td><span class="phase" [class]="'phase ' + c.etat">{{ libellesEtat[c.etat] }}</span></td>
+              <td>
+                @for (t of c.tours; track t.tour) {
+                  <small class="sous-ligne">
+                    {{ t.tour === 3 ? 'Arbitrage' : 'Correcteur ' + t.tour }} : {{ t.moi ? 'vous' : (t.correcteur ?? '?') }}
+                    {{ t.terminee ? '✓' : '(en cours)' }}
+                    @if (t.total != null) { · {{ t.total | number: '1.0-2' }} / {{ l.totalPoints | number: '1.0-2' }} pts }
+                  </small>
+                } @empty { <small class="sous-ligne">—</small> }
+              </td>
+              <td>@if (c.note != null) { <strong>{{ c.note | number: '1.0-2' }}</strong> / {{ l.noteSur }} } @else { — }</td>
+              <td class="actions-ligne">
+                <a class="bouton petit" [class.secondaire]="!aFaireParMoi(c) && c.monTour !== 3"
+                   [routerLink]="['/examen/examens', id, 'correction', c.copieId]">{{ libelleAction(c) }}</a>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5"><p class="message vide">Aucune copie remise pour l'instant.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (certificats().length) {
+  <div class="carte">
+    <h2>Certificats de reussite</h2>
+    <p class="sous-titre">Chaque certificat porte un code QR : la page publique /verifier confirme qu'il est authentique.</p>
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Eleve</th><th>Note</th><th>Code</th><th>Delivre le</th><th></th></tr></thead>
+        <tbody>
+          @for (c of certificats(); track c.id) {
+            <tr>
+              <td><strong>{{ c.eleve }}</strong><small class="sous-ligne">{{ c.matricule }}</small></td>
+              <td>{{ c.note | number: '1.0-2' }}</td>
+              <td><code>{{ c.code }}</code></td>
+              <td>@if (c.revoque) { <span class="phase ARBITRAGE">Revoque</span> } @else { {{ c.delivreLe | date: 'dd/MM/yyyy' }} }</td>
+              <td class="actions-ligne">
+                @if (!c.revoque) { <button class="bouton petit secondaire" type="button" (click)="telechargerCertificat(c)">PDF</button> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (confirmerPublication()) {
+  <app-modale titre="Publier les notes" largeur="480px" (ferme)="confirmerPublication.set(false)">
+    <p>Les eleves verront leur note, la moyenne de l'examen et le detail de leur copie{{ corrigeVisible ? ', avec le corrige' : '' }}.
+      @if (liste()?.anonyme) { Les noms des eleves apparaitront dans la correction. }
+      @if (prevenir) { Un message WhatsApp partira vers chaque eleve et son parent. }
+      Vous pourrez retirer la publication plus tard.</p>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="confirmerPublication.set(false)">Annuler</button>
+      <button class="bouton" type="button" (click)="publier()" [disabled]="enCours()">Publier</button>
+    </div>
+  </app-modale>
+}

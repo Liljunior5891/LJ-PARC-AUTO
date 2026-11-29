@@ -13,6 +13,8 @@ export interface ReglagesPdv {
   remiseMaxCaissierPourcent?: number;
   /** Fonds de reserve commun : alimente par les apports des associes et de l'entreprise, compte separe. */
   fondsReserveActif?: boolean;
+  /** Versement des associes a tout moment (sur la part deja gagnee du mois) ; faux : a la fin du mois. */
+  versementAssociesAnticipe?: boolean;
 }
 
 // ------------------------------------------------------------ fonds de reserve

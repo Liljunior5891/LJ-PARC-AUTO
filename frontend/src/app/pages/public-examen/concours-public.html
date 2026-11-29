@@ -1,0 +1,63 @@
+<div class="page-eleve">
+  <div class="marque"><img src="nova-detoure.png" alt="" /><strong>{{ etablissement() ?? 'Nova Examen' }}</strong><span>Concours</span></div>
+
+  @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+  @if (!id) {
+    <div class="carte-eleve">
+      <h1>Concours ouverts</h1>
+      @for (c of liste(); track c.id) {
+        <a class="concours" [routerLink]="['/concours', code, c.id]">
+          <span class="prix">{{ c.frais ? (c.frais | number: '1.0-0') + ' FCFA' : 'Gratuit' }}</span>
+          <strong>{{ c.titre }}</strong>
+          <small class="doux bloc">{{ c.matiere }} · le {{ c.debut | date: 'dd/MM/yyyy HH:mm' }} · {{ c.dureeMinutes }} min
+            @if (c.placesRestantes != null) { · {{ c.placesRestantes }} place(s) restante(s) }</small>
+        </a>
+      } @empty {
+        @if (charge()) { <p class="doux">Aucun concours ouvert aux inscriptions pour le moment.</p> }
+      }
+    </div>
+  } @else if (concours(); as c) {
+    <div class="carte-eleve">
+      <h1>{{ c.titre }}</h1>
+      <p class="doux">{{ c.matiere }} · epreuve en ligne de {{ c.dureeMinutes }} min, a passer entre le {{ c.debut | date: 'dd/MM/yyyy HH:mm' }}
+        et le {{ c.fin | date: 'dd/MM/yyyy HH:mm' }}</p>
+      @if (c.consignes) { <p style="white-space: pre-line">{{ c.consignes }}</p> }
+      <p><strong>Frais d'inscription : {{ c.frais ? (c.frais | number: '1.0-0') + ' FCFA' : 'gratuit' }}</strong>
+        @if (c.placesRestantes != null) { · {{ c.placesRestantes }} place(s) restante(s) }</p>
+    </div>
+
+    @if (!c.inscriptionOuverte) {
+      <div class="message erreur">Les inscriptions sont closes{{ c.placesRestantes === 0 ? ' : plus de place disponible' : '' }}.</div>
+    } @else if (c.frais && !c.paiementEnLigne) {
+      <div class="message erreur">Le paiement en ligne n'est pas disponible : contactez l'etablissement.</div>
+    } @else {
+      <form class="carte-eleve" (ngSubmit)="inscrire()">
+        <h2>Inscription</h2>
+        <div class="champ-eleve"><label for="i-nom">Nom *</label>
+          <input id="i-nom" name="nom" required maxlength="80" autocomplete="family-name" [(ngModel)]="d.nom" /></div>
+        <div class="champ-eleve"><label for="i-prenom">Prenom(s)</label>
+          <input id="i-prenom" name="prenom" maxlength="80" autocomplete="given-name" [(ngModel)]="d.prenom" /></div>
+        <div class="champ-eleve"><label for="i-naiss">Date de naissance</label>
+          <input id="i-naiss" name="naissance" type="date" [(ngModel)]="d.dateNaissance" /></div>
+        <div class="champ-eleve"><label for="i-tel">Telephone (WhatsApp) *</label>
+          <input id="i-tel" name="telephone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="90 12 34 56" [(ngModel)]="d.telephone" />
+          <span class="doux">Le lien de suivi et vos identifiants arriveront sur ce numero.</span></div>
+        <div class="champ-eleve"><label for="i-mail">E-mail</label>
+          <input id="i-mail" name="email" type="email" maxlength="150" autocomplete="email" [(ngModel)]="d.email" /></div>
+        @if (c.frais) {
+          <div class="champ-eleve"><span class="libelle">Payer avec *</span>
+            <div class="reseaux">
+              <label><input type="radio" name="reseau" value="FLOOZ" [(ngModel)]="d.reseau" /> Flooz (Moov)</label>
+              <label><input type="radio" name="reseau" value="TMONEY" [(ngModel)]="d.reseau" /> T-Money (Togocom)</label>
+            </div></div>
+          <div class="champ-eleve"><label for="i-pay">Numero mobile money (si different)</label>
+            <input id="i-pay" name="telPaiement" maxlength="20" inputmode="tel" [(ngModel)]="d.telephonePaiement" /></div>
+        }
+        <button class="bouton large" type="submit" [disabled]="enCours() || !valide()">
+          {{ enCours() ? 'Envoi...' : (c.frais ? 'M\'inscrire et payer ' + (c.frais | number: '1.0-0') + ' FCFA' : 'M\'inscrire') }}</button>
+        @if (c.frais) { <p class="doux">Une demande de paiement arrive sur votre telephone : validez-la avec votre code secret.</p> }
+      </form>
+    }
+  }
+</div>

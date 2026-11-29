@@ -457,6 +457,39 @@ export interface LigneTicket {
 
 export type StatutVente = 'VALIDEE' | 'ANNULEE';
 
+/** Lot d'achat d'ou une vente a sorti la marchandise (FIFO), en unite de base. */
+export interface LotVendu {
+  dateEntree: string | null;
+  reference: string | null;
+  quantite: number;
+  coutUnitaire: number | null;
+  coutTotal: number | null;
+  /** Vendu au-dela du stock, compte au dernier cout connu. */
+  horsStock: boolean;
+}
+
+export interface CoutLigneVente {
+  articleId: number;
+  libelle: string;
+  quantite: number;
+  total: number;
+  coutUnitaire: number | null;
+  coutTotal: number | null;
+  marge: number | null;
+  plusieursCouts: boolean;
+  lots: LotVendu[];
+}
+
+/** Cout d'achat FIFO et marge d'une vente (administrateur et gerant). */
+export interface CoutsVente {
+  total: number;
+  coutTotal: number;
+  marge: number;
+  tauxMarge: number | null;
+  coutIncomplet: boolean;
+  lignes: CoutLigneVente[];
+}
+
 export interface Ticket {
   id: number;
   numero: string;

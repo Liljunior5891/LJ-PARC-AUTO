@@ -102,7 +102,7 @@
 
 @if (detail(); as t) {
   <app-modale [titre]="'Commande ' + t.numero" [sousTitre]="(t.dateVente | date: 'dd/MM/yyyy HH:mm') + ' · ' + t.caissierNom + (t.tableNom ? ' · Table ' + t.tableNom : '')"
-              largeur="620px" [erreur]="erreur()" (ferme)="detail.set(null); annulation.set(false)">
+              [largeur]="couts() ? '860px' : '620px'" [erreur]="erreur()" (ferme)="detail.set(null); couts.set(null); annulation.set(false)">
     @if (t.statut === 'ANNULEE') {
       <div class="message erreur">
         Annule le {{ t.annuleeLe | date: 'dd/MM/yyyy HH:mm' }} par {{ t.annuleePar }}
@@ -112,16 +112,61 @@
     <div class="tableau-conteneur">
       <table class="tableau">
         <thead>
-          <tr><th>Article</th><th class="numerique">Qte</th><th class="numerique">P.U.</th><th class="numerique">Total</th></tr>
+          <tr>
+            <th>Article</th><th class="numerique">Qte</th><th class="numerique">P.U.</th><th class="numerique">Total</th>
+            @if (couts()) { <th class="numerique">Cout d'achat</th><th class="numerique">Marge</th> }
+          </tr>
         </thead>
         <tbody>
-          @for (l of t.lignes; track $index) {
+          @for (l of t.lignes; track $index; let i = $index) {
+            @let c = couts()?.lignes?.[i];
             <tr>
-              <td>{{ l.libelle }}</td>
+              <td>
+                {{ l.libelle }}
+                @if (c && c.lots.length) {
+                  <button type="button" class="lien-lots" (click)="basculerLots(i)" [attr.aria-expanded]="lotsOuverts().includes(i)">
+                    {{ c.lots.length }} lot{{ c.lots.length > 1 ? 's' : '' }} {{ lotsOuverts().includes(i) ? '▴' : '▾' }}
+                  </button>
+                }
+                @if (c?.plusieursCouts) { <span class="badge-cout" title="Le prix d'achat a change entre les lots vendus">prix d'achat variable</span> }
+              </td>
               <td class="numerique">{{ l.quantite | number: '1.0-3' }}</td>
               <td class="numerique">{{ l.prixUnitaire | number: '1.0-0' }}</td>
               <td class="numerique">{{ l.total | number: '1.0-0' }}</td>
+              @if (couts()) {
+                <td class="numerique">
+                  @if (c?.coutTotal != null) {
+                    {{ c!.coutTotal | number: '1.0-0' }}
+                    <small class="doux">{{ c!.coutUnitaire | number: '1.0-0' }} / u</small>
+                  } @else { <span class="doux" title="Article sans prix d'achat connu">—</span> }
+                </td>
+                <td class="numerique" [class.perte]="(c?.marge ?? 0) < 0">
+                  @if (c?.marge != null) { {{ c!.marge | number: '1.0-0' }} } @else { — }
+                </td>
+              }
             </tr>
+            @if (c && lotsOuverts().includes(i)) {
+              <tr class="ligne-lots">
+                <td colspan="6">
+                  <table class="lots-vendus">
+                    <thead><tr><th>Lot d'achat</th><th class="numerique">Qte prise</th><th class="numerique">Cout unitaire</th><th class="numerique">Cout</th></tr></thead>
+                    <tbody>
+                      @for (lot of c.lots; track $index) {
+                        <tr>
+                          <td>
+                            @if (lot.horsStock) { <em>Vendu au-dela du stock (dernier cout connu)</em> }
+                            @else { Entree du {{ lot.dateEntree | date: 'dd/MM/yyyy' }} @if (lot.reference) { · {{ lot.reference }} } }
+                          </td>
+                          <td class="numerique">{{ lot.quantite | number: '1.0-3' }}</td>
+                          <td class="numerique">{{ lot.coutUnitaire != null ? (lot.coutUnitaire | number: '1.0-2') : '—' }}</td>
+                          <td class="numerique">{{ lot.coutTotal != null ? (lot.coutTotal | number: '1.0-0') : '—' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
@@ -133,6 +178,16 @@
       <div style="display: flex; justify-content: space-between; font-size: 1.2rem">
         <dt>Total</dt><dd><strong>{{ t.total | number: '1.0-0' }} F</strong></dd>
       </div>
+      @if (couts(); as k) {
+        <div style="display: flex; justify-content: space-between">
+          <dt>Cout d'achat (FIFO){{ k.coutIncomplet ? ' — articles sans prix d\'achat exclus' : '' }}</dt>
+          <dd>{{ k.coutTotal | number: '1.0-0' }} F</dd>
+        </div>
+        <div style="display: flex; justify-content: space-between" [class.perte]="k.marge < 0">
+          <dt>Marge</dt>
+          <dd><strong>{{ k.marge | number: '1.0-0' }} F</strong>@if (k.tauxMarge != null) { ({{ k.tauxMarge | number: '1.0-1' }} %) }</dd>
+        </div>
+      }
       <div style="display: flex; justify-content: space-between">
         <dt>{{ t.modePaiementLibelle }}</dt>
         <dd>{{ t.montantRecu | number: '1.0-0' }} F

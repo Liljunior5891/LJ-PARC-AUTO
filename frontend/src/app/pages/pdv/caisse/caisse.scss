@@ -565,6 +565,50 @@
   }
 }
 
+/* Ligne repartie entre plusieurs lieux : une rangee par lieu, sans filet entre elles. */
+.retrait-ligne.repartie + .retrait-ligne.repartie {
+  margin-top: 0.3rem;
+  padding-top: 0;
+  border-top: none;
+}
+
+.retirer-part {
+  flex: none;
+  width: 30px;
+  height: 34px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--couleur-danger);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.pied-repartition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin-top: 0.4rem;
+}
+
+.lien-repartir {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--couleur-primaire);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reste-repartir {
+  color: var(--couleur-danger);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
 .pastille-bon {
   flex: 1 1 100%;
   padding: 0.25rem 0.55rem;

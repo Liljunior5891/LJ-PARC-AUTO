@@ -40,14 +40,19 @@ public class SuiviCopiesService {
     private final StructureService structure;
     private final PerimetreExamen perimetre;
     private final PassationService passation;
+    private final PhotoCopieRepository photos;
+    private final tg.parcauto.api.presence.SecuritePresence codesQr;
+    private final tg.parcauto.api.parc.document.StockageFichierService stockage;
 
     public record LigneSuivi(Long eleveId, String matricule, String eleve, String classe, boolean tiersTemps,
                              Long copieId, String etat, Instant commenceeLe, Instant finPrevue, Instant remiseLe,
                              boolean remiseAuto, String motifRemise, boolean remiseTardive, int sorties,
-                             long incidents, BigDecimal pointsAuto, boolean aCorriger, BigDecimal note) {
+                             long incidents, BigDecimal pointsAuto, boolean aCorriger, BigDecimal note,
+                             Instant entreeSalleLe, Long dernierePhotoId, EtatCorrection etatCorrection) {
     }
 
     public record Suivi(Long examenId, String titre, String phase, int sortiesTolerees, Instant maintenant,
+                        boolean entreeQr, boolean camera,
                         long attendus, long commences, long enCours, long verrouillees, long remises,
                         List<LigneSuivi> lignes) {
     }
@@ -65,6 +70,9 @@ public class SuiviCopiesService {
         Map<Long, Long> nbIncidents = liste.isEmpty() ? Map.of()
                 : incidents.compterParCopie(liste.stream().map(Copie::getId).toList()).stream()
                 .collect(Collectors.toMap(o -> (Long) o[0], o -> (Long) o[1]));
+        Map<Long, Long> dernieres = liste.isEmpty() || !x.isCamera() ? Map.of()
+                : photos.dernieres(liste.stream().map(Copie::getId).toList()).stream()
+                .collect(Collectors.toMap(o -> (Long) o[0], o -> (Long) o[1]));
         // Un eleve change de classe apres avoir compose : sa copie reste listee.
         List<Long> horsClasse = parEleve.keySet().stream()
                 .filter(id -> attendus.stream().noneMatch(e -> e.getId().equals(id))).toList();
@@ -74,6 +82,9 @@ public class SuiviCopiesService {
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet()));
         Instant maintenant = Instant.now();
         boolean fenetreFinie = maintenant.isAfter(x.getFin());
+        // Correcteur aussi surveillant ou prof : il voit les noms, mais pas le numero des copies,
+        // qu'il retrouverait dans la liste anonyme de correction.
+        boolean masquer = anonymepour(x, pe);
         List<LigneSuivi> lignes = tous.stream().map(e -> {
             Copie c = parEleve.get(e.getId());
             Classe cl = e.getClasseId() == null ? null : classes.get(e.getClasseId());
@@ -81,14 +92,17 @@ public class SuiviCopiesService {
                     : c.getStatut() == StatutCopie.EN_COURS && maintenant.isAfter(c.getFinPrevue()) ? "TEMPS_ECOULE"
                     : c.getStatut().name();
             return new LigneSuivi(e.getId(), e.getMatricule(), e.nomComplet(), cl == null ? null : cl.getNom(),
-                    e.isTiersTemps(), c == null ? null : c.getId(), etat,
+                    e.isTiersTemps(), c == null || masquer ? null : c.getId(), etat,
                     c == null ? null : c.getCommenceeLe(), c == null ? null : c.getFinPrevue(),
                     c == null ? null : c.getRemiseLe(), c != null && c.isRemiseAuto(), c == null ? null : c.getMotifRemise(),
                     c != null && c.isRemiseTardive(), c == null ? 0 : c.getSorties(),
                     c == null ? 0 : nbIncidents.getOrDefault(c.getId(), 0L),
-                    c == null ? null : c.getPointsAuto(), c != null && c.isACorriger(), c == null ? null : c.getNote());
+                    c == null ? null : c.getPointsAuto(), c != null && c.isACorriger(), c == null ? null : c.getNote(),
+                    c == null ? null : c.getEntreeSalleLe(), c == null || masquer ? null : dernieres.get(c.getId()),
+                    c == null ? null : c.getEtatCorrection());
         }).sorted(Comparator.comparing(LigneSuivi::eleve, String.CASE_INSENSITIVE_ORDER)).toList();
         return new Suivi(x.getId(), x.getTitre(), ExamenService.phase(x, maintenant), x.getSortiesTolerees(), maintenant,
+                x.isEntreeQr(), x.isCamera(),
                 attendus.size(), liste.size(),
                 liste.stream().filter(c -> c.getStatut() == StatutCopie.EN_COURS).count(),
                 liste.stream().filter(c -> c.getStatut() == StatutCopie.VERROUILLEE).count(),
@@ -152,8 +166,17 @@ public class SuiviCopiesService {
 
     private Copie copie(Long copieId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
         Copie c = copies.findById(copieId).orElseThrow(() -> ResourceNotFoundException.of("Copie", copieId));
-        visible(c.getExamenId(), pe, utilisateurId);
+        Examen x = visible(c.getExamenId(), pe, utilisateurId);
+        // Photos, incidents et actions d'une copie anonyme : pas pour qui la corrige.
+        if (anonymepour(x, pe)) {
+            throw new AccessDeniedException("Correction anonyme : la surveillance de cette copie est reservee aux autres surveillants");
+        }
         return c;
+    }
+
+    /** L'examen est corrige anonymement et l'utilisateur est correcteur (hors administrateur). */
+    private static boolean anonymepour(Examen x, PerimetreExamen.Perimetre pe) {
+        return pe.correcteur() && !pe.admin() && x.isAnonymat() && !x.isNotesPubliees();
     }
 
     private Examen visible(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
@@ -161,6 +184,61 @@ public class SuiviCopiesService {
         if (!perimetre.voit(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Cet examen ne fait pas partie de vos cours");
         }
+        // Le suivi nomme les eleves : un correcteur seul n'y a pas acces tant que la correction est anonyme.
+        boolean correcteurSeul = pe.correcteur() && !pe.admin() && !pe.surveillant() && pe.profId() == null;
+        if (correcteurSeul && x.isAnonymat() && !x.isNotesPubliees()) {
+            throw new AccessDeniedException("Correction anonyme : le suivi des eleves n'est pas ouvert aux correcteurs");
+        }
         return x;
+    }
+
+    // ================================================================ entree en salle
+
+    public record EntreeSalle(Long examenId, String titre, String code, String adresse, String svg,
+                              int secondesRestantes) {
+    }
+
+    /**
+     * Code de la salle, qui change toutes les 30 s : le surveillant l'affiche,
+     * l'eleve le scanne (le QR ouvre son espace) ou le tape.
+     */
+    public EntreeSalle entree(Long examenId, String origine, PerimetreExamen.Perimetre pe, Long utilisateurId) {
+        exigerSurveillance(pe);
+        Examen x = visible(examenId, pe, utilisateurId);
+        if (!x.isEntreeQr()) {
+            throw new BusinessException("Cet examen ne demande pas de code de salle");
+        }
+        if (origine == null || !origine.matches("https?://[A-Za-z0-9.:-]{1,200}")) {
+            throw new BusinessException("Adresse du site invalide");
+        }
+        if (x.getSecretQr() == null) {
+            x.setSecretQr(codesQr.secretQr());
+        }
+        String code = codesQr.codeCourant(x.getSecretQr());
+        String adresse = origine + "/eleve/entree/" + x.getId() + "/" + code;
+        return new EntreeSalle(x.getId(), x.getTitre(), code, adresse,
+                tg.parcauto.api.pointdevente.restauration.qr.CodeQr.svg(adresse),
+                tg.parcauto.api.presence.SecuritePresence.secondesRestantes());
+    }
+
+    // ================================================================ photos de la camera
+
+    public record PhotoVue(Long id, Instant priseLe) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<PhotoVue> photos(Long copieId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
+        exigerSurveillance(pe);
+        Copie c = copie(copieId, pe, utilisateurId);
+        return photos.findByCopieIdOrderByPriseLeAsc(c.getId()).stream()
+                .map(p -> new PhotoVue(p.getId(), p.getPriseLe())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public org.springframework.core.io.Resource photo(Long photoId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
+        exigerSurveillance(pe);
+        PhotoCopie p = photos.findById(photoId).orElseThrow(() -> ResourceNotFoundException.of("Photo", photoId));
+        copie(p.getCopieId(), pe, utilisateurId);
+        return stockage.charger(p.getChemin());
     }
 }

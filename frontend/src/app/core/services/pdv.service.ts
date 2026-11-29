@@ -28,8 +28,7 @@ import {
   TableauBordPdv,
   VenteProduitSession,
   Ticket,
-  VenteResume
-} from '../models/pdv';
+  VenteResume, CoutsVente } from '../models/pdv';
 
 export interface FiltreArticle {
   q?: string;
@@ -300,6 +299,11 @@ export class PdvService {
 
   ticket(id: number): Observable<Ticket> {
     return this.http.get<Ticket>(`${this.base}/ventes/${id}`);
+  }
+
+  /** Cout d'achat FIFO et marge, ligne par ligne (administrateur et gerant). */
+  coutsVente(id: number): Observable<CoutsVente> {
+    return this.http.get<CoutsVente>(`${this.base}/ventes/${id}/couts`);
   }
 
   annuler(id: number, motif: string): Observable<Ticket> {

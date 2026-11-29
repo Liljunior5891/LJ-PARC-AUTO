@@ -112,6 +112,12 @@
             <artifactId>core</artifactId>
             <version>3.5.4</version>
         </dependency>
+        <!-- Aide a la correction de Nova Examen (API Claude d'Anthropic), active seulement si ANTHROPIC_API_KEY est fournie. -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>3.3.0</version>
+        </dependency>
 
         <dependency>
             <groupId>org.projectlombok</groupId>

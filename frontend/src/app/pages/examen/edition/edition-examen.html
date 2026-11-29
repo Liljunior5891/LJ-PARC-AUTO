@@ -14,6 +14,13 @@
     <div class="actions-entete">
       @if (d.resume.phase !== 'BROUILLON') {
         <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'suivi']">Suivi des copies</a>
+        @if (peutCorriger && d.resume.remises > 0) {
+          <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'correction']">Correction{{ d.resume.aCorriger ? ' (' + d.resume.aCorriger + ')' : '' }}</a>
+          <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'statistiques']">Statistiques</a>
+        }
+        @if (d.inscriptionPublique && modifiable()) {
+          <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'inscriptions']">Inscriptions</a>
+        }
       }
       @if (modifiable()) {
         @switch (d.resume.statut) {
@@ -115,6 +122,52 @@
         etre bloquees par un navigateur ; le filigrane rend toute photo de l'ecran reconnaissable.</small>
     </fieldset>
 
+    <fieldset class="choix-multiples surveillance">
+      <legend>Salle et correction</legend>
+      <div class="grille-cases">
+        <label class="case-ligne"><input type="checkbox" name="entreeQr" [(ngModel)]="f.entreeQr" /> Entree en salle par code QR (le surveillant l'affiche, il change toutes les 30 s)</label>
+        <label class="case-ligne"><input type="checkbox" name="anonymat" [(ngModel)]="f.anonymat" /> Correction anonyme (numero de copie jusqu'a la publication)</label>
+        <label class="case-ligne"><input type="checkbox" name="double" [(ngModel)]="f.doubleCorrection" /> Double correction par deux correcteurs</label>
+      </div>
+      @if (f.doubleCorrection) {
+        <div class="grille-formulaire">
+          <div class="champ"><label for="x-ecart">Arbitrage au-dela d'un ecart de (points sur {{ f.noteSur }})</label>
+            <input id="x-ecart" name="ecart" type="number" min="0" step="0.5" [(ngModel)]="f.ecartArbitrage" /></div>
+        </div>
+      }
+      <small>Les questions a choix, vrai/faux, reponses courtes ou numeriques se corrigent seules ; la redaction et les fichiers
+        se corrigent a la main depuis l'onglet Correction.</small>
+    </fieldset>
+
+    <fieldset class="bloc">
+      <legend>Certificat et concours</legend>
+      <div class="grille-cases">
+        <label class="case-ligne"><input type="checkbox" name="certificat" [(ngModel)]="f.certificat" /> Delivrer un certificat de reussite (PDF avec code QR verifiable) a la publication des notes</label>
+      </div>
+      @if (f.certificat) {
+        <div class="grille-formulaire">
+          <div class="champ"><label for="x-seuil">Note minimale (sur {{ f.noteSur }}) — vide = a tous</label>
+            <input id="x-seuil" name="seuil" type="number" min="0" step="0.5" [(ngModel)]="f.seuilCertificat" /></div>
+          <div class="champ"><label for="x-intitule">Intitule du certificat</label>
+            <input id="x-intitule" name="intitule" maxlength="150" placeholder="Certificat de reussite" [(ngModel)]="f.intituleCertificat" /></div>
+        </div>
+      }
+      @if (f.type === 'CONCOURS') {
+        <div class="grille-cases">
+          <label class="case-ligne"><input type="checkbox" name="publique" [(ngModel)]="f.inscriptionPublique" /> Concours ouvert au public : inscription en ligne sans compte (lien a diffuser)</label>
+        </div>
+        @if (f.inscriptionPublique) {
+          <div class="grille-formulaire">
+            <div class="champ"><label for="x-frais">Frais d'inscription (FCFA, 0 = gratuit)</label>
+              <input id="x-frais" name="frais" type="number" min="0" step="100" [(ngModel)]="f.fraisInscription" /></div>
+            <div class="champ"><label for="x-places">Nombre de places (vide = illimite)</label>
+              <input id="x-places" name="places" type="number" min="1" [(ngModel)]="f.placesMax" /></div>
+          </div>
+          <small>Les frais se paient par Flooz ou T-Money (PayGate). Les candidats inscrits composent depuis l'espace eleve ; les classes deviennent facultatives.</small>
+        }
+      }
+    </fieldset>
+
     @if (modifiable()) {
       <div class="actions-formulaire">
         @if (detail() && !detail()!.questionsFigees) {
@@ -132,8 +185,23 @@
       <h2>Questions</h2>
       @if (figees()) {
         <span class="aide">Des eleves ont compose : les questions ne changent plus.</span>
+      } @else if (modifiable()) {
+        <span class="import-questions">
+          <button class="bouton petit secondaire" type="button" (click)="modeleQuestions()">Modele Excel</button>
+          <label class="bouton petit secondaire">{{ importEnCours() ? 'Import...' : 'Importer depuis Excel' }}
+            <input type="file" accept=".xlsx,.csv" hidden (change)="importerQuestions($event)" [disabled]="importEnCours()" /></label>
+        </span>
       }
     </div>
+    @if (importQuestions(); as r) {
+      @if (r.creees) {
+        <div class="message succes">{{ r.creees }} question(s) importee(s).</div>
+      } @else {
+        <div class="message erreur">Rien n'a ete importe. Corrigez le fichier :
+          <ul>@for (e of r.erreurs; track $index) { <li>{{ e.ligne ? 'Ligne ' + e.ligne + ' : ' : '' }}{{ e.message }}</li> }</ul>
+        </div>
+      }
+    }
 
     @for (x of d.questions; track x.id; let i = $index) {
       <div class="question">

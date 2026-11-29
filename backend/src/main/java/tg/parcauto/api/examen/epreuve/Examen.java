@@ -120,6 +120,44 @@ public class Examen extends BaseEntity {
     @Column(name = "corrige_visible", nullable = false)
     private boolean corrigeVisible;
 
+    /** En salle : l'eleve commence avec le code qui change toutes les 30 s, affiche par le surveillant. */
+    @Column(name = "entree_qr", nullable = false)
+    private boolean entreeQr;
+
+    @Column(name = "secret_qr", length = 40)
+    private String secretQr;
+
+    /** Les correcteurs ne voient que le numero de la copie jusqu'a la publication des notes. */
+    @Column(nullable = false)
+    private boolean anonymat;
+
+    @Column(name = "double_correction", nullable = false)
+    private boolean doubleCorrection;
+
+    /** Ecart (en points de la note) entre les deux corrections au-dela duquel un arbitrage est demande. */
+    @Column(name = "ecart_arbitrage", nullable = false, precision = 6, scale = 2)
+    private BigDecimal ecartArbitrage = BigDecimal.valueOf(2);
+
+    /** Certificat de reussite delivre a la publication des notes, a partir de seuilCertificat (nul = a tous). */
+    @Column(nullable = false)
+    private boolean certificat;
+
+    @Column(name = "seuil_certificat", precision = 6, scale = 2)
+    private BigDecimal seuilCertificat;
+
+    @Column(name = "intitule_certificat", length = 150)
+    private String intituleCertificat;
+
+    /** Concours ouvert au public : inscription en ligne sans compte, frais payes par mobile money. */
+    @Column(name = "inscription_publique", nullable = false)
+    private boolean inscriptionPublique;
+
+    @Column(name = "frais_inscription", nullable = false, precision = 12, scale = 0)
+    private BigDecimal fraisInscription = BigDecimal.ZERO;
+
+    @Column(name = "places_max")
+    private Integer placesMax;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "exa_examen_classe", joinColumns = @JoinColumn(name = "examen_id"))
     @Column(name = "classe_id", nullable = false)

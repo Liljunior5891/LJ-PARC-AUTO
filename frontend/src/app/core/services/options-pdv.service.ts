@@ -41,6 +41,8 @@ export class OptionsPdvService {
   readonly circuitActif = computed(() => !!this.reglages()?.circuitCaisseActif);
   readonly validationDepensesActive = computed(() => !!this.reglages()?.validationDepensesCaisse);
   readonly fondsReserveActif = computed(() => !!this.reglages()?.fondsReserveActif);
+  /** Versement des associes possible avant la fin du mois. */
+  readonly versementAssociesAnticipe = computed(() => !!this.reglages()?.versementAssociesAnticipe);
   /** Validations en attente, pour la pastille du menu. */
   readonly enAttente = signal<EnAttenteTresorerie>({ remises: 0, degagements: 0 });
 

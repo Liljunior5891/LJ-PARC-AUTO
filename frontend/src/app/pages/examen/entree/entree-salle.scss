@@ -1,0 +1,79 @@
+@use '../examen-commun';
+
+.retour {
+  font-size: 0.82rem;
+  color: var(--couleur-texte-doux);
+  text-decoration: none;
+}
+
+.zone {
+  background: #fff;
+  border-radius: var(--rayon);
+  padding: 2rem;
+  text-align: center;
+
+  &:fullscreen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4vh 4vw;
+  }
+
+  h2 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(1.2rem, 3vw, 2.4rem);
+  }
+}
+
+.contenu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+}
+
+.qr {
+  width: min(60vh, 80vw, 460px);
+
+  ::ng-deep svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+}
+
+.cote {
+  max-width: 420px;
+}
+
+.consigne {
+  color: var(--couleur-texte-doux);
+  font-size: 1.05rem;
+}
+
+.code {
+  font: 700 clamp(3rem, 9vw, 6rem) 'Courier New', monospace;
+  letter-spacing: 0.4rem;
+  color: var(--couleur-primaire);
+  margin: 1rem 0;
+}
+
+.barre {
+  height: 8px;
+  border-radius: 999px;
+  background: #eef1f5;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--couleur-primaire);
+    transition: width 1s linear;
+  }
+}
+
+.restant {
+  color: var(--couleur-texte-doux);
+  font-size: 0.9rem;
+}
