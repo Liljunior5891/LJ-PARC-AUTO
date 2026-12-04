@@ -57,6 +57,10 @@ public class TransactionController {
                                                          @org.springframework.web.bind.annotation.RequestHeader(
                                                                  value = "X-Cle-Operation", required = false) String cle,
                                                          @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        // Le telephone du client est obligatoire (les ventes deja gardees hors ligne passent par la synchronisation).
+        if (saisie.clientTelephone() == null || saisie.clientTelephone().isBlank()) {
+            throw new tg.parcauto.api.common.BusinessException("Le telephone du client est obligatoire");
+        }
         return horsLigne.enLigne(cle, tg.parcauto.api.agence.horsligne.OperationHorsLigne.Type.TRANSACTION, saisie, principal,
                 () -> service.enregistrer(saisie, principal), TransactionService.TransactionDto::reference);
     }

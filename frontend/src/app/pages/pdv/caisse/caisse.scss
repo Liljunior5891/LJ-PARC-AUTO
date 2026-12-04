@@ -233,6 +233,47 @@
   }
 }
 
+.bandeau-echange {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #f5c58a;
+  border-radius: 10px;
+  background: #fff4e5;
+
+  &.VALIDE {
+    border-color: var(--vert-bord);
+    background: var(--vert-pale);
+  }
+
+  &.REFUSE,
+  &.ANNULE {
+    border-color: #f4b4b4;
+    background: #fde8e8;
+  }
+
+  > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  small {
+    color: var(--couleur-texte-doux);
+    font-size: 0.75rem;
+  }
+
+  .actions-echange {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+  }
+}
+
 .recherche-client {
   position: relative;
 
@@ -1458,5 +1499,22 @@
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+}
+
+/* Commerce general : remises affichees ou non sur la facture et le recu. */
+.choix-remises {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--couleur-texte-doux);
+  cursor: pointer;
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
   }
 }

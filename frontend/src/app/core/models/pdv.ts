@@ -441,6 +441,10 @@ export interface Encaissement {
   depot?: number | null;
   /** Cle de la vente, reprise par sa copie hors ligne si la reponse se perd. */
   cleHorsLigne?: string;
+  /** Le caissier a confirme la vente sur le stock reserve ou au-dela du stock. */
+  stockConfirme?: boolean;
+  /** Facture et recu sans le detail des remises (prix nets). */
+  remisesMasquees?: boolean;
 }
 
 export interface LigneTicket {
@@ -521,6 +525,8 @@ export interface Ticket {
   devisId?: number | null;
   /** Part payee avec l'argent depose par le client. */
   payeParDepot?: number | null;
+  /** Facture et recu sans le detail des remises (prix nets). */
+  remisesMasquees?: boolean;
 }
 
 export interface VenteResume {

@@ -3,9 +3,9 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { OperationService } from '../../../core/operation/operation.service';
 import { CertificatVue, EtatCorrection, LIBELLES_ETAT_CORRECTION, LigneCorrection, ListeCorrection } from '../../../core/models/examen';
 import { ExamenService, telecharger } from '../../../core/services/examen.service';
-import { Modale } from '../../../shared/modale';
 
 type Filtre = '' | 'MOI' | EtatCorrection;
 
@@ -15,12 +15,13 @@ type Filtre = '' | 'MOI' | EtatCorrection;
  */
 @Component({
   selector: 'app-correction-liste',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, Modale],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe],
   templateUrl: './correction-liste.html',
   styleUrl: './correction.scss'
 })
 export class CorrectionListe implements OnInit {
   private readonly service = inject(ExamenService);
+  private readonly operation = inject(OperationService);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
 
@@ -31,7 +32,6 @@ export class CorrectionListe implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly enCours = signal(false);
-  readonly confirmerPublication = signal(false);
   readonly libellesEtat = LIBELLES_ETAT_CORRECTION;
   readonly voitSuivi = this.auth.aRole('ADMIN', 'PROF', 'SURVEILLANT');
   corrigeVisible = false;
@@ -113,19 +113,26 @@ export class CorrectionListe implements OnInit {
     return l.etat === 'CORRIGEE' || !this.aFaireParMoi(l) ? 'Revoir' : 'Corriger';
   }
 
-  publier(): void {
+  /** Une seule confirmation, qui dit ce que les eleves verront (l'intercepteur ne redemande pas). */
+  async publier(): Promise<void> {
+    const anonyme = !!this.liste()?.anonyme;
+    const message = `Les eleves verront leur note, la moyenne de l'examen et le detail de leur copie${this.corrigeVisible ? ', avec le corrige' : ''}.`
+      + (anonyme ? ' Les noms des eleves apparaitront dans la correction.' : '')
+      + (this.prevenir ? ' Un message WhatsApp partira vers chaque eleve et son parent.' : '')
+      + ' Vous pourrez retirer la publication plus tard.';
+    if (!(await this.operation.confirmer({ titre: 'Publier les notes ?', message, libelleAction: 'Publier' }))) {
+      return;
+    }
     this.enCours.set(true);
     this.service.publierNotes(this.id, this.corrigeVisible, this.prevenir).subscribe({
       next: (l) => {
         this.enCours.set(false);
-        this.confirmerPublication.set(false);
         this.recevoir(l);
         this.succes.set('Notes publiees : les eleves les voient dans leur espace.' + (this.prevenir ? ' Messages WhatsApp en cours d\'envoi.' : ''));
         this.prevenir = false;
       },
       error: (e) => {
         this.enCours.set(false);
-        this.confirmerPublication.set(false);
         this.erreur.set(e?.error?.message ?? 'Publication impossible.');
       }
     });

@@ -1,0 +1,79 @@
+.bloc {
+  display: block;
+  color: var(--couleur-texte-doux);
+}
+
+.recherche-vente {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  .champ {
+    flex: 1;
+    margin: 0;
+  }
+}
+
+.resume-vente {
+  margin-bottom: 0.8rem;
+
+  .du {
+    color: #b54708;
+    font-weight: 600;
+  }
+}
+
+.quantite-retour {
+  width: 90px;
+  text-align: right;
+}
+
+.choix-client {
+  position: relative;
+  margin-top: 1rem;
+
+  .suggestions {
+    position: absolute;
+    z-index: 5;
+    left: 0;
+    right: 0;
+    margin: 0.2rem 0 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: #fff;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+
+    button {
+      width: 100%;
+      padding: 0.45rem 0.6rem;
+      border: none;
+      background: none;
+      text-align: left;
+      cursor: pointer;
+      font: inherit;
+
+      &:hover {
+        background: #f2f4f7;
+      }
+
+      small {
+        margin-left: 0.4rem;
+        color: var(--couleur-texte-doux);
+      }
+    }
+  }
+
+  .choisi {
+    display: block;
+    margin-top: 0.3rem;
+    color: #067647;
+    font-weight: 600;
+  }
+}
+
+.bilan-retour {
+  margin-top: 1rem;
+}

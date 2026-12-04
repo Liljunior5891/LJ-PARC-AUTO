@@ -15,6 +15,8 @@ export interface ReglagesPdv {
   fondsReserveActif?: boolean;
   /** Versement des associes a tout moment (sur la part deja gagnee du mois) ; faux : a la fin du mois. */
   versementAssociesAnticipe?: boolean;
+  /** Caisses comptees coupure par coupure ; faux : par montant total. */
+  comptageParBillettage?: boolean;
 }
 
 // ------------------------------------------------------------ fonds de reserve

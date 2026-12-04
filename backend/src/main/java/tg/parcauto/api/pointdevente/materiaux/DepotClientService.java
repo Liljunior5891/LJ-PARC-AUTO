@@ -59,6 +59,8 @@ public class DepotClientService {
     private final tg.parcauto.api.pointdevente.caisse.PerimetreCaisse perimetre;
     /** Versements de ventes a credit payes avec le compte client. */
     private final ReglementClientRepository reglements;
+    /** Avoirs des retours valides (echanges) : ils creditent le compte. */
+    private final RetourClientRepository retours;
 
     // ------------------------------------------------------------------ dto
 
@@ -89,7 +91,8 @@ public class DepotClientService {
     public record Achat(Long venteId, String numero, Instant date, BigDecimal total, BigDecimal payeParDepot) {
     }
 
-    public record CompteDepot(Long clientId, String clientNom, BigDecimal solde, BigDecimal deposes,
+    /** remboursable : part du solde qui peut sortir en especes (les avoirs de retour en sont exclus). */
+    public record CompteDepot(Long clientId, String clientNom, BigDecimal solde, BigDecimal remboursable, BigDecimal deposes,
                               BigDecimal utilises, BigDecimal rembourses, BigDecimal enAttente,
                               List<Operation> operations, List<Achat> achats) {
     }
@@ -111,6 +114,9 @@ public class DepotClientService {
         }
         for (Object[] l : reglements.payesParCompte(ids)) {
             soldes.merge((Long) l[0], ((BigDecimal) l[1]).negate(), BigDecimal::add);
+        }
+        for (Object[] l : retours.avoirsParClient(ids)) {
+            soldes.merge((Long) l[0], (BigDecimal) l[1], BigDecimal::add);
         }
         return soldes;
     }
@@ -134,6 +140,57 @@ public class DepotClientService {
         return client;
     }
 
+    /**
+     * Part du solde remboursable en especes. Un avoir de retour sert a des achats,
+     * jamais a sortir de l'argent. Le compte est rejoue dans l'ordre des dates :
+     * un achat consomme d'abord l'avoir deja acquis, puis l'argent depose ; un
+     * achat anterieur a l'avoir ne l'entame donc pas. Ce qui reste d'avoir est
+     * retire du montant remboursable.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal remboursable(Long clientId) {
+        record Evenement(Instant date, int ordre, BigDecimal montant) {
+        }
+        List<Evenement> evenements = new java.util.ArrayList<>();
+        // A date egale : l'avoir, puis les depots, puis ce qui les consomme.
+        for (Object[] l : retours.avoirsDates(clientId)) {
+            evenements.add(new Evenement((Instant) l[0], 0, (BigDecimal) l[1]));
+        }
+        for (Object[] l : repository.mouvementsDates(clientId)) {
+            evenements.add(new Evenement((Instant) l[0], 1, (BigDecimal) l[1]));
+        }
+        for (Object[] l : ventes.payesParDepotDates(clientId)) {
+            evenements.add(new Evenement((Instant) l[0], 2, (BigDecimal) l[1]));
+        }
+        for (Object[] l : reglements.payesParCompteDates(clientId)) {
+            evenements.add(new Evenement((Instant) l[0], 2, (BigDecimal) l[1]));
+        }
+        evenements.sort(java.util.Comparator.comparing(Evenement::date, java.util.Comparator.nullsFirst(
+                java.util.Comparator.naturalOrder())).thenComparingInt(Evenement::ordre));
+
+        BigDecimal avoir = BigDecimal.ZERO;
+        for (Evenement e : evenements) {
+            switch (e.ordre()) {
+                case 0 -> avoir = avoir.add(e.montant());
+                // Un remboursement ne puise jamais dans l'avoir : rien a faire ici.
+                case 1 -> { }
+                default -> avoir = avoir.subtract(e.montant().min(avoir));
+            }
+        }
+        return solde(clientId).subtract(avoir).max(BigDecimal.ZERO);
+    }
+
+    /** Comme exigerSolde, pour un remboursement : l'avoir de retour n'est pas rendu en especes. */
+    private ClientPdv exigerRemboursable(Long clientId, BigDecimal montant) {
+        ClientPdv client = clients.verrouiller(clientId).orElseThrow(() -> ResourceNotFoundException.of("Client", clientId));
+        BigDecimal remboursable = remboursable(clientId);
+        if (montant.compareTo(remboursable) > 0) {
+            throw new BusinessException("Seuls " + entier(remboursable) + " F du compte de " + client.getNom()
+                    + " sont remboursables : un avoir de retour de marchandise sert a des achats, il n'est pas rendu en especes");
+        }
+        return client;
+    }
+
     // --------------------------------------------------------------- compte
 
     @Transactional(readOnly = true)
@@ -141,7 +198,10 @@ public class DepotClientService {
         reglages.exiger();
         ClientPdv client = clients.findById(clientId).orElseThrow(() -> ResourceNotFoundException.of("Client", clientId));
         List<DepotClient> liste = repository.findByClientIdOrderByDateOperationDesc(clientId);
-        BigDecimal deposes = repository.total(clientId, DepotClient.Type.DEPOT, VALIDES);
+        List<RetourClient> avoirs = retours.findByClientIdAndStatutOrderByDateRetourDesc(clientId, RetourClient.Statut.VALIDE)
+                .stream().filter(r -> r.getMontantAvoir().signum() > 0).toList();
+        BigDecimal deposes = repository.total(clientId, DepotClient.Type.DEPOT, VALIDES)
+                .add(avoirs.stream().map(RetourClient::getMontantAvoir).reduce(BigDecimal.ZERO, BigDecimal::add));
         BigDecimal rembourses = repository.total(clientId, DepotClient.Type.REMBOURSEMENT, VALIDES);
         BigDecimal attente = repository.total(clientId, DepotClient.Type.REMBOURSEMENT, Set.of(DepotClient.Statut.EN_ATTENTE));
         List<Achat> achats = new ArrayList<>(ventes.achatsParDepot(clientId).stream()
@@ -154,8 +214,18 @@ public class DepotClientService {
         achats.sort(Comparator.comparing(Achat::date).reversed());
         BigDecimal utilises = achats.stream().map(Achat::payeParDepot).reduce(BigDecimal.ZERO, BigDecimal::add);
         // Le solde affiche est celui que controle exigerSolde : une seule formule.
-        return new CompteDepot(clientId, client.getNom(), solde(clientId),
-                deposes, utilises, rembourses, attente, liste.stream().map(d -> operation(d, null)).toList(), achats);
+        // Les avoirs des retours (echanges) figurent parmi les operations, sous leur propre type.
+        List<Operation> operations = new ArrayList<>(liste.stream().map(d -> operation(d, null)).toList());
+        for (RetourClient r : avoirs) {
+            operations.add(new Operation(r.getId(), r.getNumero(), DepotClient.Type.AVOIR, clientId, client.getNom(),
+                    client.getTelephone(), r.getMontantAvoir(), null, "Avoir de retour", null, null, null, BigDecimal.ZERO,
+                    null, "Retour de la vente " + r.getVente().getNumero() + " : " + r.getMotif(), DepotClient.Statut.VALIDE,
+                    r.getAuteurNom(), r.getTraiteLe() == null ? r.getDateRetour() : r.getTraiteLe(), r.getTraitePar(),
+                    r.getTraiteLe(), null, null));
+        }
+        operations.sort(Comparator.comparing(Operation::date, Comparator.nullsLast(Comparator.reverseOrder())));
+        return new CompteDepot(clientId, client.getNom(), solde(clientId), remboursable(clientId),
+                deposes, utilises, rembourses, attente, operations, achats);
     }
 
     /** Remboursements qui attendent le gerant (validations et notifications). */
@@ -226,7 +296,9 @@ public class DepotClientService {
         if (!d.getSession().ouverte()) {
             throw new BusinessException("La session " + d.getSession().getNumero() + " est fermee : ce depot ne peut plus etre annule");
         }
-        exigerSolde(d.getClient().getId(), d.getMontant());
+        // Annuler un depot rend son argent a la caisse : il doit etre couvert par la part
+        // remboursable, jamais par un avoir de retour (qui ne sort pas en especes).
+        exigerRemboursable(d.getClient().getId(), d.getMontant());
         d.setStatut(DepotClient.Statut.ANNULE);
         d.setTraitePar(gerant.getNomComplet());
         d.setTraiteLe(Instant.now());
@@ -243,7 +315,7 @@ public class DepotClientService {
     public Operation demanderRemboursement(Long clientId, RemboursementRequete r, UtilisateurPrincipal auteur) {
         reglages.exiger();
         BigDecimal montant = montant(r.montant());
-        ClientPdv client = exigerSolde(clientId, montant);
+        ClientPdv client = exigerRemboursable(clientId, montant);
         DepotClient d = new DepotClient();
         d.setNumero(numerotation.prochainNumero("RBD"));
         d.setClient(client);

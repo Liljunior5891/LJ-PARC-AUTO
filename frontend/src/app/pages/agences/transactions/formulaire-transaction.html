@@ -122,12 +122,12 @@
         <!-- 4. Client -->
         <section class="etape">
           <h3 class="titre-etape"><span class="numero">4</span> Client
-            <small>{{ estTransfert() ? 'piece d\'identite conseillee pour un transfert' : 'facultatif' }}</small>
+            <small>{{ estTransfert() ? 'telephone obligatoire, piece d\'identite conseillee pour un transfert' : 'telephone obligatoire' }}</small>
           </h3>
           <div class="grille-formulaire">
             <div class="champ client">
-              <label for="tx-tel">Telephone</label>
-              <input id="tx-tel" name="tel" type="tel" maxlength="30" [(ngModel)]="clientTelephone"
+              <label for="tx-tel">Telephone <span class="requis">*</span></label>
+              <input id="tx-tel" name="tel" type="tel" maxlength="30" required [(ngModel)]="clientTelephone"
                      (ngModelChange)="chercherClient($event); recalculer()" autocomplete="off" placeholder="90 00 00 00" />
               @if (suggestions().length) {
                 <ul class="suggestions" role="listbox">
@@ -160,7 +160,7 @@
             }
             @if (estRecharge()) {
               <div class="champ">
-                <label for="tx-carte">Numero de la carte *</label>
+                <label for="tx-carte">Numero de la carte <span class="requis">*</span></label>
                 <input id="tx-carte" name="carte" maxlength="30" inputmode="numeric" required [(ngModel)]="carte"
                        placeholder="4 derniers chiffres gardes" />
               </div>
@@ -220,7 +220,7 @@
             @if (a.baremeExemple) { <small class="exemple">Bareme d'exemple : a remplacer par le bareme reel.</small> }
             @if (commissionModifiee()) {
               <div class="champ">
-                <label for="tx-motif">Motif ({{ a.commissionProposee | number: '1.0-0' }} F proposes) *</label>
+                <label for="tx-motif">Motif ({{ a.commissionProposee | number: '1.0-0' }} F proposes) <span class="requis">*</span></label>
                 <input id="tx-motif" name="motif" maxlength="255" [(ngModel)]="motifCommission" />
               </div>
             }

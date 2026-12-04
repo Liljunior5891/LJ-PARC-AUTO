@@ -182,6 +182,9 @@ function decrire(req: HttpRequest<unknown>): DemandeConfirmation {
       message: 'Plus aucune vente ne sera possible sur cette caisse avant une nouvelle ouverture.',
       libelleAction: 'Fermer la caisse' };
   }
+  if (segments[0] === 'examen') {
+    return decrireExamen(req.method, segments);
+  }
   if (segments.includes('marketplace')) {
     const marketplace = decrireMarketplace(req.method, dernier);
     if (marketplace) {
@@ -211,6 +214,70 @@ function decrire(req: HttpRequest<unknown>): DemandeConfirmation {
         titre: `Enregistrer les modifications ${ressource.le === "l'" ? 'de l\'' : ressource.le === 'la ' ? 'de la ' : 'du '}${ressource.nom} ?`,
         libelleAction: 'Enregistrer'
       };
+  }
+}
+
+/** Noms des elements de Nova Examen, par segment d'adresse. */
+const RESSOURCES_EXAMEN: Record<string, Ressource> = {
+  etablissements: { nom: 'etablissement', le: "l'", un: 'un ' },
+  annees: { nom: 'annee scolaire', le: "l'", un: 'une ' },
+  periodes: { nom: 'periode', le: 'la ', un: 'une ' },
+  filieres: { nom: 'filiere', le: 'la ', un: 'une ' },
+  classes: { nom: 'classe', le: 'la ', un: 'une ' },
+  matieres: { nom: 'matiere', le: 'la ', un: 'une ' },
+  profs: { nom: 'professeur', le: 'le ', un: 'un ' },
+  eleves: { nom: 'eleve', le: "l'", un: 'un ' },
+  examens: { nom: 'examen', le: "l'", un: 'un ' },
+  questions: { nom: 'question', le: 'la ', un: 'une ' }
+};
+
+/** Operations de Nova Examen : l'adresse dit l'action, le titre la nomme. */
+function decrireExamen(methode: string, segments: string[]): DemandeConfirmation {
+  const dernier = segments[segments.length - 1] ?? '';
+  switch (dernier) {
+    case 'publication':
+      return methode === 'DELETE'
+        ? { titre: 'Retirer la publication des notes ?', message: 'Les eleves ne verront plus leur note ni leur copie corrigee.',
+          libelleAction: 'Retirer', danger: true }
+        : { titre: 'Publier les notes ?', libelleAction: 'Publier' };
+    case 'deblocage':
+      return { titre: 'Debloquer la copie ?', message: "L'eleve peut reprendre la ou il en etait.", libelleAction: 'Debloquer' };
+    case 'temps':
+      return { titre: "Accorder du temps a l'eleve ?", libelleAction: 'Accorder' };
+    case 'remise':
+      return { titre: "Remettre la copie a la place de l'eleve ?",
+        message: "Ses reponses deja enregistrees sont gardees ; il ne pourra plus rien changer.", libelleAction: 'Remettre', danger: true };
+    case 'mot-de-passe':
+      return { titre: "Donner un nouveau mot de passe a l'eleve ?",
+        message: "L'ancien ne marchera plus : remettez-lui le nouveau, il le changera a sa connexion.", libelleAction: 'Generer' };
+    case 'ordre':
+      return { titre: "Enregistrer le nouvel ordre des questions ?", libelleAction: 'Enregistrer' };
+    case 'media':
+      return methode === 'DELETE'
+        ? { titre: 'Retirer le media de la question ?', libelleAction: 'Retirer', danger: true }
+        : { titre: 'Joindre ce media a la question ?', libelleAction: 'Joindre' };
+    case 'suggestion':
+      return { titre: "Demander une proposition de note a l'IA ?",
+        message: 'La reponse de l\'eleve lui est envoyee ; vous gardez la decision.', libelleAction: 'Demander' };
+    case 'import':
+      return segments.includes('questions')
+        ? { titre: 'Importer les questions du fichier ?', message: 'Elles sont ajoutees a la fin de l\'examen.', libelleAction: 'Importer' }
+        : { titre: 'Importer les eleves du fichier ?', message: 'Rien n\'est cree si une seule ligne est en erreur.', libelleAction: 'Importer' };
+  }
+  if (segments.includes('correction') && segments.includes('copies')) {
+    return { titre: 'Enregistrer la correction de la copie ?', libelleAction: 'Enregistrer' };
+  }
+  const ressource = [...segments].reverse().map((s) => RESSOURCES_EXAMEN[s]).find(Boolean)
+    ?? { nom: 'element', le: "l'", un: 'un ' };
+  const de = ressource.le === "l'" ? "de l'" : ressource.le === 'la ' ? 'de la ' : 'du ';
+  switch (methode) {
+    case 'POST':
+      return { titre: `Creer ${ressource.un}${ressource.nom} ?`, libelleAction: 'Creer' };
+    case 'DELETE':
+      return { titre: `Supprimer ${ressource.le}${ressource.nom} ?`, message: 'Cette action ne peut pas etre defaite.',
+        libelleAction: 'Supprimer', danger: true };
+    default:
+      return { titre: `Enregistrer les modifications ${de}${ressource.nom} ?`, libelleAction: 'Enregistrer' };
   }
 }
 

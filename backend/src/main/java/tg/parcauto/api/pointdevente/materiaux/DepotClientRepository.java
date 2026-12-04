@@ -71,4 +71,17 @@ public interface DepotClientRepository extends JpaRepository<DepotClient, Long> 
             order by d.traiteLe
             """)
     List<DepotClient> remboursementsBanque(@Param("fin") Instant fin);
+
+    /** [date, montant signe] des depots et remboursements d'un client comptes dans son solde, pour l'historique. */
+    @Query("""
+            select d.dateOperation, case when d.type = tg.parcauto.api.pointdevente.materiaux.DepotClient.Type.DEPOT
+                                         then d.montant else -d.montant end
+            from DepotClient d
+            where d.client.id = :client
+              and d.type <> tg.parcauto.api.pointdevente.materiaux.DepotClient.Type.AVOIR
+              and (d.statut = tg.parcauto.api.pointdevente.materiaux.DepotClient.Statut.VALIDE
+                   or (d.type = tg.parcauto.api.pointdevente.materiaux.DepotClient.Type.REMBOURSEMENT
+                       and d.statut = tg.parcauto.api.pointdevente.materiaux.DepotClient.Statut.EN_ATTENTE))
+            """)
+    List<Object[]> mouvementsDates(@Param("client") Long clientId);
 }

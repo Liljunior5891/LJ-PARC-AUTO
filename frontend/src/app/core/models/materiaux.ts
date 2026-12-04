@@ -21,6 +21,10 @@ export interface ReglagesMateriaux {
   livraisonDifferee: boolean;
   /** Vendre plus que le disponible : le surplus reste a livrer a l'arrivage. */
   venteSurArrivage: boolean;
+  /** Mention de non-reprise imprimee sur la facture et le recu ; vide : aucune. */
+  mentionNonRetour?: string | null;
+  /** Retour pour echange possible pendant ce nombre de jours ; 0 : sans limite. */
+  delaiEchangeJours?: number | null;
 }
 
 export type TypeClientPdv = 'PARTICULIER' | 'ARTISAN' | 'ENTREPRISE' | 'ADMINISTRATION' | 'ONG';
@@ -79,7 +83,8 @@ export interface ClientPdv extends DetailsClientPdv {
 
 // ------------------------------------------------------- depot d'argent
 
-export type TypeDepotClient = 'DEPOT' | 'REMBOURSEMENT';
+/** AVOIR : credit d'un retour de marchandise, utilisable en achats, non remboursable. */
+export type TypeDepotClient = 'DEPOT' | 'REMBOURSEMENT' | 'AVOIR';
 export type StatutDepotClient = 'EN_ATTENTE' | 'VALIDE' | 'REFUSE' | 'ANNULE';
 export type SourceDepotClient = 'CAISSE' | 'BANQUE';
 
@@ -114,6 +119,8 @@ export interface CompteDepot {
   clientId: number;
   clientNom: string;
   solde: number;
+  /** Part du solde qui peut etre rendue en especes (sans les avoirs de retour). */
+  remboursable: number;
   deposes: number;
   utilises: number;
   rembourses: number;
@@ -332,6 +339,10 @@ export interface EncaissementDevis {
   acompte?: number | null;
   /** Part payee avec l'argent depose par le client. */
   depot?: number | null;
+  /** Le caissier a confirme la vente sur le stock reserve ou au-dela du stock. */
+  stockConfirme?: boolean;
+  /** Facture et recu sans le detail des remises (prix nets). */
+  remisesMasquees?: boolean;
   /** Ce que le client emporte maintenant ; absent : tout. */
   emportes?: { articleId: number; conditionnementId?: number | null; quantite: number; lieuId?: number | null; quantiteLieu?: number | null }[] | null;
 }
@@ -354,4 +365,68 @@ export interface ConditionnementRequete {
   prixVente: number;
   codeBarres?: string | null;
   actif?: boolean;
+}
+
+// ------------------------------------------------------ retours et echanges
+
+export type StatutRetour = 'EN_ATTENTE' | 'VALIDE' | 'REFUSE' | 'ANNULE';
+export type EtatRetour = 'BON' | 'ABIME';
+
+/** Ligne d'une vente proposee au retour : ce qui peut encore etre rendu. */
+export interface LigneRetournable {
+  ligneId: number;
+  articleId: number;
+  libelle: string;
+  unite?: string | null;
+  quantite: number;
+  livree: number;
+  enAttente: number;
+  retournable: number;
+  /** Prix unitaire reellement paye (remises deduites). */
+  prixNet: number;
+}
+
+export interface VenteRetournable {
+  venteId: number;
+  numero: string;
+  dateVente: string;
+  clientId?: number | null;
+  clientNom?: string | null;
+  total: number;
+  resteDu: number;
+  delaiJours: number;
+  limite?: string | null;
+  horsDelai: boolean;
+  lignes: LigneRetournable[];
+}
+
+export interface RetourDemande {
+  venteId: number;
+  clientId?: number | null;
+  lieuId?: number | null;
+  motif: string;
+  lignes: { ligneId: number; quantite: number; etat: EtatRetour }[];
+}
+
+export interface RetourClient {
+  id: number;
+  numero: string;
+  venteId: number;
+  venteNumero: string;
+  dateVente: string;
+  clientId: number;
+  clientNom: string;
+  lieuNom?: string | null;
+  dateRetour: string;
+  auteurNom: string;
+  motif: string;
+  montantBrut: number;
+  montant: number;
+  montantDeduit: number;
+  montantAvoir: number;
+  statut: StatutRetour;
+  traitePar?: string | null;
+  traiteLe?: string | null;
+  motifRefus?: string | null;
+  lignes: { ligneVenteId: number; libelle: string; unite?: string | null; quantite: number; etat: EtatRetour; total: number }[];
 }

@@ -61,12 +61,16 @@ class CaisseServiceTest {
             return i.getArgument(0);
         });
         when(sortiesAttente.findBySessionIdOrderByDemandeeLeAscIdAsc(anyLong())).thenReturn(demandes);
-        service = new CaisseService(sessions, mouvements, ventes, reglementsClients, commandes, mock(NumerotationService.class),
+        // Par defaut, caisses comptees par billettage.
+        org.mockito.Mockito.lenient().when(reglages.lire()).thenReturn(new tg.parcauto.api.pointdevente.reglage.ReglagePdvService.Reglages(
+                false, false, BigDecimal.ZERO, false, 5, BigDecimal.TEN, false, false));
+        service = new CaisseService(sessions, reglages, mouvements, ventes, reglementsClients, commandes, mock(NumerotationService.class),
                 mock(GestionCaisseService.class), mock(SessionTravailService.class),
                 mock(tg.parcauto.api.pointdevente.materiaux.SoldeResteRepository.class),
                 mock(tg.parcauto.api.pointdevente.tresorerie.RemiseCaisseRepository.class),
                 sortiesAttente, depensesEnAttente(), new CircuitDepensesCaisse(reglages, sessions),
-                mock(tg.parcauto.api.pointdevente.materiaux.DepotClientRepository.class));
+                mock(tg.parcauto.api.pointdevente.materiaux.DepotClientRepository.class),
+                mock(tg.parcauto.api.pointdevente.materiaux.RetourClientRepository.class));
         org.mockito.Mockito.lenient().when(sortiesAttente.enAttenteSession(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(BigDecimal.ZERO);
 

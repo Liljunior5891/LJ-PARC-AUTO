@@ -23,6 +23,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
+import tg.parcauto.api.common.ChartePdf;
 import tg.parcauto.api.common.PolicesPdf;
 import tg.parcauto.api.exploitation.client.Client;
 import tg.parcauto.api.parametrage.Societe;
@@ -33,6 +34,7 @@ import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Locale;
@@ -56,9 +58,9 @@ import java.util.stream.Collectors;
 public class FacturePdfService {
 
     /** Bleu de l'application (menu, boutons). */
-    private static final Color BLEU = new Color(31, 111, 209);
+    private static final Color BLEU = ChartePdf.BLEU;
     /** Anthracite du bandeau du bas et des titres. */
-    private static final Color SOMBRE = new Color(34, 39, 46);
+    private static final Color SOMBRE = ChartePdf.SOMBRE;
     private static final Color TEXTE = new Color(55, 62, 72);
     private static final Color GRIS = new Color(110, 118, 130);
     private static final Color FILET = new Color(222, 226, 232);
@@ -78,11 +80,23 @@ public class FacturePdfService {
         Facture facture = repository.chargerAvecLignes(factureId)
                 .orElseThrow(() -> new BusinessException("Facture introuvable : " + factureId));
         Societe societe = societeService.entite();
+        return composer(facture, societe, SocieteService.modele(societe), societe.getFormatDocuments());
+    }
 
+    /**
+     * Apercu d'un modele et d'un format, sur une facture d'exemple : l'entreprise
+     * voit ses propres logo, coordonnees et mentions avant d'enregistrer son choix.
+     */
+    public byte[] apercu(ChartePdf.Modele modele, String format) {
+        Societe societe = societeService.entite();
+        return composer(factureExemple(societe), societe, modele, "A5".equals(format) ? "A5" : "A4");
+    }
+
+    private byte[] composer(Facture facture, Societe societe, ChartePdf.Modele modele, String format) {
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, MARGE_COTE, MARGE_COTE, MARGE_HAUTE, MARGE_BASSE);
         PdfWriter writer = PdfWriter.getInstance(document, sortie);
-        writer.setPageEvent(new Decor(societe, facture.getStatut() == StatutFacture.BROUILLON));
+        writer.setPageEvent(new Decor(societe, facture.getStatut() == StatutFacture.BROUILLON, modele));
         document.open();
 
         enTete(document, facture, societe);
@@ -90,15 +104,58 @@ public class FacturePdfService {
         pied(document, facture, societe);
 
         document.close();
-        return societeService.auFormat(sortie.toByteArray());
+        return societeService.auFormat(sortie.toByteArray(), format);
+    }
+
+    /** Facture fictive de l'apercu : jamais enregistree. */
+    private static Facture factureExemple(Societe societe) {
+        Client client = new Client();
+        client.setRaisonSociale("Client Exemple SARL");
+        client.setPersonneContact("M. Koffi Mensah");
+        client.setTelephone("+228 90 00 00 00");
+        client.setEmail("contact@client-exemple.tg");
+        client.setAdresse("12 rue du Commerce");
+        client.setVille("Lomé");
+        client.setIdentifiantFiscal("1000123456");
+
+        Facture facture = new Facture();
+        facture.setClient(client);
+        facture.setNumero("FAC-2026-0001");
+        facture.setStatut(StatutFacture.NON_PAYEE);
+        facture.setDateEmission(LocalDate.now());
+        facture.setDateEcheance(LocalDate.now().plusDays(30));
+        Object[][] lignes = {
+                {"Ciment CPJ 45 - sac de 50 kg", "sac", 40, 5_500},
+                {"Fer à béton de 10 - barre de 12 m", "barre", 25, 4_800},
+                {"Transport et livraison sur chantier", null, 1, 25_000},
+                {"Main-d'œuvre de déchargement", "h", 6, 2_500}};
+        BigDecimal ht = BigDecimal.ZERO;
+        for (Object[] l : lignes) {
+            FactureLigne ligne = new FactureLigne();
+            ligne.setDesignation((String) l[0]);
+            ligne.setUnite((String) l[1]);
+            ligne.setQuantite(BigDecimal.valueOf((Integer) l[2]));
+            ligne.setPrixUnitaire(BigDecimal.valueOf((Integer) l[3]));
+            ligne.setMontant(ligne.getQuantite().multiply(ligne.getPrixUnitaire()));
+            ht = ht.add(ligne.getMontant());
+            facture.getLignes().add(ligne);
+        }
+        BigDecimal taux = societe.getTauxTva() == null ? BigDecimal.valueOf(18) : societe.getTauxTva();
+        BigDecimal tva = ht.multiply(taux).divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP);
+        facture.setTauxTva(taux);
+        facture.setMontantHt(ht);
+        facture.setMontantTva(tva);
+        facture.setMontantTtc(ht.add(tva));
+        return facture;
     }
 
     /**
-     * Decor de page commun aux documents remis au client (facture, contrat) :
-     * bandeaux, logo, coordonnees et identifiants de l'emetteur.
+     * Decor de page commun aux documents remis au client (facture, devis, bons,
+     * contrat) : bandeaux, logo, coordonnees et identifiants de l'emetteur, au
+     * modele choisi par l'entreprise. Il fixe aussi les couleurs du contenu.
      */
     public PdfPageEventHelper decorPage(Societe societe, boolean brouillon) {
-        return new Decor(societe, brouillon);
+        return new Decor(societe, brouillon, SocieteService.modele(societe));
     }
 
     public String nomFichier(Long factureId) {
@@ -123,7 +180,7 @@ public class FacturePdfService {
     private PdfPCell blocClient(Client client) {
         PdfPCell cellule = new PdfPCell();
         cellule.setPaddingTop(28);
-        cellule.addElement(paragraphe("FACTURÉ À :", police(9, Font.BOLD, BLEU), 0));
+        cellule.addElement(paragraphe("FACTURÉ À :", police(9, Font.BOLD, ChartePdf.titre()), 0));
         cellule.addElement(paragraphe(client.getRaisonSociale(), police(17, Font.BOLD, SOMBRE), 2));
         if (renseigne(client.getPersonneContact())) {
             cellule.addElement(paragraphe("À l'attention de " + client.getPersonneContact(),
@@ -145,7 +202,7 @@ public class FacturePdfService {
         PdfPCell cellule = new PdfPCell();
         cellule.addElement(paragraphe("FACTURE", police(30, Font.BOLD, SOMBRE), 0));
 
-        PdfPTable references = new PdfPTable(new float[]{40f, 60f});
+        PdfPTable references = new PdfPTable(new float[]{48f, 52f});
         references.setWidthPercentage(100);
         references.setSpacingBefore(10);
         ligneDetail(references, "Facture n° :", facture.getNumero());
@@ -160,8 +217,8 @@ public class FacturePdfService {
 
         // Coordonnees bancaires : le moyen de reglement, comme sur la maquette.
         if (renseigne(societe.getBanque()) || renseigne(societe.getCompteBancaire())) {
-            cellule.addElement(paragraphe("Règlement", police(11, Font.BOLD, BLEU), 12));
-            PdfPTable reglement = new PdfPTable(new float[]{40f, 60f});
+            cellule.addElement(paragraphe("Règlement", police(11, Font.BOLD, ChartePdf.titre()), 12));
+            PdfPTable reglement = new PdfPTable(new float[]{48f, 52f});
             reglement.setWidthPercentage(100);
             reglement.setSpacingBefore(3);
             ligneDetail(reglement, "Banque :", societe.getBanque());
@@ -189,35 +246,44 @@ public class FacturePdfService {
     // ------------------------------------------------------------------
 
     private void tableauLignes(Document document, Facture facture) {
-        PdfPTable table = new PdfPTable(new float[]{6f, 33f, 14f, 15f, 14f, 18f});
+        // La colonne du vehicule n'apparait que si une ligne en porte un.
+        boolean vehicules = facture.getLignes().stream().anyMatch(l -> l.getCamion() != null);
+        PdfPTable table = new PdfPTable(vehicules ? new float[]{6f, 33f, 14f, 15f, 14f, 18f}
+                : new float[]{7f, 45f, 16f, 14f, 18f});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         table.setTableEvent(new CadreTableau());
 
         entete(table, "N°", Element.ALIGN_CENTER);
         entete(table, "DÉSIGNATION", Element.ALIGN_LEFT);
-        entete(table, "VÉHICULE", Element.ALIGN_LEFT);
+        if (vehicules) {
+            entete(table, "VÉHICULE", Element.ALIGN_LEFT);
+        }
         entete(table, "PRIX UNITAIRE", Element.ALIGN_RIGHT);
         entete(table, "QTÉ", Element.ALIGN_CENTER);
         entete(table, "TOTAL", Element.ALIGN_RIGHT);
 
         int numero = 1;
         for (FactureLigne ligne : facture.getLignes()) {
-            cellule(table, String.format("%02d", numero++), Element.ALIGN_CENTER);
-            cellule(table, ligne.getDesignation(), Element.ALIGN_LEFT);
-            cellule(table, ligne.getCamion() == null ? "-" : ligne.getCamion().getImmatriculation(),
-                    Element.ALIGN_LEFT);
-            cellule(table, montant(ligne.getPrixUnitaire()), Element.ALIGN_RIGHT);
+            // Moderne : lignes alternees sur fond gris clair, sans filet vertical.
+            Color fond = ChartePdf.moderne() && numero % 2 == 0 ? ChartePdf.ZEBRE : null;
+            cellule(table, String.format("%02d", numero++), Element.ALIGN_CENTER, fond);
+            cellule(table, ligne.getDesignation(), Element.ALIGN_LEFT, fond);
+            if (vehicules) {
+                cellule(table, ligne.getCamion() == null ? "-" : ligne.getCamion().getImmatriculation(),
+                        Element.ALIGN_LEFT, fond);
+            }
+            cellule(table, montant(ligne.getPrixUnitaire()), Element.ALIGN_RIGHT, fond);
             cellule(table, montant(ligne.getQuantite())
-                    + (ligne.getUnite() == null ? "" : " " + ligne.getUnite()), Element.ALIGN_CENTER);
-            cellule(table, montant(ligne.getMontant()), Element.ALIGN_RIGHT);
+                    + (ligne.getUnite() == null ? "" : " " + ligne.getUnite()), Element.ALIGN_CENTER, fond);
+            cellule(table, montant(ligne.getMontant()), Element.ALIGN_RIGHT, fond);
         }
         document.add(table);
     }
 
     private void entete(PdfPTable table, String texte, int alignement) {
         // Le fond bleu arrondi est dessine par CadreTableau, sous les cellules.
-        PdfPCell cellule = new PdfPCell(new Phrase(texte, police(8.5f, Font.BOLD, Color.WHITE)));
+        PdfPCell cellule = new PdfPCell(new Phrase(texte, police(8.5f, Font.BOLD, ChartePdf.texteAccent())));
         cellule.setHorizontalAlignment(alignement);
         cellule.setVerticalAlignment(Element.ALIGN_MIDDLE);
         cellule.setPaddingTop(9);
@@ -228,7 +294,7 @@ public class FacturePdfService {
         table.addCell(cellule);
     }
 
-    private void cellule(PdfPTable table, String texte, int alignement) {
+    private void cellule(PdfPTable table, String texte, int alignement, Color fond) {
         PdfPCell cellule = new PdfPCell(new Phrase(texte, police(9, Font.NORMAL, TEXTE)));
         cellule.setHorizontalAlignment(alignement);
         cellule.setVerticalAlignment(Element.ALIGN_MIDDLE);
@@ -236,8 +302,11 @@ public class FacturePdfService {
         cellule.setPaddingBottom(10);
         cellule.setPaddingLeft(8);
         cellule.setPaddingRight(8);
-        // Filets : bas de ligne et separations verticales, en gris clair.
-        cellule.setBorder(Rectangle.BOTTOM | Rectangle.RIGHT);
+        // Filets : bas de ligne et separations verticales, en gris clair (Moderne : bas de ligne seul).
+        cellule.setBorder(ChartePdf.moderne() ? Rectangle.BOTTOM : Rectangle.BOTTOM | Rectangle.RIGHT);
+        if (fond != null) {
+            cellule.setBackgroundColor(fond);
+        }
         cellule.setBorderColor(FILET);
         cellule.setBorderWidth(0.6f);
         table.addCell(cellule);
@@ -264,7 +333,7 @@ public class FacturePdfService {
 
         String conditions = joindre("\n", societe.getMentionsFacture(), facture.getObservations());
         if (!conditions.isBlank()) {
-            cellule.addElement(paragraphe("Conditions et mentions :", police(8.5f, Font.BOLD, BLEU), 12));
+            cellule.addElement(paragraphe("Conditions et mentions :", police(8.5f, Font.BOLD, ChartePdf.titre()), 12));
             Paragraph texte = paragraphe(conditions, police(8, Font.NORMAL, GRIS), 2);
             texte.setLeading(11);
             cellule.addElement(texte);
@@ -300,12 +369,12 @@ public class FacturePdfService {
         PdfPTable fort = new PdfPTable(new float[]{44f, 56f});
         fort.setWidthPercentage(100);
         PdfPCell libelle = sansBordure(new PdfPCell(new Phrase(reste ? "Reste à payer :" : "Total :",
-                police(11, Font.BOLD, Color.WHITE))));
+                police(11, Font.BOLD, ChartePdf.texteTotal()))));
         libelle.setHorizontalAlignment(Element.ALIGN_RIGHT);
         libelle.setPadding(10);
         PdfPCell valeur = sansBordure(new PdfPCell(new Phrase(
                 montant(reste ? facture.resteAPayer() : facture.getMontantTtc()) + " FCFA",
-                police(11, Font.BOLD, Color.WHITE))));
+                police(11, Font.BOLD, ChartePdf.texteTotal()))));
         valeur.setHorizontalAlignment(Element.ALIGN_RIGHT);
         valeur.setPadding(10);
         fort.addCell(libelle);
@@ -315,7 +384,7 @@ public class FacturePdfService {
         bloc.setColspan(2);
         bloc.setBorder(Rectangle.NO_BORDER);
         bloc.setPadding(0);
-        bloc.setCellEvent(new FondArrondi(BLEU, 7));
+        bloc.setCellEvent(new FondArrondi(ChartePdf.fondTotal(), ChartePdf.moderne() ? 0 : 7));
         totaux.addCell(bloc);
 
         if (reste) {
@@ -369,10 +438,14 @@ public class FacturePdfService {
         private final Societe societe;
         private final boolean brouillon;
         private final Optional<Image> logo;
+        private final ChartePdf.Modele modele;
 
-        Decor(Societe societe, boolean brouillon) {
+        Decor(Societe societe, boolean brouillon, ChartePdf.Modele modele) {
             this.societe = societe;
             this.brouillon = brouillon;
+            this.modele = modele;
+            // Les couleurs du contenu suivent le modele : fixe avant que le document ne soit compose.
+            ChartePdf.utiliser(modele);
             this.logo = societeService.octetsLogo().flatMap(octets -> {
                 try {
                     Image image = Image.getInstance(octets);
@@ -388,6 +461,113 @@ public class FacturePdfService {
 
         @Override
         public void onEndPage(PdfWriter writer, Document document) {
+            if (modele == ChartePdf.Modele.MODERNE) {
+                moderne(writer, document);
+            } else {
+                classique(writer, document);
+            }
+            if (brouillon) {
+                filigrane(writer, document.getPageSize());
+            }
+        }
+
+        /**
+         * Modele Moderne : bandeau anthracite plein sur toute la largeur (logo et nom en
+         * bleu du logo a gauche, identifiants a droite), barre aux quatre couleurs du logo Nova
+         * dessous ; en pied, un filet, les coordonnees en trois colonnes et une barre bleue.
+         */
+        private void moderne(PdfWriter writer, Document document) {
+            PdfContentByte dessous = writer.getDirectContentUnder();
+            PdfContentByte dessus = writer.getDirectContent();
+            Rectangle page = document.getPageSize();
+            float largeur = page.getWidth();
+            float haut = page.getHeight();
+
+            dessous.saveState();
+            dessous.setColorFill(SOMBRE);
+            dessous.rectangle(0, haut - 100, largeur, 100);
+            dessous.fill();
+            Color[] barre = {ChartePdf.JAUNE, ChartePdf.VERT, ChartePdf.BLEU_LOGO, ChartePdf.ROUGE_LOGO};
+            for (int i = 0; i < barre.length; i++) {
+                dessous.setColorFill(barre[i]);
+                dessous.rectangle(largeur * i / 4, haut - 105, largeur / 4 + 0.5f, 5);
+                dessous.fill();
+            }
+            dessous.setColorFill(ChartePdf.BLEU_LOGO);
+            dessous.rectangle(0, 0, largeur, 7);
+            dessous.fill();
+            dessous.restoreState();
+
+            // Logo et nom de l'emetteur.
+            float xTexte = MARGE_COTE;
+            if (logo.isPresent()) {
+                Image image = logo.get();
+                image.setAbsolutePosition(MARGE_COTE, haut - 50 - image.getScaledHeight() / 2);
+                try {
+                    dessus.addImage(image);
+                    xTexte += image.getScaledWidth() + 12;
+                } catch (Exception e) {
+                    log.warn("Logo non place sur la facture : {}", e.getMessage());
+                }
+            }
+            texte(dessus, societe.getNom().toUpperCase(Locale.FRENCH), policeDecor(17, Font.BOLD, ChartePdf.BLEU_LOGO),
+                    xTexte, haut - 50, Element.ALIGN_LEFT);
+            String sousTitre = joindre(" - ", societe.getFormeJuridique(), societe.getSigle()).toUpperCase(Locale.FRENCH);
+            if (!sousTitre.isBlank()) {
+                texte(dessus, sousTitre, policeDecor(7, Font.NORMAL, new Color(190, 196, 205)),
+                        xTexte, haut - 63, Element.ALIGN_LEFT);
+            }
+
+            // Identifiants legaux a droite du bandeau.
+            float y = haut - 42;
+            for (String ligne : new String[]{
+                    renseigne(societe.getNif()) ? "NIF : " + societe.getNif() : null,
+                    renseigne(societe.getRccm()) ? "RCCM : " + societe.getRccm() : null}) {
+                if (ligne != null) {
+                    texte(dessus, ligne, policeDecor(8.5f, Font.NORMAL, Color.WHITE), largeur - MARGE_COTE, y,
+                            Element.ALIGN_RIGHT);
+                    y -= 13;
+                }
+            }
+
+            // Pied : filet, coordonnees en trois colonnes, numero de page.
+            dessus.saveState();
+            dessus.setColorStroke(FILET);
+            dessus.setLineWidth(0.8f);
+            dessus.moveTo(MARGE_COTE, 52);
+            dessus.lineTo(largeur - MARGE_COTE, 52);
+            dessus.stroke();
+            dessus.restoreState();
+            float colonne = (largeur - 2 * MARGE_COTE) / 3;
+            piedModerne(dessus, "Tél.", societe.getTelephone(), MARGE_COTE, colonne);
+            piedModerne(dessus, "E-mail", joindre("\n", societe.getEmail(), societe.getSiteWeb()),
+                    MARGE_COTE + colonne, colonne);
+            piedModerne(dessus, "Adresse", joindre(", ", societe.getAdresse(), societe.getVille(), societe.getPays()),
+                    MARGE_COTE + 2 * colonne, colonne);
+            texte(dessus, "Page " + writer.getPageNumber(), policeDecor(7, Font.NORMAL, GRIS),
+                    largeur - MARGE_COTE, 13, Element.ALIGN_RIGHT);
+        }
+
+        /** Une coordonnee du pied Moderne : pastille bleue, libelle et valeur. */
+        private void piedModerne(PdfContentByte canvas, String libelle, String valeur, float x, float largeur) {
+            if (!renseigne(valeur)) {
+                return;
+            }
+            canvas.saveState();
+            canvas.setColorFill(ChartePdf.BLEU_LOGO);
+            canvas.circle(x + 5, 37, 5);
+            canvas.fill();
+            canvas.restoreState();
+            ColumnText colonne = new ColumnText(canvas);
+            colonne.setSimpleColumn(x + 15, 14, x + largeur - 6, 46);
+            colonne.setLeading(10);
+            colonne.addText(new Phrase(libelle + "\n", policeDecor(6.5f, Font.BOLD, SOMBRE)));
+            colonne.addText(new Phrase(valeur, policeDecor(7.5f, Font.NORMAL, TEXTE)));
+            colonne.go();
+        }
+
+        /** Modele classique : bandeaux bleu et anthracite a bords arrondis. */
+        private void classique(PdfWriter writer, Document document) {
             PdfContentByte dessous = writer.getDirectContentUnder();
             Rectangle page = document.getPageSize();
             float largeur = page.getWidth();
@@ -407,11 +587,11 @@ public class FacturePdfService {
                 }
             }
             String nom = societe.getNom().toUpperCase(Locale.FRENCH);
-            Font policeNom = police(15, Font.BOLD, Color.WHITE);
+            Font policeNom = policeDecor(15, Font.BOLD, Color.WHITE);
             texte(dessus, nom, policeNom, xTexte, haut - 52, Element.ALIGN_LEFT);
             String sousTitre = joindre(" - ", societe.getFormeJuridique(), societe.getSigle())
                     .toUpperCase(Locale.FRENCH);
-            Font policeSousTitre = police(6.5f, Font.NORMAL, new Color(170, 178, 190));
+            Font policeSousTitre = policeDecor(6.5f, Font.NORMAL, new Color(170, 178, 190));
             if (!sousTitre.isBlank()) {
                 texte(dessus, sousTitre, policeSousTitre, xTexte, haut - 64, Element.ALIGN_LEFT);
             }
@@ -467,14 +647,10 @@ public class FacturePdfService {
                     renseigne(societe.getNif()) ? "NIF : " + societe.getNif() : null,
                     renseigne(societe.getRccm()) ? "RCCM : " + societe.getRccm() : null);
             if (!identifiants.isBlank()) {
-                texte(dessus, identifiants, police(7, Font.NORMAL, Color.WHITE), MARGE_COTE, 9, Element.ALIGN_LEFT);
+                texte(dessus, identifiants, policeDecor(7, Font.NORMAL, Color.WHITE), MARGE_COTE, 9, Element.ALIGN_LEFT);
             }
-            texte(dessus, "Page " + writer.getPageNumber(), police(7, Font.NORMAL, Color.WHITE),
+            texte(dessus, "Page " + writer.getPageNumber(), policeDecor(7, Font.NORMAL, Color.WHITE),
                     largeur - MARGE_COTE, 18, Element.ALIGN_RIGHT);
-
-            if (brouillon) {
-                filigrane(writer, page);
-            }
         }
 
         private void coordonnee(PdfContentByte canvas, String libelle, String valeur, float x, float y, float largeur) {
@@ -484,8 +660,8 @@ public class FacturePdfService {
             ColumnText colonne = new ColumnText(canvas);
             colonne.setSimpleColumn(x, y - 44, x + largeur - 8, y + 8);
             colonne.setLeading(12);
-            colonne.addText(new Phrase(libelle + "\n", police(7, Font.BOLD, new Color(214, 230, 251))));
-            colonne.addText(new Phrase(valeur, police(9, Font.BOLD, Color.WHITE)));
+            colonne.addText(new Phrase(libelle + "\n", policeDecor(7, Font.BOLD, new Color(214, 230, 251))));
+            colonne.addText(new Phrase(valeur, policeDecor(9, Font.BOLD, Color.WHITE)));
             colonne.go();
         }
 
@@ -494,7 +670,7 @@ public class FacturePdfService {
             if (!renseigne(valeur)) {
                 return 0;
             }
-            Font police = police(9, Font.BOLD, Color.WHITE);
+            Font police = policeDecor(9, Font.BOLD, Color.WHITE);
             return (float) Arrays.stream(valeur.split("\n"))
                     .mapToDouble(ligne -> police.getCalculatedBaseFont(false).getWidthPoint(ligne, 9))
                     .max().orElse(0);
@@ -533,8 +709,8 @@ public class FacturePdfService {
 
             PdfContentByte fond = canvases[PdfPTable.BACKGROUNDCANVAS];
             fond.saveState();
-            fond.setColorFill(BLEU);
-            fond.roundRectangle(gauche, basEntete, droite - gauche, haut - basEntete, 7);
+            fond.setColorFill(ChartePdf.accent());
+            fond.roundRectangle(gauche, basEntete, droite - gauche, haut - basEntete, ChartePdf.moderne() ? 0 : 7);
             fond.fill();
             // Coins du bas de l'entete carres : il se raccorde aux lignes du tableau.
             fond.rectangle(gauche, basEntete, droite - gauche, 7);
@@ -545,6 +721,11 @@ public class FacturePdfService {
             trait.saveState();
             trait.setColorStroke(FILET);
             trait.setLineWidth(0.8f);
+            if (ChartePdf.moderne()) {
+                // Moderne : pas de cadre, les lignes alternees suffisent.
+                trait.restoreState();
+                return;
+            }
             trait.roundRectangle(gauche, bas, droite - gauche, haut - bas, 7);
             trait.stroke();
             trait.restoreState();
@@ -586,8 +767,13 @@ public class FacturePdfService {
         return paragraphe;
     }
 
-    /** Police du projet (Plus Jakarta Sans), commune aux factures et aux rapports. */
+    /** Police du projet (Plus Jakarta Sans), agrandie pour le contenu des documents clients. */
     private static Font police(float taille, int style, Color couleur) {
+        return PolicesPdf.police(taille + ChartePdf.AGRANDISSEMENT, style, couleur);
+    }
+
+    /** Police des bandeaux : leur place est comptee, elle garde sa taille de base. */
+    private static Font policeDecor(float taille, int style, Color couleur) {
         return PolicesPdf.police(taille, style, couleur);
     }
 

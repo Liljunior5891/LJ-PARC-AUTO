@@ -349,4 +349,19 @@ public interface VenteRepository extends JpaRepository<Vente, Long> {
             order by v.dateVente desc
             """)
     List<Vente> achatsParDepot(@Param("client") Long clientId);
+
+    /** Ventes recentes confirmees par le caissier sur le stock reserve ou au-dela du stock, pour le gerant. */
+    List<Vente> findTop30ByStockForceIsNotNullAndStatutAndDateVenteAfterOrderByDateVenteDesc(Vente.Statut statut,
+                                                                                            java.time.Instant depuis);
+
+    /** Vente retrouvee par son numero (retour pour echange). */
+    Optional<Vente> findByNumero(String numero);
+
+    /** [date, part payee par le depot] des achats valides d'un client. */
+    @Query("""
+            select v.dateVente, v.payeParDepot from Vente v
+            where v.client.id = :client and v.payeParDepot > 0
+              and v.statut = tg.parcauto.api.pointdevente.vente.Vente.Statut.VALIDEE
+            """)
+    List<Object[]> payesParDepotDates(@Param("client") Long clientId);
 }

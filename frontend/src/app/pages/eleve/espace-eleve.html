@@ -41,7 +41,7 @@
         <button class="examen" type="button" (click)="ouvrir(e)">
           <span class="infos">
             <strong>{{ e.titre }}</strong>
-            <small>{{ libellesType[e.type] }} · {{ e.matiere }} · {{ e.dureeEffectiveMinutes }} min · {{ e.questions }} questions</small>
+            <small>{{ libellesType[e.type] }} · {{ e.matiere }} · {{ e.dureeEffectiveMinutes }} min · {{ e.questions }} question{{ e.questions > 1 ? 's' : '' }}</small>
             <small>Jusqu'au {{ e.fin | date: 'dd/MM HH:mm' }}</small>
           </span>
           <span class="action">{{ e.etat === 'DISPONIBLE' ? 'Commencer' : (e.etat === 'VERROUILLEE' ? 'Bloquee' : 'Reprendre') }} →</span>
@@ -105,7 +105,7 @@
   <div class="voile" role="dialog" aria-modal="true" aria-labelledby="t-commencer">
     <form class="carte-eleve fenetre" (ngSubmit)="commencer()">
       <h2 id="t-commencer">{{ e.titre }}</h2>
-      <p class="doux">{{ e.matiere }} · {{ e.dureeEffectiveMinutes }} minutes · {{ e.questions }} questions</p>
+      <p class="doux">{{ e.matiere }} · {{ e.dureeEffectiveMinutes }} minutes · {{ e.questions }} question{{ e.questions > 1 ? 's' : '' }}</p>
       <ul class="regles">
         <li>L'examen s'ouvre en plein ecran. Ne le quittez pas : chaque sortie est notee.</li>
         <li>Vos reponses sont enregistrees au fur et a mesure, meme si le reseau coupe.</li>

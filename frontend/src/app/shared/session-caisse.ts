@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Billettage, SessionCaisse } from '../core/models/pdv';
+import { OptionsPdvService } from '../core/services/options-pdv.service';
 import { PdvService } from '../core/services/pdv.service';
 import { ChampQuantite } from './champ-quantite';
 import { Modale } from './modale';
@@ -43,6 +44,13 @@ export function telechargerRapportSession(service: PdvService, session: SessionC
   selector: 'app-saisie-billettage',
   imports: [DecimalPipe, ChampQuantite],
   template: `
+    @if (parMontant()) {
+      <div class="montant-seul">
+        <label for="montant-compte">Montant compte (F)</label>
+        <input id="montant-compte" type="number" min="0" step="5" inputmode="numeric" [value]="montant() ?? ''"
+               (input)="changerMontant($any($event.target).value)" placeholder="Ex. 150000" />
+      </div>
+    } @else {
     <div class="billettage">
       @for (groupe of groupes; track groupe.titre) {
         <section>
@@ -58,6 +66,7 @@ export function telechargerRapportSession(service: PdvService, session: SessionC
         </section>
       }
     </div>
+    }
     <div class="total-billettage">
       <span>Total compte</span>
       <strong>{{ total() | number: '1.0-0' }} F</strong>
@@ -79,17 +88,28 @@ export function telechargerRapportSession(service: PdvService, session: SessionC
     }
     .total-billettage strong { font-size: 1.4rem; }
     @media (max-width: 620px) { .billettage { grid-template-columns: 1fr; } }
+    .montant-seul { display: grid; gap: 0.35rem; }
+    .montant-seul label { font-weight: 600; }
+    .montant-seul input { height: 52px; padding: 0 0.9rem; border: 1px solid var(--couleur-bordure); border-radius: 10px;
+      font: inherit; font-size: 1.4rem; font-weight: 700; text-align: right; }
   `
 })
 export class SaisieBillettage {
   readonly quantites = model<Record<number, number | null>>({});
+  /** Reglage de l'administrateur : un seul montant au lieu du detail des coupures. */
+  readonly parMontant = input(false);
+  readonly montant = model<number | null>(null);
   readonly groupes = [
     { titre: 'Billets', valeurs: COUPURES_FCFA.filter((v) => v >= 1000) },
     { titre: 'Pieces', valeurs: COUPURES_FCFA.filter((v) => v < 1000) }
   ];
-  readonly total = computed(() =>
+  readonly total = computed(() => this.parMontant() ? Math.max(0, this.montant() ?? 0) :
     COUPURES_FCFA.reduce((somme, v) => somme + v * Math.max(0, Math.floor(this.quantites()[v] ?? 0)), 0)
   );
+
+  changerMontant(valeur: string): void {
+    this.montant.set(valeur === '' ? null : Math.max(0, Math.round(Number(valeur)) || 0));
+  }
 
   changer(valeur: number, quantite: number | null): void {
     this.quantites.update((q) => ({ ...q, [valeur]: quantite }));
@@ -101,9 +121,10 @@ export class SaisieBillettage {
   selector: 'app-ouverture-session',
   imports: [Modale, SaisieBillettage],
   template: `
-    <app-modale [titre]="'Ouvrir ' + caisseNom()" sousTitre="Comptez le fond de caisse, billet par billet"
-                largeur="680px" [erreur]="erreur()" (ferme)="ferme.emit()">
-      <app-saisie-billettage [(quantites)]="quantites" />
+    <app-modale [titre]="'Ouvrir ' + caisseNom()"
+                [sousTitre]="parBillettage() ? 'Comptez le fond de caisse, billet par billet' : 'Saisissez le fond de caisse compte'"
+                [largeur]="parBillettage() ? '680px' : '460px'" [erreur]="erreur()" (ferme)="ferme.emit()">
+      <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
       <p class="aide">Une fois la session ouverte, tout le personnel affecte a cette caisse peut encaisser.</p>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="ferme.emit()">Annuler</button>
@@ -117,6 +138,8 @@ export class SaisieBillettage {
 })
 export class OuvertureSession {
   private readonly service = inject(PdvService);
+  readonly parBillettage = inject(OptionsPdvService).comptageParBillettage;
+  montant: number | null = null;
   readonly caisseId = input.required<number>();
   readonly caisseNom = input('la caisse');
   readonly ferme = output<void>();
@@ -129,7 +152,8 @@ export class OuvertureSession {
   ouvrir(): void {
     this.envoi.set(true);
     this.erreur.set(null);
-    this.service.ouvrirSession(this.caisseId(), versBillettage(this.quantites)).subscribe({
+    this.service.ouvrirSession(this.caisseId(), this.parBillettage() ? versBillettage(this.quantites) : null,
+      this.parBillettage() ? null : this.montant ?? 0).subscribe({
       next: (s) => {
         this.envoi.set(false);
         this.ouverte.emit(s);
@@ -180,7 +204,7 @@ export class OuvertureSession {
         <div class="comptage">
           <div>
             <p class="consigne">Comptez les especes du tiroir : le solde se met a jour a chaque saisie.</p>
-            <app-saisie-billettage [(quantites)]="quantites" />
+            <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
           </div>
           <aside class="controle-direct" aria-live="polite">
             <h3>Controle des especes</h3>
@@ -270,6 +294,8 @@ export class OuvertureSession {
 })
 export class FermetureSession {
   private readonly service = inject(PdvService);
+  readonly parBillettage = inject(OptionsPdvService).comptageParBillettage;
+  montant: number | null = null;
   readonly session = input.required<SessionCaisse>();
   readonly ferme = output<void>();
   readonly fermee = output<SessionCaisse>();
@@ -288,6 +314,9 @@ export class FermetureSession {
 
   /** Total compte et solde, recalcules a chaque saisie du billettage. */
   totalCompte(): number {
+    if (!this.parBillettage()) {
+      return Math.max(0, this.montant ?? 0);
+    }
     return versBillettage(this.quantites).reduce((somme, c) => somme + c.valeur * c.quantite, 0);
   }
 
@@ -308,8 +337,8 @@ export class FermetureSession {
     this.envoi.set(true);
     this.erreur.set(null);
     const justification = this.ecartDirect() === 0 ? undefined : this.justification.trim();
-    this.service.fermerSession(this.session().id, versBillettage(this.quantites),
-      justification, this.observations.trim() || undefined).subscribe({
+    this.service.fermerSession(this.session().id, this.parBillettage() ? versBillettage(this.quantites) : null,
+      justification, this.observations.trim() || undefined, this.parBillettage() ? null : this.montant ?? 0).subscribe({
       next: (s) => {
         this.envoi.set(false);
         this.resultat.set(s);

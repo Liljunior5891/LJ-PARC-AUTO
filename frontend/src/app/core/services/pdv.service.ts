@@ -182,8 +182,8 @@ export class PdvService {
   }
 
   /** Un gerant ouvre la session d'une caisse, avec le fond compte par coupure. */
-  ouvrirSession(caisseId: number, billettage: Billettage): Observable<SessionCaisse> {
-    return this.http.post<SessionCaisse>(`${this.base}/sessions`, { caisseId, billettage });
+  ouvrirSession(caisseId: number, billettage: Billettage | null, montant: number | null = null): Observable<SessionCaisse> {
+    return this.http.post<SessionCaisse>(`${this.base}/sessions`, { caisseId, billettage, montant });
   }
 
   mouvementCaisse(id: number, type: 'ENTREE' | 'SORTIE', montant: number, motif: string): Observable<SessionCaisse> {
@@ -191,13 +191,14 @@ export class PdvService {
   }
 
   /** Comptage a l'aveugle : especes attendues et ecart, sans fermer. */
-  controlerSession(id: number, billettage: Billettage): Observable<ControleCaisse> {
-    return this.http.post<ControleCaisse>(`${this.base}/sessions/${id}/controle`, { billettage },
+  controlerSession(id: number, billettage: Billettage | null, montant: number | null = null): Observable<ControleCaisse> {
+    return this.http.post<ControleCaisse>(`${this.base}/sessions/${id}/controle`, { billettage, montant },
       { context: new HttpContext().set(SANS_SUIVI, true) });
   }
 
-  fermerSession(id: number, billettage: Billettage, justification?: string, observations?: string): Observable<SessionCaisse> {
-    return this.http.post<SessionCaisse>(`${this.base}/sessions/${id}/cloture`, { billettage, justification, observations });
+  fermerSession(id: number, billettage: Billettage | null, justification?: string, observations?: string,
+                montant: number | null = null): Observable<SessionCaisse> {
+    return this.http.post<SessionCaisse>(`${this.base}/sessions/${id}/cloture`, { billettage, justification, observations, montant });
   }
 
   /** Ventes validees d'une session regroupees par produit. */

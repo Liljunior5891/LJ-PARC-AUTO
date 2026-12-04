@@ -559,6 +559,12 @@ export const routes: Routes = [
                 title: 'Reste a livrer — Nova'
               },
               {
+                path: 'retours',
+                canActivate: [roleGuard('ADMIN', 'GERANT', 'CAISSIER')],
+                loadComponent: () => import('./pages/pdv/retours/retours').then((m) => m.RetoursPdv),
+                title: 'Retours et echanges — Nova'
+              },
+              {
                 path: 'devis',
                 canActivate: [roleGuard('ADMIN', 'GERANT')],
                 loadComponent: () => import('./pages/pdv/devis/devis').then((m) => m.DevisPdv),

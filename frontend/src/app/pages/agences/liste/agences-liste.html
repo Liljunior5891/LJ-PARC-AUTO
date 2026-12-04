@@ -76,11 +76,11 @@
     <form (ngSubmit)="enregistrer()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="nom">Nom de l'agence *</label>
+          <label for="nom">Nom de l'agence <span class="requis">*</span></label>
           <input id="nom" name="nom" required maxlength="120" [(ngModel)]="formulaire.nom" placeholder="Ex. Agence Agoe" />
         </div>
         <div class="champ">
-          <label for="code">Code court *</label>
+          <label for="code">Code court <span class="requis">*</span></label>
           <input id="code" name="code" required maxlength="20" [(ngModel)]="formulaire.code" placeholder="Ex. AGO" class="majuscules" />
         </div>
         <div class="champ">

@@ -8,7 +8,9 @@
 
   <div class="titre-flottant">
     <strong>Carte du parc</strong>
-    @if (derniereMaj(); as maj) {
+    @if (enDirect()) {
+      <small class="en-direct" title="Positions recues des leur arrivee">● en direct@if (derniereMaj(); as maj) { · {{ maj | date: 'HH:mm:ss' }}}</small>
+    } @else if (derniereMaj(); as maj) {
       <small>actualise a {{ maj | date: 'HH:mm:ss' }}</small>
     }
   </div>
@@ -235,5 +237,25 @@
     <footer>
       <button type="button" class="bouton" (click)="genererJeton()">{{ etatJeton()?.actif ? 'Nouveau jeton de passerelle' : 'Generer le jeton de passerelle' }}</button>
     </footer>
+
+    <h3>Horaires de service</h3>
+    <p>Un vehicule en mouvement en dehors de ces heures declenche l'alerte « Utilisation hors horaires ».
+      Une fin avant le debut couvre un service de nuit (ex. 18 h → 6 h) ; deux heures egales desactivent l'alerte.</p>
+    @if (horaires(); as h) {
+      <div class="horaires">
+        <label>Debut
+          <select [(ngModel)]="h.heureDebut">
+            @for (n of heures; track n) { <option [ngValue]="n">{{ n }} h</option> }
+          </select>
+        </label>
+        <label>Fin
+          <select [(ngModel)]="h.heureFin">
+            @for (n of heures; track n) { <option [ngValue]="n">{{ n }} h</option> }
+          </select>
+        </label>
+        <button type="button" class="bouton secondaire" (click)="enregistrerHoraires()">Enregistrer</button>
+      </div>
+      @if (messageHoraires()) { <p class="etat">{{ messageHoraires() }}</p> }
+    }
   </section>
 }

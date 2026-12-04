@@ -32,6 +32,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC = {
             "/api/auth/login",
             "/api/public/**",
+            // Ouverture de la WebSocket : le jeton est controle sur la trame STOMP CONNECT (WebSocketConfig).
+            "/ws/**",
             "/actuator/health",
             "/v3/api-docs/**",
             "/swagger-ui/**",

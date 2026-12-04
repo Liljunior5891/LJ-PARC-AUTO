@@ -58,7 +58,7 @@ const TYPES: Record<string, string> = { TRANSACTION: 'Transaction', VENTE_CARTE:
         <p class="aide">L'operation ne sera pas enregistree. Notez comment elle a ete reglee (argent rendu au client, refaite par une autre
           operation...).</p>
         <div class="champ">
-          <label for="note-abandon">Note *</label>
+          <label for="note-abandon">Note <span class="requis">*</span></label>
           <input id="note-abandon" maxlength="500" [(ngModel)]="note" />
         </div>
         <div class="actions-formulaire">

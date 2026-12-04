@@ -41,7 +41,9 @@ public class ReglageAgenceService {
                            /** Absent : inchange. */
                            Boolean validationDepensesCaisse,
                            /** Minutes sans geste avant le verrouillage de l'ecran du caissier ; absent : inchange. */
-                           @Min(1) @Max(120) Integer minutesVerrouCaisse) {
+                           @Min(1) @Max(120) Integer minutesVerrouCaisse,
+                           /** Ouverture et fermeture des caisses par billettage, sinon par montant total ; absent : inchange. */
+                           Boolean comptageParBillettage) {
     }
 
     public record Permission(String code, String libelle, String groupe) {
@@ -59,7 +61,9 @@ public class ReglageAgenceService {
     /** Ce que l'utilisateur connecte peut faire et les agences qu'il voit. */
     public record Moi(boolean administrateur, List<String> permissions, List<AgenceVisible> agences,
                       /** Plusieurs agences autorisees par le super-administrateur ; sinon une seule agence ouverte. */
-                      boolean agencesMultiples) {
+                      boolean agencesMultiples,
+                      /** Caisses comptees coupure par coupure, sinon par montant total (reglage de l'administrateur). */
+                      boolean comptageParBillettage) {
     }
 
     public Reglages lire() {
@@ -85,6 +89,9 @@ public class ReglageAgenceService {
         }
         if (r.minutesVerrouCaisse() != null) {
             reglage.setMinutesVerrouCaisse(r.minutesVerrouCaisse());
+        }
+        if (r.comptageParBillettage() != null) {
+            reglage.setComptageParBillettage(r.comptageParBillettage());
         }
         Reglages apres = versDto(reglage);
         if (!avant.equals(apres)) {
@@ -138,12 +145,14 @@ public class ReglageAgenceService {
                 perimetre.visibles().stream().map(a -> new AgenceVisible(a.getId(), a.getCode(), a.getNom(), a.isActif()))
                         .toList(),
                 entreprises.findById(tg.parcauto.api.plateforme.tenant.ContexteEntreprise.exiger())
-                        .map(tg.parcauto.api.plateforme.entreprise.Entreprise::isAgencesMultiples).orElse(false));
+                        .map(tg.parcauto.api.plateforme.entreprise.Entreprise::isAgencesMultiples).orElse(false),
+                reglages.findFirstByOrderByIdAsc().map(ReglageAgence::isComptageParBillettage).orElse(true));
     }
 
     private static Reglages versDto(ReglageAgence r) {
         return new Reglages(r.getHeureBascule(), r.getDelaiDoublonMinutes(), r.getMontantMaxTransaction(),
                 r.getSeuilValidationMouvement(), r.getPlafondDepenseCaissier(), r.getJoursAlerteEcheance(),
-                r.getJoursAlerteCommission(), r.isValidationDepensesCaisse(), r.getMinutesVerrouCaisse());
+                r.getJoursAlerteCommission(), r.isValidationDepensesCaisse(), r.getMinutesVerrouCaisse(),
+                r.isComptageParBillettage());
     }
 }

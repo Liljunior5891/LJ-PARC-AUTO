@@ -119,7 +119,8 @@ export class ReglagesPdvPage implements OnInit {
       appels.push(this.options.modifierReglages({ ...f, ecartTolere: Math.max(0, Number(f.ecartTolere) || 0),
         minutesVerrouCaisse: Math.min(120, Math.max(1, Math.round(Number(f.minutesVerrouCaisse) || 5))),
         remiseMaxCaissierPourcent: Math.min(100, Math.max(0, Number(f.remiseMaxCaissierPourcent ?? 10) || 0)),
-        versementAssociesAnticipe: !!f.versementAssociesAnticipe }));
+        versementAssociesAnticipe: !!f.versementAssociesAnticipe,
+        comptageParBillettage: f.comptageParBillettage !== false }));
     }
     const materiaux = this.partieMateriaux();
     if (materiaux?.modifie()) {

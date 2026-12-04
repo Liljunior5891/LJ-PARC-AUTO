@@ -42,6 +42,21 @@
         <input id="minutes-verrou" name="minutesVerrou" type="number" min="1" max="120" step="1" [(ngModel)]="r.minutesVerrouCaisse" />
         <small class="aide">Le caissier reprend avec son code PIN. De 1 a 120 minutes, 5 par defaut.</small>
       </div>
+      <div style="grid-column: 1 / -1">
+        <fieldset class="choix-comptage">
+          <legend>Ouverture et fermeture des caisses</legend>
+          <label [class.choisi]="r.comptageParBillettage !== false">
+            <input type="radio" name="comptageParBillettage" [checked]="r.comptageParBillettage !== false" (change)="r.comptageParBillettage = true" />
+            <span><strong>Par billettage</strong>
+              <small>On compte le nombre de billets et de pieces de chaque valeur : le total se calcule seul.</small></span>
+          </label>
+          <label [class.choisi]="r.comptageParBillettage === false">
+            <input type="radio" name="comptageParBillettage" [checked]="r.comptageParBillettage === false" (change)="r.comptageParBillettage = false" />
+            <span><strong>Montant total</strong>
+              <small>On saisit seulement le montant compte, sans le detail des coupures.</small></span>
+          </label>
+        </fieldset>
+      </div>
       <div class="champ" style="grid-column: 1 / -1">
         <label class="case"><input type="checkbox" name="validationDepenses" [(ngModel)]="r.validationDepensesCaisse" />
           Valider les depenses payees par la caisse (superviseur, puis administrateur)</label>

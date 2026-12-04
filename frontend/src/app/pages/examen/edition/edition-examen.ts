@@ -1,9 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   DonneesQuestion,
   ExamenDetail,
+  ExamenResume,
   ExamenRequete,
   LIBELLES_PHASE,
   LIBELLES_REACTION,
@@ -18,6 +20,7 @@ import {
   libelleTypeQuestion
 } from '../../../core/models/examen';
 import { AuthService } from '../../../core/auth/auth.service';
+import { DemandeConfirmation, OperationService } from '../../../core/operation/operation.service';
 import { ExamenService, telecharger } from '../../../core/services/examen.service';
 import { ResultatImportQuestions } from '../../../core/models/examen';
 import { Modale } from '../../../shared/modale';
@@ -58,6 +61,7 @@ interface QuestionSaisie {
 })
 export class EditionExamen implements OnInit {
   private readonly service = inject(ExamenService);
+  private readonly operation = inject(OperationService);
   readonly peutCorriger = inject(AuthService).aRole('ADMIN', 'PROF', 'CORRECTEUR');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -226,9 +230,13 @@ export class EditionExamen implements OnInit {
     });
   }
 
-  changerStatut(statut: StatutExamen): void {
+  async changerStatut(statut: StatutExamen): Promise<void> {
     const d = this.detail();
     if (!d) {
+      return;
+    }
+    const absents = statut === 'CLOS' ? await this.absents(d.resume.id) : 0;
+    if (!(await this.operation.confirmer(this.demandeStatut(d.resume, statut, absents)))) {
       return;
     }
     this.erreur.set(null);
@@ -240,6 +248,38 @@ export class EditionExamen implements OnInit {
       },
       error: (e) => this.erreur.set(e?.error?.message ?? 'Changement impossible.')
     });
+  }
+
+  /** Confirmation qui dit ce que le changement d'etat fait aux eleves. */
+  private demandeStatut(r: ExamenResume, statut: StatutExamen, absents: number): DemandeConfirmation {
+    const classes = r.classes.map((c) => c.nom).join(', ') || 'les candidats inscrits';
+    const quand = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    if (statut === 'PUBLIE' && r.statut === 'CLOS') {
+      return { titre: "Rouvrir l'examen ?", libelleAction: 'Rouvrir',
+        message: `Les eleves de ${classes} qui n'ont pas compose pourront de nouveau commencer, jusqu'au ${quand(r.fin)}.` };
+    }
+    if (statut === 'PUBLIE') {
+      return { titre: "Publier l'examen ?", libelleAction: 'Publier',
+        message: `${r.titre} (${r.questions} question(s), ${r.totalPoints} points) apparaitra dans l'espace des eleves de ${classes}, `
+          + `qui pourront le commencer du ${quand(r.debut)} au ${quand(r.fin)}. Les questions ne changent plus des qu'un eleve a commence.` };
+    }
+    if (statut === 'CLOS') {
+      return { titre: "Clore l'examen ?", libelleAction: 'Clore', danger: absents > 0,
+        message: 'Plus aucun eleve ne pourra commencer, meme avant la fermeture prevue. Ceux qui composent deja finissent normalement.'
+          + (absents > 0 ? ` ${absents} eleve(s) n'ont pas encore commence et seront comptes absents.` : '') };
+    }
+    return { titre: "Remettre l'examen en brouillon ?", libelleAction: 'Remettre en brouillon',
+      message: "Il disparait de l'espace des eleves jusqu'a sa prochaine publication." };
+  }
+
+  /** Eleves attendus qui n'ont pas encore commence (0 si le suivi ne repond pas). */
+  private async absents(examenId: number): Promise<number> {
+    try {
+      const s = await firstValueFrom(this.service.suivi(examenId));
+      return Math.max(0, s.attendus - s.commences);
+    } catch {
+      return 0;
+    }
   }
 
   confirmerSuppression(): void {

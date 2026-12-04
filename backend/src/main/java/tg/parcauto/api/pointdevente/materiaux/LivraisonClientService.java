@@ -49,6 +49,7 @@ public class LivraisonClientService {
     private final tg.parcauto.api.pointdevente.caisse.PerimetreCaisse perimetre;
     private final tg.parcauto.api.pointdevente.caisse.CaisseService caisses;
     private final DepotClientService depotsClients;
+    private final RetourClientRepository retoursClients;
 
     /** Ventes dont il reste de la marchandise a remettre, les plus anciennes d'abord ; un caissier, celles de sa caisse. */
     @Transactional(readOnly = true)
@@ -156,6 +157,13 @@ public class LivraisonClientService {
         BonLivraison bon = charger(bonId);
         if (bon.getStatut() == BonLivraison.Statut.ANNULE) {
             throw new BusinessException("Le bon " + bon.getNumero() + " est deja annule");
+        }
+        // Une marchandise livree puis rendue est deja revenue en stock : annuler le bon
+        // la remettrait une seconde fois et rendrait la quantite livree negative.
+        if (retoursClients.existsByVenteIdAndStatutIn(bon.getVente().getId(),
+                java.util.Set.of(RetourClient.Statut.VALIDE, RetourClient.Statut.EN_ATTENTE))) {
+            throw new BusinessException("La commande " + bon.getVente().getNumero() + " a des retours de marchandise :"
+                    + " le bon " + bon.getNumero() + " ne peut plus etre annule");
         }
         for (LigneBonLivraison l : bon.getLignes()) {
             LigneVente ligne = l.getLigneVente();

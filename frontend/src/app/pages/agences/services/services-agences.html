@@ -153,11 +153,11 @@
         @case ('service') {
           <div class="grille-formulaire">
             <div class="champ">
-              <label for="nom">Nom du service *</label>
+              <label for="nom">Nom du service <span class="requis">*</span></label>
               <input id="nom" name="nom" required maxlength="120" [(ngModel)]="formService.nom" placeholder="Ex. Flooz" />
             </div>
             <div class="champ">
-              <label for="categorie">Categorie *</label>
+              <label for="categorie">Categorie <span class="requis">*</span></label>
               <input id="categorie" name="categorie" required maxlength="60" list="categories" [(ngModel)]="formService.categorie"
                      placeholder="Ex. Mobile Money" />
               <datalist id="categories">
@@ -190,7 +190,7 @@
         }
         @case ('reseau') {
           <div class="champ">
-            <label for="reseau">Nom du reseau *</label>
+            <label for="reseau">Nom du reseau <span class="requis">*</span></label>
             <input id="reseau" name="reseau" required maxlength="120" [(ngModel)]="formReseau.nom" placeholder="Ex. Western Union" />
           </div>
           <div class="choix-logo">

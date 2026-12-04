@@ -14,14 +14,17 @@ import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { AlerteGps, COULEURS_STATUT, MarqueurCarte, Trajet, ZoneGeofence } from '../../core/models/gps';
 import { StatutCamion } from '../../core/models/models';
-import { GpsService, TraceurGps } from '../../core/services/gps.service';
+import { GpsService, HorairesService, TraceurGps } from '../../core/services/gps.service';
+import { TempsReelService } from '../../core/services/temps-reel.service';
 import { pictoVehicule } from '../../shared/picto-vehicule';
 
 /** Vue par defaut : Lome, siege de l'exploitation. */
 const CENTRE_PAR_DEFAUT: L.LatLngExpression = [6.1319, 1.2228];
 const ZOOM_PAR_DEFAUT = 8;
-/** Cadence de rafraichissement des positions. */
+/** Cadence de rafraichissement des positions sans le temps reel. */
 const PERIODE_RAFRAICHISSEMENT_MS = 20_000;
+/** Avec le temps reel, rechargement complet (statuts, chauffeurs, hors connexion) moins frequent. */
+const PERIODE_EN_DIRECT_MS = 120_000;
 /** Limite de vitesse du parc : la jauge est pleine a cette valeur. */
 const VITESSE_LIMITE = 90;
 /** Delai sans trame au-dela duquel le serveur declare le traceur hors connexion. */
@@ -38,6 +41,9 @@ const ORANGE = '#f0a202';
 })
 export class CarteParc implements AfterViewInit, OnDestroy {
   private readonly service = inject(GpsService);
+  private readonly tempsReel = inject(TempsReelService);
+  /** Positions recues en direct par la WebSocket. */
+  readonly enDirect = this.tempsReel.connecte;
 
   readonly marqueurs = signal<MarqueurCarte[]>([]);
   readonly zones = signal<ZoneGeofence[]>([]);
@@ -63,6 +69,27 @@ export class CarteParc implements AfterViewInit, OnDestroy {
     this.panneauJeton.set(true);
     this.service.etatJeton().subscribe({ next: (e) => this.etatJeton.set(e) });
     this.chargerTraceurs();
+    this.messageHoraires.set(null);
+    this.service.horaires().subscribe({ next: (h) => this.horaires.set({ ...h }) });
+  }
+
+  // ------------------------------------------------ horaires de service (administrateur)
+  readonly heures = Array.from({ length: 24 }, (_, h) => h);
+  readonly horaires = signal<HorairesService | null>(null);
+  readonly messageHoraires = signal<string | null>(null);
+
+  enregistrerHoraires(): void {
+    const h = this.horaires();
+    if (!h) {
+      return;
+    }
+    this.service.modifierHoraires({ heureDebut: +h.heureDebut, heureFin: +h.heureFin }).subscribe({
+      next: (r) => {
+        this.horaires.set({ ...r });
+        this.messageHoraires.set(r.heureDebut === r.heureFin ? 'Alerte hors horaires desactivee.' : 'Horaires enregistres.');
+      },
+      error: (e) => this.messageHoraires.set(e?.error?.message ?? 'Enregistrement impossible')
+    });
   }
 
   private chargerTraceurs(): void {
@@ -161,16 +188,29 @@ export class CarteParc implements AfterViewInit, OnDestroy {
   /** La carte ne se cale sur le parc qu'au premier chargement, pas a chaque rafraichissement. */
   private dejaCadree = false;
 
+  private desabonnements: (() => void)[] = [];
+  private dernierChargement = 0;
+  private redessin?: ReturnType<typeof setTimeout>;
+
   ngAfterViewInit(): void {
     this.initialiserCarte();
     this.charger();
-    this.minuterie = setInterval(() => this.charger(), PERIODE_RAFRAICHISSEMENT_MS);
+    this.minuterie = setInterval(() => {
+      // En direct, les positions arrivent seules : le rechargement complet s'espace.
+      const periode = this.enDirect() ? PERIODE_EN_DIRECT_MS : PERIODE_RAFRAICHISSEMENT_MS;
+      if (Date.now() - this.dernierChargement >= periode - 1000) {
+        this.charger();
+      }
+    }, PERIODE_RAFRAICHISSEMENT_MS);
+    this.brancherTempsReel();
   }
 
   ngOnDestroy(): void {
     if (this.minuterie) {
       clearInterval(this.minuterie);
     }
+    clearTimeout(this.redessin);
+    this.desabonnements.forEach((d) => d());
     this.observateurTaille?.disconnect();
     this.carte?.remove();
   }
@@ -206,7 +246,57 @@ export class CarteParc implements AfterViewInit, OnDestroy {
     setTimeout(() => this.carte?.invalidateSize(), 0);
   }
 
+  /** Positions et alertes poussees par le serveur des leur enregistrement. */
+  private brancherTempsReel(): void {
+    const positions = this.tempsReel.canal('/gps/positions');
+    const alertes = this.tempsReel.canal('/gps/alertes');
+    if (!positions || !alertes) {
+      return;
+    }
+    this.desabonnements.push(
+      this.tempsReel.abonner(positions, (corps) => this.recevoirPosition(corps)),
+      this.tempsReel.abonner(alertes, () =>
+        this.service.alertesRecentes(8).subscribe({ next: (a) => this.alertes.set(a) }))
+    );
+  }
+
+  private recevoirPosition(corps: string): void {
+    let p: { camionId: number; latitude: number; longitude: number; vitesseKmh?: number | null;
+             direction?: number | null; horodatage: string };
+    try {
+      p = JSON.parse(corps);
+    } catch {
+      return;
+    }
+    const liste = this.marqueurs();
+    const actuel = liste.find((m) => m.camionId === p.camionId);
+    if (!actuel) {
+      // Vehicule pas encore sur la carte : rechargement complet (statut, chauffeur, dessin).
+      this.charger();
+      return;
+    }
+    // Une trame rejouee en retard ne fait pas reculer le vehicule.
+    if (new Date(p.horodatage).getTime() < new Date(actuel.derniereCommunication).getTime()) {
+      return;
+    }
+    const maj: MarqueurCarte = {
+      ...actuel,
+      latitude: +p.latitude,
+      longitude: +p.longitude,
+      vitesseKmh: p.vitesseKmh == null ? undefined : +p.vitesseKmh,
+      direction: p.direction ?? undefined,
+      derniereCommunication: p.horodatage,
+      horsConnexion: false
+    };
+    this.marqueurs.set(liste.map((m) => (m.camionId === p.camionId ? maj : m)));
+    this.derniereMaj.set(new Date());
+    // Un lot de positions ne redessine la carte qu'une fois.
+    clearTimeout(this.redessin);
+    this.redessin = setTimeout(() => this.dessinerMarqueurs(this.marqueurs()), 250);
+  }
+
   charger(): void {
+    this.dernierChargement = Date.now();
     this.service.carte().subscribe({
       next: (marqueurs) => {
         this.marqueurs.set(marqueurs);

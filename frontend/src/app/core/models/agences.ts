@@ -4,6 +4,8 @@ import { MembrePersonnel } from './pdv';
 export interface DroitsMoi {
   /** Plusieurs agences autorisees par le super-administrateur ; sinon une seule agence ouverte. */
   agencesMultiples?: boolean;
+  /** Caisses comptees coupure par coupure ; faux : par montant total (reglage de l'administrateur). */
+  comptageParBillettage?: boolean;
   administrateur: boolean;
   permissions: string[];
   agences: { id: number; code: string; nom: string; actif: boolean }[];
@@ -219,6 +221,8 @@ export interface ReglagesAgences {
   validationDepensesCaisse?: boolean;
   /** Minutes sans geste avant que l'ecran du caissier d'agence se verrouille (code PIN). */
   minutesVerrouCaisse?: number;
+  /** Ouverture et fermeture des caisses par billettage (par defaut), sinon par montant total. */
+  comptageParBillettage?: boolean;
 }
 
 export interface DroitsAgences {

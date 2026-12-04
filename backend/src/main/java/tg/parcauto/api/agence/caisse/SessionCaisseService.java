@@ -65,6 +65,7 @@ public class SessionCaisseService {
             EnumSet.of(SessionCaisseAgence.Statut.OUVERTE, SessionCaisseAgence.Statut.SOUMISE);
 
     private final SessionCaisseAgenceRepository repository;
+    private final tg.parcauto.api.agence.ReglageAgenceRepository reglagesAgence;
     private final PerimetreAgence perimetre;
     private final CompteService comptes;
     private final CompteAgenceRepository compteRepository;
@@ -124,14 +125,22 @@ public class SessionCaisseService {
     public record LigneBillettage(@NotNull Long valeur, @NotNull @PositiveOrZero Integer quantite) {
     }
 
-    public record Ouverture(@NotNull Long agenceId, @NotNull Long caissierId, @NotNull List<@Valid LigneBillettage> billettage) {
+    public record Ouverture(@NotNull Long agenceId, @NotNull Long caissierId, List<@Valid LigneBillettage> billettage,
+                            /** Comptage par montant total (reglage) : le fond, sans le detail des coupures. */
+                            @jakarta.validation.constraints.PositiveOrZero Long montant) {
     }
 
     /**
      * Comptage du tiroir. A la validation d'une caisse soumise, un billettage
      * absent reprend le comptage du caissier.
      */
-    public record Fermeture(List<@Valid LigneBillettage> billettage, @Size(max = 1000) String justification) {
+    public record Fermeture(List<@Valid LigneBillettage> billettage, @Size(max = 1000) String justification,
+                            /** Comptage par montant total (reglage) : les especes comptees, sans le detail. */
+                            @jakarta.validation.constraints.PositiveOrZero Long montant) {
+
+        public Fermeture(List<LigneBillettage> billettage, String justification) {
+            this(billettage, justification, null);
+        }
     }
 
     public record Rejet(@jakarta.validation.constraints.NotBlank @Size(max = 500) String motif) {
@@ -248,8 +257,8 @@ public class SessionCaisseService {
                     + (s.getStatut() == SessionCaisseAgence.Statut.SOUMISE ? "comptee et en attente de validation" : "ouverte")
                     + " (" + s.getNumero() + ")");
         });
-        List<LigneBillettage> billettage = nettoyer(o.billettage());
-        long fond = total(billettage);
+        List<LigneBillettage> billettage = parMontant(o.montant()) ? List.of() : exigerBillettage(o.billettage());
+        long fond = parMontant(o.montant()) ? o.montant() : total(billettage);
         CompteAgence caisse = comptes.caisseDuCaissier(agence, caissier.getId(), caissier.nomComplet());
         CompteAgence generale = comptes.synchroniser(agence).stream()
                 .filter(c -> c.getType() == TypeCompte.CAISSE_GENERALE).findFirst()
@@ -294,11 +303,12 @@ public class SessionCaisseService {
                     ? "Le comptage de la caisse " + s.getNumero() + " est deja soumis : attendez la validation du superviseur"
                     : "La caisse " + s.getNumero() + " est deja fermee");
         }
-        if (f.billettage() == null) {
+        boolean parMontant = parMontant(f.montant());
+        if (!parMontant && f.billettage() == null) {
             throw new BusinessException("Comptez votre tiroir coupure par coupure");
         }
-        List<LigneBillettage> billettage = nettoyer(f.billettage());
-        long compte = total(billettage);
+        List<LigneBillettage> billettage = parMontant ? List.of() : nettoyer(f.billettage());
+        long compte = parMontant ? f.montant() : total(billettage);
         long theorique = compteRepository.findById(s.getCompteId()).map(CompteAgence::getSolde).orElse(0L);
         long ecart = compte - theorique;
         String justification = f.justification() == null || f.justification().isBlank() ? null : f.justification().trim();
@@ -363,12 +373,16 @@ public class SessionCaisseService {
             throw new BusinessException("La caisse " + s.getNumero() + " est deja fermee");
         }
         boolean soumise = s.getStatut() == SessionCaisseAgence.Statut.SOUMISE;
-        boolean repris = soumise && (f.billettage() == null || f.billettage().isEmpty());
-        if (!soumise && f.billettage() == null) {
+        boolean parMontant = parMontant(f.montant());
+        boolean repris = soumise && !parMontant && (f.billettage() == null || f.billettage().isEmpty());
+        if (!soumise && !parMontant && f.billettage() == null) {
             throw new BusinessException("Comptez le tiroir coupure par coupure");
         }
-        List<LigneBillettage> billettage = repris ? deJson(s.getBillettageSoumis()) : nettoyer(f.billettage());
-        long compte = total(billettage);
+        List<LigneBillettage> billettage = repris ? deJson(s.getBillettageSoumis())
+                : parMontant ? List.of() : nettoyer(f.billettage());
+        // Repris : le montant soumis par le caissier (billettage ou montant total).
+        long compte = repris ? (s.getMontantSoumis() == null ? total(billettage) : s.getMontantSoumis())
+                : parMontant ? f.montant() : total(billettage);
         CompteAgence caisse = registre.verrouiller(List.of(s.getCompteId())).get(0);
         long theorique = caisse.getSolde();
         long ecart = compte - theorique;
@@ -410,6 +424,29 @@ public class SessionCaisseService {
     }
 
     // ------------------------------------------------------------------ outils
+
+    /**
+     * Comptage par montant total : seulement si l'administrateur l'a choisi ; sinon
+     * le billettage reste exige.
+     */
+    private boolean parMontant(Long montant) {
+        boolean billettage = reglagesAgence.findFirstByOrderByIdAsc()
+                .map(tg.parcauto.api.agence.ReglageAgence::isComptageParBillettage).orElse(true);
+        if (billettage) {
+            return false;
+        }
+        if (montant == null) {
+            throw new BusinessException("Saisissez le montant compte");
+        }
+        return true;
+    }
+
+    private static List<LigneBillettage> exigerBillettage(List<LigneBillettage> lignes) {
+        if (lignes == null) {
+            throw new BusinessException("Comptez le fond coupure par coupure");
+        }
+        return nettoyer(lignes);
+    }
 
     /** Une ligne par coupure connue ; une valeur inconnue est refusee. */
     private static List<LigneBillettage> nettoyer(List<LigneBillettage> lignes) {

@@ -50,4 +50,8 @@ public class ReglageAgence extends BaseEntity {
     /** Minutes sans geste apres lesquelles l'ecran du caissier d'agence se verrouille (code PIN). */
     @Column(name = "minutes_verrou_caisse", nullable = false)
     private int minutesVerrouCaisse = 5;
+
+    /** Ouverture et fermeture des caisses : billettage (coupure par coupure) ou simple montant total. */
+    @Column(name = "comptage_par_billettage", nullable = false)
+    private boolean comptageParBillettage = true;
 }

@@ -73,4 +73,13 @@ public interface ReglementClientRepository extends JpaRepository<ReglementClient
             order by r.dateReglement, r.id
             """)
     List<Object[]> journal(@Param("debut") Instant debut, @Param("fin") Instant fin);
+
+    /** [date, montant] des versements valides d'un client payes avec son compte. */
+    @Query("""
+            select r.dateReglement, r.montant from ReglementClient r
+            where r.client.id = :client
+              and r.modePaiement = tg.parcauto.api.pointdevente.vente.ModePaiementPdv.COMPTE_CLIENT
+              and r.statut = tg.parcauto.api.pointdevente.materiaux.ReglementClient.Statut.VALIDE
+            """)
+    java.util.List<Object[]> payesParCompteDates(@org.springframework.data.repository.query.Param("client") Long clientId);
 }

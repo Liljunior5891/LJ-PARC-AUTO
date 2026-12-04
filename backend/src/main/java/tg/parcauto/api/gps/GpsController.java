@@ -37,6 +37,20 @@ public class GpsController {
     private final tg.parcauto.api.gps.position.PositionGpsService positionService;
     private final RegistreAdaptateurs registre;
     private final JetonGpsService jetons;
+    private final ReglageGpsService reglageGps;
+
+    @GetMapping("/reglages/horaires")
+    @Operation(summary = "Horaires de service de l'entreprise (alerte d'utilisation hors horaires)")
+    public ReglageGpsService.HorairesService horaires() {
+        return reglageGps.horaires();
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/reglages/horaires")
+    @PreAuthorize(Autorisations.ADMINISTRATION)
+    @Operation(summary = "Modifie les horaires de service ; debut egal a fin desactive l'alerte")
+    public ReglageGpsService.HorairesService modifierHoraires(@RequestBody ReglageGpsService.HorairesService horaires) {
+        return reglageGps.modifier(horaires);
+    }
 
     /**
      * Saisie manuelle de positions par l'administrateur (essais). Les traceurs

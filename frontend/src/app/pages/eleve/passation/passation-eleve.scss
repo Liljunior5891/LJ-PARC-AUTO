@@ -325,10 +325,13 @@
     font-weight: 700;
     cursor: pointer;
 
+    // Choix fait : bien visible, meme sur un ecran pale ou au soleil.
     &.coche {
       border-color: var(--couleur-primaire);
-      background: #eef4fb;
-      color: var(--couleur-primaire);
+      background: var(--couleur-primaire);
+      color: #fff;
+
+      &::before { content: '✓ '; }
     }
   }
 }

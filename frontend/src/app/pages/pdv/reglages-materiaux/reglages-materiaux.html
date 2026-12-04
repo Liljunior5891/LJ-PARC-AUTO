@@ -103,6 +103,17 @@
           <small>Prix TTC : la facture en extrait le HT et la TVA au taux de la societe. Desactive : « TVA non applicable ».</small></span>
         <input class="bascule" type="checkbox" name="tvaActive" [(ngModel)]="f.tvaActive" />
       </label>
+      <div class="champ">
+        <label for="mention-non-retour">Mention imprimee sur la facture et le recu</label>
+        <input id="mention-non-retour" name="mentionNonRetour" maxlength="300" [(ngModel)]="f.mentionNonRetour"
+               placeholder="Ex. Les marchandises vendues ne sont ni reprises ni echangees." />
+        <small class="aide">En gras au bas de chaque facture et de chaque recu. Laissez vide pour ne rien imprimer.</small>
+      </div>
+      <div class="champ">
+        <label for="delai-echange">Echange possible pendant (jours)</label>
+        <input id="delai-echange" name="delaiEchangeJours" type="number" min="0" max="3650" [(ngModel)]="f.delaiEchangeJours" />
+        <small class="aide">Retour accorde a titre exceptionnel, a certains clients : il n'est pas annonce sur les documents. Au-dela de ce delai apres la vente, il est refuse. 0 : sans limite.</small>
+      </div>
     </div>
   </section>
 

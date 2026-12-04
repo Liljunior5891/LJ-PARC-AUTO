@@ -229,7 +229,7 @@
       }
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="service">Service *</label>
+          <label for="service">Service <span class="requis">*</span></label>
           <select id="service" name="service" [(ngModel)]="f.serviceId" (ngModelChange)="changerService()" [disabled]="e !== 'nouveau'">
             @for (s of catalogue(); track s.id) {
               @if (s.actif) {
@@ -261,7 +261,7 @@
           }
         }
         <div class="champ">
-          <label for="libelle">Nom du bareme *</label>
+          <label for="libelle">Nom du bareme <span class="requis">*</span></label>
           <input id="libelle" name="libelle" required maxlength="120" [(ngModel)]="f.libelle" />
         </div>
       </div>
@@ -287,14 +287,14 @@
       @switch (f.mode) {
         @case ('FIXE') {
           <div class="champ etroit">
-            <label for="fixe">Commission par operation (F) *</label>
+            <label for="fixe">Commission par operation (F) <span class="requis">*</span></label>
             <input id="fixe" name="fixe" type="number" min="0" step="1" [(ngModel)]="f.valeurFixe" />
           </div>
         }
         @case ('POURCENTAGE') {
           <div class="grille-formulaire">
             <div class="champ">
-              <label for="taux">Pourcentage (%) *</label>
+              <label for="taux">Pourcentage (%) <span class="requis">*</span></label>
               <input id="taux" name="taux" type="number" min="0" max="100" step="0.0001" [(ngModel)]="f.taux" placeholder="Ex. 0,25" />
             </div>
             <div class="champ">

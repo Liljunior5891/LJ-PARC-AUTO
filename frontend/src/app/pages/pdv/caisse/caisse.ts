@@ -14,7 +14,8 @@ import {
   VenteResume
 } from '../../../core/models/pdv';
 import { Page } from '../../../core/models/models';
-import { BonLivraison, ClientPdv, Conditionnement, Devis, DevisRequete, ReglagesMateriaux } from '../../../core/models/materiaux';
+import { BonLivraison, ClientPdv, Conditionnement, Devis, DevisRequete, ReglagesMateriaux, RetourClient } from '../../../core/models/materiaux';
+import { SaisieRetourPdv } from '../../../shared/saisie-retour-pdv';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { PdvService } from '../../../core/services/pdv.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
@@ -83,7 +84,7 @@ const unitesDeBase = (l: LignePanier) => l.quantite * (l.conditionnement?.coeffi
  */
 @Component({
   selector: 'app-caisse',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe],
+  imports: [FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv],
   templateUrl: './caisse.html',
   styleUrls: ['../commande/commande.scss', './caisse.scss'],
   host: { '(document:keydown)': 'captureDouchette($event)' }
@@ -164,9 +165,17 @@ export class Caisse implements OnInit, OnDestroy {
   readonly acompte = signal<number | null>(0);
   /** Moyen « Compte client » choisi : l'argent depose par le client paie l'achat. */
   readonly parCompte = signal(false);
+  // Retour / echange saisi depuis la caisse
+  readonly fenetreRetour = signal(false);
+  /** Retour en cours d'echange : son avoir paie le panier une fois valide. */
+  readonly echange = signal<RetourClient | null>(null);
   // Livraison en plusieurs fois : ce que le client emporte maintenant, par ligne du panier.
   readonly resteALivrer = signal(false);
   readonly emportes = signal<Record<string, number | null>>({});
+  /** Le caissier a confirme une vente qui entame le stock reserve ou depasse le stock (commerce general). */
+  readonly stockConfirme = signal(false);
+  /** Facture et recu sans le detail des remises (prix nets), choisi a la caisse et retenu sur l'appareil. */
+  readonly remisesMasquees = signal(localStorage.getItem('pdv.remises-masquees') === '1');
   // Magasins et entrepots : chaque ligne se retire dans un lieu, le client part avec un bon.
   private readonly lieuxService = inject(LieuxService);
   readonly multiLieux = this.lieuxService.actif;
@@ -286,7 +295,66 @@ export class Caisse implements OnInit, OnDestroy {
     this.livraisonPossible() && !!this.reglages()?.venteSurArrivage);
   /** Le panier depasse le disponible d'un produit : le client ne peut pas tout emporter. */
   readonly surVente = computed(() =>
-    this.panier().some((l) => l.article.suiviStock && this.unitesPrises(l.article.id) > l.article.stockDisponible));
+    this.panier().some((l) => l.article.suiviStock && this.unitesPrises(l.article.id) > this.limiteEmporte(l.article)));
+
+  /** Stock physique : le disponible plus ce qui est reserve pour d'autres clients. */
+  physique(article: ArticlePdv): number {
+    return arrondi(article.stockDisponible + (article.stockReserve ?? 0));
+  }
+
+  /**
+   * Ce que le client peut emporter tout de suite : au commerce general, tout le stock
+   * physique (le reserve d'autres clients peut etre entame, apres confirmation) ; sinon le disponible.
+   */
+  limiteEmporte(article: ArticlePdv): number {
+    return this.materiaux ? Math.max(0, this.physique(article)) : article.stockDisponible;
+  }
+
+  /**
+   * Commerce general : on peut depasser le disponible (le caissier confirmera a l'encaissement),
+   * dans la limite du stock physique, ou au-dela si le reste peut etre livre plus tard.
+   */
+  depassementPermis(article: ArticlePdv, besoin: number): boolean {
+    if (this.surArrivagePermis()) {
+      return true;
+    }
+    return this.materiaux && (besoin <= this.physique(article) || !!this.reglages()?.livraisonDifferee);
+  }
+
+  /** Ce que le caissier doit confirmer avant d'encaisser : stock reserve entame, stock manquant. */
+  readonly alertesStock = computed(() => {
+    if (!this.materiaux) {
+      return [] as string[];
+    }
+    const vus = new Set<number>();
+    const alertes: string[] = [];
+    for (const l of this.panier()) {
+      const a = l.article;
+      if (!a.suiviStock || vus.has(a.id)) {
+        continue;
+      }
+      vus.add(a.id);
+      const pris = this.unitesPrises(a.id);
+      const dispo = a.stockDisponible;
+      const reserve = a.stockReserve ?? 0;
+      const physique = Math.max(0, this.physique(a));
+      const u = a.unite ? ` ${a.unite}` : '';
+      if (pris > physique) {
+        alertes.push(`${a.nom} : ${physique === 0 ? 'stock a 0' : physique + u + ' en stock'}`
+          + `${reserve > 0 ? ' (dont ' + reserve + ' reserve(s) pour d\'autres clients)' : ''}`
+          + ` ; ${arrondi(pris - physique)}${u} manquant(s), a livrer au client a l'arrivage.`);
+      } else if (pris > dispo) {
+        alertes.push(`${a.nom} : vous prenez ${arrondi(pris - Math.max(0, dispo))}${u} sur les ${reserve}${u}`
+          + ' reserve(s) pour d\'autres clients ; ils seront servis au prochain arrivage.');
+      }
+    }
+    return alertes;
+  });
+
+  basculerRemisesMasquees(masquer: boolean): void {
+    this.remisesMasquees.set(masquer);
+    localStorage.setItem('pdv.remises-masquees', masquer ? '1' : '0');
+  }
   /** Seuls les produits en stock se remettent ; un service compte comme livre. */
   readonly lignesARemettre = computed(() => this.panier().filter((l) => l.article.suiviStock));
   /** Chaque quantite est possible et il reste bien quelque chose a livrer. */
@@ -326,7 +394,7 @@ export class Caisse implements OnInit, OnDestroy {
         return `${l.article.nom} : la quantite emportee depasse ce qui est disponible au comptoir.`;
       }
     }
-    if (!this.reglages()?.venteSurArrivage) {
+    if (!this.reglages()?.venteSurArrivage && !this.stockConfirme()) {
       for (const [c, besoin] of parLieu) {
         const [articleId, lieuId] = c.split(':').map(Number);
         if (arrondi(besoin) > this.dispoAuLieu(articleId, lieuId)) {
@@ -535,9 +603,12 @@ export class Caisse implements OnInit, OnDestroy {
   ajouterLigne(article: ArticlePdv, conditionnement: Conditionnement | null): void {
     this.choixUnite.set(null);
     const besoin = (conditionnement?.coefficient ?? 1) + this.unitesPrises(article.id);
-    if (article.suiviStock && besoin > article.stockDisponible && !this.surArrivagePermis()) {
+    if (article.suiviStock && besoin > article.stockDisponible && !this.depassementPermis(article, besoin)) {
       this.signaler(`Stock insuffisant pour ${article.nom}${conditionnement ? ' (' + conditionnement.nom + ')' : ''}`);
       return;
+    }
+    if (article.suiviStock && this.materiaux && besoin > article.stockDisponible) {
+      this.avertirStock(article, besoin);
     }
     const nouvelle: LignePanier = { article, conditionnement, quantite: 1 };
     this.panier.update((lignes) => {
@@ -556,10 +627,16 @@ export class Caisse implements OnInit, OnDestroy {
       this.retirer(ligne);
       return;
     }
-    if (ligne.article.suiviStock && !this.surArrivagePermis()) {
+    const coefficientLigne = ligne.conditionnement?.coefficient ?? 1;
+    const besoinLigne = this.unitesPrises(ligne.article.id) - unitesDeBase(ligne) + quantite * coefficientLigne;
+    if (ligne.article.suiviStock && this.materiaux && besoinLigne > ligne.article.stockDisponible
+        && this.depassementPermis(ligne.article, besoinLigne)) {
+      this.avertirStock(ligne.article, besoinLigne);
+    } else if (ligne.article.suiviStock && !this.surArrivagePermis()) {
       const coefficient = ligne.conditionnement?.coefficient ?? 1;
       const autres = this.unitesPrises(ligne.article.id) - unitesDeBase(ligne);
-      const maximum = Math.floor(((ligne.article.stockDisponible - autres) / coefficient) * 1000) / 1000;
+      const plafond = this.materiaux ? this.physique(ligne.article) : ligne.article.stockDisponible;
+      const maximum = Math.floor(((plafond - autres) / coefficient) * 1000) / 1000;
       if (quantite > maximum) {
         this.signaler(`Seulement ${ligne.article.stockDisponible} ${ligne.article.unite ?? ''} de ${ligne.article.nom} disponible(s)`);
         quantite = Math.max(0, maximum);
@@ -571,6 +648,14 @@ export class Caisse implements OnInit, OnDestroy {
     }
     this.panier.update((lignes) => lignes.map((l) => (cle(l) === cle(ligne) ? { ...l, quantite } : l)));
     this.devisModifie.set(true);
+  }
+
+  /** Message a la caisse des qu'un produit depasse son disponible ; la vente se confirme a l'encaissement. */
+  private avertirStock(article: ArticlePdv, besoin: number): void {
+    const physique = Math.max(0, this.physique(article));
+    this.information.set(besoin > physique
+      ? `Attention : ${article.nom} n'a que ${physique} en stock. Le reste sera livre au client a l'arrivage (confirmation a l'encaissement).`
+      : `Attention : vous touchez au stock reserve de ${article.nom} (${article.stockReserve ?? 0} reserve(s) pour d'autres clients). Confirmation a l'encaissement.`);
   }
 
   retirer(ligne: LignePanier): void {
@@ -601,9 +686,23 @@ export class Caisse implements OnInit, OnDestroy {
 
   // -------------------------------------------------------- encaissement
 
-  ouvrirPaiement(mode: ModePaiementPdv = 'ESPECES'): void {
+  async ouvrirPaiement(mode: ModePaiementPdv = 'ESPECES'): Promise<void> {
     if (this.panier().length === 0) {
       return;
+    }
+    this.stockConfirme.set(false);
+    const alertes = this.alertesStock();
+    if (alertes.length) {
+      const accepte = await this.operation.demander({
+        titre: 'Stock reserve ou insuffisant',
+        message: alertes.join(' — ') + ' Continuer la vente ?',
+        libelleAction: 'Oui, continuer la vente',
+        danger: true
+      });
+      if (!accepte) {
+        return;
+      }
+      this.stockConfirme.set(true);
     }
     if (!this.horsLigne.enLigne()) {
       // Sans connexion, seules les especes peuvent etre gardees sur l'appareil.
@@ -636,6 +735,11 @@ export class Caisse implements OnInit, OnDestroy {
       this.basculerLivraison(true);
     }
     this.montantRecu.set(this.total());
+    if (this.avoirAppliquable()) {
+      // Echange : l'avoir du retour paie d'abord le panier.
+      this.parCompte.set(true);
+      this.montantRecu.set(this.aPayer());
+    }
     this.reference = '';
     this.erreur.set(null);
     this.paiement.set(true);
@@ -702,7 +806,8 @@ export class Caisse implements OnInit, OnDestroy {
    */
   private proposerParts(l: LignePanier, magasinId: number): PartLieu[] {
     const coef = l.conditionnement?.coefficient ?? 1;
-    const dispo = (lieuId: number) => Math.floor((this.dispoAuLieu(l.article.id, lieuId) / coef) * 1000) / 1000;
+    const enUnite = (n: number) => Math.floor((Math.max(0, n) / coef) * 1000) / 1000;
+    const dispo = (lieuId: number) => enUnite(this.dispoAuLieu(l.article.id, lieuId));
     if (dispo(magasinId) >= l.quantite) {
       return [{ lieuId: magasinId, quantite: l.quantite, emporte: l.quantite }];
     }
@@ -713,14 +818,28 @@ export class Caisse implements OnInit, OnDestroy {
     }
     const parts: PartLieu[] = [];
     let reste = l.quantite;
-    for (const id of ordre) {
-      const pris = Math.min(reste, dispo(id));
-      if (pris > 0) {
-        parts.push({ lieuId: id, quantite: arrondi(pris), emporte: id === magasinId ? arrondi(pris) : 0 });
-        reste = arrondi(reste - pris);
+    const prendre = (id: number, quantite: number) => {
+      const pris = Math.min(reste, quantite);
+      if (pris <= 0) {
+        return;
       }
-      if (reste <= 0) {
-        break;
+      const part = parts.find((x) => x.lieuId === id);
+      if (part) {
+        part.quantite = arrondi((part.quantite ?? 0) + pris);
+        part.emporte = id === magasinId ? part.quantite : 0;
+      } else {
+        parts.push({ lieuId: id, quantite: arrondi(pris), emporte: id === magasinId ? arrondi(pris) : 0 });
+      }
+      reste = arrondi(reste - pris);
+    };
+    // D'abord le stock libre de chaque lieu...
+    for (const id of ordre) {
+      prendre(id, dispo(id));
+    }
+    // ... puis, la vente etant confirmee, ce qui est reserve pour d'autres clients.
+    if (reste > 0 && this.stockConfirme()) {
+      for (const id of ordre) {
+        prendre(id, enUnite(this.stockAuLieu(l.article.id, id) - Math.max(0, this.dispoAuLieu(l.article.id, id))));
       }
     }
     // Pas assez nulle part (vente sur arrivage) : le reste attend au premier lieu.
@@ -733,6 +852,7 @@ export class Caisse implements OnInit, OnDestroy {
     }
     return parts;
   }
+
 
   partsDe(l: LignePanier): PartLieu[] {
     return this.parts()[this.clePart(l)] ?? [];
@@ -833,7 +953,8 @@ export class Caisse implements OnInit, OnDestroy {
     if (lieuId !== this.magasin()?.id) {
       return 0;
     }
-    const disponible = Math.floor((this.dispoAuLieu(l.article.id, lieuId) / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
+    const dispo = this.stockConfirme() ? this.stockAuLieu(l.article.id, lieuId) : this.dispoAuLieu(l.article.id, lieuId);
+    const disponible = Math.floor((dispo / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
     return Math.max(0, Math.min(quantite, disponible));
   }
 
@@ -843,6 +964,11 @@ export class Caisse implements OnInit, OnDestroy {
       return [{ quantite: l.quantite, quantiteLivree: this.resteALivrer() && l.article.suiviStock ? this.emporte(l) : null, lieuId: null }];
     }
     return this.partsDe(l).map((p, i) => ({ quantite: this.quantitePart(l, i), quantiteLivree: p.emporte ?? 0, lieuId: p.lieuId }));
+  }
+
+  /** Stock physique du lieu (reserve compris) : ce qu'on peut emporter apres confirmation. */
+  stockAuLieu(articleId: number, lieuId: number): number {
+    return Math.max(0, this.disponibilites().find((d) => d.articleId === articleId && d.lieuId === lieuId)?.stock ?? 0);
   }
 
   dispoAuLieu(articleId: number, lieuId: number): number {
@@ -898,7 +1024,7 @@ export class Caisse implements OnInit, OnDestroy {
 
   /** Le client n'emporte que ce qui est disponible, dans l'unite de la ligne. */
   maximumEmporte(l: LignePanier): number {
-    const disponible = Math.floor((l.article.stockDisponible / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
+    const disponible = Math.floor((this.limiteEmporte(l.article) / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
     return Math.max(0, Math.min(l.quantite, disponible));
   }
 
@@ -1002,7 +1128,9 @@ export class Caisse implements OnInit, OnDestroy {
         credit: this.credit(),
         acompte: this.credit() ? this.acompte() ?? 0 : null,
         cleHorsLigne: cle,
-        depot: this.depotUtilise() || null
+        depot: this.depotUtilise() || null,
+        stockConfirme: this.stockConfirme(),
+        remisesMasquees: this.materiaux && this.remisesMasquees()
       })
       .subscribe({
         next: (ticket) => this.venteTerminee(ticket),
@@ -1122,6 +1250,8 @@ export class Caisse implements OnInit, OnDestroy {
           credit: this.credit(),
           acompte: this.credit() ? this.acompte() ?? 0 : null,
           depot: this.depotUtilise() || null,
+          stockConfirme: this.stockConfirme(),
+          remisesMasquees: this.remisesMasquees(),
           emportes: this.resteALivrer() || this.choixLieux()
             ? this.panier().flatMap((l) => {
                 if (!l.article.suiviStock) {
@@ -1182,6 +1312,7 @@ export class Caisse implements OnInit, OnDestroy {
     this.client.set(null);
     this.credit.set(false);
     this.parCompte.set(false);
+    this.echange.set(null);
     this.resteALivrer.set(false);
     this.devisCharge.set(null);
     this.devisModifie.set(false);
@@ -1192,9 +1323,11 @@ export class Caisse implements OnInit, OnDestroy {
 
   imprimer(ticket: Ticket): void {
     // Le parametrage complet porte l'adresse et le NIF imprimes en tete du recu (copie de l'appareil hors ligne).
+    // Commerce general : recu en plus gros caracteres, avec la mention de non-reprise des reglages.
+    const options = this.materiaux ? { grand: true, mentionNonRetour: this.reglages()?.mentionNonRetour } : {};
     this.horsLigne.avecCopie('societe', this.societeService.lire()).subscribe({
-      next: (societe) => imprimerTicket(ticket, societe),
-      error: () => imprimerTicket(ticket, null)
+      next: (societe) => imprimerTicket(ticket, societe, options),
+      error: () => imprimerTicket(ticket, null, options)
     });
   }
 
@@ -1404,6 +1537,67 @@ export class Caisse implements OnInit, OnDestroy {
     if (c) {
       this.materiauxService.client(c.id).subscribe({ next: (maj) => this.client.set(maj) });
     }
+  }
+
+  // ------------------------------------------- quincaillerie : retour / echange
+
+  /** Le retour valide du client choisi a laisse un avoir : « Compte client » est propose d'office. */
+  avoirAppliquable(): boolean {
+    const r = this.echange();
+    return !!r && r.statut === 'VALIDE' && this.client()?.id === r.clientId && this.soldeDepot() > 0;
+  }
+
+  /** Retour enregistre depuis la caisse : valide, l'echange se poursuit sur le panier. */
+  retourEnregistre(r: RetourClient): void {
+    this.fenetreRetour.set(false);
+    this.echange.set(r);
+    if (r.statut === 'VALIDE') {
+      this.appliquerRetour(r);
+    }
+  }
+
+  /** Le gerant a-t-il valide le retour en attente ? */
+  verifierRetour(): void {
+    const r = this.echange();
+    if (!r) {
+      return;
+    }
+    this.materiauxService.retoursDeLaVente(r.venteId).subscribe({
+      next: (liste) => {
+        const maj = liste.find((x) => x.id === r.id);
+        if (!maj) {
+          return;
+        }
+        this.echange.set(maj);
+        if (maj.statut === 'VALIDE') {
+          this.appliquerRetour(maj);
+        }
+      },
+      error: (e) => this.signaler(e?.error?.message ?? 'Lecture du retour impossible.')
+    });
+  }
+
+  /** Le client du retour devient celui de la vente, avec son avoir a jour. */
+  private appliquerRetour(r: RetourClient): void {
+    if (r.montantAvoir <= 0) {
+      return;
+    }
+    this.materiauxService.client(r.clientId).subscribe({
+      next: (c) => {
+        if (this.client()?.id !== c.id) {
+          this.choisirClient(c);
+        } else {
+          this.client.set(c);
+        }
+      }
+    });
+  }
+
+  imprimerRetour(r: RetourClient): void {
+    this.materiauxService.retourPdf(r.id).subscribe({
+      next: (pdf) => this.materiauxService.ouvrirPdf(pdf),
+      error: () => this.signaler('Bon de retour indisponible.')
+    });
   }
 
   // ----------------------------------------------------- quincaillerie : devis

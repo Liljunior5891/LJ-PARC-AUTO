@@ -22,7 +22,7 @@
     <div class="ecran-central">
       <div class="carte-fin consignes">
         <h1>{{ p.titre }}</h1>
-        <p class="doux">{{ p.matiere }} · {{ p.questions.length }} questions · temps restant {{ chrono() }}</p>
+        <p class="doux">{{ p.matiere }} · {{ p.questions.length }} question{{ p.questions.length > 1 ? 's' : '' }} · temps restant {{ chrono() }}</p>
         @if (p.consignes) { <div class="texte-consignes">{{ p.consignes }}</div> }
         <ul class="regles">
           @if (p.pleinEcran) { <li>L'examen s'affiche en plein ecran ; en sortir est note.</li> }

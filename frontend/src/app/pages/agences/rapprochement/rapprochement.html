@@ -122,11 +122,11 @@
       <div class="attendu">Attendu : <strong class="numerique">{{ attendu() | number: '1.0-0' }} F</strong></div>
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="verse">Montant verse par l'operateur (F) *</label>
+          <label for="verse">Montant verse par l'operateur (F) <span class="requis">*</span></label>
           <input id="verse" name="verse" type="number" min="0" step="1" [(ngModel)]="fv.montantVerse" />
         </div>
         <div class="champ">
-          <label for="compte">Recu sur *</label>
+          <label for="compte">Recu sur <span class="requis">*</span></label>
           <select id="compte" name="compte" [(ngModel)]="fv.compteId">
             @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }}</option> }
           </select>
@@ -157,7 +157,7 @@
     <form (ngSubmit)="annuler()">
       <p class="aide">Le montant verse ressort du compte et les {{ v.nombreCommissions }} commission(s) repassent en attente.</p>
       <div class="champ">
-        <label for="motif">Motif *</label>
+        <label for="motif">Motif <span class="requis">*</span></label>
         <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
       <div class="actions-formulaire">

@@ -68,6 +68,13 @@ public class ReglageMateriauxService {
         reglage.setConditionnementsActifs(r.conditionnementsActifs());
         reglage.setLivraisonDifferee(r.livraisonDifferee());
         reglage.setVenteSurArrivage(r.venteSurArrivage());
+        // Absente : la mention reste telle quelle ; vide : plus de mention sur les documents.
+        if (r.mentionNonRetour() != null) {
+            reglage.setMentionNonRetour(r.mentionNonRetour().isBlank() ? null : r.mentionNonRetour().trim());
+        }
+        if (r.delaiEchangeJours() != null) {
+            reglage.setDelaiEchangeJours(r.delaiEchangeJours());
+        }
         return MateriauxDto.Reglages.de(repository.save(reglage));
     }
 }

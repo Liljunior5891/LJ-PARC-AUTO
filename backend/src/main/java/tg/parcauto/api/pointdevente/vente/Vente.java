@@ -135,6 +135,17 @@ public class Vente extends BaseEntity {
     @Column(name = "paye_par_depot", nullable = false, precision = 16, scale = 2)
     private BigDecimal payeParDepot = BigDecimal.ZERO;
 
+    /** Facture et recu imprimes sans le detail des remises : prix nets seulement. */
+    @Column(name = "remises_masquees", nullable = false)
+    private boolean remisesMasquees;
+
+    /**
+     * Vente confirmee par le caissier alors qu'elle entamait le stock reserve pour
+     * d'autres clients ou depassait le stock : ce qui a ete force, pour le gerant.
+     */
+    @Column(name = "stock_force", length = 500)
+    private String stockForce;
+
     /** Date limite de paiement d'une vente a credit. */
     @Column(name = "echeance")
     private java.time.LocalDate echeance;

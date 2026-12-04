@@ -1,0 +1,52 @@
+.bloc {
+  display: block;
+  color: var(--couleur-texte-doux);
+}
+
+.motif {
+  font-style: italic;
+}
+
+.abime {
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  background: #fde8e8;
+  color: #b42318;
+  font-weight: 600;
+}
+
+.statut-retour {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #eef2f6;
+  color: #475467;
+
+  &.EN_ATTENTE {
+    background: #fff4e5;
+    color: #b54708;
+  }
+
+  &.VALIDE {
+    background: #e7f6ec;
+    color: #067647;
+  }
+
+  &.REFUSE {
+    background: #fde8e8;
+    color: #b42318;
+  }
+}
+
+.actions {
+  white-space: nowrap;
+
+  .bouton + .bouton {
+    margin-left: 0.3rem;
+  }
+}
+

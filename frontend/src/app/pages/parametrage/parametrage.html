@@ -117,7 +117,35 @@
         </small>
       </div>
       <div class="champ champ-large">
-        <span class="libelle-format">Format des documents imprimes</span>
+        <label for="mentionsFacture">Mentions de bas de facture</label>
+        <textarea id="mentionsFacture" rows="2" formControlName="mentionsFacture"
+                  placeholder="Conditions de reglement, penalites de retard..."></textarea>
+      </div>
+    </div>
+
+    <h2>Modele de facture</h2>
+    <p class="aide">
+      Factures, devis, bons de livraison, bons de retrait, transferts, avoirs et contrats de tous les modules
+      sortent avec ce modele et dans ce format. L'apercu montre vos logo, coordonnees et mentions.
+    </p>
+    <div class="bloc-modele">
+      <div class="choix-documents">
+        <span class="libelle-format">Modele</span>
+        <div class="choix-modele" role="radiogroup" aria-label="Modele de facture">
+          @for (m of modeles; track m.valeur) {
+            <label class="modele" [class.choisi]="formulaire.controls.modeleFacture.value === m.valeur">
+              <input type="radio" formControlName="modeleFacture" [value]="m.valeur" />
+              <span class="vignette" [class]="'vignette ' + m.valeur" aria-hidden="true">
+                <i class="bandeau"></i><i class="barre"></i><i class="ligne l1"></i><i class="ligne l2"></i>
+                <i class="entete-tableau"></i><i class="rang r1"></i><i class="rang r2"></i><i class="rang r3"></i>
+                <i class="total"></i>
+              </span>
+              <span><strong>{{ m.libelle }}</strong><small>{{ m.description }}</small></span>
+            </label>
+          }
+        </div>
+
+        <span class="libelle-format">Format du papier</span>
         <div class="choix-format" role="radiogroup" aria-label="Format des documents imprimes">
           @for (f of formats; track f.valeur) {
             <label class="format" [class.choisi]="formulaire.controls.formatDocuments.value === f.valeur">
@@ -127,12 +155,29 @@
             </label>
           }
         </div>
-        <small>Factures, devis, bons de livraison, bons de retrait, transferts, avoirs et contrats sortent dans ce format.</small>
+        @if (choixModifie()) {
+          <small class="a-enregistrer">Choix pas encore enregistre : les documents gardent l'ancien modele jusqu'a « Enregistrer ».</small>
+        }
       </div>
-      <div class="champ champ-large">
-        <label for="mentionsFacture">Mentions de bas de facture</label>
-        <textarea id="mentionsFacture" rows="2" formControlName="mentionsFacture"
-                  placeholder="Conditions de reglement, penalites de retard..."></textarea>
+
+      <div class="apercu-facture">
+        <div class="entete-apercu">
+          <strong>Apercu</strong>
+          <span>{{ libelleModele() }} · {{ formulaire.controls.formatDocuments.value }}</span>
+          <button class="bouton secondaire petit" type="button" (click)="ouvrirApercu()" [disabled]="!apercuUrl()">
+            Ouvrir en grand
+          </button>
+        </div>
+        <div class="cadre-apercu" [class.a5]="formulaire.controls.formatDocuments.value === 'A5'">
+          @if (apercuUrl(); as url) {
+            <iframe [src]="url" title="Apercu de la facture"></iframe>
+          }
+          @if (apercuChargement()) {
+            <div class="voile">Preparation de l'apercu...</div>
+          } @else if (apercuErreur()) {
+            <div class="voile erreur">{{ apercuErreur() }}</div>
+          }
+        </div>
       </div>
     </div>
 

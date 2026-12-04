@@ -379,7 +379,7 @@
       @if (formulaireCompte.type === 'PETITE_CAISSE') {
         @if (edition === 'nouveau' && !agence()) {
           <div class="champ">
-            <label for="agencePc">Agence *</label>
+            <label for="agencePc">Agence <span class="requis">*</span></label>
             <select id="agencePc" name="agencePc" [ngModel]="agenceFormulaire()" (ngModelChange)="agenceFormulaire.set($event); formulaireCompte.utilisateurId = null">
               <option [ngValue]="null">—</option>
               @for (a of service.moi()?.agences ?? []; track a.id) { @if (a.actif) { <option [ngValue]="a.id">{{ a.nom }}</option> } }
@@ -388,7 +388,7 @@
         }
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="caissier">Caissier *</label>
+            <label for="caissier">Caissier <span class="requis">*</span></label>
             <select id="caissier" name="caissier" required [(ngModel)]="formulaireCompte.utilisateurId">
               <option [ngValue]="null">—</option>
               @for (m of caissiersAgence(); track m.id) { <option [ngValue]="m.id">{{ m.nomComplet }}</option> }
@@ -405,7 +405,7 @@
       } @else if (edition === 'nouveau' || edition.manuel) {
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="libelle">Nom du compte *</label>
+            <label for="libelle">Nom du compte <span class="requis">*</span></label>
             <input id="libelle" name="libelle" required maxlength="120" [(ngModel)]="formulaireCompte.libelle" placeholder="Ex. Ecobank courant" />
           </div>
           <div class="champ">

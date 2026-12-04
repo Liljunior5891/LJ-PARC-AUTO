@@ -295,6 +295,10 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
   }
 
   peutValider(): boolean {
+    // Le telephone du client est obligatoire sur chaque transaction.
+    if (!this.clientTelephone.trim()) {
+      return false;
+    }
     // Une recharge exige le numero de la carte (au moins ses 4 derniers chiffres).
     if (this.estRecharge() && this.carte.replace(/\D/g, '').length < 4) {
       return false;

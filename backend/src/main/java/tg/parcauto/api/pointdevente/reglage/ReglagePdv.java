@@ -58,4 +58,8 @@ public class ReglagePdv extends BaseEntity {
      */
     @Column(name = "versement_associes_anticipe", nullable = false)
     private boolean versementAssociesAnticipe;
+
+    /** Ouverture et fermeture des caisses : billettage (coupure par coupure) ou simple montant total. */
+    @Column(name = "comptage_par_billettage", nullable = false)
+    private boolean comptageParBillettage = true;
 }

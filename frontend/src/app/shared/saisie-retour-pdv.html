@@ -1,0 +1,112 @@
+<app-modale titre="Retour de marchandise" sousTitre="Le client rapporte ce qui lui a ete livre, pour l'echanger"
+            largeur="820px" [erreur]="erreurSaisie()" (ferme)="ferme.emit()">
+  <form (ngSubmit)="enregistrer()">
+    <div class="recherche-vente">
+      <div class="champ">
+        <label for="numero-vente">Numero de la vente (sur le ticket ou la facture)</label>
+        <input id="numero-vente" name="numeroVente" [(ngModel)]="numeroVente" placeholder="Ex. COM-2026-0045"
+               (keydown.enter)="$event.preventDefault(); chercherVente()" />
+      </div>
+      <button class="bouton secondaire" type="button" (click)="chercherVente()">Chercher</button>
+    </div>
+
+    @if (vente(); as v) {
+      <div class="resume-vente">
+        <strong>{{ v.numero }}</strong> du {{ v.dateVente | date: 'dd/MM/yyyy' }} · {{ v.clientNom || 'Client comptoir' }}
+        · {{ v.total | number: '1.0-0' }} F
+        @if (v.resteDu > 0) { · <span class="du">reste du {{ v.resteDu | number: '1.0-0' }} F</span> }
+        @if (v.limite) { <small class="bloc">Echange possible jusqu'au {{ v.limite | date: 'dd/MM/yyyy' }}</small> }
+      </div>
+      @if (v.horsDelai) {
+        <div class="message erreur">Le delai d'echange de {{ v.delaiJours }} jours est depasse pour cette vente.</div>
+      }
+
+      @if (!v.lignes.length) {
+        <div class="message avertissement">
+          Rien n'a encore ete remis au client sur cette vente (bons de retrait a servir ou reste a livrer) :
+          il n'y a rien a reprendre.
+        </div>
+      } @else {
+        <div class="tableau-conteneur">
+          <table class="tableau">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th class="numerique">Livre</th>
+                <th class="numerique">Prix paye</th>
+                <th class="numerique">Rendu</th>
+                <th>Etat</th>
+                <th class="numerique">Valeur</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of v.lignes; track l.ligneId) {
+                <tr>
+                  <td>
+                    <strong>{{ l.libelle }}</strong>@if (l.unite) { <small> / {{ l.unite }}</small> }
+                    @if (l.enAttente > 0) { <small class="bloc">{{ l.enAttente | number: '1.0-3' }} deja en attente de validation</small> }
+                  </td>
+                  <td class="numerique">{{ l.livree | number: '1.0-3' }}</td>
+                  <td class="numerique">{{ l.prixNet | number: '1.0-0' }} F</td>
+                  <td class="numerique">
+                    <input type="number" min="0" [max]="l.retournable" step="any" class="quantite-retour"
+                           [name]="'q-' + l.ligneId" [attr.aria-label]="'Quantite rendue de ' + l.libelle"
+                           [disabled]="l.retournable <= 0"
+                           [ngModel]="quantites()[l.ligneId]" (ngModelChange)="changerQuantite(l.ligneId, $event)" />
+                  </td>
+                  <td>
+                    <select [name]="'e-' + l.ligneId" [attr.aria-label]="'Etat de ' + l.libelle"
+                            [ngModel]="etats()[l.ligneId]" (ngModelChange)="changerEtat(l.ligneId, $event)">
+                      <option value="BON">Bon etat (revient en stock)</option>
+                      <option value="ABIME">Abime (perte)</option>
+                    </select>
+                  </td>
+                  <td class="numerique">{{ (quantites()[l.ligneId] ?? 0) * l.prixNet | number: '1.0-0' }} F</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (!v.clientId) {
+        <div class="champ choix-client">
+          <label for="client-retour">Fiche du client * <small>(l'avoir va sur son compte)</small></label>
+          <input id="client-retour" name="clientRetour" [(ngModel)]="rechercheClient" (ngModelChange)="chercherClients()"
+                 placeholder="Nom ou telephone du client" autocomplete="off" />
+          @if (clientsTrouves().length) {
+            <ul class="suggestions">
+              @for (c of clientsTrouves(); track c.id) {
+                <li><button type="button" (click)="choisirClient(c)">{{ c.nom }} @if (c.telephone) { <small>{{ c.telephone }}</small> }</button></li>
+              }
+            </ul>
+          }
+          @if (client(); as c) { <small class="choisi">Client : {{ c.nom }}</small> }
+        </div>
+      }
+
+      <div class="champ">
+        <label for="motif-retour">Motif *</label>
+        <input id="motif-retour" name="motifRetour" maxlength="255" [ngModel]="motif()" (ngModelChange)="motif.set($event)"
+               placeholder="Ex. echange contre du ciment CPJ, mauvaise reference" />
+      </div>
+
+      <div class="message avertissement bilan-retour">
+        Valeur du retour : <strong>{{ valeur() | number: '1.0-0' }} F</strong>
+        @if (deduit() > 0) { · retires de ce que le client doit : <strong>{{ deduit() | number: '1.0-0' }} F</strong> }
+        · avoir sur son compte : <strong>{{ avoir() | number: '1.0-0' }} F</strong>
+        <small class="bloc">
+          @if (estGestionnaire) { Vous etes gerant : le retour est valide des l'enregistrement. }
+          @else { Le gerant doit valider le retour : rien ne bouge avant (stock, avoir). }
+        </small>
+      </div>
+    }
+
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="ferme.emit()">Annuler</button>
+      <button class="bouton" type="submit" [disabled]="enCours() || !saisieValide()">
+        {{ enCours() ? 'Enregistrement...' : 'Enregistrer le retour' }}
+      </button>
+    </div>
+  </form>
+</app-modale>

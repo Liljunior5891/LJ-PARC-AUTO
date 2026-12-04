@@ -57,6 +57,7 @@ public class VenteService {
     private final CompteClientService comptes;
     private final ReglementClientRepository reglementRepository;
     private final tg.parcauto.api.pointdevente.materiaux.SoldeResteRepository soldeRepository;
+    private final tg.parcauto.api.pointdevente.materiaux.RetourClientRepository retoursClients;
     private final tg.parcauto.api.pointdevente.lieu.LieuStockService lieux;
     private final tg.parcauto.api.pointdevente.caisse.PerimetreCaisse perimetre;
     private final tg.parcauto.api.pointdevente.impression.ImpressionService impression;
@@ -293,6 +294,11 @@ public class VenteService {
                                  UtilisateurPrincipal caissier, Long devisId) {
         Vente vente = enregistrer(lignes, reglement, caissier, null, null, compte);
         vente.setDevisId(devisId);
+        vente.setRemisesMasquees(compte != null && compte.remisesMasquees());
+        // Le caissier a confirme : la vente peut entamer le reserve d'autres clients, ou depasser le stock
+        // (le surplus est alors livre a l'arrivage). Le gerant en est averti.
+        boolean force = compte != null && compte.stockConfirme() && reglagesMateriaux.estMateriaux();
+        List<String> forces = new ArrayList<>();
         boolean resteALivrer = vente.getLignes().stream().anyMatch(l -> l.resteALivrer().signum() > 0);
         boolean surArrivage = false;
         boolean multiLieux = lieux.actif();
@@ -312,7 +318,7 @@ public class VenteService {
         for (LigneVente ligne : vente.getLignes()) {
             if (ligne.stockSuivi()) {
                 // Toute la ligne, part a remettre plus tard comprise : la marge est figee a la vente.
-                coutParLots(ligne, vente, surArrivage);
+                coutParLots(ligne, vente, surArrivage || force);
                 if (multiLieux) {
                     if (ligne.getLieu() == null) {
                         ligne.setLieu(magasin);
@@ -322,12 +328,50 @@ public class VenteService {
                                 + " : le client ne peut pas l'emporter depuis cette caisse");
                     }
                 }
+                BigDecimal disponible = force ? stockService.disponible(ligne.getArticle(), ligne.getLieu()) : null;
                 if (ligne.baseDejaLivree().signum() > 0) {
-                    stockService.appliquer(ligne.getArticle(), ligne.getLieu(), TypeMouvementStock.VENTE, ligne.baseDejaLivree(),
-                            null, "Commande " + vente.getNumero(), vente.getId());
+                    if (force && disponible.compareTo(ligne.baseDejaLivree()) < 0) {
+                        // La confirmation couvre le reserve d'autres clients et ce qui reste a livrer,
+                        // jamais ce que le client emporte au-dela du stock present dans le lieu.
+                        BigDecimal present = stockService.physique(ligne.getArticle(), ligne.getLieu()).max(BigDecimal.ZERO);
+                        if (present.compareTo(ligne.baseDejaLivree()) < 0) {
+                            throw new BusinessException(ligne.getArticle().getNom() + " : seulement " + quantiteTexte(present)
+                                    + " en stock" + (ligne.getLieu() == null ? "" : " a " + ligne.getLieu().getNom())
+                                    + " pour ce que le client emporte maintenant. Mettez le reste en « reste a livrer » :"
+                                    + " il sera remis a l'arrivage.");
+                        }
+                        stockService.vendreSurReserve(ligne.getArticle(), ligne.getLieu(), ligne.baseDejaLivree(),
+                                "Commande " + vente.getNumero() + " (stock reserve entame, confirme par le caissier)", vente.getId());
+                        forces.add(ligne.getArticle().getNom() + " : "
+                                + quantiteTexte(ligne.baseDejaLivree().subtract(disponible.max(BigDecimal.ZERO)))
+                                + " pris sur le stock reserve");
+                    } else {
+                        stockService.appliquer(ligne.getArticle(), ligne.getLieu(), TypeMouvementStock.VENTE, ligne.baseDejaLivree(),
+                                null, "Commande " + vente.getNumero(), vente.getId());
+                    }
+                    if (disponible != null) {
+                        disponible = disponible.subtract(ligne.baseDejaLivree());
+                    }
                 }
                 if (ligne.resteBaseALivrer().signum() > 0) {
-                    if (surArrivage) {
+                    if (force && disponible.compareTo(ligne.resteBaseALivrer()) < 0) {
+                        // Ce qui depasse le disponible : d'abord le reserve d'autres clients (la marchandise
+                        // est la), puis, au-dela du stock physique, ce qui attendra l'arrivage.
+                        BigDecimal reste = ligne.resteBaseALivrer();
+                        BigDecimal libre = disponible.max(BigDecimal.ZERO);
+                        BigDecimal physique = stockService.physique(ligne.getArticle(), ligne.getLieu()).max(BigDecimal.ZERO);
+                        BigDecimal manque = reste.subtract(physique).max(BigDecimal.ZERO);
+                        BigDecimal surReserve = reste.subtract(libre).subtract(manque).max(BigDecimal.ZERO);
+                        stockService.reserverSansLimite(ligne.getArticle(), ligne.getLieu(), reste);
+                        if (surReserve.signum() > 0) {
+                            forces.add(ligne.getArticle().getNom() + " : " + quantiteTexte(surReserve)
+                                    + " pris sur le stock reserve");
+                        }
+                        if (manque.signum() > 0) {
+                            forces.add(ligne.getArticle().getNom() + " : " + quantiteTexte(manque)
+                                    + " a livrer a l'arrivage");
+                        }
+                    } else if (surArrivage) {
                         stockService.reserverSansLimite(ligne.getArticle(), ligne.getLieu(), ligne.resteBaseALivrer());
                     } else {
                         stockService.reserver(ligne.getArticle(), ligne.getLieu(), ligne.resteBaseALivrer());
@@ -335,10 +379,18 @@ public class VenteService {
                 }
             }
         }
+        if (!forces.isEmpty()) {
+            String texte = String.join(" ; ", forces);
+            vente.setStockForce(texte.length() > 500 ? texte.substring(0, 497) + "..." : texte);
+        }
         if (resteALivrer) {
             evenements.publishEvent(new VenteAvecResteALivrer(vente));
         }
         return vente;
+    }
+
+    private static String quantiteTexte(BigDecimal q) {
+        return q.stripTrailingZeros().toPlainString();
     }
 
     /**
@@ -454,6 +506,12 @@ public class VenteService {
         if (reglementRepository.existeValidePourVente(vente.getId())) {
             throw new BusinessException("Le client a deja verse des reglements sur la commande " + vente.getNumero()
                     + " : annulez-les d'abord depuis son compte");
+        }
+        if (retoursClients.existsByVenteIdAndStatutIn(vente.getId(), java.util.Set.of(
+                tg.parcauto.api.pointdevente.materiaux.RetourClient.Statut.VALIDE,
+                tg.parcauto.api.pointdevente.materiaux.RetourClient.Statut.EN_ATTENTE))) {
+            throw new BusinessException("La commande " + vente.getNumero() + " a des retours de marchandise :"
+                    + " elle ne peut plus etre annulee");
         }
         if (soldeRepository.existeValidePourVente(vente.getId())) {
             throw new BusinessException("Le reste de la commande " + vente.getNumero()

@@ -151,6 +151,19 @@ public class LigneVente extends BaseEntity {
         return base;
     }
 
+    /**
+     * Retour d'une marchandise deja remise (echange) : la ligne ne porte plus que ce
+     * que le client garde. Renvoie la quantite rendue en unite de base.
+     */
+    public BigDecimal rendreLivre(BigDecimal rendue) {
+        BigDecimal base = rendue.compareTo(quantiteLivree) == 0 ? baseDejaLivree() : enBase(rendue);
+        quantite = quantite.subtract(rendue);
+        quantiteBase = quantiteBase.subtract(base);
+        quantiteLivree = quantiteLivree.subtract(rendue);
+        quantiteBaseLivree = baseDejaLivree().subtract(base);
+        return base;
+    }
+
     /** Annulation d'un solde : la ligne retrouve ses quantites et ses montants. */
     public void restaurer(BigDecimal renonce, BigDecimal base, BigDecimal remiseRendue, BigDecimal totalRendu) {
         quantite = quantite.add(renonce);

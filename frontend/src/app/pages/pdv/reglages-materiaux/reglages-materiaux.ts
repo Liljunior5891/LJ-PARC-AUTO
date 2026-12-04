@@ -50,7 +50,8 @@ export class ReglagesMateriauxPdv implements OnInit {
       .modifierReglages({
         ...r,
         plafondDefaut: r.plafondDefaut === null || (r.plafondDefaut as unknown) === '' ? null : Number(r.plafondDefaut),
-        mentionsDevis: r.mentionsDevis?.trim() || null
+        mentionsDevis: r.mentionsDevis?.trim() || null,
+        mentionNonRetour: r.mentionNonRetour?.trim() || null
       })
       .pipe(tap((lus) => this.appliquer(lus)));
   }

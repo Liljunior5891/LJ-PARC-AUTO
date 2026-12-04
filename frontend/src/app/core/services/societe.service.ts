@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { IdentiteSociete, Societe, SocieteRequete } from '../models/parametrage';
+import { FormatDocuments, IdentiteSociete, ModeleFacture, Societe, SocieteRequete } from '../models/parametrage';
 
 @Injectable({ providedIn: 'root' })
 export class SocieteService {
@@ -33,6 +33,11 @@ export class SocieteService {
     const corps = new FormData();
     corps.append('fichier', fichier);
     return this.http.post<Societe>(`${this.base}/logo`, corps).pipe(tap((s) => this.rafraichir(s)));
+  }
+
+  /** Facture d'exemple au modele et au format donnes, avant de les enregistrer. */
+  apercuFacture(modele: ModeleFacture, format: FormatDocuments): Observable<Blob> {
+    return this.http.get(`${this.base}/apercu-facture`, { params: { modele, format }, responseType: 'blob' });
   }
 
   supprimerLogo(): Observable<Societe> {

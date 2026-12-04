@@ -40,7 +40,7 @@
           }
           <div class="actions-depot">
             <button class="bouton secondaire" type="button" (click)="ouvrirDepot('depot')">Deposer de l'argent</button>
-            @if ((depots()?.solde ?? 0) > 0) {
+            @if ((depots()?.remboursable ?? 0) > 0) {
               <button class="bouton secondaire" type="button" (click)="ouvrirDepot('remboursement')">Rembourser</button>
             }
           </div>
@@ -84,8 +84,16 @@
                 <small>{{ type === 'depot' ? 'Sans achat : la somme servira a ses prochains achats' : (estGestionnaire ? 'Remboursement immediat' : 'Le gerant validera la demande') }}</small>
               </div>
               <div class="reste">
-                <small>Solde depose</small>
-                <strong>{{ (depots()?.solde ?? 0) | number: '1.0-0' }} F</strong>
+                @if (type === 'remboursement') {
+                  <small>Remboursable</small>
+                  <strong>{{ (depots()?.remboursable ?? 0) | number: '1.0-0' }} F</strong>
+                  @if ((depots()?.remboursable ?? 0) < (depots()?.solde ?? 0)) {
+                    <small>Avoir de retour non remboursable : {{ (depots()!.solde - depots()!.remboursable) | number: '1.0-0' }} F</small>
+                  }
+                } @else {
+                  <small>Solde depose</small>
+                  <strong>{{ (depots()?.solde ?? 0) | number: '1.0-0' }} F</strong>
+                }
               </div>
             </header>
 
@@ -124,7 +132,7 @@
               <div class="champ">
                 <label for="d-montant">{{ type === 'depot' ? 'Montant depose (F) *' : 'Montant rembourse (F) *' }}</label>
                 <input id="d-montant" name="montant" type="number" min="1" step="any" required class="montant"
-                       [max]="type === 'remboursement' ? (depots()?.solde ?? 0) : null"
+                       [max]="type === 'remboursement' ? (depots()?.remboursable ?? 0) : null"
                        [ngModel]="montantDepot()" (ngModelChange)="montantDepot.set($event); recuDepot.set($event)" />
               </div>
               @if (type === 'depot' && modeDepot() === 'ESPECES') {
@@ -149,7 +157,7 @@
               <button class="bouton secondaire annuler" type="button" (click)="formulaireDepot.set(null)">Retour</button>
               <button class="bouton succes" type="submit"
                       [disabled]="enCours() || !(montantDepot() ?? 0) || ((type === 'depot' || sourceRemboursement() === 'CAISSE') && !session())
-                                  || (type === 'remboursement' && (montantDepot() ?? 0) > (depots()?.solde ?? 0))
+                                  || (type === 'remboursement' && (montantDepot() ?? 0) > (depots()?.remboursable ?? 0))
                                   || (type === 'depot' && modeDepot() !== 'ESPECES' && !referenceDepot.trim())">
                 {{ enCours() ? 'Enregistrement...' : (type === 'depot' ? 'Enregistrer le depot' : (estGestionnaire ? 'Rembourser' : 'Demander le remboursement')) }}
               </button>
@@ -318,10 +326,10 @@
                   <table class="tableau">
                     <thead><tr><th>Operation</th><th>Moyen</th><th>Statut</th><th class="numerique">Montant</th><th></th></tr></thead>
                     <tbody>
-                      @for (o of d.operations; track o.id) {
+                      @for (o of d.operations; track o.numero) {
                         <tr [class.annule]="o.statut === 'ANNULE' || o.statut === 'REFUSE'">
                           <td>
-                            <strong>{{ o.type === 'DEPOT' ? 'Depot' : 'Remboursement' }} {{ o.numero }}</strong>
+                            <strong>{{ o.type === 'DEPOT' ? 'Depot' : o.type === 'AVOIR' ? 'Avoir de retour' : 'Remboursement' }} {{ o.numero }}</strong>
                             <small class="sous-ligne">{{ o.date | date: 'dd/MM/yyyy HH:mm' }} · {{ o.auteurNom }}@if (o.motif) { · {{ o.motif }} }</small>
                           </td>
                           <td><span class="moyen">{{ o.modePaiementLibelle }}</span></td>
@@ -330,12 +338,12 @@
                               @case ('EN_ATTENTE') { <span class="etiquette immobilise">Attend le gerant</span> }
                               @case ('REFUSE') { <small>Refuse : {{ o.motifRefus }}</small> }
                               @case ('ANNULE') { <small>Annule</small> }
-                              @default { <small>{{ o.type === 'DEPOT' ? 'Encaisse' : 'Rembourse' }}</small> }
+                              @default { <small>{{ o.type === 'DEPOT' ? 'Encaisse' : o.type === 'AVOIR' ? 'Credite (non remboursable)' : 'Rembourse' }}</small> }
                             }
                           </td>
-                          <td class="numerique"><strong class="somme">{{ o.type === 'DEPOT' ? '+' : '−' }}{{ o.montant | number: '1.0-0' }}</strong></td>
+                          <td class="numerique"><strong class="somme">{{ o.type === 'REMBOURSEMENT' ? '−' : '+' }}{{ o.montant | number: '1.0-0' }}</strong></td>
                           <td class="actions-ligne">
-                            @if (o.statut === 'VALIDE') {
+                            @if (o.statut === 'VALIDE' && o.type !== 'AVOIR') {
                               <button class="bouton secondaire petit info" type="button" (click)="reimprimerDepot(o.numero)">Recu</button>
                             }
                             @if (estGestionnaire && o.statut === 'EN_ATTENTE') {

@@ -4,6 +4,12 @@ import { CommandeDetail } from '../core/models/restauration';
 import { OperationDepot, RecuReglement } from '../core/models/materiaux';
 
 /** Echappe le texte libre avant de l'inserer dans le document du ticket. */
+/**
+ * Tailles des recus de caisse 80 mm, communes a tous les modules : lisibles sans
+ * plisser les yeux sur une imprimante thermique.
+ */
+const RECU = { corps: '15px/1.4', titre: '19px', sousTitre: '17px', petit: '12.5px', total: '19px' };
+
 function echapper(valeur: string | number | null | undefined): string {
   return String(valeur ?? '')
     .replace(/&/g, '&amp;')
@@ -23,20 +29,23 @@ const fcfa = (v: number | null | undefined) => `${nombre.format(v ?? 0)} F`;
  * fenetre : aucun bloqueur de fenetres surgissantes ne l'empeche, et l'ecran de
  * caisse reste en place derriere la boite d'impression.
  */
-export function imprimerTicket(ticket: Ticket, societe: Societe | null): void {
+export function imprimerTicket(ticket: Ticket, societe: Societe | null, options: OptionsTicket = {}): void {
   const date = new Date(ticket.dateVente).toLocaleString('fr-FR', {
     dateStyle: 'short',
     timeStyle: 'short'
   });
+  // Remises masquees (choix du caissier) : prix nets, la remise globale repartie sur les lignes.
+  const masquees = !!ticket.remisesMasquees;
+  const nets = masquees ? totauxNets(ticket) : ticket.lignes.map((l) => l.total);
   const lignes = ticket.lignes
     .map(
-      (l) => `
+      (l, i) => `
       <tr><td colspan="2" class="libelle">${echapper(l.libelle)}</td></tr>
       <tr>
-        <td class="detail">${quantite.format(l.quantite)} x ${nombre.format(l.prixUnitaire)}${
-          l.remise > 0 ? ` (-${nombre.format(l.remise)})` : ''
+        <td class="detail">${quantite.format(l.quantite)} x ${nombre.format(masquees && l.quantite ? nets[i] / l.quantite : l.prixUnitaire)}${
+          !masquees && l.remise > 0 ? ` (-${nombre.format(l.remise)})` : ''
         }</td>
-        <td class="montant">${nombre.format(l.total)}</td>
+        <td class="montant">${nombre.format(nets[i])}</td>
       </tr>`
     )
     .join('');
@@ -50,18 +59,19 @@ export function imprimerTicket(ticket: Ticket, societe: Societe | null): void {
 <style>
   @page { size: 80mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: 12px/1.35 'Courier New', monospace; color: #000; }
+  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: ${RECU.corps} 'Courier New', monospace; color: #000; }
   .centre { text-align: center; }
   .logo { max-width: 40mm; max-height: 18mm; display: block; margin: 0 auto 2mm; }
-  h1 { margin: 0; font-size: 15px; }
-  .petit { font-size: 10px; }
+  h1 { margin: 0; font-size: ${RECU.titre}; }
+  .petit { font-size: ${RECU.petit}; }
   hr { border: none; border-top: 1px dashed #000; margin: 2mm 0; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 0; vertical-align: top; }
   .libelle { padding-top: 1mm; font-weight: bold; }
   .montant { text-align: right; white-space: nowrap; }
-  .total td { padding-top: 1mm; font-size: 15px; font-weight: bold; }
+  .total td { padding-top: 1mm; font-size: ${RECU.total}; font-weight: bold; }
   .annule { margin: 2mm 0; padding: 1mm; border: 2px solid #000; text-align: center; font-weight: bold; }
+  .mention { margin-top: 2mm; padding: 1mm; border: 1px solid #000; text-align: center; font-weight: bold; }
 </style></head><body>
   <div class="centre">
     ${societe?.logo ? `<img class="logo" src="${societe.logo}" alt="">` : ''}
@@ -80,7 +90,7 @@ export function imprimerTicket(ticket: Ticket, societe: Societe | null): void {
   <table>${lignes}</table>
   <hr>
   <table>
-    ${ticket.remise > 0 ? `<tr><td>Sous-total</td><td class="montant">${fcfa(ticket.totalBrut)}</td></tr>
+    ${ticket.remise > 0 && !masquees ? `<tr><td>Sous-total</td><td class="montant">${fcfa(ticket.totalBrut)}</td></tr>
     <tr><td>Remise</td><td class="montant">-${fcfa(ticket.remise)}</td></tr>` : ''}
     <tr class="total"><td>TOTAL</td><td class="montant">${fcfa(ticket.total)}</td></tr>
     ${parDepot > 0 ? `<tr><td>Compte client</td><td class="montant">${fcfa(parDepot)}</td></tr>` : ''}
@@ -96,9 +106,29 @@ export function imprimerTicket(ticket: Ticket, societe: Societe | null): void {
   <hr>
   <div class="centre">Merci de votre visite !</div>
   ${societe?.mentionsFacture ? `<div class="centre petit">${echapper(societe.mentionsFacture)}</div>` : ''}
+  ${options.mentionNonRetour?.trim() ? `<div class="mention">${echapper(options.mentionNonRetour.trim())}</div>` : ''}
 </body></html>`;
 
   imprimerDocument(html);
+}
+
+/** Options du recu : mention de non-reprise (commerce general). */
+export interface OptionsTicket {
+  /** Sans effet : tous les recus sortent desormais en grands caracteres. */
+  grand?: boolean;
+  mentionNonRetour?: string | null;
+}
+
+/** Total net de chaque ligne : la remise globale repartie au prorata, le reste sur la derniere ligne. */
+function totauxNets(ticket: Ticket): number[] {
+  const brut = ticket.lignes.reduce((s, l) => s + l.total, 0);
+  const remise = ticket.remise ?? 0;
+  let reste = remise;
+  return ticket.lignes.map((l, i) => {
+    const part = i === ticket.lignes.length - 1 || brut === 0 ? reste : Math.round((remise * l.total) / brut);
+    reste -= part;
+    return l.total - part;
+  });
 }
 
 /**
@@ -132,17 +162,17 @@ export function imprimerAddition(commande: CommandeDetail, societe: Societe | nu
 <style>
   @page { size: 80mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: 12px/1.35 'Courier New', monospace; color: #000; }
+  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: ${RECU.corps} 'Courier New', monospace; color: #000; }
   .centre { text-align: center; }
-  h1 { margin: 0; font-size: 15px; }
-  h2 { margin: 1mm 0; font-size: 16px; letter-spacing: 2px; }
-  .petit { font-size: 10px; }
+  h1 { margin: 0; font-size: ${RECU.titre}; }
+  h2 { margin: 1mm 0; font-size: ${RECU.titre}; letter-spacing: 2px; }
+  .petit { font-size: ${RECU.petit}; }
   hr { border: none; border-top: 1px dashed #000; margin: 2mm 0; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 0; vertical-align: top; }
   .libelle { padding-top: 1mm; font-weight: bold; }
   .montant { text-align: right; white-space: nowrap; }
-  .total td { padding-top: 1mm; font-size: 15px; font-weight: bold; }
+  .total td { padding-top: 1mm; font-size: ${RECU.total}; font-weight: bold; }
 </style></head><body>
   <div class="centre">
     <h1>${echapper(societe?.nom ?? '')}</h1>
@@ -177,16 +207,16 @@ export function imprimerRecuReglement(recu: RecuReglement, societe: Societe | nu
 <style>
   @page { size: 80mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: 12px/1.35 'Courier New', monospace; color: #000; }
+  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: ${RECU.corps} 'Courier New', monospace; color: #000; }
   .centre { text-align: center; }
-  h1 { margin: 0; font-size: 15px; }
-  h2 { margin: 1mm 0; font-size: 14px; letter-spacing: 1px; }
-  .petit { font-size: 10px; }
+  h1 { margin: 0; font-size: ${RECU.titre}; }
+  h2 { margin: 1mm 0; font-size: ${RECU.sousTitre}; letter-spacing: 1px; }
+  .petit { font-size: ${RECU.petit}; }
   hr { border: none; border-top: 1px dashed #000; margin: 2mm 0; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 0; vertical-align: top; }
   .montant { text-align: right; white-space: nowrap; }
-  .total td { padding-top: 1mm; font-size: 15px; font-weight: bold; }
+  .total td { padding-top: 1mm; font-size: ${RECU.total}; font-weight: bold; }
   .annule { margin: 2mm 0; padding: 1mm; border: 2px solid #000; text-align: center; font-weight: bold; }
 </style></head><body>
   <div class="centre">
@@ -263,19 +293,19 @@ export function imprimerRecuDepot(op: OperationDepot, societe: Societe | null): 
 <style>
   @page { size: A4; margin: 12mm; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 11pt/1.4 Arial, sans-serif; color: #000; }
+  body { margin: 0; font: 12pt/1.4 Arial, sans-serif; color: #000; }
   .exemplaire { height: 132mm; padding: 4mm 0; display: flex; flex-direction: column; }
   .exemplaire + .exemplaire { border-top: 1px dashed #777; padding-top: 8mm; }
   header { display: flex; justify-content: space-between; gap: 8mm; }
   .logo { max-height: 16mm; max-width: 40mm; display: block; margin-bottom: 2mm; }
-  .societe { font-size: 13pt; }
+  .societe { font-size: 14pt; }
   .droite { text-align: right; }
-  h1 { margin: 0 0 1mm; font-size: 13pt; letter-spacing: .5px; }
-  .petit { font-size: 9pt; color: #333; }
+  h1 { margin: 0 0 1mm; font-size: 14pt; letter-spacing: .5px; }
+  .petit { font-size: 10pt; color: #333; }
   .infos { width: 100%; border-collapse: collapse; margin: 5mm 0 3mm; }
   .infos th, .infos td { border: 1px solid #999; padding: 2mm 3mm; text-align: left; vertical-align: top; }
   .infos th { width: 38%; background: #f2f2f2; font-weight: 600; }
-  .montant { font-size: 14pt; font-weight: bold; }
+  .montant { font-size: 15pt; font-weight: bold; }
   .mention { font-size: 9.5pt; margin: 2mm 0; }
   .signatures { margin-top: auto; display: flex; justify-content: space-between; gap: 10mm; }
   .signatures div { flex: 1; border-top: 1px solid #000; padding-top: 1.5mm; font-size: 10pt; }

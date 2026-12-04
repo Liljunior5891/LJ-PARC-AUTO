@@ -46,7 +46,9 @@ public class SurveillanceGpsService {
     private final ZoneGeofenceRepository zoneRepository;
     private final PositionGpsRepository positionRepository;
     private final MissionRepository missionRepository;
+    private final tg.parcauto.api.gps.ReglageGpsService horairesGps;
 
+    /** Horaires retenus quand l'entreprise n'a pas encore de reglage du parc. */
     @Value("${parcauto.gps.heure-debut-service:5}")
     private int heureDebutService;
 
@@ -145,21 +147,33 @@ public class SurveillanceGpsService {
                         zone.getDureeMaxMinutes())));
     }
 
-    /** Utilisation en dehors des plages horaires de service. */
+    /**
+     * Utilisation en dehors des plages horaires de service de l'entreprise.
+     * Debut egal a fin : pas de surveillance ; debut apres fin : service de nuit.
+     */
     private java.util.Optional<AlerteGps> verifierHorairesDeService(PositionGps position) {
         if (!position.enMouvement()) {
             return java.util.Optional.empty();
         }
+        var reglage = horairesGps.horairesEnregistres().orElse(null);
+        int debut = reglage == null ? heureDebutService : reglage.heureDebut();
+        int fin = reglage == null ? heureFinService : reglage.heureFin();
+        if (debut == fin) {
+            return java.util.Optional.empty();
+        }
         LocalTime heure = position.getHorodatage().atZone(ZONE_LOCALE).toLocalTime();
-        boolean dansLesHoraires = heure.getHour() >= heureDebutService && heure.getHour() < heureFinService;
-        if (dansLesHoraires || dejaAlerte(position.getCamion().getId(), TypeAlerteGps.HORS_HORAIRES,
-                position.getHorodatage())) {
+        if (dansLesHoraires(heure.getHour(), debut, fin) || dejaAlerte(position.getCamion().getId(),
+                TypeAlerteGps.HORS_HORAIRES, position.getHorodatage())) {
             return java.util.Optional.empty();
         }
         return java.util.Optional.of(construire(position, TypeAlerteGps.HORS_HORAIRES, null,
                 "%s circule a %s, hors des horaires de service (%dh-%dh)".formatted(
-                        position.getCamion().getImmatriculation(), heure.withNano(0),
-                        heureDebutService, heureFinService)));
+                        position.getCamion().getImmatriculation(), heure.withNano(0), debut, fin)));
+    }
+
+    /** Heure dans la plage [debut, fin[, la plage pouvant passer minuit. */
+    static boolean dansLesHoraires(int heure, int debut, int fin) {
+        return debut < fin ? heure >= debut && heure < fin : heure >= debut || heure < fin;
     }
 
     /** Vehicule en mouvement alors qu'aucune mission n'est ouverte pour lui. */

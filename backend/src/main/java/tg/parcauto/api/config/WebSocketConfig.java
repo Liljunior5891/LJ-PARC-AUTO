@@ -55,6 +55,21 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             @Override
             public Message<?> preSend(Message<?> message, MessageChannel channel) {
                 StompHeaderAccessor entetes = StompHeaderAccessor.wrap(message);
+                if (StompCommand.CONNECT.equals(entetes.getCommand())) {
+                    // Un navigateur ne pose pas d'en-tete sur l'ouverture d'une WebSocket : le jeton de
+                    // session arrive dans la trame CONNECT, controle comme sur une requete de l'API.
+                    var mutable = org.springframework.messaging.support.MessageHeaderAccessor
+                            .getAccessor(message, StompHeaderAccessor.class);
+                    UsernamePasswordAuthenticationToken auth = authentifier(entetes.getFirstNativeHeader("Authorization"));
+                    if (auth == null || mutable == null) {
+                        throw new MessageDeliveryException("Connexion refusee : jeton de session absent ou invalide");
+                    }
+                    mutable.setUser(auth);
+                    if (entetes.getSessionId() != null) {
+                        utilisateurs.put(entetes.getSessionId(), auth);
+                    }
+                    return message;
+                }
                 if (StompCommand.SEND.equals(entetes.getCommand())) {
                     throw new MessageDeliveryException("Envoi refuse : seul le serveur diffuse sur les canaux");
                 }
@@ -63,7 +78,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                         throw new MessageDeliveryException("Abonnement refuse : canal d'une autre entreprise");
                     }
                     // Les canaux diffusent incidents, positions et alertes de la flotte : gestion seule,
-                    // avec un compte encore actif (relu en base a chaque abonnement).
+                    // avec un compte encore actif et un jeton toujours valable (relus en base a chaque abonnement).
                     if (!gestionnaireActif(entetes.getUser())) {
                         throw new MessageDeliveryException("Abonnement refuse : canal reserve a la gestion du parc");
                     }
@@ -76,6 +91,81 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.beans.factory.ObjectProvider<tg.parcauto.api.security.UtilisateurDetailsService> comptes;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<tg.parcauto.api.security.JwtService> jwt;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.beans.factory.ObjectProvider<tg.parcauto.api.security.SessionService> sessions;
+
+    /**
+     * Memes controles que le filtre JWT de l'API : compte actif, jeton du meme compte et
+     * de la version courante, pas de mot de passe provisoire ni de double authentification
+     * a activer. Les sessions d'assistance du super-administrateur n'ouvrent pas ces canaux.
+     */
+    private UsernamePasswordAuthenticationToken authentifier(String entete) {
+        if (entete == null || !entete.startsWith("Bearer ") || entete.length() > 4096) {
+            return null;
+        }
+        try {
+            io.jsonwebtoken.Claims claims = jwt.getObject().lire(entete.substring(7));
+            if (claims.get("assist") != null) {
+                return null;
+            }
+            var details = comptes.getObject().loadUserByUsername(claims.getSubject());
+            if (!(details instanceof UtilisateurPrincipal compte)) {
+                return null;
+            }
+            boolean memeCompte = claims.get("uid") instanceof Number n && n.longValue() == compte.getId();
+            if (!details.isEnabled() || !memeCompte || compte.jetonPerime(claims.get("ver"))
+                    || compte.isMotDePasseAChanger() || sessions.getObject().deuxFacteursAActiver(compte)) {
+                return null;
+            }
+            UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(compte, null, compte.getAuthorities());
+            // Version du jeton presente a la connexion : relue a chaque abonnement et pendant la diffusion.
+            auth.setDetails(claims.get("ver"));
+            return auth;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Utilisateur de chaque connexion ouverte : les trames sortantes ne portent pas toujours son identite. */
+    private final java.util.concurrent.ConcurrentHashMap<String, Principal> utilisateurs = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Derniere verification de chaque connexion : [instant, encore valable]. */
+    private final java.util.concurrent.ConcurrentHashMap<String, long[]> verifiees = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long DELAI_VERIFICATION_MS = 30_000;
+
+    /**
+     * Ce que le serveur envoie a une connexion ouverte cesse des que la session de
+     * l'utilisateur n'est plus valable (deconnexion, mot de passe change, compte
+     * desactive) : la connexion est reverifiee au plus toutes les 30 secondes.
+     */
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration registration) {
+        registration.interceptors(new ChannelInterceptor() {
+            @Override
+            public Message<?> preSend(Message<?> message, MessageChannel channel) {
+                StompHeaderAccessor entetes = StompHeaderAccessor.wrap(message);
+                String session = entetes.getSessionId();
+                if (StompCommand.MESSAGE.equals(entetes.getCommand()) && session != null) {
+                    long maintenant = System.currentTimeMillis();
+                    long[] derniere = verifiees.compute(session, (cle, avant) ->
+                            avant != null && maintenant - avant[0] < DELAI_VERIFICATION_MS ? avant
+                                    : new long[]{maintenant, gestionnaireActif(utilisateurs.get(cle)) ? 1 : 0});
+                    return derniere[1] == 1 ? message : null;
+                }
+                return message;
+            }
+        });
+    }
+
+    @org.springframework.context.event.EventListener
+    public void connexionFermee(org.springframework.web.socket.messaging.SessionDisconnectEvent evenement) {
+        verifiees.remove(evenement.getSessionId());
+        utilisateurs.remove(evenement.getSessionId());
+    }
+
     private boolean gestionnaireActif(Principal utilisateur) {
         if (!(utilisateur instanceof UsernamePasswordAuthenticationToken jeton
                 && jeton.getPrincipal() instanceof UtilisateurPrincipal principal)) {
@@ -83,6 +173,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         }
         try {
             var relu = comptes.getObject().loadUserByUsername(principal.getUsername());
+            if (!(relu instanceof UtilisateurPrincipal compte) || compte.jetonPerime(jeton.getDetails())
+                    || compte.isMotDePasseAChanger()) {
+                return false;
+            }
             return relu.isEnabled() && relu.getAuthorities().stream().anyMatch(a ->
                     "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_GESTIONNAIRE_PARC".equals(a.getAuthority()));
         } catch (RuntimeException e) {

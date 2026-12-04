@@ -136,7 +136,7 @@
   <app-modale [titre]="'Ouvrir la caisse de ' + c.nomComplet" largeur="720px" [erreur]="erreurModale()" (ferme)="aOuvrir.set(null)">
     <p class="aide">Comptez le fond remis au caissier : il sort de la caisse generale ({{ etat()?.caisseGenerale | number: '1.0-0' }} F disponibles)
       et entre dans sa caisse. Un fond nul est possible.</p>
-    <app-saisie-billettage [(quantites)]="quantites" />
+    <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
     <div class="actions-formulaire">
       <button class="bouton secondaire annuler" type="button" (click)="aOuvrir.set(null)">Annuler</button>
       <button class="bouton" type="button" (click)="ouvrir()">Ouvrir avec {{ totalCompte() | number: '1.0-0' }} F</button>
@@ -149,7 +149,7 @@
               largeur="760px" [erreur]="erreurModale()" (ferme)="aFermer.set(null)">
     @if (s.statut === 'SOUMISE') {
       <p class="aide">Comptage du caissier repris ci-dessous ({{ s.montantSoumis | number: '1.0-0' }} F) : verifiez le tiroir et corrigez
-        les quantites si besoin avant de valider.</p>
+        {{ parBillettage() ? 'les quantites' : 'le montant' }} si besoin avant de valider.</p>
     }
     <div class="attendu">
       <span>Fond {{ s.fondInitial | number: '1.0-0' }}</span>
@@ -158,14 +158,14 @@
       @if (s.autresMouvements) { <span>{{ s.autresMouvements > 0 ? '+' : '−' }} autres {{ (s.autresMouvements < 0 ? -s.autresMouvements : s.autresMouvements) | number: '1.0-0' }}</span> }
       <strong>= attendu {{ s.soldeCaisse | number: '1.0-0' }} F</strong>
     </div>
-    <app-saisie-billettage [(quantites)]="quantites" />
+    <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
     <div class="ecart" [class.nul]="ecart() === 0" [class.negatif]="ecart() < 0">
       Ecart : <strong>{{ ecart() > 0 ? '+' : '' }}{{ ecart() | number: '1.0-0' }} F</strong>
       {{ ecart() === 0 ? '(la caisse est juste)' : ecart() < 0 ? '(il manque de l\'argent)' : '(il y a trop d\'argent)' }}
     </div>
     @if (ecart() !== 0) {
       <div class="champ">
-        <label for="justif">Justification de l'ecart *</label>
+        <label for="justif">Justification de l'ecart <span class="requis">*</span></label>
         <input id="justif" maxlength="1000" [(ngModel)]="justification" placeholder="Ex. Erreur de monnaie rendue" />
       </div>
     }
@@ -208,7 +208,7 @@
               (ferme)="aRejeter.set(null)">
     <p class="aide">La caisse est rouverte au caissier : il voit votre motif et recompte son tiroir.</p>
     <div class="champ">
-      <label for="motif-rejet">Motif *</label>
+      <label for="motif-rejet">Motif <span class="requis">*</span></label>
       <input id="motif-rejet" maxlength="500" [(ngModel)]="motifRejet" placeholder="Ex. Il manque un billet de 5 000 F au recomptage" />
     </div>
     <div class="actions-formulaire">

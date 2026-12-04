@@ -30,7 +30,11 @@ import java.time.Instant;
 @NoArgsConstructor
 public class DepotClient extends BaseEntity {
 
-    public enum Type { DEPOT, REMBOURSEMENT }
+    /**
+     * AVOIR n'est jamais enregistre dans cette table : il designe, dans l'historique du
+     * compte, le credit d'un retour de marchandise (echange), qui ne se rembourse pas.
+     */
+    public enum Type { DEPOT, REMBOURSEMENT, AVOIR }
 
     public enum Statut { EN_ATTENTE, VALIDE, REFUSE, ANNULE }
 

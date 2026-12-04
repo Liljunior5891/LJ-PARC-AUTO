@@ -181,6 +181,19 @@
               <small>De 1 a 120 minutes. 5 par defaut.</small>
             </div>
           </div>
+          <fieldset class="choix-comptage">
+            <legend>Ouverture et fermeture des caisses</legend>
+            <label [class.choisi]="f.comptageParBillettage !== false">
+              <input type="radio" name="comptageParBillettage" [checked]="f.comptageParBillettage !== false" (change)="f.comptageParBillettage = true" />
+              <span><strong>Par billettage</strong>
+                <small>On compte le nombre de billets et de pieces de chaque valeur : le total se calcule seul.</small></span>
+            </label>
+            <label [class.choisi]="f.comptageParBillettage === false">
+              <input type="radio" name="comptageParBillettage" [checked]="f.comptageParBillettage === false" (change)="f.comptageParBillettage = false" />
+              <span><strong>Montant total</strong>
+                <small>On saisit seulement le montant compte, sans le detail des coupures.</small></span>
+            </label>
+          </fieldset>
         </div>
       </section>
 

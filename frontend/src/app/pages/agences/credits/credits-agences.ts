@@ -5,11 +5,30 @@ import { CompteAgence, CreditAgence, RemboursementCredit, TypeCredit } from '../
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
 
-const TYPES: { code: TypeCredit; libelle: string; aide: string }[] = [
-  { code: 'EMPRUNT', libelle: 'Credit recu', aide: 'Un pret recu : l\'argent entre au compte choisi, ce n\'est pas un revenu' },
-  { code: 'AVANCE', libelle: 'Avance accordee', aide: 'Argent prete ou avance par l\'agence : il sort du compte et doit revenir' },
-  { code: 'DETTE', libelle: 'Dette', aide: 'Une somme due sans entree d\'argent (achat a credit...) ; le compte est facultatif' }
+type Nature = 'emprunt' | 'dette' | 'avance';
+type OngletType = 'TOUS' | 'DOIT' | 'DETTE' | 'AVANCE';
+
+const TYPES: { code: TypeCredit; libelle: string; aide: string; nature: Nature }[] = [
+  { code: 'EMPRUNT', libelle: 'Credit recu', nature: 'emprunt', aide: 'Un pret recu : l\'argent entre au compte choisi. Ce n\'est pas un revenu.' },
+  { code: 'DETTE', libelle: 'Dette', nature: 'dette', aide: 'Une somme due sans entree d\'argent (achat a credit...). Compte facultatif.' },
+  { code: 'AVANCE', libelle: 'Avance accordee', nature: 'avance', aide: 'Argent prete par l\'agence : il sort du compte et doit revenir.' }
 ];
+
+const JOUR = 86_400_000;
+
+/** Date du jour au format AAAA-MM-JJ (heure locale). */
+function aujourdhui(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Meme jour, n mois plus tard (ramene au dernier jour d'un mois plus court). */
+function plusMois(iso: string, mois: number): string {
+  const [a, m, j] = iso.split('-').map(Number);
+  const fin = new Date(a, m - 1 + mois + 1, 0).getDate();
+  const d = new Date(a, m - 1 + mois, Math.min(j, fin));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 /**
  * Credits, dettes, apports et avances des agences : solde restant,
@@ -25,6 +44,11 @@ const TYPES: { code: TypeCredit; libelle: string; aide: string }[] = [
 export class CreditsAgences implements OnInit {
   readonly service = inject(AgencesService);
   readonly types = TYPES;
+  readonly ongletsType: { code: OngletType; libelle: string }[] = [
+    { code: 'TOUS', libelle: 'Tout' }, { code: 'DOIT', libelle: 'Credits recus' },
+    { code: 'DETTE', libelle: 'Dettes' }, { code: 'AVANCE', libelle: 'Avances accordees' }
+  ];
+  readonly statuts = [{ code: 'EN_COURS', libelle: 'En cours' }, { code: 'SOLDE', libelle: 'Soldes' }, { code: '', libelle: 'Tous' }];
 
   readonly credits = signal<CreditAgence[]>([]);
   readonly comptes = signal<CompteAgence[]>([]);
@@ -35,14 +59,59 @@ export class CreditsAgences implements OnInit {
   agenceId: number | null = null;
   filtreStatut = 'EN_COURS';
 
-  readonly totalDettes = computed(() => this.credits().filter((c) => c.dette && c.remboursable && c.statut === 'EN_COURS')
+  readonly typeFiltre = signal<OngletType>('TOUS');
+  readonly recherche = signal('');
+
+  private readonly enCours = computed(() => this.credits().filter((c) => c.statut === 'EN_COURS'));
+  readonly totalDettes = computed(() => this.enCours().filter((c) => c.dette && c.remboursable)
     .reduce((s, c) => s + c.capitalRestant, 0));
-  readonly totalCreances = computed(() => this.credits().filter((c) => !c.dette && c.statut === 'EN_COURS')
-    .reduce((s, c) => s + c.capitalRestant, 0));
+  readonly nbDettes = computed(() => this.enCours().filter((c) => c.dette && c.remboursable).length);
+  readonly totalCreances = computed(() => this.enCours().filter((c) => !c.dette).reduce((s, c) => s + c.capitalRestant, 0));
+  readonly nbCreances = computed(() => this.enCours().filter((c) => !c.dette).length);
+  readonly totalRembourse = computed(() => this.credits().reduce((s, c) => s + c.capitalRembourse, 0));
+  /** Echeances depassees et pas encore couvertes par les remboursements. */
+  readonly retards = computed(() => {
+    let nombre = 0;
+    let montant = 0;
+    const jour = aujourdhui();
+    for (const c of this.enCours()) {
+      for (const e of this.etatsEcheancier(c)) {
+        if (e.reste > 0 && e.datePrevue < jour) {
+          nombre++;
+          montant += e.reste;
+        }
+      }
+    }
+    return { nombre, montant };
+  });
+  readonly prochaines = computed(() => this.enCours().filter((c) => this.etatEcheance(c) === 'proche').length);
+
+  readonly compteParType = computed(() => {
+    const l = this.credits();
+    return {
+      TOUS: l.length, DOIT: l.filter((c) => this.nature(c) === 'emprunt').length,
+      DETTE: l.filter((c) => this.nature(c) === 'dette').length, AVANCE: l.filter((c) => this.nature(c) === 'avance').length
+    } as Record<OngletType, number>;
+  });
+
+  readonly affiches = computed(() => {
+    const t = this.typeFiltre();
+    const q = this.recherche().trim().toLowerCase();
+    const voulue: Nature | null = t === 'DOIT' ? 'emprunt' : t === 'DETTE' ? 'dette' : t === 'AVANCE' ? 'avance' : null;
+    return this.credits()
+      .filter((c) => !voulue || this.nature(c) === voulue)
+      .filter((c) => !q || [c.tiersNom, c.libelle, c.numero, c.tiersTelephone ?? ''].some((v) => v.toLowerCase().includes(q)))
+      // Les retards d'abord, puis l'echeance la plus proche ; les soldes a la fin.
+      .sort((a, b) => (a.statut === 'SOLDE' ? 1 : 0) - (b.statut === 'SOLDE' ? 1 : 0)
+        || Number(b.enRetard) - Number(a.enRetard)
+        || (a.prochaineEcheance ?? '9999').localeCompare(b.prochaineEcheance ?? '9999'));
+  });
 
   readonly saisie = signal(false);
   f = this.vide();
   echeances: { datePrevue: string; montant: number | null }[] = [];
+  nbMensualites: number | null = null;
+  premiereMensualite = '';
   readonly fiche = signal<CreditAgence | null>(null);
   readonly remboursement = signal<CreditAgence | null>(null);
   fr = { capital: null as number | null, interets: null as number | null, compteId: null as number | null, observations: '' };
@@ -80,8 +149,95 @@ export class CreditsAgences implements OnInit {
     });
   }
 
-  aideType(): string {
-    return TYPES.find((t) => t.code === this.f.type)?.aide ?? '';
+  choisirType(t: OngletType): void {
+    this.typeFiltre.set(t);
+  }
+
+  /** Credit recu ou apport (l'argent est entre), dette sans argent, avance accordee par l'agence. */
+  nature(c: CreditAgence): Nature {
+    return !c.dette ? 'avance' : c.type === 'DETTE' ? 'dette' : 'emprunt';
+  }
+
+  progression(c: CreditAgence): number {
+    return c.montantInitial > 0 ? Math.min(100, Math.round((c.capitalRembourse / c.montantInitial) * 100)) : 0;
+  }
+
+  private joursAvant(iso: string): number {
+    return Math.round((Date.parse(iso) - Date.parse(aujourdhui())) / JOUR);
+  }
+
+  /** Prochaine echeance : depassee, dans les 7 jours, plus tard, ou aucune. */
+  etatEcheance(c: CreditAgence): 'retard' | 'proche' | 'avenir' | 'aucune' {
+    if (c.statut !== 'EN_COURS' || !c.prochaineEcheance) {
+      return 'aucune';
+    }
+    if (c.enRetard) {
+      return 'retard';
+    }
+    return this.joursAvant(c.prochaineEcheance) <= 7 ? 'proche' : 'avenir';
+  }
+
+  libelleEcheance(c: CreditAgence): string {
+    if (!c.prochaineEcheance) {
+      return '';
+    }
+    const jours = this.joursAvant(c.prochaineEcheance);
+    if (jours < 0) {
+      return `En retard de ${-jours} j`;
+    }
+    return jours === 0 ? 'Aujourd\'hui' : jours === 1 ? 'Demain' : `Dans ${jours} j`;
+  }
+
+  /** Chaque echeance, couverte dans l'ordre par le capital deja rembourse. */
+  etatsEcheancier(c: CreditAgence): { datePrevue: string; montant: number; reste: number; etat: 'payee' | 'partielle' | 'retard' | 'avenir' }[] {
+    let couvert = c.capitalRembourse;
+    const jour = aujourdhui();
+    return [...c.echeances].sort((a, b) => a.datePrevue.localeCompare(b.datePrevue)).map((e) => {
+      const paye = Math.min(e.montant, Math.max(0, couvert));
+      couvert -= paye;
+      const reste = e.montant - paye;
+      const etat = reste === 0 ? 'payee' : paye > 0 ? 'partielle' : e.datePrevue < jour ? 'retard' : 'avenir';
+      return { datePrevue: e.datePrevue, montant: e.montant, reste, etat };
+    });
+  }
+
+  /** Ce que l'enregistrement fera sur le compte choisi. */
+  effetCompte(): { texte: string; sortie: boolean } | null {
+    const f = this.f;
+    if (!f.montant) {
+      return null;
+    }
+    const montant = Math.round(f.montant);
+    const m = montant.toLocaleString('fr-FR');
+    const compte = this.comptes().find((c) => c.id === f.compteId);
+    if (!compte) {
+      return f.type === 'DETTE' ? { texte: `La dette de ${m} F est notee, sans mouvement d'argent.`, sortie: false } : null;
+    }
+    return f.type === 'AVANCE'
+      ? { texte: `${m} F sortent de ${compte.libelle} (solde apres : ${(compte.solde - montant).toLocaleString('fr-FR')} F).`, sortie: true }
+      : { texte: `${m} F entrent sur ${compte.libelle} (solde apres : ${(compte.solde + montant).toLocaleString('fr-FR')} F).`, sortie: false };
+  }
+
+  totalEcheancier(): number {
+    return this.echeances.reduce((s, e) => s + Math.round(e.montant ?? 0), 0);
+  }
+
+  ecartEcheancier(): number {
+    return this.f.montant ? Math.round(this.f.montant) - this.totalEcheancier() : 0;
+  }
+
+  /** Mensualites egales ; l'arrondi va sur la derniere. */
+  repartir(): void {
+    const n = Math.max(1, Math.min(120, Math.floor(this.nbMensualites ?? 0)));
+    const total = Math.round(this.f.montant ?? 0);
+    if (!total || !this.premiereMensualite) {
+      return;
+    }
+    const part = Math.floor(total / n);
+    this.echeances = Array.from({ length: n }, (_, i) => ({
+      datePrevue: plusMois(this.premiereMensualite, i), montant: i === n - 1 ? total - part * (n - 1) : part
+    }));
+    this.f.dateEcheance = this.echeances[n - 1].datePrevue;
   }
 
   // --------------------------------------------------------------- saisie
@@ -89,6 +245,8 @@ export class CreditsAgences implements OnInit {
     this.f = this.vide();
     this.f.compteId = this.comptes().find((c) => c.type === 'CAISSE_GENERALE')?.id ?? null;
     this.echeances = [];
+    this.nbMensualites = null;
+    this.premiereMensualite = plusMois(aujourdhui(), 1);
     this.erreurModale.set(null);
     this.saisie.set(true);
   }
@@ -172,7 +330,7 @@ export class CreditsAgences implements OnInit {
   private vide() {
     return {
       type: 'EMPRUNT' as TypeCredit, libelle: '', tiersNom: '', tiersTelephone: '', montant: null as number | null,
-      dateDebut: new Date().toISOString().slice(0, 10), dateEcheance: '', tauxInteret: null as number | null,
+      dateDebut: aujourdhui(), dateEcheance: '', tauxInteret: null as number | null,
       compteId: null as number | null, remboursable: true, observations: ''
     };
   }

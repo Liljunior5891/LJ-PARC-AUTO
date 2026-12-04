@@ -20,9 +20,13 @@ export interface Societe {
   logo?: string | null;
   /** Format des documents imprimes, choisi par l'administrateur. */
   formatDocuments?: FormatDocuments;
+  /** Modele des factures et documents remis aux clients. */
+  modeleFacture?: ModeleFacture;
 }
 
 export type FormatDocuments = 'A4' | 'A5';
+
+export type ModeleFacture = 'CLASSIQUE' | 'MODERNE';
 
 export type SocieteRequete = Omit<Societe, 'logo'>;
 

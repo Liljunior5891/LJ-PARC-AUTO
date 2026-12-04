@@ -305,13 +305,15 @@ export class AgencesService {
     return this.http.get<Page<SessionCaisseAgence>>(`${this.base}/caisses/sessions`, { params });
   }
 
-  ouvrirCaisse(agenceId: number, caissierId: number, billettage: LigneBillettageAgence[]): Observable<SessionCaisseAgence> {
-    return this.http.post<SessionCaisseAgence>(`${this.base}/caisses/sessions`, { agenceId, caissierId, billettage });
+  ouvrirCaisse(agenceId: number, caissierId: number, billettage: LigneBillettageAgence[] | null,
+               montant: number | null = null): Observable<SessionCaisseAgence> {
+    return this.http.post<SessionCaisseAgence>(`${this.base}/caisses/sessions`, { agenceId, caissierId, billettage, montant });
   }
 
   /** Le caissier compte son tiroir et soumet la fermeture de sa caisse. */
-  soumettreCaisse(id: number, billettage: LigneBillettageAgence[], justification?: string): Observable<SessionCaisseAgence> {
-    return this.http.post<SessionCaisseAgence>(`${this.base}/caisses/sessions/${id}/soumission`, { billettage, justification });
+  soumettreCaisse(id: number, billettage: LigneBillettageAgence[] | null, justification?: string,
+                  montant: number | null = null): Observable<SessionCaisseAgence> {
+    return this.http.post<SessionCaisseAgence>(`${this.base}/caisses/sessions/${id}/soumission`, { billettage, justification, montant });
   }
 
   /** Le superviseur refuse le comptage soumis : la caisse est rouverte au caissier. */
@@ -320,8 +322,9 @@ export class AgencesService {
   }
 
   /** Ferme la caisse (directement) ou valide le comptage soumis par le caissier. */
-  fermerCaisse(id: number, billettage: LigneBillettageAgence[], justification?: string): Observable<SessionCaisseAgence> {
-    return this.http.post<SessionCaisseAgence>(`${this.base}/caisses/sessions/${id}/fermeture`, { billettage, justification });
+  fermerCaisse(id: number, billettage: LigneBillettageAgence[] | null, justification?: string,
+               montant: number | null = null): Observable<SessionCaisseAgence> {
+    return this.http.post<SessionCaisseAgence>(`${this.base}/caisses/sessions/${id}/fermeture`, { billettage, justification, montant });
   }
 
   // ---------------------------------------------------------- mouvements

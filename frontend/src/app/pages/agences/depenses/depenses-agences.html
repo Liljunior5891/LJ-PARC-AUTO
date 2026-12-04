@@ -268,18 +268,18 @@
     <form (ngSubmit)="enregistrer()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="categorie">Categorie *</label>
+          <label for="categorie">Categorie <span class="requis">*</span></label>
           <select id="categorie" name="categorie" [(ngModel)]="f.categorieId">
             <option [ngValue]="null">—</option>
             @for (c of categories(); track c.id) { @if (c.actif) { <option [ngValue]="c.id">{{ c.nom }}</option> } }
           </select>
         </div>
         <div class="champ">
-          <label for="montant">Montant (F) *</label>
+          <label for="montant">Montant (F) <span class="requis">*</span></label>
           <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
         </div>
         <div class="champ large">
-          <label for="libelle">Libelle *</label>
+          <label for="libelle">Libelle <span class="requis">*</span></label>
           <input id="libelle" name="libelle" maxlength="255" [(ngModel)]="f.libelle" placeholder="Ex. Facture d'electricite d'octobre" />
         </div>
         @if (caissierSeul) {
@@ -291,7 +291,7 @@
           }
         } @else {
           <div class="champ">
-            <label for="compte">Paye depuis *</label>
+            <label for="compte">Paye depuis <span class="requis">*</span></label>
             <select id="compte" name="compte" [(ngModel)]="f.compteId">
               @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
             </select>
@@ -322,17 +322,17 @@
     <form (ngSubmit)="enregistrerCharge()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="c-libelle">Libelle *</label>
+          <label for="c-libelle">Libelle <span class="requis">*</span></label>
           <input id="c-libelle" name="libelle" maxlength="120" [(ngModel)]="fc.libelle" placeholder="Ex. Loyer" />
         </div>
         <div class="champ">
-          <label for="c-categorie">Categorie *</label>
+          <label for="c-categorie">Categorie <span class="requis">*</span></label>
           <select id="c-categorie" name="categorie" [(ngModel)]="fc.categorieId">
             @for (x of categories(); track x.id) { <option [ngValue]="x.id">{{ x.nom }}</option> }
           </select>
         </div>
         <div class="champ">
-          <label for="c-montant">Montant mensuel (F) *</label>
+          <label for="c-montant">Montant mensuel (F) <span class="requis">*</span></label>
           <input id="c-montant" name="montant" type="number" min="1" step="1" [(ngModel)]="fc.montant" />
         </div>
         <div class="champ">
@@ -391,7 +391,7 @@
     <form (ngSubmit)="refuser()">
       <div class="message info">Rien n'a ete debite : un refus ne change ni les soldes ni le registre.</div>
       <div class="champ">
-        <label for="motif-refus">Motif *</label>
+        <label for="motif-refus">Motif <span class="requis">*</span></label>
         <input id="motif-refus" name="motifRefus" maxlength="500" [(ngModel)]="motifRefus" placeholder="Montant trop eleve, piece manquante..." />
       </div>
       <div class="actions-formulaire">
@@ -406,7 +406,7 @@
   <app-modale [titre]="'Annuler ' + d.numero" largeur="500px" [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
     <form (ngSubmit)="annuler()">
       <div class="champ">
-        <label for="motif">Motif *</label>
+        <label for="motif">Motif <span class="requis">*</span></label>
         <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
       <div class="actions-formulaire">

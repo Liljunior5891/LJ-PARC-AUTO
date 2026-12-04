@@ -41,12 +41,14 @@ class DepotClientServiceTest {
     private VenteRepository ventes;
     private CaisseService caisses;
     private DepotClientService service;
+    private RetourClientRepository retours;
     private SessionCaisse session;
     private final List<DepotClient> enregistres = new ArrayList<>();
 
     @BeforeEach
     void preparer() {
         repository = mock(DepotClientRepository.class);
+        retours = mock(RetourClientRepository.class);
         ventes = mock(VenteRepository.class);
         caisses = mock(CaisseService.class);
         ClientPdvRepository clients = mock(ClientPdvRepository.class);
@@ -71,7 +73,8 @@ class DepotClientServiceTest {
         });
         when(caisses.retraitRemise(anyLong(), any(), anyString(), any())).thenReturn(new MouvementCaisse());
         service = new DepotClientService(repository, clients, ventes, mock(ReglageMateriauxService.class), sessions,
-                caisses, numerotation, mock(PerimetreCaisse.class), mock(ReglementClientRepository.class));
+                caisses, numerotation, mock(PerimetreCaisse.class), mock(ReglementClientRepository.class),
+                retours);
     }
 
     /** Solde : depots et remboursements nets, puis achats payes avec le depot. */
@@ -131,6 +134,42 @@ class DepotClientServiceTest {
 
         assertThat(d.getStatut()).isEqualTo(DepotClient.Statut.VALIDE);
         verify(caisses).retraitRemise(eq(3L), eq(new BigDecimal("30000.00")), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("Un avoir de retour paie des achats mais ne se rembourse pas en especes")
+    void avoirDeRetourNonRemboursable() {
+        // 20 000 F deposes, puis 50 000 F d'avoir de retour, puis 30 000 F d'achats payes par le compte.
+        solde("20000", "30000");
+        when(retours.avoirsParClient(any())).thenReturn(Collections.singletonList(new Object[]{4L, new BigDecimal("50000")}));
+        when(repository.mouvementsDates(4L)).thenReturn(Collections.singletonList(new Object[]{jour(1), new BigDecimal("20000")}));
+        when(retours.avoirsDates(4L)).thenReturn(Collections.singletonList(new Object[]{jour(2), new BigDecimal("50000")}));
+        when(ventes.payesParDepotDates(4L)).thenReturn(Collections.singletonList(new Object[]{jour(3), new BigDecimal("30000")}));
+
+        assertThat(service.solde(4L)).isEqualByComparingTo("40000");
+        // Les achats ont d'abord pris l'avoir : il en reste 20 000 F, non remboursables.
+        assertThat(service.remboursable(4L)).isEqualByComparingTo("20000");
+        assertThatThrownBy(() -> service.demanderRemboursement(4L, new DepotClientService.RemboursementRequete(
+                new BigDecimal("25000"), DepotClient.Source.BANQUE, null, "Fin de chantier"), gerant()))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("remboursables");
+    }
+
+    @Test
+    @DisplayName("Des achats anterieurs a l'avoir ne le rendent pas remboursable")
+    void achatsAnterieursNEntamentPasLAvoir() {
+        // 100 000 F deposes et tout depense, PUIS un avoir de 50 000 F : rien n'est remboursable.
+        solde("100000", "100000");
+        when(retours.avoirsParClient(any())).thenReturn(Collections.singletonList(new Object[]{4L, new BigDecimal("50000")}));
+        when(repository.mouvementsDates(4L)).thenReturn(Collections.singletonList(new Object[]{jour(1), new BigDecimal("100000")}));
+        when(ventes.payesParDepotDates(4L)).thenReturn(Collections.singletonList(new Object[]{jour(2), new BigDecimal("100000")}));
+        when(retours.avoirsDates(4L)).thenReturn(Collections.singletonList(new Object[]{jour(3), new BigDecimal("50000")}));
+
+        assertThat(service.solde(4L)).isEqualByComparingTo("50000");
+        assertThat(service.remboursable(4L)).isEqualByComparingTo("0");
+    }
+
+    private static java.time.Instant jour(int n) {
+        return java.time.Instant.parse("2026-12-01T10:00:00Z").plus(java.time.Duration.ofDays(n));
     }
 
     private static UtilisateurPrincipal caissier() {

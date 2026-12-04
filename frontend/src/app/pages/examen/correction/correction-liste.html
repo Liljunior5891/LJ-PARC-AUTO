@@ -47,11 +47,12 @@
         <div>
           <strong>Publication des notes</strong>
           <p>{{ blocage() ?? 'Toutes les copies sont corrigees : vous pouvez publier.' }}
+            @if (l.fenetreOuverte) { <a [routerLink]="['/examen/examens', id]">Ouvrir l'examen pour le clore</a>. }
             @if (l.anonyme) { La publication leve l'anonymat. }</p>
           <label class="case-ligne"><input type="checkbox" [(ngModel)]="corrigeVisible" /> Montrer aussi le corrige aux eleves</label>
           <label class="case-ligne"><input type="checkbox" [(ngModel)]="prevenir" /> Prevenir chaque eleve et son parent par WhatsApp (note publiee)</label>
         </div>
-        <button class="bouton" type="button" (click)="confirmerPublication.set(true)" [disabled]="!!blocage() || enCours()">Publier les notes</button>
+        <button class="bouton" type="button" (click)="publier()" [disabled]="!!blocage() || enCours()">Publier les notes</button>
       }
     </div>
   }
@@ -135,15 +136,3 @@
   </div>
 }
 
-@if (confirmerPublication()) {
-  <app-modale titre="Publier les notes" largeur="480px" (ferme)="confirmerPublication.set(false)">
-    <p>Les eleves verront leur note, la moyenne de l'examen et le detail de leur copie{{ corrigeVisible ? ', avec le corrige' : '' }}.
-      @if (liste()?.anonyme) { Les noms des eleves apparaitront dans la correction. }
-      @if (prevenir) { Un message WhatsApp partira vers chaque eleve et son parent. }
-      Vous pourrez retirer la publication plus tard.</p>
-    <div class="actions-formulaire">
-      <button class="bouton secondaire annuler" type="button" (click)="confirmerPublication.set(false)">Annuler</button>
-      <button class="bouton" type="button" (click)="publier()" [disabled]="enCours()">Publier</button>
-    </div>
-  </app-modale>
-}

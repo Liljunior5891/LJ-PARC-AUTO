@@ -75,6 +75,8 @@ public class NotificationPdvService {
     private final tg.parcauto.api.pointdevente.associe.DepotAssocieRepository depotsAssocies;
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientRepository depotsClients;
     private final tg.parcauto.api.pointdevente.materiaux.ReglageMateriauxService reglagesMateriaux;
+    private final tg.parcauto.api.pointdevente.vente.VenteRepository ventes;
+    private final tg.parcauto.api.pointdevente.materiaux.RetourClientService retoursClients;
 
     public List<Evenement> pour(UtilisateurPrincipal u) {
         List<Evenement> evenements = new ArrayList<>();
@@ -108,6 +110,18 @@ public class NotificationPdvService {
             horsLigne(evenements);
             // Remboursements du depot d'un client, demandes par un caissier (quincaillerie seulement).
             if (reglagesMateriaux.estMateriaux()) {
+                // Retours de marchandise (echanges) saisis par un caissier : le gerant valide.
+                retoursClients.enAttente().forEach(r -> evenements.add(new Evenement(
+                        "retour-" + r.getId(), Type.VALIDATION, "Retour de marchandise a valider",
+                        r.getNumero() + " · " + entier(r.getMontant()) + " F · " + r.getClient().getNom() + " · " + r.getAuteurNom(),
+                        "/pdv/retours", r.getDateRetour())));
+                // Ventes confirmees par le caissier sur le stock reserve ou au-dela du stock (3 derniers jours).
+                ventes.findTop30ByStockForceIsNotNullAndStatutAndDateVenteAfterOrderByDateVenteDesc(
+                        tg.parcauto.api.pointdevente.vente.Vente.Statut.VALIDEE, Instant.now().minus(3, ChronoUnit.DAYS))
+                        .forEach(v -> evenements.add(new Evenement("stock-force-" + v.getId(), Type.RETRAIT,
+                                "Vente sur stock reserve ou manquant",
+                                v.getNumero() + " · " + v.getCaissierNom() + " · " + v.getStockForce(),
+                                "/pdv/ventes", v.getDateVente())));
                 depotsClients.enAttenteAvecClient(tg.parcauto.api.pointdevente.materiaux.DepotClient.Type.REMBOURSEMENT,
                         tg.parcauto.api.pointdevente.materiaux.DepotClient.Statut.EN_ATTENTE).forEach(d -> evenements.add(new Evenement(
                         "remboursement-depot-" + d.getId(), Type.VALIDATION, "Remboursement de depot a valider",

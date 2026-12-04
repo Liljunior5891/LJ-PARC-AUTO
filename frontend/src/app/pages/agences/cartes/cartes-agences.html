@@ -226,11 +226,11 @@
     <form (ngSubmit)="recharger()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="montant">Montant (F) *</label>
+          <label for="montant">Montant (F) <span class="requis">*</span></label>
           <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="fr.montant" (ngModelChange)="recalculer()" />
         </div>
         <div class="champ">
-          <label for="carte">Numero de la carte *</label>
+          <label for="carte">Numero de la carte <span class="requis">*</span></label>
           <input id="carte" name="carte" maxlength="30" inputmode="numeric" required [(ngModel)]="fr.carte" placeholder="Seuls les 4 derniers chiffres sont gardes" />
         </div>
         <div class="champ">
@@ -238,8 +238,8 @@
           <input id="ref" name="ref" maxlength="80" [(ngModel)]="fr.referenceOperateur" />
         </div>
         <div class="champ">
-          <label for="r-tel">Telephone du client</label>
-          <input id="r-tel" name="tel" maxlength="30" [(ngModel)]="fr.clientTelephone" />
+          <label for="r-tel">Telephone du client <span class="requis">*</span></label>
+          <input id="r-tel" name="tel" type="tel" maxlength="30" required [(ngModel)]="fr.clientTelephone" placeholder="90 00 00 00" />
         </div>
       </div>
       @if (apercu(); as a) {
@@ -259,7 +259,7 @@
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="recharge.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!apercu() || !!apercu()?.blocages?.length || !carteValide(fr.carte)"
+        <button class="bouton" type="submit" [disabled]="!apercu() || !!apercu()?.blocages?.length || !carteValide(fr.carte) || !fr.clientTelephone.trim()"
                 [title]="carteValide(fr.carte) ? '' : 'Saisissez le numero de la carte'">Recharger</button>
       </div>
     </form>
@@ -277,11 +277,11 @@
           </select>
         </div>
         <div class="champ">
-          <label for="e-qte">Quantite *</label>
+          <label for="e-qte">Quantite <span class="requis">*</span></label>
           <input id="e-qte" name="qte" type="number" min="1" step="1" [(ngModel)]="fe.quantite" />
         </div>
         <div class="champ">
-          <label for="e-cout">Cout d'achat unitaire (F) *</label>
+          <label for="e-cout">Cout d'achat unitaire (F) <span class="requis">*</span></label>
           <input id="e-cout" name="cout" type="number" min="0" step="1" [(ngModel)]="fe.coutUnitaire" placeholder="Ex. 3300" />
         </div>
         <div class="champ">
@@ -351,7 +351,7 @@
   <app-modale [titre]="'Annuler ' + v.reference" largeur="480px" [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
     <form (ngSubmit)="annuler()">
       <div class="champ">
-        <label for="motif">Motif *</label>
+        <label for="motif">Motif <span class="requis">*</span></label>
         <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
       <div class="actions-formulaire">

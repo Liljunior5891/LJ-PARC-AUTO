@@ -208,7 +208,7 @@
       <div class="grille-formulaire">
         @if (agences().length > 1) {
           <div class="champ">
-            <label for="a-agence">Agence *</label>
+            <label for="a-agence">Agence <span class="requis">*</span></label>
             <select id="a-agence" name="agence" [(ngModel)]="f.agenceId" (ngModelChange)="chargerComptes()">
               @for (a of agences(); track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
             </select>
@@ -216,7 +216,7 @@
         }
         @if (f.source === 'APPORTEUR') {
           <div class="champ">
-            <label for="a-apporteur">Apporteur *</label>
+            <label for="a-apporteur">Apporteur <span class="requis">*</span></label>
             <div class="avec-lien">
               <select id="a-apporteur" name="apporteur" [(ngModel)]="f.apporteurId">
                 @for (p of apporteursActifs(); track p.id) { <option [ngValue]="p.id">{{ p.nom }}</option> }
@@ -226,7 +226,7 @@
           </div>
         } @else {
           <div class="champ">
-            <label for="a-source">Pris sur *</label>
+            <label for="a-source">Pris sur <span class="requis">*</span></label>
             <select id="a-source" name="compteSource" [(ngModel)]="f.compteSourceId">
               @for (c of comptes(); track c.id) {
                 @if (c.id !== f.compteId) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
@@ -235,11 +235,11 @@
           </div>
         }
         <div class="champ">
-          <label for="a-montant">Montant (F) *</label>
+          <label for="a-montant">Montant (F) <span class="requis">*</span></label>
           <input id="a-montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
         </div>
         <div class="champ">
-          <label for="a-compte">Recu sur *</label>
+          <label for="a-compte">Recu sur <span class="requis">*</span></label>
           <select id="a-compte" name="compte" [(ngModel)]="f.compteId">
             @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
           </select>
@@ -293,7 +293,7 @@
     <form class="ajout-apporteur" (ngSubmit)="enregistrerApporteur()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="ap-nom">{{ fa.id ? 'Nom' : 'Nouvel apporteur' }} *</label>
+          <label for="ap-nom">{{ fa.id ? 'Nom' : 'Nouvel apporteur' }} <span class="requis">*</span></label>
           <input id="ap-nom" name="nom" maxlength="150" [(ngModel)]="fa.nom" />
         </div>
         <div class="champ">
@@ -314,7 +314,7 @@
               [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
     <form (ngSubmit)="annuler()">
       <div class="champ">
-        <label for="motif">Motif *</label>
+        <label for="motif">Motif <span class="requis">*</span></label>
         <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
       <p class="aide">L'argent ressort du compte qui l'a recu{{ a.compteSourceNom ? ' et retourne sur ' + a.compteSourceNom : '' }}.</p>

@@ -23,10 +23,24 @@ export interface TraceurGps {
   dernierUsage?: string | null;
 }
 
+/** Horaires de service de l'entreprise (0-23) ; debut egal a fin : pas d'alerte hors horaires. */
+export interface HorairesService {
+  heureDebut: number;
+  heureFin: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GpsService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/gps`;
+
+  horaires(): Observable<HorairesService> {
+    return this.http.get<HorairesService>(`${this.base}/reglages/horaires`);
+  }
+
+  modifierHoraires(h: HorairesService): Observable<HorairesService> {
+    return this.http.put<HorairesService>(`${this.base}/reglages/horaires`, h);
+  }
 
   /** Marqueurs de la carte du parc (chapitre 23). */
   /** Jeton des traceurs de l'entreprise : etat (sans le jeton) et generation (montre une fois). */

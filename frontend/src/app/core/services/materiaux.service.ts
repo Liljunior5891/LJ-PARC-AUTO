@@ -21,6 +21,10 @@ import {
   ReglagesMateriaux,
   ReglementRequete,
   RemiseRequete,
+  RetourClient,
+  RetourDemande,
+  StatutRetour,
+  VenteRetournable,
   SoldeRequete,
   SoldeReste,
   StatutDevis,
@@ -300,5 +304,43 @@ export class MateriauxService {
     const url = URL.createObjectURL(pdf);
     window.open(url, '_blank');
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  // ------------------------------------------------------ retours et echanges
+
+  venteRetournable(numero: string): Observable<VenteRetournable> {
+    return this.http.get<VenteRetournable>(`${this.base}/retours/vente`, { params: { numero } });
+  }
+
+  retours(filtre: { statut?: StatutRetour | null; page?: number }): Observable<Page<RetourClient>> {
+    let params = new HttpParams().set('page', String(filtre.page ?? 0)).set('size', '30');
+    if (filtre.statut) {
+      params = params.set('statut', filtre.statut);
+    }
+    return this.http.get<Page<RetourClient>>(`${this.base}/retours`, { params });
+  }
+
+  retoursDeLaVente(venteId: number): Observable<RetourClient[]> {
+    return this.http.get<RetourClient[]>(`${this.base}/retours/de-la-vente/${venteId}`);
+  }
+
+  creerRetour(d: RetourDemande): Observable<RetourClient> {
+    return this.http.post<RetourClient>(`${this.base}/retours`, d);
+  }
+
+  validerRetour(id: number): Observable<RetourClient> {
+    return this.http.post<RetourClient>(`${this.base}/retours/${id}/validation`, {});
+  }
+
+  refuserRetour(id: number, motif: string): Observable<RetourClient> {
+    return this.http.post<RetourClient>(`${this.base}/retours/${id}/refus`, { motif });
+  }
+
+  annulerRetour(id: number): Observable<RetourClient> {
+    return this.http.post<RetourClient>(`${this.base}/retours/${id}/annulation`, {});
+  }
+
+  retourPdf(id: number): Observable<Blob> {
+    return this.http.get(`${this.base}/retours/${id}/pdf`, { responseType: 'blob' });
   }
 }

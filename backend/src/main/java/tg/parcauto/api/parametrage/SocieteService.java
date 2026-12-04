@@ -1,6 +1,7 @@
 package tg.parcauto.api.parametrage;
 
 import lombok.RequiredArgsConstructor;
+import tg.parcauto.api.common.ChartePdf;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -63,6 +64,9 @@ public class SocieteService {
         societe.setTauxTva(requete.tauxTva());
         if (requete.formatDocuments() != null) {
             societe.setFormatDocuments(requete.formatDocuments());
+        }
+        if (requete.modeleFacture() != null) {
+            societe.setModeleFacture(requete.modeleFacture());
         }
 
         entreprise().ifPresent(e -> {
@@ -177,7 +181,7 @@ public class SocieteService {
                 s.getNom(), s.getSigle(), s.getFormeJuridique(), s.getAdresse(), s.getVille(),
                 s.getPays(), s.getTelephone(), s.getEmail(), s.getSiteWeb(), s.getNif(),
                 s.getRccm(), s.getBanque(), s.getCompteBancaire(), s.getMentionsFacture(),
-                s.getTauxTva(), logo(s), formatDocuments(s));
+                s.getTauxTva(), logo(s), formatDocuments(s), modele(s).name());
     }
 
     private static String formatDocuments(Societe s) {
@@ -191,8 +195,19 @@ public class SocieteService {
      */
     @Transactional(readOnly = true)
     public byte[] auFormat(byte[] pdfA4) {
+        return auFormat(pdfA4, formatDocuments(charger()));
+    }
+
+    /** Meme derniere main, au format donne (apercu d'un format pas encore enregistre). */
+    @Transactional(readOnly = true)
+    public byte[] auFormat(byte[] pdfA4, String format) {
         Societe societe = charger();
         byte[] signe = FormatPapier.filigrane(pdfA4, societe.getNom());
-        return "A5".equals(formatDocuments(societe)) ? FormatPapier.versA5(signe) : signe;
+        return "A5".equals(format) ? FormatPapier.versA5(signe) : signe;
+    }
+
+    /** Modele des documents remis aux clients. */
+    public static ChartePdf.Modele modele(Societe s) {
+        return ChartePdf.Modele.de(s.getModeleFacture());
     }
 }

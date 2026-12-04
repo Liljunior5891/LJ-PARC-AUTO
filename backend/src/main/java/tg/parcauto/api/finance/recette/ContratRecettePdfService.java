@@ -13,6 +13,7 @@ import com.lowagie.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tg.parcauto.api.common.ChartePdf;
 import tg.parcauto.api.common.PolicesPdf;
 import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.exploitation.client.Client;
@@ -57,7 +58,6 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ContratRecettePdfService {
 
-    private static final Color BLEU = new Color(31, 111, 209);
     private static final Color SOMBRE = new Color(34, 39, 46);
     private static final Color TEXTE = new Color(55, 62, 72);
     private static final Color GRIS = new Color(110, 118, 130);
@@ -348,13 +348,13 @@ public class ContratRecettePdfService {
         titre.setAlignment(Element.ALIGN_CENTER);
         document.add(titre);
         Paragraph reference = paragraphe("N° " + r.getNumero() + "   ·   du " + date(r.getDateRecette()),
-                police(9, Font.BOLD, BLEU), 0, 14);
+                police(9, Font.BOLD, ChartePdf.titre()), 0, 14);
         reference.setAlignment(Element.ALIGN_CENTER);
         document.add(reference);
     }
 
     private void parties(Document document, Societe s, Client c) {
-        document.add(paragraphe("ENTRE LES SOUSSIGNÉS :", police(8.5f, Font.BOLD, BLEU), 0, 6));
+        document.add(paragraphe("ENTRE LES SOUSSIGNÉS :", police(8.5f, Font.BOLD, ChartePdf.titre()), 0, 6));
         PdfPTable table = new PdfPTable(new float[]{50f, 50f});
         table.setWidthPercentage(100);
         table.addCell(blocPartie("LE PRESTATAIRE", s.getNom(), joindre(" — ", s.getFormeJuridique(), s.getSigle()),
@@ -418,7 +418,7 @@ public class ContratRecettePdfService {
         cellule.setBorderColor(FILET);
         cellule.setPadding(10);
         cellule.addElement(paragraphe(type == TypeRecette.LIVRAISON ? "BON DE LIVRAISON — RÉCEPTION"
-                : "RÉCEPTION DE LA MARCHANDISE", police(9, Font.BOLD, BLEU), 0, 6));
+                : "RÉCEPTION DE LA MARCHANDISE", police(9, Font.BOLD, ChartePdf.titre()), 0, 6));
         for (String ligne : List.of(
                 "Reçue par (nom et qualité) : ……………………………………………………………………………………",
                 "Date et heure de livraison : ………………………………    Nombre de colis / poids : ……………………",
@@ -464,8 +464,9 @@ public class ContratRecettePdfService {
         return p;
     }
 
+    /** Documents remis au client : police agrandie, commune a tous les modules (ChartePdf). */
     private static Font police(float taille, int style, Color couleur) {
-        return PolicesPdf.police(taille, style, couleur);
+        return PolicesPdf.police(taille + ChartePdf.AGRANDISSEMENT, style, couleur);
     }
 
     private static boolean renseigne(String valeur) {

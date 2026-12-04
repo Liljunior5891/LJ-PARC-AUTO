@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
+import tg.parcauto.api.common.ChartePdf;
 import tg.parcauto.api.common.PolicesPdf;
 import tg.parcauto.api.finance.facture.FacturePdfService;
 import tg.parcauto.api.parametrage.Societe;
@@ -49,7 +50,6 @@ import java.util.Locale;
 @Transactional(readOnly = true)
 public class DocumentMateriauxPdf {
 
-    private static final Color BLEU = new Color(31, 111, 209);
     private static final Color SOMBRE = new Color(34, 39, 46);
     private static final Color GRIS = new Color(110, 118, 130);
     private static final Color FILET = new Color(222, 226, 232);
@@ -67,6 +67,7 @@ public class DocumentMateriauxPdf {
     private final tg.parcauto.api.pointdevente.lieu.BonRetraitRepository retraits;
     private final tg.parcauto.api.pointdevente.lieu.TransfertRepository transferts;
     private final BonLivraisonRepository bonsLivraison;
+    private final RetourClientRepository retours;
 
     /** Ligne imprimee, commune a la facture et au devis. */
     private record Ligne(String designation, String unite, BigDecimal quantite, BigDecimal prix, BigDecimal remise,
@@ -93,6 +94,9 @@ public class DocumentMateriauxPdf {
                 lignes.add(new Ligne(l.getLibelle(), unite(l.getConditionnement(), l.getArticle().getUnite()),
                         l.getQuantite(), l.getPrixUnitaire(), l.getRemise(), l.getTotal()));
             }
+        }
+        if (v.isRemisesMasquees()) {
+            lignes = prixNets(lignes, v.getRemise());
         }
         ClientPdv c = v.getClient();
         Destinataire destinataire = c == null
@@ -135,7 +139,30 @@ public class DocumentMateriauxPdf {
         }
         return produire(societe, reglage, v.getStatut() == Vente.Statut.ANNULEE ? "FACTURE ANNULÉE" : "FACTURE",
                 destinataire, "FACTURÉ À :", references, lignes, v.getTotalBrut(), v.getRemise(), v.getTotal(),
-                soldes, joindre(aLivrer.toString(), avoirs.toString(), societe.getMentionsFacture()), false);
+                soldes, joindre(aLivrer.toString(), avoirs.toString(), societe.getMentionsFacture()), false,
+                !v.isRemisesMasquees(), reglage.getMentionNonRetour());
+    }
+
+    /**
+     * Remises masquees (choix du caissier) : chaque ligne porte son prix net, la
+     * remise globale etant repartie au prorata ; la somme des lignes reste le total.
+     */
+    private static List<Ligne> prixNets(List<Ligne> lignes, BigDecimal remiseGlobale) {
+        BigDecimal brut = lignes.stream().map(Ligne::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal remise = remiseGlobale == null ? BigDecimal.ZERO : remiseGlobale;
+        BigDecimal reste = remise;
+        List<Ligne> nets = new ArrayList<>();
+        for (int i = 0; i < lignes.size(); i++) {
+            Ligne l = lignes.get(i);
+            BigDecimal part = i == lignes.size() - 1 || brut.signum() == 0 ? reste
+                    : remise.multiply(l.total()).divide(brut, 0, RoundingMode.HALF_UP);
+            reste = reste.subtract(part);
+            BigDecimal total = l.total().subtract(part);
+            BigDecimal prix = l.quantite().signum() == 0 ? total
+                    : total.divide(l.quantite(), 0, RoundingMode.HALF_UP);
+            nets.add(new Ligne(l.designation(), l.unite(), l.quantite(), prix, BigDecimal.ZERO, total));
+        }
+        return nets;
     }
 
     public String nomFacture(Long venteId) {
@@ -169,7 +196,7 @@ public class DocumentMateriauxPdf {
         };
         String mentions = joindre(d.getNote(), reglage.getMentionsDevis());
         return produire(societe, reglage, titre, destinataire, "ÉTABLI POUR :", references, lignes,
-                d.getTotalBrut(), d.getRemise(), d.getTotal(), List.of(), mentions, true);
+                d.getTotalBrut(), d.getRemise(), d.getTotal(), List.of(), mentions, true, true, null);
     }
 
     public String nomDevis(Long devisId) {
@@ -209,8 +236,8 @@ public class DocumentMateriauxPdf {
         table.setHeaderRows(1);
         String[] entetes = {"Désignation", "Unité", "Commandé", "Livré ce jour", "Reste à livrer"};
         for (int i = 0; i < entetes.length; i++) {
-            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, Color.WHITE),
-                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, BLEU);
+            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, ChartePdf.texteAccent()),
+                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, ChartePdf.accent());
             cellule.setPadding(6);
             table.addCell(cellule);
         }
@@ -293,8 +320,8 @@ public class DocumentMateriauxPdf {
         table.setHeaderRows(1);
         String[] entetes = {"Désignation", "Unité", "Acheté", "Déjà servi", "À retirer"};
         for (int i = 0; i < entetes.length; i++) {
-            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, Color.WHITE),
-                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, BLEU);
+            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, ChartePdf.texteAccent()),
+                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, ChartePdf.accent());
             cellule.setPadding(6);
             table.addCell(cellule);
         }
@@ -385,7 +412,7 @@ public class DocumentMateriauxPdf {
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
         for (String e : new String[]{"Date", "Bon de livraison", "Articles remis", "Remis par / reçu par"}) {
-            PdfPCell cellule = cellule(e, police(8.5f, Font.BOLD, Color.WHITE), Element.ALIGN_LEFT, BLEU);
+            PdfPCell cellule = cellule(e, police(8.5f, Font.BOLD, ChartePdf.texteAccent()), Element.ALIGN_LEFT, ChartePdf.accent());
             cellule.setPadding(6);
             table.addCell(cellule);
         }
@@ -486,8 +513,8 @@ public class DocumentMateriauxPdf {
         table.setHeaderRows(1);
         String[] entetes = {"Désignation", "Unité", "Demandé", "Expédié", "Reçu"};
         for (int i = 0; i < entetes.length; i++) {
-            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, Color.WHITE),
-                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, BLEU);
+            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, ChartePdf.texteAccent()),
+                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, ChartePdf.accent());
             cellule.setPadding(6);
             table.addCell(cellule);
         }
@@ -547,8 +574,8 @@ public class DocumentMateriauxPdf {
         table.setHeaderRows(1);
         String[] entetes = {"Désignation", "Unité", "Quantité", "Montant"};
         for (int i = 0; i < entetes.length; i++) {
-            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, Color.WHITE),
-                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, BLEU);
+            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, ChartePdf.texteAccent()),
+                    i < 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, ChartePdf.accent());
             cellule.setPadding(6);
             table.addCell(cellule);
         }
@@ -569,7 +596,7 @@ public class DocumentMateriauxPdf {
         PdfPTable bas = new PdfPTable(new float[]{52f, 48f});
         bas.setWidthPercentage(100);
         PdfPCell notes = sansBordure(new PdfPCell());
-        notes.addElement(new Paragraph("Motif", police(9, Font.BOLD, BLEU)));
+        notes.addElement(new Paragraph("Motif", police(9, Font.BOLD, ChartePdf.titre())));
         notes.addElement(new Paragraph(s.getMotif(), police(8.5f, Font.NORMAL, GRIS)));
         if (annule) {
             notes.addElement(new Paragraph("Annulé" + (s.getMotifAnnulation() == null ? "" : " : " + s.getMotifAnnulation()),
@@ -602,6 +629,103 @@ public class DocumentMateriauxPdf {
         return "avoir_" + livraisons.chargerSolde(soldeId).getNumero() + ".pdf";
     }
 
+    // ------------------------------------------------------- bon de retour
+
+    /** Bon de retour pour echange : ce que le client a rapporte, son etat et l'avoir qui en resulte. */
+    public byte[] retour(Long retourId) {
+        reglages.exiger();
+        RetourClient r = retours.findById(retourId)
+                .orElseThrow(() -> tg.parcauto.api.common.ResourceNotFoundException.of("Retour", retourId));
+        Vente v = r.getVente();
+        ClientPdv c = r.getClient();
+        Societe societe = societeService.entite();
+
+        ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+        Document document = new Document(PageSize.A4, 42, 42, 132, 70);
+        PdfWriter writer = PdfWriter.getInstance(document, sortie);
+        writer.setPageEvent(facturePdf.decorPage(societe, false));
+        document.open();
+
+        String titre = switch (r.getStatut()) {
+            case EN_ATTENTE -> "BON DE RETOUR (EN ATTENTE DE VALIDATION)";
+            case VALIDE -> "BON DE RETOUR - ÉCHANGE";
+            case REFUSE -> "BON DE RETOUR REFUSÉ";
+            case ANNULE -> "BON DE RETOUR ANNULÉ";
+        };
+        List<String[]> references = new ArrayList<>();
+        references.add(new String[]{"Retour N° :", r.getNumero()});
+        references.add(new String[]{"Date :", DATE.format(r.getDateRetour().atZone(ZONE))});
+        references.add(new String[]{"Vente N° :", v.getNumero()});
+        references.add(new String[]{"Vente du :", DATE.format(v.getDateVente().atZone(ZONE))});
+        references.add(new String[]{"Saisi par :", r.getAuteurNom()});
+        if (r.getTraitePar() != null && r.getStatut() == RetourClient.Statut.VALIDE) {
+            references.add(new String[]{"Validé par :", r.getTraitePar()});
+        }
+        enTete(document, titre, new Destinataire(c.getNom(), c.getTelephone(), c.getAdresse(), c.getNif(), c.getCode()),
+                "CLIENT :", references);
+
+        PdfPTable table = new PdfPTable(new float[]{46f, 12f, 12f, 12f, 18f});
+        table.setWidthPercentage(100);
+        table.setHeaderRows(1);
+        String[] entetes = {"Désignation", "Unité", "Quantité", "État", "Valeur"};
+        for (int i = 0; i < entetes.length; i++) {
+            PdfPCell cellule = cellule(entetes[i], police(8.5f, Font.BOLD, ChartePdf.texteAccent()),
+                    i < 2 || i == 3 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, ChartePdf.accent());
+            cellule.setPadding(6);
+            table.addCell(cellule);
+        }
+        boolean pair = false;
+        for (LigneRetourClient l : r.getLignes()) {
+            LigneVente ligne = l.getLigneVente();
+            Color fond = pair ? FOND_DOUX : null;
+            String u = unite(ligne.getConditionnement(), ligne.getArticle().getUnite());
+            table.addCell(ligneCellule(ligne.getLibelle(), Element.ALIGN_LEFT, fond));
+            table.addCell(ligneCellule(u == null ? "" : u, Element.ALIGN_LEFT, fond));
+            table.addCell(ligneCellule(quantite(l.getQuantite()), Element.ALIGN_RIGHT, fond));
+            table.addCell(ligneCellule(l.getEtat() == LigneRetourClient.Etat.BON ? "Bon état" : "Abîmé", Element.ALIGN_LEFT, fond));
+            table.addCell(ligneCellule(montant(l.getTotal()), Element.ALIGN_RIGHT, fond));
+            pair = !pair;
+        }
+        table.setSpacingAfter(14);
+        document.add(table);
+
+        PdfPTable bas = new PdfPTable(new float[]{52f, 48f});
+        bas.setWidthPercentage(100);
+        PdfPCell notes = sansBordure(new PdfPCell());
+        notes.addElement(new Paragraph("Motif", police(9, Font.BOLD, ChartePdf.titre())));
+        notes.addElement(new Paragraph(r.getMotif(), police(8.5f, Font.NORMAL, GRIS)));
+        if (r.getStatut() == RetourClient.Statut.REFUSE && r.getMotifRefus() != null) {
+            notes.addElement(new Paragraph("Refusé : " + r.getMotifRefus(), police(9, Font.BOLD, ROUGE)));
+        }
+        if (r.getStatut() == RetourClient.Statut.VALIDE && r.getMontantAvoir().signum() > 0) {
+            Paragraph usage = new Paragraph("L'avoir est sur le compte du client : il paie l'échange à la caisse"
+                    + " (moyen « Compte client »).", police(8.5f, Font.NORMAL, GRIS));
+            usage.setSpacingBefore(6);
+            notes.addElement(usage);
+        }
+        bas.addCell(notes);
+        PdfPTable totaux = new PdfPTable(new float[]{55f, 45f});
+        totaux.setWidthPercentage(100);
+        ligneTotal(totaux, "VALEUR :", montant(r.getMontant()) + " F", true);
+        if (r.getStatut() == RetourClient.Statut.VALIDE) {
+            if (r.getMontantDeduit().signum() > 0) {
+                ligneTotal(totaux, "Déduit de ce qui est dû :", montant(r.getMontantDeduit()) + " F", false);
+            }
+            ligneTotal(totaux, "Avoir sur le compte client :", montant(r.getMontantAvoir()) + " F", false);
+        }
+        bas.addCell(sansBordure(new PdfPCell(totaux)));
+        bas.setSpacingAfter(30);
+        document.add(bas);
+
+        PdfPTable signatures = new PdfPTable(2);
+        signatures.setWidthPercentage(100);
+        signatures.addCell(cellule("Le client :\n(nom et signature)", police(9, Font.BOLD, SOMBRE), Element.ALIGN_LEFT, null));
+        signatures.addCell(cellule("Pour l'entreprise :\n(nom et signature)", police(9, Font.BOLD, SOMBRE), Element.ALIGN_LEFT, null));
+        document.add(signatures);
+        document.close();
+        return societeService.auFormat(sortie.toByteArray());
+    }
+
     // ------------------------------------------------------------ gabarit
 
     /** Titre, puis destinataire a gauche et references a droite. */
@@ -614,7 +738,7 @@ public class DocumentMateriauxPdf {
         PdfPTable haut = new PdfPTable(new float[]{56f, 44f});
         haut.setWidthPercentage(100);
         PdfPCell gauche = sansBordure(new PdfPCell());
-        gauche.addElement(new Paragraph(libelleDestinataire, police(9, Font.BOLD, BLEU)));
+        gauche.addElement(new Paragraph(libelleDestinataire, police(9, Font.BOLD, ChartePdf.titre())));
         gauche.addElement(new Paragraph(destinataire.nom(), police(14, Font.BOLD, SOMBRE)));
         ajouterSi(gauche, "Code client : ", destinataire.code());
         ajouterSi(gauche, "Téléphone : ", destinataire.telephone());
@@ -637,7 +761,7 @@ public class DocumentMateriauxPdf {
     private byte[] produire(Societe societe, ReglageMateriaux reglage, String titre, Destinataire destinataire,
                             String libelleDestinataire, List<String[]> references, List<Ligne> lignes,
                             BigDecimal totalBrut, BigDecimal remise, BigDecimal total, List<String[]> soldes,
-                            String mentions, boolean bonPourAccord) {
+                            String mentions, boolean bonPourAccord, boolean avecRemises, String mentionForte) {
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 42, 42, 132, 70);
         PdfWriter writer = PdfWriter.getInstance(document, sortie);
@@ -647,13 +771,16 @@ public class DocumentMateriauxPdf {
         enTete(document, titre, destinataire, libelleDestinataire, references);
 
         // Lignes.
-        PdfPTable table = new PdfPTable(new float[]{40f, 10f, 10f, 14f, 11f, 15f});
+        // Colonne Unite assez large pour « Douzaine », « Barre »... avec la police agrandie.
+        PdfPTable table = new PdfPTable(avecRemises ? new float[]{33f, 8f, 15f, 15f, 12f, 17f}
+                : new float[]{40f, 9f, 15f, 16f, 20f});
         table.setWidthPercentage(100);
         table.setHeaderRows(1);
-        String[] entetes = {"Désignation", "Qté", "Unité", "P.U. TTC", "Remise", "Montant"};
+        String[] entetes = avecRemises ? new String[]{"Désignation", "Qté", "Unité", "P.U. TTC", "Remise", "Montant"}
+                : new String[]{"Désignation", "Qté", "Unité", "P.U. TTC", "Montant"};
         for (int i = 0; i < entetes.length; i++) {
-            PdfPCell c = cellule(entetes[i], police(8.5f, Font.BOLD, Color.WHITE),
-                    i == 0 || i == 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, BLEU);
+            PdfPCell c = cellule(entetes[i], police(8.5f, Font.BOLD, ChartePdf.texteAccent()),
+                    i == 0 || i == 2 ? Element.ALIGN_LEFT : Element.ALIGN_RIGHT, ChartePdf.accent());
             c.setPadding(6);
             table.addCell(c);
         }
@@ -664,7 +791,9 @@ public class DocumentMateriauxPdf {
             table.addCell(ligneCellule(quantite(l.quantite()), Element.ALIGN_RIGHT, fond));
             table.addCell(ligneCellule(l.unite() == null ? "" : l.unite(), Element.ALIGN_LEFT, fond));
             table.addCell(ligneCellule(montant(l.prix()), Element.ALIGN_RIGHT, fond));
-            table.addCell(ligneCellule(l.remise().signum() == 0 ? "" : "-" + montant(l.remise()), Element.ALIGN_RIGHT, fond));
+            if (avecRemises) {
+                table.addCell(ligneCellule(l.remise().signum() == 0 ? "" : "-" + montant(l.remise()), Element.ALIGN_RIGHT, fond));
+            }
             table.addCell(ligneCellule(montant(l.total()), Element.ALIGN_RIGHT, fond));
             pair = !pair;
         }
@@ -676,8 +805,13 @@ public class DocumentMateriauxPdf {
         bas.setWidthPercentage(100);
         PdfPCell notes = sansBordure(new PdfPCell());
         if (mentions != null && !mentions.isBlank()) {
-            notes.addElement(new Paragraph("Conditions", police(9, Font.BOLD, BLEU)));
+            notes.addElement(new Paragraph("Conditions", police(9, Font.BOLD, ChartePdf.titre())));
             notes.addElement(new Paragraph(mentions, police(8.5f, Font.NORMAL, GRIS)));
+        }
+        if (mentionForte != null && !mentionForte.isBlank()) {
+            Paragraph forte = new Paragraph(mentionForte.trim(), police(9.5f, Font.BOLD, SOMBRE));
+            forte.setSpacingBefore(8);
+            notes.addElement(forte);
         }
         if (bonPourAccord) {
             Paragraph accord = new Paragraph("Bon pour accord (date, nom et signature du client) :",
@@ -689,7 +823,8 @@ public class DocumentMateriauxPdf {
 
         PdfPTable totaux = new PdfPTable(new float[]{55f, 45f});
         totaux.setWidthPercentage(100);
-        if (remise.signum() > 0) {
+        // Remises masquees : les lignes portent deja leurs prix nets, seul le total compte.
+        if (avecRemises && remise.signum() > 0) {
             ligneTotal(totaux, "Sous-total :", montant(totalBrut) + " F", false);
             ligneTotal(totaux, "Remise :", "-" + montant(remise) + " F", false);
         }
@@ -731,9 +866,13 @@ public class DocumentMateriauxPdf {
     }
 
     private static void ligneTotal(PdfPTable table, String libelle, String valeur, boolean fort) {
-        Font police = police(fort ? 11 : 9, fort ? Font.BOLD : Font.NORMAL, fort ? SOMBRE : GRIS);
-        PdfPCell a = cellule(libelle, police, Element.ALIGN_LEFT, fort ? FOND_DOUX : null);
-        PdfPCell b = cellule(valeur, police(fort ? 11 : 9, Font.BOLD, SOMBRE), Element.ALIGN_RIGHT, fort ? FOND_DOUX : null);
+        // Ligne forte : fond doux (classique), anthracite et texte jaune (Moderne).
+        boolean moderne = fort && ChartePdf.moderne();
+        Color fond = fort ? (moderne ? ChartePdf.fondTotal() : FOND_DOUX) : null;
+        Color encre = moderne ? ChartePdf.texteTotal() : SOMBRE;
+        Font police = police(fort ? 11 : 9, fort ? Font.BOLD : Font.NORMAL, fort ? encre : GRIS);
+        PdfPCell a = cellule(libelle, police, Element.ALIGN_LEFT, fond);
+        PdfPCell b = cellule(valeur, police(fort ? 11 : 9, Font.BOLD, encre), Element.ALIGN_RIGHT, fond);
         a.setPadding(5);
         b.setPadding(5);
         table.addCell(a);
@@ -764,8 +903,9 @@ public class DocumentMateriauxPdf {
         return c;
     }
 
+    /** Documents remis au client : police agrandie, commune a tous les modules (ChartePdf). */
     private static Font police(float taille, int style, Color couleur) {
-        return PolicesPdf.police(taille, style, couleur);
+        return PolicesPdf.police(taille + ChartePdf.AGRANDISSEMENT, style, couleur);
     }
 
     private static String montant(BigDecimal valeur) {

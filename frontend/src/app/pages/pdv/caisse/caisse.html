@@ -35,6 +35,11 @@
           🧾 Commandes
         </button>
       }
+      @if (materiaux) {
+        <button type="button" class="bouton-en-ligne" (click)="fenetreRetour.set(true)" title="Le client rapporte une marchandise pour l'echanger">
+          ↩ Retour / echange
+        </button>
+      }
       @if (materiaux && reglages()?.devisActif) {
         <button type="button" class="bouton-en-ligne" (click)="ouvrirDevis()" title="Devis en cours : les charger pour les modifier ou les encaisser">
           📄 Devis
@@ -69,7 +74,8 @@
     <div class="plats">
       @for (a of articlesAffiches(); track a.id) {
         @let pris = dansLePanier().get(a.id);
-        @let epuise = a.suiviStock && a.stockDisponible <= 0 && !surArrivagePermis();
+        @let rupture = a.suiviStock && a.stockDisponible <= 0;
+        @let epuise = rupture && !depassementPermis(a, 1);
         <article class="plat" [class.choisi]="!!pris" [class.epuise]="epuise">
           <button type="button" class="visuel" [disabled]="epuise" (click)="ajouter(a)" [attr.aria-label]="'Ajouter ' + a.nom">
             @if (a.image) {
@@ -79,8 +85,8 @@
                 {{ a.categorieIcone || '🛍️' }}
               </span>
             }
-            @if (epuise) {
-              <span class="badge rupture">Epuise</span>
+            @if (rupture) {
+              <span class="badge rupture">{{ a.stockReserve > 0 && physique(a) > 0 ? 'Tout reserve' : 'Epuise' }}</span>
             } @else if (a.suiviStock && a.stockBas) {
               <span class="badge">Plus que {{ a.stockDisponible | number: '1.0-0' }}</span>
             }
@@ -91,7 +97,7 @@
           }
           <div class="prix-ligne">
             <strong>{{ a.prixVente | number: '1.0-0' }} F@if (a.unite) {<small> / {{ a.unite }}</small>}</strong>
-            @if (a.suiviStock && !epuise && !a.stockBas) {
+            @if (a.suiviStock && !rupture && !a.stockBas) {
               <small class="stock-produit">{{ a.stockDisponible | number: '1.0-3' }} disponible(s)</small>
             } @else if (a.categorieNom) {
               <small class="pastille-cat" [style.--teinte]="a.categorieCouleur || '#1e9e4a'">{{ a.categorieNom }}</small>
@@ -150,6 +156,34 @@
           @if (devisModifie()) { · sera recalcule aux prix du jour }
           <button type="button" class="lien-discret" (click)="quitterDevis()">Quitter le devis</button>
         </span>
+      </div>
+    }
+
+    @if (echange(); as r) {
+      <div class="bandeau-echange" [class]="'bandeau-echange ' + r.statut" role="status">
+        <div>
+          <strong>↩ Retour {{ r.numero }}</strong> · {{ r.clientNom }} · {{ r.montant | number: '1.0-0' }} F
+          @switch (r.statut) {
+            @case ('EN_ATTENTE') {
+              <small>Attend la validation du gerant : rien ne bouge avant. Composez le panier en attendant.</small>
+            }
+            @case ('VALIDE') {
+              @if (r.montantDeduit > 0) { <small>{{ r.montantDeduit | number: '1.0-0' }} F retires de ce que le client doit.</small> }
+              @if (r.montantAvoir > 0) {
+                <small>Avoir de {{ r.montantAvoir | number: '1.0-0' }} F : il paie le panier (« Compte client »), le client complete s'il manque.</small>
+              }
+            }
+            @case ('REFUSE') { <small>Refuse{{ r.motifRefus ? ' : ' + r.motifRefus : '' }}.</small> }
+            @default { <small>Retire.</small> }
+          }
+        </div>
+        <div class="actions-echange">
+          @if (r.statut === 'EN_ATTENTE') {
+            <button type="button" class="bouton petit" (click)="verifierRetour()">Verifier</button>
+          }
+          <button type="button" class="bouton secondaire petit" (click)="imprimerRetour(r)">Bon</button>
+          <button type="button" class="carre" (click)="echange.set(null)" aria-label="Masquer le retour" title="Masquer">✕</button>
+        </div>
       </div>
     }
 
@@ -548,6 +582,12 @@
               </div>
             }
             <div class="ligne-total"><span>Total</span><strong>{{ total() | number: '1.0-0' }} F</strong></div>
+            @if (materiaux) {
+              <label class="choix-remises" title="Sans le detail : chaque ligne porte son prix net, seul le total s'imprime">
+                <input type="checkbox" [checked]="!remisesMasquees()" (change)="basculerRemisesMasquees(!$any($event.target).checked)" />
+                <span>Afficher les remises sur la facture et le recu</span>
+              </label>
+            }
           </div>
         </section>
 
@@ -842,4 +882,8 @@
 @if (compteOuvert(); as co) {
   <app-compte-client-pdv [clientId]="co.id" [versementDirect]="co.versement"
                          (ferme)="compteOuvert.set(null)" (modifie)="rafraichirClient()" />
+}
+
+@if (fenetreRetour()) {
+  <app-saisie-retour-pdv (enregistre)="retourEnregistre($event)" (ferme)="fenetreRetour.set(false)" />
 }

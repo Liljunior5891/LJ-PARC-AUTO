@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Page } from '../../../core/models/models';
@@ -16,7 +17,7 @@ import { datesDePeriode } from '../../../shared/periodes';
 /** Historique des ventes, par periode ou par session de caisse : consultation, reimpression et annulation. */
 @Component({
   selector: 'app-ventes-pdv',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale],
+  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink],
   templateUrl: './ventes.html',
   styleUrl: './ventes.scss'
 })
@@ -138,9 +139,21 @@ export class VentesPdv implements OnInit {
   }
 
   imprimer(ticket: Ticket): void {
-    this.societeService.lire().subscribe({
-      next: (societe) => imprimerTicket(ticket, societe),
-      error: () => imprimerTicket(ticket, null)
+    // Commerce general : recu en plus gros caracteres, avec la mention de non-reprise des reglages.
+    const imprimerAvec = (mention: string | null | undefined) => {
+      const options = this.materiaux ? { grand: true, mentionNonRetour: mention } : {};
+      this.societeService.lire().subscribe({
+        next: (societe) => imprimerTicket(ticket, societe, options),
+        error: () => imprimerTicket(ticket, null, options)
+      });
+    };
+    if (!this.materiaux) {
+      imprimerAvec(null);
+      return;
+    }
+    this.materiauxService.reglages().subscribe({
+      next: (r) => imprimerAvec(r.mentionNonRetour),
+      error: () => imprimerAvec(null)
     });
   }
 

@@ -13,6 +13,7 @@ import com.lowagie.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tg.parcauto.api.common.ChartePdf;
 import tg.parcauto.api.common.PolicesPdf;
 import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.finance.facture.FacturePdfService;
@@ -45,7 +46,6 @@ import java.util.Locale;
 @Transactional(readOnly = true)
 public class PiecesAchatPdf {
 
-    private static final Color BLEU = new Color(31, 111, 209);
     private static final Color SOMBRE = new Color(34, 39, 46);
     private static final Color GRIS = new Color(110, 118, 130);
     private static final Color FILET = new Color(222, 226, 232);
@@ -172,7 +172,7 @@ public class PiecesAchatPdf {
         bas.setWidthPercentage(100);
         PdfPCell notes = sansBordure(new PdfPCell());
         if (c.getNote() != null) {
-            notes.addElement(new Paragraph("Note", police(9, Font.BOLD, BLEU)));
+            notes.addElement(new Paragraph("Note", police(9, Font.BOLD, ChartePdf.titre())));
             notes.addElement(new Paragraph(c.getNote(), police(8.5f, Font.NORMAL, GRIS)));
         }
         bas.addCell(notes);
@@ -263,7 +263,7 @@ public class PiecesAchatPdf {
                     police(8.5f, Font.ITALIC, GRIS)));
         }
         if (c.getNote() != null) {
-            notes.addElement(new Paragraph("Note", police(9, Font.BOLD, BLEU)));
+            notes.addElement(new Paragraph("Note", police(9, Font.BOLD, ChartePdf.titre())));
             notes.addElement(new Paragraph(c.getNote(), police(8.5f, Font.NORMAL, GRIS)));
         }
         bas.addCell(notes);
@@ -323,7 +323,7 @@ public class PiecesAchatPdf {
         PdfPTable haut = new PdfPTable(new float[]{56f, 44f});
         haut.setWidthPercentage(100);
         PdfPCell gauche = sansBordure(new PdfPCell());
-        gauche.addElement(new Paragraph(libelle, police(9, Font.BOLD, BLEU)));
+        gauche.addElement(new Paragraph(libelle, police(9, Font.BOLD, ChartePdf.titre())));
         gauche.addElement(new Paragraph(nom, police(14, Font.BOLD, SOMBRE)));
         for (String d : details) {
             gauche.addElement(new Paragraph(d, police(8.5f, Font.NORMAL, GRIS)));
@@ -354,7 +354,7 @@ public class PiecesAchatPdf {
     }
 
     private static PdfPCell entete(String texte, int alignement) {
-        PdfPCell c = cellule(texte, police(8.5f, Font.BOLD, Color.WHITE), alignement, BLEU);
+        PdfPCell c = cellule(texte, police(8.5f, Font.BOLD, ChartePdf.texteAccent()), alignement, ChartePdf.accent());
         c.setPadding(6);
         return c;
     }
@@ -396,8 +396,9 @@ public class PiecesAchatPdf {
         return c;
     }
 
+    /** Documents remis au tiers : police agrandie, commune a tous les modules (ChartePdf). */
     private static Font police(float taille, int style, Color couleur) {
-        return PolicesPdf.police(taille, style, couleur);
+        return PolicesPdf.police(taille + ChartePdf.AGRANDISSEMENT, style, couleur);
     }
 
     private static String montant(BigDecimal valeur) {

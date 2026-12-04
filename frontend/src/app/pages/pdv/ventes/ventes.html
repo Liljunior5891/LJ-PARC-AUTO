@@ -218,6 +218,10 @@
       @if (factureA4()) {
         <button class="bouton secondaire info" type="button" (click)="facture(t)">Facture A4</button>
       }
+      @if (materiaux && t.statut === 'VALIDEE') {
+        <a class="bouton secondaire" [routerLink]="['/pdv/retours']" [queryParams]="{ vente: t.numero }"
+           title="Le client rapporte une marchandise livree pour l'echanger">Retour / echange</a>
+      }
       @if (peutAnnuler && t.statut === 'VALIDEE') {
         @if (annulation()) {
           <button class="bouton danger" type="button" (click)="annuler(t)">Confirmer l'annulation</button>

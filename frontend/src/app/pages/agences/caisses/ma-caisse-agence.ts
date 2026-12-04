@@ -53,14 +53,14 @@ import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared
           }
           <strong>= attendu {{ s.soldeCaisse | number: '1.0-0' }} F</strong>
         </div>
-        <app-saisie-billettage [(quantites)]="quantites" />
+        <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
         <div class="ecart" [class.nul]="ecart() === 0" [class.negatif]="ecart() < 0">
           Ecart : <strong>{{ ecart() > 0 ? '+' : '' }}{{ ecart() | number: '1.0-0' }} F</strong>
           {{ ecart() === 0 ? '(la caisse est juste)' : ecart() < 0 ? '(il manque de l\\'argent)' : '(il y a trop d\\'argent)' }}
         </div>
         @if (ecart() !== 0) {
           <div class="champ">
-            <label for="justif-caisse">Justification de l'ecart *</label>
+            <label for="justif-caisse">Justification de l'ecart <span class="requis">*</span></label>
             <input id="justif-caisse" maxlength="1000" [(ngModel)]="justification" placeholder="Ex. Erreur de monnaie rendue" />
           </div>
         }
@@ -109,9 +109,12 @@ export class MaCaisseAgence implements OnInit {
   readonly comptage = signal(false);
   readonly erreurModale = signal<string | null>(null);
   readonly quantites = signal<Record<number, number | null>>({});
+  /** Comptage par montant total (reglage de l'administrateur) : le montant saisi. */
+  readonly montant = signal<number | null>(null);
+  readonly parBillettage = computed(() => this.service.moi()?.comptageParBillettage !== false);
   justification = '';
 
-  readonly total = computed(() =>
+  readonly total = computed(() => !this.parBillettage() ? Math.max(0, this.montant() ?? 0) :
     COUPURES_FCFA.reduce((s, v) => s + v * Math.max(0, Math.floor(this.quantites()[v] ?? 0)), 0));
   readonly ecart = computed(() => this.total() - (this.session()?.soldeCaisse ?? 0));
 
@@ -141,6 +144,7 @@ export class MaCaisseAgence implements OnInit {
 
   ouvrirComptage(): void {
     this.quantites.set({});
+    this.montant.set(null);
     this.justification = '';
     this.erreurModale.set(null);
     this.charger();
@@ -152,7 +156,8 @@ export class MaCaisseAgence implements OnInit {
     if (!s) {
       return;
     }
-    this.service.soumettreCaisse(s.id, versBillettage(this.quantites()), this.justification.trim() || undefined).subscribe({
+    this.service.soumettreCaisse(s.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
+      this.justification.trim() || undefined, this.parBillettage() ? null : this.montant() ?? 0).subscribe({
       next: (r) => {
         this.comptage.set(false);
         this.session.set(r);

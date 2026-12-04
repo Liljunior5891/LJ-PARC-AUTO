@@ -51,6 +51,7 @@ import java.util.stream.Collectors;
 public class CaisseService {
 
     private final SessionCaisseRepository repository;
+    private final tg.parcauto.api.pointdevente.reglage.ReglagePdvService reglagesPdv;
     private final MouvementCaisseRepository mouvementRepository;
     private final VenteRepository venteRepository;
     private final tg.parcauto.api.pointdevente.materiaux.ReglementClientRepository reglementRepository;
@@ -64,20 +65,36 @@ public class CaisseService {
     private final tg.parcauto.api.pointdevente.depense.DepensePdvRepository depensesPdv;
     private final CircuitDepensesCaisse circuit;
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientRepository depotsClients;
+    private final tg.parcauto.api.pointdevente.materiaux.RetourClientRepository retoursClients;
 
     /** Quantite comptee d'une valeur de billet ou de piece. */
     public record LigneBillettage(@NotNull BigDecimal valeur, @NotNull @PositiveOrZero Integer quantite) {
     }
 
-    public record Ouverture(@NotNull Long caisseId, @NotNull List<@Valid LigneBillettage> billettage) {
+    /** {@code montant} : comptage par montant total (reglage de l'administrateur), sans le detail des coupures. */
+    public record Ouverture(@NotNull Long caisseId, List<@Valid LigneBillettage> billettage,
+                            @PositiveOrZero BigDecimal montant) {
+
+        public Ouverture(Long caisseId, List<LigneBillettage> billettage) {
+            this(caisseId, billettage, null);
+        }
     }
 
-    public record Comptage(@NotNull List<@Valid LigneBillettage> billettage) {
+    public record Comptage(List<@Valid LigneBillettage> billettage, @PositiveOrZero BigDecimal montant) {
+
+        public Comptage(List<LigneBillettage> billettage) {
+            this(billettage, null);
+        }
     }
 
-    public record Cloture(@NotNull List<@Valid LigneBillettage> billettage,
+    public record Cloture(List<@Valid LigneBillettage> billettage,
                           @Size(max = 2000) String justification,
-                          @Size(max = 2000) String observations) {
+                          @Size(max = 2000) String observations,
+                          @PositiveOrZero BigDecimal montant) {
+
+        public Cloture(List<LigneBillettage> billettage, String justification, String observations) {
+            this(billettage, justification, observations, null);
+        }
     }
 
     public record Mouvement(@NotNull MouvementCaisse.Type type, @NotNull @Positive BigDecimal montant,
@@ -144,9 +161,13 @@ public class CaisseService {
         session.setCaissierId(gerant.getId());
         session.setCaissierNom(gerant.getNomComplet());
         session.setOuverteLe(Instant.now());
-        List<Coupure> fond = coupures(ouverture.billettage(), Coupure.Moment.OUVERTURE);
-        session.getBillettage().addAll(fond);
-        session.setFondInitial(total(fond));
+        if (parMontant(ouverture.montant())) {
+            session.setFondInitial(ouverture.montant().setScale(2, java.math.RoundingMode.HALF_UP));
+        } else {
+            List<Coupure> fond = coupures(exiger(ouverture.billettage()), Coupure.Moment.OUVERTURE);
+            session.getBillettage().addAll(fond);
+            session.setFondInitial(total(fond));
+        }
         return versDto(repository.save(session));
     }
 
@@ -335,7 +356,8 @@ public class CaisseService {
     @Transactional(readOnly = true)
     public Controle controler(Long id, Comptage comptage) {
         SessionCaisse session = chargerOuverte(id);
-        BigDecimal compte = total(coupures(comptage.billettage(), Coupure.Moment.FERMETURE));
+        BigDecimal compte = parMontant(comptage.montant()) ? comptage.montant()
+                : total(coupures(exiger(comptage.billettage()), Coupure.Moment.FERMETURE));
         BigDecimal attendu = especesAttendues(session, totaux(id), mouvements(id));
         return new Controle(compte, attendu, compte.subtract(attendu),
                 enCours(session).stream().map(Commande::repere).toList());
@@ -356,8 +378,9 @@ public class CaisseService {
             throw new BusinessException("Une remise de recette attend la validation du gerant : "
                     + "validez-la ou refusez-la avant de fermer la caisse");
         }
-        List<Coupure> comptees = coupures(cloture.billettage(), Coupure.Moment.FERMETURE);
-        BigDecimal compte = total(comptees);
+        boolean parMontant = parMontant(cloture.montant());
+        List<Coupure> comptees = parMontant ? List.of() : coupures(exiger(cloture.billettage()), Coupure.Moment.FERMETURE);
+        BigDecimal compte = parMontant ? cloture.montant().setScale(2, java.math.RoundingMode.HALF_UP) : total(comptees);
         BigDecimal attendu = especesAttendues(session, totaux(id), mouvements(id));
         BigDecimal ecart = compte.subtract(attendu);
         String justification = vide(cloture.justification());
@@ -413,6 +436,24 @@ public class CaisseService {
     private List<Commande> enCours(SessionCaisse session) {
         boolean derniere = repository.countByStatut(SessionCaisse.Statut.OUVERTE) <= 1;
         return commandeRepository.enCoursPourSession(session.getId(), derniere);
+    }
+
+    /** Comptage par montant total : seulement si l'administrateur l'a choisi ; sinon le billettage est exige. */
+    private boolean parMontant(BigDecimal montant) {
+        if (reglagesPdv.lire().comptageParBillettage()) {
+            return false;
+        }
+        if (montant == null) {
+            throw new BusinessException("Saisissez le montant compte");
+        }
+        return true;
+    }
+
+    private static List<LigneBillettage> exiger(List<LigneBillettage> lignes) {
+        if (lignes == null) {
+            throw new BusinessException("Comptez les especes coupure par coupure");
+        }
+        return lignes;
     }
 
     /** Billettage controle : valeurs du franc CFA, chacune une seule fois ; les lignes a zero sont omises. */
@@ -480,6 +521,14 @@ public class CaisseService {
         List<Object[]> chiffres = venteRepository.chiffreSession(s.getId());
         BigDecimal chiffre = chiffres.isEmpty() || chiffres.get(0)[0] == null ? BigDecimal.ZERO : (BigDecimal) chiffres.get(0)[0];
         BigDecimal credit = chiffres.isEmpty() || chiffres.get(0)[1] == null ? BigDecimal.ZERO : (BigDecimal) chiffres.get(0)[1];
+        if (s.getFermeeLe() != null) {
+            // Un retour valide apres la fermeture corrige la vente, pas la session close : son
+            // chiffre et son credit restent ceux de la fermeture, face aux especes comptees ce jour-la.
+            BigDecimal rendus = retoursClients.valideesApres(s.getId(), s.getFermeeLe());
+            chiffre = rendus == null ? chiffre : chiffre.add(rendus);
+            BigDecimal deduits = retoursClients.deduitsApres(s.getId(), s.getFermeeLe());
+            credit = deduits == null ? credit : credit.add(deduits);
+        }
         BigDecimal reglements = reglementRepository.totauxSession(s.getId()).stream()
                 .filter(l -> l[0] != ModePaiementPdv.COMPTE_CLIENT)
                 .map(l -> (BigDecimal) l[1]).reduce(BigDecimal.ZERO, BigDecimal::add);

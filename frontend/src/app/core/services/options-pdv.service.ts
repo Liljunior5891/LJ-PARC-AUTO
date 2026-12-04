@@ -43,6 +43,8 @@ export class OptionsPdvService {
   readonly fondsReserveActif = computed(() => !!this.reglages()?.fondsReserveActif);
   /** Versement des associes possible avant la fin du mois. */
   readonly versementAssociesAnticipe = computed(() => !!this.reglages()?.versementAssociesAnticipe);
+  /** Ouverture et fermeture des caisses par billettage (par defaut), sinon par montant total. */
+  readonly comptageParBillettage = computed(() => this.reglages()?.comptageParBillettage !== false);
   /** Validations en attente, pour la pastille du menu. */
   readonly enAttente = signal<EnAttenteTresorerie>({ remises: 0, degagements: 0 });
 

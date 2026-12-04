@@ -38,9 +38,12 @@ export class CaissesAgences implements OnInit {
   readonly aRejeter = signal<SessionCaisseAgence | null>(null);
   motifRejet = '';
   readonly quantites = signal<Record<number, number | null>>({});
+  /** Comptage par montant total (reglage de l'administrateur) : le montant saisi. */
+  readonly montant = signal<number | null>(null);
+  readonly parBillettage = computed(() => this.service.moi()?.comptageParBillettage !== false);
   justification = '';
 
-  readonly totalCompte = computed(() =>
+  readonly totalCompte = computed(() => !this.parBillettage() ? Math.max(0, this.montant() ?? 0) :
     COUPURES_FCFA.reduce((s, v) => s + v * Math.max(0, Math.floor(this.quantites()[v] ?? 0)), 0));
   readonly ecart = computed(() => this.totalCompte() - (this.aFermer()?.soldeCaisse ?? 0));
 
@@ -85,6 +88,7 @@ export class CaissesAgences implements OnInit {
 
   demanderOuverture(c: CaissierAgence): void {
     this.quantites.set({});
+    this.montant.set(null);
     this.erreurModale.set(null);
     this.succes.set(null);
     this.aOuvrir.set(c);
@@ -95,7 +99,8 @@ export class CaissesAgences implements OnInit {
     if (!c || !this.agenceId) {
       return;
     }
-    this.service.ouvrirCaisse(this.agenceId, c.id, versBillettage(this.quantites())).subscribe({
+    this.service.ouvrirCaisse(this.agenceId, c.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
+      this.parBillettage() ? null : this.montant() ?? 0).subscribe({
       next: (s) => {
         this.aOuvrir.set(null);
         this.succes.set(`Caisse de ${s.caissierNom} ouverte (${s.numero}) avec un fond de ${s.fondInitial.toLocaleString('fr-FR')} F.`);
@@ -112,6 +117,8 @@ export class CaissesAgences implements OnInit {
       quantites[l.valeur] = l.quantite;
     }
     this.quantites.set(quantites);
+    // Montant total : celui soumis par le caissier, que le superviseur corrige au besoin.
+    this.montant.set(s.statut === 'SOUMISE' ? (s.montantSoumis ?? null) : null);
     this.justification = s.statut === 'SOUMISE' ? (s.justificationSoumise ?? '') : '';
     this.erreurModale.set(null);
     this.succes.set(null);
@@ -123,7 +130,8 @@ export class CaissesAgences implements OnInit {
     if (!s) {
       return;
     }
-    this.service.fermerCaisse(s.id, versBillettage(this.quantites()), this.justification.trim() || undefined).subscribe({
+    this.service.fermerCaisse(s.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
+      this.justification.trim() || undefined, this.parBillettage() ? null : this.montant() ?? 0).subscribe({
       next: (r) => {
         this.aFermer.set(null);
         const ecart = r.ecart ?? 0;

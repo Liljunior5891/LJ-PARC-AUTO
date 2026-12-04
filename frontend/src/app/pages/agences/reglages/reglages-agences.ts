@@ -62,7 +62,8 @@ export class ReglagesAgencesPage implements OnInit {
       joursAlerteEcheance: Math.max(0, Math.round(r.joursAlerteEcheance ?? 7)),
       joursAlerteCommission: Math.max(0, Math.round(r.joursAlerteCommission ?? 30)),
       validationDepensesCaisse: !!r.validationDepensesCaisse,
-      minutesVerrouCaisse: Math.min(120, Math.max(1, Math.round(Number(r.minutesVerrouCaisse) || 5)))
+      minutesVerrouCaisse: Math.min(120, Math.max(1, Math.round(Number(r.minutesVerrouCaisse) || 5))),
+      comptageParBillettage: r.comptageParBillettage !== false
     }).subscribe({
       next: (n) => {
         this.reglages.set({ ...n });

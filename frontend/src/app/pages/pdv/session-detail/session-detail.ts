@@ -3,6 +3,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Page } from '../../../core/models/models';
 import { SessionCaisse, Ticket, VenteProduitSession, VenteResume } from '../../../core/models/pdv';
+import { AuthService } from '../../../core/auth/auth.service';
+import { MateriauxService } from '../../../core/services/materiaux.service';
 import { PdvService } from '../../../core/services/pdv.service';
 import { SocieteService } from '../../../core/services/societe.service';
 import { Modale } from '../../../shared/modale';
@@ -26,6 +28,8 @@ type Onglet = 'commandes' | 'produits' | 'mouvements' | 'billettage';
 export class SessionDetailPdv implements OnInit {
   private readonly service = inject(PdvService);
   private readonly societeService = inject(SocieteService);
+  private readonly materiauxService = inject(MateriauxService);
+  private readonly materiaux = inject(AuthService).estMateriaux();
   private readonly route = inject(ActivatedRoute);
 
   readonly session = signal<SessionCaisse | null>(null);
@@ -74,9 +78,21 @@ export class SessionDetailPdv implements OnInit {
   }
 
   imprimer(ticket: Ticket): void {
-    this.societeService.lire().subscribe({
-      next: (societe) => imprimerTicket(ticket, societe),
-      error: () => imprimerTicket(ticket, null)
+    // Commerce general : recu en plus gros caracteres, avec la mention de non-reprise des reglages.
+    const imprimerAvec = (mention: string | null | undefined) => {
+      const options = this.materiaux ? { grand: true, mentionNonRetour: mention } : {};
+      this.societeService.lire().subscribe({
+        next: (societe) => imprimerTicket(ticket, societe, options),
+        error: () => imprimerTicket(ticket, null, options)
+      });
+    };
+    if (!this.materiaux) {
+      imprimerAvec(null);
+      return;
+    }
+    this.materiauxService.reglages().subscribe({
+      next: (r) => imprimerAvec(r.mentionNonRetour),
+      error: () => imprimerAvec(null)
     });
   }
 

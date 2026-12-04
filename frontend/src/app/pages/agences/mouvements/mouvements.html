@@ -91,7 +91,7 @@
       @if (f.type === 'REGULARISATION') {
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="compte">Compte a corriger *</label>
+            <label for="compte">Compte a corriger <span class="requis">*</span></label>
             <select id="compte" name="compte" [(ngModel)]="f.compte">
               <option [ngValue]="null">—</option>
               @for (c of comptesActifs(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
@@ -108,14 +108,14 @@
       } @else {
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="source">De (compte debite) *</label>
+            <label for="source">De (compte debite) <span class="requis">*</span></label>
             <select id="source" name="source" [(ngModel)]="f.source">
               <option [ngValue]="null">—</option>
               @for (c of comptesActifs(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
             </select>
           </div>
           <div class="champ">
-            <label for="destination">Vers (compte credite) *</label>
+            <label for="destination">Vers (compte credite) <span class="requis">*</span></label>
             <select id="destination" name="destination" [(ngModel)]="f.destination">
               <option [ngValue]="null">—</option>
               @for (c of comptesActifs(); track c.id) {
@@ -128,11 +128,11 @@
 
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="montant">Montant (F) *</label>
+          <label for="montant">Montant (F) <span class="requis">*</span></label>
           <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
         </div>
         <div class="champ">
-          <label for="motif">Motif *</label>
+          <label for="motif">Motif <span class="requis">*</span></label>
           <input id="motif" name="motif" maxlength="255" [(ngModel)]="f.motif" placeholder="Ex. Achat de float chez l'operateur" />
         </div>
         <div class="champ large">
@@ -187,7 +187,7 @@
         <p class="aide">L'annulation passe l'ecriture inverse : les deux comptes reviennent a leur solde d'avant le mouvement.</p>
       }
       <div class="champ">
-        <label for="motif-decision">Motif *</label>
+        <label for="motif-decision">Motif <span class="requis">*</span></label>
         <input id="motif-decision" name="motif" maxlength="500" [(ngModel)]="motifDecision" />
       </div>
       <div class="actions-formulaire">

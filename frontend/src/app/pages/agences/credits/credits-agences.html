@@ -1,8 +1,8 @@
 <div class="entete-page">
   <div>
     <h1>Credits et dettes</h1>
-    <p class="sous-titre">Credits recus, apports, avances et dettes. L'argent recu n'est pas un revenu ; le capital rembourse n'est pas
-      une charge, seuls les interets et frais financiers le sont.</p>
+    <p class="sous-titre">Ce que l'agence doit et ce qu'on lui doit. L'argent emprunte n'est pas un revenu, le capital rembourse
+      n'est pas une charge : seuls les interets et frais le sont.</p>
   </div>
   <div class="actions-entete">
     @if (agences().length > 1) {
@@ -21,172 +21,304 @@
 @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 @if (succes()) { <div class="message succes">{{ succes() }}</div> }
 
+<!-- ================================================================ indicateurs -->
 <div class="cartes-apercu tete-ecran">
-  <div class="carte-apercu vert" [class.rouge]="totalDettes() > 0">
-    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg></span>
+  <button type="button" class="carte-apercu rouge" [class.calme]="totalDettes() === 0" (click)="choisirType('DOIT')">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" /></svg></span>
     <span class="textes">
-      <span class="libelle">Dettes restantes</span>
+      <span class="libelle">L'agence doit</span>
       <strong>{{ totalDettes() | number: '1.0-0' }}<em> F</em></strong>
-      <small>Credits, apports remboursables et dettes en cours</small>
+      <small>{{ nbDettes() }} credit(s) et dette(s) en cours</small>
     </span>
-  </div>
-  <div class="carte-apercu violet">
-    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg></span>
+  </button>
+  <button type="button" class="carte-apercu violet" [class.calme]="totalCreances() === 0" (click)="choisirType('AVANCE')">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg></span>
     <span class="textes">
-      <span class="libelle">Avances a recuperer</span>
+      <span class="libelle">On doit a l'agence</span>
       <strong>{{ totalCreances() | number: '1.0-0' }}<em> F</em></strong>
+      <small>{{ nbCreances() }} avance(s) a recuperer</small>
+    </span>
+  </button>
+  <div class="carte-apercu orange" [class.calme]="retards().nombre === 0">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></svg></span>
+    <span class="textes">
+      <span class="libelle">Echeances en retard</span>
+      <strong>{{ retards().montant | number: '1.0-0' }}<em> F</em></strong>
+      <small>{{ retards().nombre ? retards().nombre + ' echeance(s) depassee(s)' : 'Aucun retard' }}
+        @if (prochaines() > 0) { · {{ prochaines() }} dans les 7 jours }</small>
+    </span>
+  </div>
+  <div class="carte-apercu vert">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></span>
+    <span class="textes">
+      <span class="libelle">Deja rembourse</span>
+      <strong>{{ totalRembourse() | number: '1.0-0' }}<em> F</em></strong>
+      <small>Capital rendu ou recupere</small>
     </span>
   </div>
 </div>
 
-<div class="carte">
-<div class="filtres-ligne">
-  <div class="filtre">
-    <select [(ngModel)]="filtreStatut" (ngModelChange)="charger()" aria-label="Statut">
-      <option value="EN_COURS">En cours</option>
-      <option value="SOLDE">Soldes</option>
-      <option value="">En cours et soldes</option>
-    </select>
+<!-- ===================================================================== liste -->
+<div class="carte zone-liste">
+  <div class="barre-liste">
+    <div class="onglets onglets-credit" role="tablist" aria-label="Nature">
+      @for (o of ongletsType; track o.code) {
+        <button type="button" role="tab" [class.actif]="typeFiltre() === o.code" [attr.aria-selected]="typeFiltre() === o.code"
+                (click)="choisirType(o.code)">{{ o.libelle }} <span class="compteur">{{ compteParType()[o.code] }}</span></button>
+      }
+    </div>
+    <div class="outils-liste">
+      <input class="recherche" type="search" placeholder="Rechercher..." aria-label="Rechercher"
+             [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      <div class="segments" role="group" aria-label="Statut">
+        @for (s of statuts; track s.code) {
+          <button type="button" [class.actif]="filtreStatut === s.code" [attr.aria-pressed]="filtreStatut === s.code"
+                  (click)="filtreStatut = s.code; charger()">{{ s.libelle }}</button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="liste-credits">
+    @for (c of affiches(); track c.id) {
+      <article class="ligne-credit" [class]="'nature-' + nature(c)" [class.solde]="c.statut === 'SOLDE'" tabindex="0"
+               (click)="fiche.set(c)" (keydown.enter)="fiche.set(c)">
+        <span class="pastille" aria-hidden="true">
+          @switch (nature(c)) {
+            @case ('avance') { <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg> }
+            @case ('dette') { <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h3" /></svg> }
+            @default { <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" /></svg> }
+          }
+        </span>
+        <div class="identite">
+          <div class="tiers">{{ c.tiersNom }}
+            <span class="etiquette-type">{{ c.typeLibelle }}</span>
+            @if (c.statut === 'SOLDE') { <span class="etiquette-solde">Solde</span> }
+          </div>
+          <div class="libelle">{{ c.libelle }}</div>
+          <div class="meta">{{ c.numero }} · depuis le {{ c.dateDebut | date: 'dd/MM/yyyy' }}
+            @if (c.tiersTelephone) { · {{ c.tiersTelephone }} }
+            @if (c.tauxInteret) { · {{ c.tauxInteret }} % }</div>
+        </div>
+        <div class="progression">
+          <div class="chiffres">
+            <span><strong class="numerique">{{ c.capitalRestant | number: '1.0-0' }} F</strong> restant</span>
+            <small class="numerique">sur {{ c.montantInitial | number: '1.0-0' }} F</small>
+          </div>
+          <div class="jauge" role="progressbar" [attr.aria-valuenow]="progression(c)" aria-valuemin="0" aria-valuemax="100"
+               [attr.aria-label]="progression(c) + ' % rembourse'">
+            <span [style.width.%]="progression(c)"></span>
+          </div>
+          <small class="pourcentage">{{ progression(c) }} % {{ c.dette ? 'rembourse' : 'recupere' }}</small>
+        </div>
+        <div class="echeance" [class]="'echeance etat-' + etatEcheance(c)">
+          @if (c.statut === 'SOLDE') {
+            <span class="puce-echeance">Termine</span>
+          } @else if (c.prochaineEcheance) {
+            <span class="puce-echeance">{{ libelleEcheance(c) }}</span>
+            <small>{{ c.prochaineEcheance | date: 'dd/MM/yyyy' }} · {{ c.montantProchaineEcheance | number: '1.0-0' }} F</small>
+          } @else if (c.dateEcheance) {
+            <span class="puce-echeance">Fin le {{ c.dateEcheance | date: 'dd/MM/yyyy' }}</span>
+          } @else {
+            <span class="puce-echeance">Sans echeance</span>
+          }
+        </div>
+        <div class="action" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+          @if (c.statut === 'EN_COURS' && c.remboursable && service.peut('CREDIT_GERER')) {
+            <button class="bouton petit" [class.secondaire]="!c.enRetard" type="button" (click)="demanderRemboursement(c)">
+              {{ c.dette ? 'Rembourser' : 'Encaisser' }}</button>
+          }
+        </div>
+      </article>
+    } @empty {
+      <div class="liste-vide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 15h3" /></svg>
+        <strong>{{ recherche() || typeFiltre() !== 'TOUS' ? 'Aucun resultat' : 'Aucun credit ni dette' }}</strong>
+        <span>{{ recherche() || typeFiltre() !== 'TOUS' ? 'Changez la recherche ou l\'onglet.' :
+          'Enregistrez un pret recu, une dette ou une avance accordee pour en suivre le remboursement.' }}</span>
+      </div>
+    }
   </div>
 </div>
-<div class="tableau-conteneur" style="margin-top: 1rem">
-  <table class="tableau">
-    <thead>
-      <tr><th>Numero</th><th>Type</th><th>Tiers</th><th>Libelle</th><th class="montant">Initial</th><th class="montant">Restant</th><th>Prochaine echeance</th><th></th></tr>
-    </thead>
-    <tbody>
-      @for (c of credits(); track c.id) {
-        <tr class="cliquable" (click)="fiche.set(c)">
-          <td>{{ c.numero }}</td>
-          <td>{{ c.typeLibelle }}</td>
-          <td>{{ c.tiersNom }}</td>
-          <td>{{ c.libelle }}</td>
-          <td class="montant numerique">{{ c.montantInitial | number: '1.0-0' }}</td>
-          <td class="montant numerique"><strong>{{ c.capitalRestant | number: '1.0-0' }}</strong></td>
-          <td [class.retard]="c.enRetard">
-            @if (c.prochaineEcheance) { {{ c.prochaineEcheance | date: 'dd/MM/yyyy' }} · {{ c.montantProchaineEcheance | number: '1.0-0' }} F{{ c.enRetard ? ' (en retard)' : '' }} }
-            @else { {{ c.statut === 'SOLDE' ? 'Solde' : '—' }} }
-          </td>
-          <td class="actions" (click)="$event.stopPropagation()">
-            @if (c.statut === 'EN_COURS' && c.remboursable && service.peut('CREDIT_GERER')) {
-              <button class="bouton petit" type="button" (click)="demanderRemboursement(c)">{{ c.dette ? 'Rembourser' : 'Encaisser' }}</button>
-            }
-          </td>
-        </tr>
-      } @empty {
-        <tr><td colspan="8"><div class="message vide">Aucun credit ni dette.</div></td></tr>
-      }
-    </tbody>
-  </table>
-</div>
-</div>
 
+<!-- ============================================================ nouvelle saisie -->
 @if (saisie()) {
-  <app-modale titre="Nouveau credit ou dette" largeur="760px" [erreur]="erreurModale()" (ferme)="saisie.set(false)">
-    <form (ngSubmit)="enregistrer()">
-      <div class="choix-type">
+  <app-modale titre="Nouveau credit ou dette" sousTitre="L'argent entre ou sort du compte choisi des l'enregistrement"
+              largeur="820px" [erreur]="erreurModale()" (ferme)="saisie.set(false)">
+    <form (ngSubmit)="enregistrer()" class="formulaire-credit">
+      <div class="choix-nature" role="radiogroup" aria-label="Nature">
         @for (t of types; track t.code) {
-          <label [class.choisi]="f.type === t.code"><input type="radio" name="type" [value]="t.code" [(ngModel)]="f.type" /> {{ t.libelle }}</label>
+          <label class="carte-nature" [class]="'carte-nature nature-' + t.nature" [class.choisi]="f.type === t.code">
+            <input type="radio" name="type" [value]="t.code" [(ngModel)]="f.type" />
+            <span class="pastille" aria-hidden="true">
+              @switch (t.nature) {
+                @case ('avance') { <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg> }
+                @case ('dette') { <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h3" /></svg> }
+                @default { <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" /></svg> }
+              }
+            </span>
+            <strong>{{ t.libelle }}</strong>
+            <small>{{ t.aide }}</small>
+          </label>
         }
       </div>
-      <p class="aide">{{ aideType() }}</p>
-      <div class="grille-formulaire">
-        <div class="champ">
-          <label for="tiers">{{ f.type === 'AVANCE' ? 'Beneficiaire' : 'Preteur / creancier' }} *</label>
-          <input id="tiers" name="tiers" maxlength="150" [(ngModel)]="f.tiersNom" />
-        </div>
-        <div class="champ">
-          <label for="tel">Telephone</label>
-          <input id="tel" name="tel" maxlength="30" [(ngModel)]="f.tiersTelephone" />
-        </div>
-        <div class="champ large">
-          <label for="libelle">Libelle *</label>
-          <input id="libelle" name="libelle" maxlength="255" [(ngModel)]="f.libelle" placeholder="Ex. Pret pour le fonds de roulement" />
-        </div>
-        <div class="champ">
-          <label for="montant">Montant (F) *</label>
-          <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
-        </div>
-        <div class="champ">
-          <label for="compte">{{ f.type === 'AVANCE' ? 'Verse depuis' : 'Recu sur' }}{{ f.type === 'DETTE' ? ' (facultatif)' : ' *' }}</label>
-          <select id="compte" name="compte" [(ngModel)]="f.compteId">
-            @if (f.type === 'DETTE') { <option [ngValue]="null">Aucun mouvement d'argent</option> }
-            @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
-          </select>
-        </div>
-        <div class="champ">
-          <label for="debut">Date</label>
-          <input id="debut" name="debut" type="date" [(ngModel)]="f.dateDebut" />
-        </div>
-        <div class="champ">
-          <label for="echeance">Echeance finale</label>
-          <input id="echeance" name="echeance" type="date" [(ngModel)]="f.dateEcheance" />
-        </div>
-        <div class="champ">
-          <label for="taux">Taux d'interet (%)</label>
-          <input id="taux" name="taux" type="number" min="0" step="0.01" [(ngModel)]="f.tauxInteret" />
-        </div>
-      </div>
-      <fieldset class="echeancier">
-        <legend>Echeancier (facultatif)</legend>
-        @for (e of echeances; track $index; let i = $index) {
-          <div class="ligne-echeance">
-            <input type="date" [name]="'ed' + i" [(ngModel)]="e.datePrevue" />
-            <input type="number" min="1" step="1" [name]="'em' + i" [(ngModel)]="e.montant" placeholder="Montant" />
-            <button type="button" class="retirer" (click)="retirerEcheance(i)" aria-label="Retirer">×</button>
+
+      <section class="bloc-saisie">
+        <h3><span class="numero">1</span> {{ f.type === 'AVANCE' ? 'Beneficiaire' : 'Preteur ou creancier' }}</h3>
+        <div class="grille-formulaire">
+          <div class="champ">
+            <label for="tiers">Nom <span class="requis">*</span></label>
+            <input id="tiers" name="tiers" maxlength="150" [(ngModel)]="f.tiersNom"
+                   [placeholder]="f.type === 'AVANCE' ? 'Ex. Kodjo (caissier)' : 'Ex. Banque Atlantique'" />
           </div>
+          <div class="champ">
+            <label for="tel">Telephone</label>
+            <input id="tel" name="tel" type="tel" maxlength="30" [(ngModel)]="f.tiersTelephone" />
+          </div>
+          <div class="champ large">
+            <label for="libelle">Objet <span class="requis">*</span></label>
+            <input id="libelle" name="libelle" maxlength="255" [(ngModel)]="f.libelle"
+                   [placeholder]="f.type === 'AVANCE' ? 'Ex. Avance sur salaire' : 'Ex. Pret pour le fonds de roulement'" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc-saisie">
+        <h3><span class="numero">2</span> Montant et argent</h3>
+        <div class="grille-formulaire">
+          <div class="champ">
+            <label for="montant">Montant (F) <span class="requis">*</span></label>
+            <input id="montant" name="montant" class="grand-montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
+          </div>
+          <div class="champ">
+            <label for="compte">{{ f.type === 'AVANCE' ? 'Verse depuis' : 'Recu sur' }}
+              @if (f.type !== 'DETTE') { <span class="requis">*</span> }</label>
+            <select id="compte" name="compte" [(ngModel)]="f.compteId">
+              @if (f.type === 'DETTE') { <option [ngValue]="null">Aucun mouvement d'argent</option> }
+              @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
+            </select>
+          </div>
+        </div>
+        @if (effetCompte(); as e) { <p class="effet" [class.sortie]="e.sortie">{{ e.texte }}</p> }
+      </section>
+
+      <section class="bloc-saisie">
+        <h3><span class="numero">3</span> Conditions</h3>
+        <div class="grille-formulaire trois">
+          <div class="champ">
+            <label for="debut">Date</label>
+            <input id="debut" name="debut" type="date" [(ngModel)]="f.dateDebut" />
+          </div>
+          <div class="champ">
+            <label for="echeance">Echeance finale</label>
+            <input id="echeance" name="echeance" type="date" [(ngModel)]="f.dateEcheance" />
+          </div>
+          <div class="champ">
+            <label for="taux">Taux d'interet (%)</label>
+            <input id="taux" name="taux" type="number" min="0" step="0.01" [(ngModel)]="f.tauxInteret" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bloc-saisie">
+        <h3><span class="numero">4</span> Echeancier <small>facultatif</small></h3>
+        <div class="generateur">
+          <span>Repartir en</span>
+          <input type="number" min="1" max="120" step="1" name="nbMensualites" [(ngModel)]="nbMensualites" aria-label="Nombre de mensualites" />
+          <span>mensualites a partir du</span>
+          <input type="date" name="premiereMensualite" [(ngModel)]="premiereMensualite" aria-label="Premiere mensualite" />
+          <button type="button" class="bouton secondaire petit" [disabled]="!f.montant || !nbMensualites || !premiereMensualite"
+                  (click)="repartir()">Generer</button>
+        </div>
+        @if (echeances.length) {
+          <div class="lignes-echeances">
+            @for (e of echeances; track $index; let i = $index) {
+              <div class="ligne-echeance">
+                <span class="rang">{{ i + 1 }}</span>
+                <input type="date" [name]="'ed' + i" [(ngModel)]="e.datePrevue" aria-label="Date" />
+                <input type="number" min="1" step="1" [name]="'em' + i" [(ngModel)]="e.montant" placeholder="Montant" aria-label="Montant" />
+                <button type="button" class="retirer" (click)="retirerEcheance(i)" aria-label="Retirer l'echeance">×</button>
+              </div>
+            }
+          </div>
+          <p class="total-echeancier" [class.ecart]="ecartEcheancier() !== 0">
+            Total {{ totalEcheancier() | number: '1.0-0' }} F
+            @if (ecartEcheancier() > 0) { · il manque {{ ecartEcheancier() | number: '1.0-0' }} F pour couvrir le montant }
+            @else if (ecartEcheancier() < 0) { · {{ -ecartEcheancier() | number: '1.0-0' }} F de plus que le montant }
+            @else { · couvre le montant }
+          </p>
         }
-        <button type="button" class="lien" (click)="ajouterEcheance()">+ Echeance</button>
-      </fieldset>
+        <button type="button" class="lien" (click)="ajouterEcheance()">+ Ajouter une echeance</button>
+      </section>
+
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="saisie.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!f.libelle.trim() || !f.tiersNom.trim() || !f.montant">Enregistrer</button>
+        <button class="bouton" type="submit" [disabled]="!f.libelle.trim() || !f.tiersNom.trim() || !f.montant || (f.type !== 'DETTE' && f.compteId == null)">
+          Enregistrer{{ f.montant ? ' ' + (f.montant | number: '1.0-0') + ' F' : '' }}</button>
       </div>
     </form>
   </app-modale>
 }
 
+<!-- ==================================================================== fiche -->
 @if (fiche(); as c) {
-  <app-modale [titre]="c.numero + ' - ' + c.typeLibelle" [sousTitre]="c.tiersNom" largeur="760px" (ferme)="fiche.set(null)">
-    <div class="resume-credit">
-      <div><small>Montant initial</small><strong class="numerique">{{ c.montantInitial | number: '1.0-0' }} F</strong></div>
-      <div><small>Capital rembourse</small><strong class="numerique">{{ c.capitalRembourse | number: '1.0-0' }} F</strong></div>
-      <div><small>Restant du</small><strong class="numerique">{{ c.capitalRestant | number: '1.0-0' }} F</strong></div>
-      @if (c.dette) { <div><small>Interets et frais payes</small><strong class="numerique">{{ c.interetsPayes | number: '1.0-0' }} F</strong></div> }
+  <app-modale [titre]="c.tiersNom" [sousTitre]="c.numero + ' · ' + c.typeLibelle + ' · ' + c.libelle" largeur="820px" (ferme)="fiche.set(null)">
+    <div class="tete-fiche" [class]="'tete-fiche nature-' + nature(c)">
+      <div class="anneau" [style.--part]="progression(c)" role="img" [attr.aria-label]="progression(c) + ' % rembourse'">
+        <span>{{ progression(c) }}<small>%</small></span>
+      </div>
+      <div class="chiffres-fiche">
+        <div><small>Montant initial</small><strong class="numerique">{{ c.montantInitial | number: '1.0-0' }} F</strong></div>
+        <div><small>{{ c.dette ? 'Rembourse' : 'Recupere' }}</small><strong class="numerique">{{ c.capitalRembourse | number: '1.0-0' }} F</strong></div>
+        <div class="restant"><small>Restant du</small><strong class="numerique">{{ c.capitalRestant | number: '1.0-0' }} F</strong></div>
+        @if (c.dette) { <div><small>Interets et frais payes</small><strong class="numerique">{{ c.interetsPayes | number: '1.0-0' }} F</strong></div> }
+      </div>
     </div>
-    <p class="aide">{{ c.libelle }} · depuis le {{ c.dateDebut | date: 'dd/MM/yyyy' }}{{ c.dateEcheance ? ' · echeance ' + (c.dateEcheance | date: 'dd/MM/yyyy') : '' }}
-      {{ c.compteNom ? ' · compte ' + c.compteNom : '' }}{{ c.tauxInteret ? ' · ' + c.tauxInteret + ' %' : '' }}</p>
+    <ul class="infos-fiche">
+      <li><span>Depuis le</span>{{ c.dateDebut | date: 'dd/MM/yyyy' }}</li>
+      @if (c.dateEcheance) { <li><span>Echeance finale</span>{{ c.dateEcheance | date: 'dd/MM/yyyy' }}</li> }
+      @if (c.compteNom) { <li><span>Compte</span>{{ c.compteNom }}</li> }
+      @if (c.tauxInteret) { <li><span>Taux</span>{{ c.tauxInteret }} %</li> }
+      @if (c.tiersTelephone) { <li><span>Telephone</span>{{ c.tiersTelephone }}</li> }
+      @if (c.auteurNom) { <li><span>Saisi par</span>{{ c.auteurNom }}</li> }
+    </ul>
+    @if (c.observations) { <p class="aide">{{ c.observations }}</p> }
+
     @if (c.echeances.length) {
       <h3>Echeancier</h3>
-      <table class="tableau compact">
-        <tbody>
-          @for (e of c.echeances; track e.datePrevue) {
-            <tr><td>{{ e.datePrevue | date: 'dd/MM/yyyy' }}</td><td class="montant numerique">{{ e.montant | number: '1.0-0' }} F</td></tr>
-          }
-        </tbody>
-      </table>
-    }
-    <h3>Remboursements</h3>
-    <table class="tableau compact">
-      <thead><tr><th>Date</th><th class="montant">Capital</th><th class="montant">Interets</th><th>Compte</th><th></th></tr></thead>
-      <tbody>
-        @for (r of c.remboursements; track r.id) {
-          <tr [class.annulee]="r.statut === 'ANNULE'">
-            <td>{{ r.date | date: 'dd/MM/yyyy HH:mm' }}</td>
-            <td class="montant numerique">{{ r.capital | number: '1.0-0' }}</td>
-            <td class="montant numerique">{{ r.interets | number: '1.0-0' }}</td>
-            <td>{{ r.compteNom }}</td>
-            <td class="actions">
-              @if (r.statut === 'VALIDE' && service.peut('CREDIT_GERER')) {
-                <button class="bouton secondaire petit" type="button" (click)="demanderAnnulation(r)">Annuler</button>
-              } @else if (r.statut === 'ANNULE') { <small>Annule : {{ r.motifAnnulation }}</small> }
-            </td>
-          </tr>
-        } @empty {
-          <tr><td colspan="5"><div class="message vide">Aucun remboursement.</div></td></tr>
+      <ol class="frise">
+        @for (e of etatsEcheancier(c); track $index) {
+          <li [class]="'frise-' + e.etat">
+            <span class="point" aria-hidden="true"></span>
+            <span class="date">{{ e.datePrevue | date: 'dd/MM/yyyy' }}</span>
+            <span class="montant numerique">{{ e.montant | number: '1.0-0' }} F</span>
+            <span class="statut">{{ e.etat === 'payee' ? 'Payee' : e.etat === 'retard' ? 'En retard' : e.etat === 'partielle' ? 'En partie' : 'A venir' }}</span>
+          </li>
         }
-      </tbody>
-    </table>
+      </ol>
+    }
+
+    <h3>{{ c.dette ? 'Remboursements' : 'Encaissements' }}</h3>
+    @if (c.remboursements.length) {
+      <ul class="historique">
+        @for (r of c.remboursements; track r.id) {
+          <li [class.annulee]="r.statut === 'ANNULE'">
+            <div>
+              <strong class="numerique">{{ r.capital | number: '1.0-0' }} F</strong>
+              @if (r.interets) { <span class="interets">+ {{ r.interets | number: '1.0-0' }} F d'interets</span> }
+              <small>{{ r.date | date: 'dd/MM/yyyy HH:mm' }} · {{ r.compteNom }}</small>
+              @if (r.statut === 'ANNULE') { <small class="motif">Annule : {{ r.motifAnnulation }}</small> }
+            </div>
+            @if (r.statut === 'VALIDE' && service.peut('CREDIT_GERER')) {
+              <button class="bouton secondaire petit" type="button" (click)="demanderAnnulation(r)">Annuler</button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="liste-vide petite">Aucun {{ c.dette ? 'remboursement' : 'encaissement' }} pour l'instant.</p>
+    }
+
     @if (c.statut === 'EN_COURS' && c.remboursable && service.peut('CREDIT_GERER')) {
       <div class="actions-formulaire">
         <button class="bouton" type="button" (click)="demanderRemboursement(c)">{{ c.dette ? 'Enregistrer un remboursement' : 'Encaisser un remboursement' }}</button>
@@ -195,14 +327,23 @@
   </app-modale>
 }
 
+<!-- ============================================================ remboursement -->
 @if (remboursement(); as c) {
-  <app-modale [titre]="(c.dette ? 'Rembourser ' : 'Encaisser ') + c.numero" [sousTitre]="'Restant du : ' + (c.capitalRestant | number: '1.0-0') + ' F'"
+  <app-modale [titre]="(c.dette ? 'Rembourser ' : 'Encaisser de ') + c.tiersNom" [sousTitre]="c.numero + ' · restant du ' + (c.capitalRestant | number: '1.0-0') + ' F'"
               largeur="560px" [erreur]="erreurModale()" (ferme)="remboursement.set(null)">
     <form (ngSubmit)="rembourser()">
+      <div class="raccourcis-montant">
+        @if (c.montantProchaineEcheance && c.montantProchaineEcheance < c.capitalRestant) {
+          <button type="button" class="puce" [class.choisie]="fr.capital === c.montantProchaineEcheance" (click)="fr.capital = c.montantProchaineEcheance">
+            Echeance · {{ c.montantProchaineEcheance | number: '1.0-0' }} F</button>
+        }
+        <button type="button" class="puce" [class.choisie]="fr.capital === c.capitalRestant" (click)="fr.capital = c.capitalRestant">
+          Tout solder · {{ c.capitalRestant | number: '1.0-0' }} F</button>
+      </div>
       <div class="grille-formulaire">
         <div class="champ">
           <label for="capital">Capital (F)</label>
-          <input id="capital" name="capital" type="number" min="0" step="1" [(ngModel)]="fr.capital" />
+          <input id="capital" name="capital" class="grand-montant" type="number" min="0" step="1" [(ngModel)]="fr.capital" />
         </div>
         @if (c.dette) {
           <div class="champ">
@@ -211,7 +352,7 @@
           </div>
         }
         <div class="champ">
-          <label for="r-compte">{{ c.dette ? 'Paye depuis' : 'Recu sur' }} *</label>
+          <label for="r-compte">{{ c.dette ? 'Paye depuis' : 'Recu sur' }} <span class="requis">*</span></label>
           <select id="r-compte" name="compte" [(ngModel)]="fr.compteId">
             @for (x of comptes(); track x.id) { <option [ngValue]="x.id">{{ x.libelle }} ({{ x.solde | number: '1.0-0' }} F)</option> }
           </select>
@@ -221,20 +362,29 @@
           <input id="r-obs" name="obs" maxlength="500" [(ngModel)]="fr.observations" />
         </div>
       </div>
-      @if (c.dette) { <p class="aide">Le capital reduit la dette ; les interets et frais sont comptes comme charge (frais financiers).</p> }
+      <p class="effet" [class.sortie]="c.dette">
+        @if ((fr.capital || 0) > c.capitalRestant) { Le capital depasse le restant du ({{ c.capitalRestant | number: '1.0-0' }} F). }
+        @else {
+          {{ c.dette ? 'Sortie' : 'Entree' }} de {{ ((fr.capital || 0) + (c.dette ? (fr.interets || 0) : 0)) | number: '1.0-0' }} F ;
+          il restera {{ (c.capitalRestant - (fr.capital || 0)) | number: '1.0-0' }} F.
+          @if (c.dette) { Les interets et frais sont comptes en charge. }
+        }
+      </p>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="remboursement.set(null)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!(fr.capital || fr.interets) || fr.compteId == null">Enregistrer</button>
+        <button class="bouton" type="submit" [disabled]="!(fr.capital || fr.interets) || fr.compteId == null || (fr.capital || 0) > c.capitalRestant">Enregistrer</button>
       </div>
     </form>
   </app-modale>
 }
 
 @if (aAnnuler(); as r) {
-  <app-modale titre="Annuler le remboursement" largeur="480px" [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
+  <app-modale titre="Annuler le remboursement" [sousTitre]="(r.capital | number: '1.0-0') + ' F du ' + (r.date | date: 'dd/MM/yyyy')"
+              largeur="480px" [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
     <form (ngSubmit)="annulerRemboursement()">
+      <p class="aide">L'operation inverse est passee au registre ; le restant du augmente d'autant.</p>
       <div class="champ">
-        <label for="motif">Motif *</label>
+        <label for="motif">Motif <span class="requis">*</span></label>
         <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
       <div class="actions-formulaire">

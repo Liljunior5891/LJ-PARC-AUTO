@@ -32,7 +32,16 @@ public class ReglagePdvService {
                            /** Fonds de reserve commun, alimente par les apports des associes et de l'entreprise. */
                            boolean fondsReserveActif,
                            /** Versement des associes possible a tout moment, sans attendre la fin du mois. */
-                           boolean versementAssociesAnticipe) {
+                           boolean versementAssociesAnticipe,
+                           /** Caisses comptees coupure par coupure, sinon par montant total. */
+                           boolean comptageParBillettage) {
+
+        public Reglages(boolean associesActif, boolean circuitCaisseActif, BigDecimal ecartTolere,
+                        boolean validationDepensesCaisse, int minutesVerrouCaisse, BigDecimal remiseMaxCaissierPourcent,
+                        boolean fondsReserveActif, boolean versementAssociesAnticipe) {
+            this(associesActif, circuitCaisseActif, ecartTolere, validationDepensesCaisse, minutesVerrouCaisse,
+                    remiseMaxCaissierPourcent, fondsReserveActif, versementAssociesAnticipe, true);
+        }
 
         public Reglages(boolean associesActif, boolean circuitCaisseActif, BigDecimal ecartTolere,
                         boolean validationDepensesCaisse, int minutesVerrouCaisse, BigDecimal remiseMaxCaissierPourcent,
@@ -44,7 +53,7 @@ public class ReglagePdvService {
         /** Pour les profils qui n'ont pas a connaitre le fonds de reserve (caissier, serveur, associe...). */
         public Reglages sansFondsReserve() {
             return new Reglages(associesActif, circuitCaisseActif, ecartTolere, validationDepensesCaisse,
-                    minutesVerrouCaisse, remiseMaxCaissierPourcent, false, versementAssociesAnticipe);
+                    minutesVerrouCaisse, remiseMaxCaissierPourcent, false, versementAssociesAnticipe, comptageParBillettage);
         }
     }
 
@@ -59,7 +68,16 @@ public class ReglagePdvService {
                           /** Absent : inchange. */
                           Boolean fondsReserveActif,
                           /** Absent : inchange. */
-                          Boolean versementAssociesAnticipe) {
+                          Boolean versementAssociesAnticipe,
+                          /** Absent : inchange. */
+                          Boolean comptageParBillettage) {
+
+        public Requete(Boolean associesActif, Boolean circuitCaisseActif, BigDecimal ecartTolere,
+                       Boolean validationDepensesCaisse, Integer minutesVerrouCaisse,
+                       BigDecimal remiseMaxCaissierPourcent, Boolean fondsReserveActif, Boolean versementAssociesAnticipe) {
+            this(associesActif, circuitCaisseActif, ecartTolere, validationDepensesCaisse, minutesVerrouCaisse,
+                    remiseMaxCaissierPourcent, fondsReserveActif, versementAssociesAnticipe, null);
+        }
 
         public Requete(Boolean associesActif, Boolean circuitCaisseActif, BigDecimal ecartTolere,
                        Boolean validationDepensesCaisse, Integer minutesVerrouCaisse,
@@ -74,8 +92,8 @@ public class ReglagePdvService {
         return repository.findFirstByOrderByIdAsc()
                 .map(r -> new Reglages(r.isAssociesActif(), r.isCircuitCaisseActif(), r.getEcartTolere(),
                         r.isValidationDepensesCaisse(), r.getMinutesVerrouCaisse(), r.getRemiseMaxCaissierPourcent(),
-                        r.isFondsReserveActif(), r.isVersementAssociesAnticipe()))
-                .orElse(new Reglages(false, false, BigDecimal.ZERO, false, 5, BigDecimal.TEN, false, false));
+                        r.isFondsReserveActif(), r.isVersementAssociesAnticipe(), r.isComptageParBillettage()))
+                .orElse(new Reglages(false, false, BigDecimal.ZERO, false, 5, BigDecimal.TEN, false, false, true));
     }
 
     public Reglages modifier(Requete r) {
@@ -107,6 +125,9 @@ public class ReglagePdvService {
         }
         if (r.versementAssociesAnticipe() != null) {
             reglage.setVersementAssociesAnticipe(r.versementAssociesAnticipe());
+        }
+        if (r.comptageParBillettage() != null) {
+            reglage.setComptageParBillettage(r.comptageParBillettage());
         }
         appliquerFondsReserve(reglage, r, auteur);
         repository.save(reglage);

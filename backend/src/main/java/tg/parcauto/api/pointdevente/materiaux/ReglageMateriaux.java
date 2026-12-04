@@ -83,4 +83,14 @@ public class ReglageMateriaux extends BaseEntity {
     /** Vendre plus que le disponible : le surplus reste a livrer a l'arrivage de la marchandise. */
     @Column(name = "vente_sur_arrivage", nullable = false)
     private boolean venteSurArrivage;
+
+    /** Mention imprimee sur la facture et le recu (non-reprise des marchandises) ; vide : aucune. */
+    @Column(name = "mention_non_retour", length = 300)
+    private String mentionNonRetour = MENTION_NON_RETOUR;
+
+    public static final String MENTION_NON_RETOUR = "Les marchandises vendues ne sont ni reprises ni échangées.";
+
+    /** Retour pour echange possible pendant ce nombre de jours apres la vente ; 0 : sans limite. */
+    @Column(name = "delai_echange_jours", nullable = false)
+    private int delaiEchangeJours = 7;
 }

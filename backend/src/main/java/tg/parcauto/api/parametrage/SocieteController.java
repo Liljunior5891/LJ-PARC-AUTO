@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import tg.parcauto.api.common.ChartePdf;
+import tg.parcauto.api.finance.facture.FacturePdfService;
 import tg.parcauto.api.security.Autorisations;
 
 /**
@@ -29,6 +34,7 @@ import tg.parcauto.api.security.Autorisations;
 public class SocieteController {
 
     private final SocieteService service;
+    private final FacturePdfService facturePdf;
 
     @GetMapping("/societe")
     @Operation(summary = "Informations de l'entreprise")
@@ -55,5 +61,17 @@ public class SocieteController {
     @Operation(summary = "Retire le logo de l'entreprise")
     public SocieteDto.Reponse supprimerLogo() {
         return service.supprimerLogo();
+    }
+
+    /** Facture d'exemple au modele et au format proposes, avant de les enregistrer. */
+    @GetMapping(value = "/societe/apercu-facture", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize(Autorisations.ADMINISTRATION)
+    @Operation(summary = "Apercu d'un modele de facture et d'un format")
+    public ResponseEntity<byte[]> apercuFacture(@RequestParam(defaultValue = "CLASSIQUE") String modele,
+                                                @RequestParam(defaultValue = "A4") String format) {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"apercu-facture.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(facturePdf.apercu(ChartePdf.Modele.de(modele), format));
     }
 }

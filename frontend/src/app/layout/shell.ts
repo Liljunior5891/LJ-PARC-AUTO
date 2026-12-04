@@ -224,10 +224,12 @@ export class Shell {
           libelle: 'Ventes', roles: ['ADMIN', 'GERANT'],
           enfants: [
             { libelle: 'Ventes', route: '/pdv/ventes' },
+            { libelle: 'Retours et echanges', route: '/pdv/retours', variante: 'MATERIAUX' },
             { libelle: 'Ventes hors ligne', route: '/pdv/hors-ligne' }
           ]
         },
         { libelle: 'Reste a livrer', route: '/pdv/livraisons', roles: ['CAISSIER'], variante: 'MATERIAUX' },
+        { libelle: 'Retours et echanges', route: '/pdv/retours', roles: ['CAISSIER'], variante: 'MATERIAUX' },
         { libelle: 'Bons de retrait', route: '/pdv/retraits', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
         { libelle: 'Transferts', route: '/pdv/transferts', roles: ['MAGASINIER'], variante: 'MATERIAUX' },
         { libelle: 'Stock par lieu', route: '/pdv/stock-lieu', roles: ['MAGASINIER'], variante: 'MATERIAUX' },

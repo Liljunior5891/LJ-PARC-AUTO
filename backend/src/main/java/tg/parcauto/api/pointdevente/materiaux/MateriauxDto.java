@@ -43,13 +43,18 @@ public final class MateriauxDto {
             boolean tvaActive,
             boolean conditionnementsActifs,
             boolean livraisonDifferee,
-            boolean venteSurArrivage) {
+            boolean venteSurArrivage,
+            /** Mention de non-reprise imprimee sur la facture et le recu ; vide : aucune. */
+            @Size(max = 300) String mentionNonRetour,
+            /** Retour pour echange possible pendant ce nombre de jours ; 0 : sans limite. */
+            @Min(0) @Max(3650) Integer delaiEchangeJours) {
 
         public static Reglages de(ReglageMateriaux r) {
             return new Reglages(r.isCreditActif(), r.isCreditCaissier(), r.isDepassementGerant(),
                     r.isBloquerSiRetard(), r.getPlafondDefaut(), r.getDelaiPaiementJours(), r.getAcompteMinimum(),
                     r.isClientObligatoire(), r.isDevisActif(), r.getDevisValiditeJours(), r.getMentionsDevis(),
-                    r.isFactureA4(), r.isTvaActive(), r.isConditionnementsActifs(), r.isLivraisonDifferee(), r.isVenteSurArrivage());
+                    r.isFactureA4(), r.isTvaActive(), r.isConditionnementsActifs(), r.isLivraisonDifferee(), r.isVenteSurArrivage(),
+                    r.getMentionNonRetour(), r.getDelaiEchangeJours());
         }
     }
 
@@ -332,7 +337,11 @@ public final class MateriauxDto {
             /** Ce que le client emporte maintenant ; nul : tout. */
             List<@Valid Emporte> emportes,
             /** Part payee avec le depot du client. */
-            @PositiveOrZero BigDecimal depot) {
+            @PositiveOrZero BigDecimal depot,
+            /** Le caissier a confirme la vente qui entame le stock reserve ou depasse le stock. */
+            Boolean stockConfirme,
+            /** Facture et recu sans le detail des remises (prix nets). */
+            Boolean remisesMasquees) {
     }
 
     /** Quantite emportee d'un produit du devis ; le reste sera livre plus tard. */

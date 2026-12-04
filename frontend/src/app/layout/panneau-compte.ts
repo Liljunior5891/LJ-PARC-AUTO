@@ -296,6 +296,7 @@ export class PanneauCompte implements OnInit, OnDestroy {
     this.erreur.set(null);
     this.succes.set(null);
     const changeMotDePasse = !!(this.actuel || this.nouveau || this.confirmation);
+    const etaitProvisoire = !!this.auth.utilisateur()?.motDePasseAChanger;
     if (changeMotDePasse) {
       if (!this.actuel || !this.nouveau || !this.confirmation) {
         this.erreur.set('Pour changer de mot de passe, remplissez les trois champs.');
@@ -327,6 +328,12 @@ export class PanneauCompte implements OnInit, OnDestroy {
             this.actuel = this.nouveau = this.confirmation = '';
             // Nouveau jeton pour cet appareil ; les sessions ouvertes ailleurs sont fermees.
             this.auth.ouvrirSession(session);
+            if (etaitProvisoire) {
+              // L'ecran et le cadre avaient ete refuses tant que le mot de passe etait provisoire :
+              // rechargement complet pour qu'ils relisent leurs donnees avec la nouvelle session.
+              window.location.reload();
+              return;
+            }
             this.succes.set('Informations et mot de passe enregistres. Vos autres sessions ouvertes ont ete fermees.');
           },
           error: (e) => {

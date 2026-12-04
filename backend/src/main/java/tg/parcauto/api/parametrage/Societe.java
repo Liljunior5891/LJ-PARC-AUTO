@@ -74,6 +74,10 @@ public class Societe extends BaseEntity {
     @Column(name = "format_documents", nullable = false, length = 2)
     private String formatDocuments = "A4";
 
+    /** Modele des documents remis aux clients : « CLASSIQUE » ou « MODERNE ». */
+    @Column(name = "modele_facture", nullable = false, length = 20)
+    private String modeleFacture = "CLASSIQUE";
+
     /** Mentions ajoutees en bas de chaque facture. */
     @Column(name = "mentions_facture", length = 500)
     private String mentionsFacture;

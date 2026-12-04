@@ -177,6 +177,50 @@ public class StockService {
     }
 
     /**
+     * Marchandise rendue par un client (retour pour echange) : elle revient dans le
+     * lieu, et dans les lots pris par la vente, a leur cout ({@code coutSiInconnu} sinon).
+     */
+    public MouvementStock retourClient(Article article, LieuStock lieu, BigDecimal quantite, BigDecimal coutSiInconnu,
+                                       String motif, Long venteId) {
+        MouvementStock m = ecrire(article, lieux.cible(lieu), TypeMouvementStock.RETOUR, quantite, null, motif, venteId);
+        lotsService.restituer(article, quantite, SortieLot.Source.VENTE, venteId, coutSiInconnu);
+        return m;
+    }
+
+    /**
+     * Marchandise rendue abimee : elle revient puis sort aussitot en perte, au cout de
+     * la vente. Elle ne repasse par aucun lot : les lots de la vente restent consommes
+     * (la marchandise n'existe plus) et les plus anciens ne sont pas entames a tort.
+     */
+    public void retourClientAbime(Article article, LieuStock lieu, BigDecimal quantite, BigDecimal coutVente,
+                                  String motifRetour, String motifPerte, Long venteId) {
+        LieuStock cible = lieux.cible(lieu);
+        ecrire(article, cible, TypeMouvementStock.RETOUR, quantite, null, motifRetour, venteId, true);
+        ecrire(article, cible, TypeMouvementStock.PERTE, quantite, coutVente, motifPerte, venteId, false);
+    }
+
+    /** Ce qui n'est pas reserve pour un client, dans le lieu (ou pour l'article sans lieux). */
+    public BigDecimal disponible(Article article, LieuStock lieu) {
+        LieuStock cible = lieux.cible(lieu);
+        return cible == null ? article.stockDisponible() : lieux.ligne(cible, article).disponible();
+    }
+
+    /** Stock physique (reserve compris) dans le lieu, ou de l'article sans lieux. */
+    public BigDecimal physique(Article article, LieuStock lieu) {
+        LieuStock cible = lieux.cible(lieu);
+        return cible == null ? article.getStockActuel() : lieux.ligne(cible, article).getStock();
+    }
+
+    /**
+     * Vente confirmee par le caissier alors qu'elle entame ce qui est reserve pour
+     * d'autres clients : la marchandise sort quand meme (jamais au-dela du stock
+     * physique) et ces clients seront servis au prochain arrivage.
+     */
+    public MouvementStock vendreSurReserve(Article article, LieuStock lieu, BigDecimal quantite, String motif, Long venteId) {
+        return ecrire(article, lieux.cible(lieu), TypeMouvementStock.VENTE, quantite, null, motif, venteId);
+    }
+
+    /**
      * Vente deja faite (encaissee hors ligne) : elle sort ce qui est disponible,
      * sans jamais passer sous zero ni entamer les reservations, et renvoie la
      * quantite qui manquait, a regulariser par le gerant (reception oubliee, inventaire).
@@ -362,6 +406,12 @@ public class StockService {
 
     private MouvementStock ecrire(Article article, LieuStock lieu, TypeMouvementStock type, BigDecimal quantite,
                                   BigDecimal coutUnitaire, String motif, Long venteId) {
+        return ecrire(article, lieu, type, quantite, coutUnitaire, motif, venteId, true);
+    }
+
+    /** {@code lots} faux : le mouvement ne touche pas aux lots (perte d'un rendu abime). */
+    private MouvementStock ecrire(Article article, LieuStock lieu, TypeMouvementStock type, BigDecimal quantite,
+                                  BigDecimal coutUnitaire, String motif, Long venteId, boolean lots) {
         // Dans un lieu, c'est son stock qui ne peut pas passer sous zero ; le total de l'article suit de la meme variation.
         StockLieu ligne = lieu == null ? null : lieux.ligne(lieu, article);
         BigDecimal avant = ligne == null ? article.getStockActuel() : ligne.getStock();
@@ -391,7 +441,9 @@ public class StockService {
         mouvement.setMotif(motif == null || motif.isBlank() ? null : motif.trim());
         mouvement.setVenteId(venteId);
         repository.save(mouvement);
-        suivreLots(mouvement, article, variation);
+        if (lots) {
+            suivreLots(mouvement, article, variation);
+        }
         return mouvement;
     }
 

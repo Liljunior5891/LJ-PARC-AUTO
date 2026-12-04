@@ -60,14 +60,19 @@ public final class VenteDto {
             /** Cle de la vente sur l'appareil, reprise par sa copie hors ligne si la reponse se perd. */
             @Size(max = 64) String cleHorsLigne,
             /** Part payee avec le depot du client (quincaillerie). */
-            @PositiveOrZero BigDecimal depot) {
+            @PositiveOrZero BigDecimal depot,
+            /** Le caissier a confirme la vente qui entame le stock reserve ou depasse le stock. */
+            Boolean stockConfirme,
+            /** Facture et recu sans le detail des remises (prix nets). */
+            Boolean remisesMasquees) {
 
         public Reglement reglement() {
             return new Reglement(remise, modePaiement, montantRecu, referencePaiement, clientNom, sessionId);
         }
 
         public Compte compte() {
-            return new Compte(clientId, Boolean.TRUE.equals(credit), acompte, depot);
+            return new Compte(clientId, Boolean.TRUE.equals(credit), acompte, depot,
+                    Boolean.TRUE.equals(stockConfirme), Boolean.TRUE.equals(remisesMasquees));
         }
     }
 
@@ -85,7 +90,15 @@ public final class VenteDto {
      * Compte client d'une vente de quincaillerie : vente a credit avec son acompte,
      * et part payee avec le depot du client.
      */
-    public record Compte(Long clientId, boolean credit, BigDecimal acompte, BigDecimal depot) {
+    public record Compte(Long clientId, boolean credit, BigDecimal acompte, BigDecimal depot,
+                         /** Vente confirmee par le caissier : elle peut entamer le reserve ou depasser le stock. */
+                         boolean stockConfirme,
+                         /** Facture et recu sans le detail des remises. */
+                         boolean remisesMasquees) {
+
+        public Compte(Long clientId, boolean credit, BigDecimal acompte, BigDecimal depot) {
+            this(clientId, credit, acompte, depot, false, false);
+        }
     }
 
     /** Vente faite sans connexion, telle que l'appareil l'a gardee (especes seules). */
@@ -153,7 +166,9 @@ public final class VenteDto {
             /** Quincaillerie : compte client, paye a la vente, reste du et echeance. */
             Long clientId, BigDecimal montantPaye, BigDecimal resteDu, LocalDate echeance, Long devisId,
             /** Part payee avec le depot du client. */
-            BigDecimal payeParDepot) {
+            BigDecimal payeParDepot,
+            /** Facture et recu sans le detail des remises (prix nets). */
+            boolean remisesMasquees) {
 
         public static Ticket de(Vente v) {
             return new Ticket(v.getId(), v.getNumero(), v.getDateVente(), v.getCaissierNom(), v.getClientNom(),
@@ -166,7 +181,7 @@ public final class VenteDto {
                     v.getStatut(), v.getAnnuleeLe(), v.getAnnuleePar(), v.getMotifAnnulation(),
                     v.getCommandeId(), v.getTableNom(),
                     v.getClient() == null ? null : v.getClient().getId(), v.getMontantPaye(), v.getResteDu(),
-                    v.getEcheance(), v.getDevisId(), v.getPayeParDepot());
+                    v.getEcheance(), v.getDevisId(), v.getPayeParDepot(), v.isRemisesMasquees());
         }
     }
 }
