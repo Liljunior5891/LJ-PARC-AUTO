@@ -42,6 +42,8 @@ export class VentesPdv implements OnInit {
   mode: ModePaiementPdv | null = null;
   caissier: string | null = null;
   private minuteurRecherche?: ReturnType<typeof setTimeout>;
+  /** Filtre en cours : une reponse d'un filtre precedent (frappe rapide) est ignoree. */
+  private generation = 0;
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
 
@@ -141,12 +143,20 @@ export class VentesPdv implements OnInit {
     };
     const numero = this.suite.numero();
     if (numero === 0) {
-      this.service.totauxVentes(filtre).subscribe({ next: (t) => this.totaux.set(t), error: () => this.totaux.set(null) });
+      this.generation++;
+    }
+    const generation = this.generation;
+    const aJour = () => generation === this.generation;
+    if (numero === 0) {
+      this.service.totauxVentes(filtre).subscribe({
+        next: (t) => aJour() && this.totaux.set(t),
+        error: () => aJour() && this.totaux.set(null)
+      });
     }
     this.service
       .ventes({ ...filtre, page: numero })
       .subscribe({
-        next: (p) => this.page.set(cumulerPage(this.page(), p)),
+        next: (p) => aJour() && this.page.set(cumulerPage(this.page(), p)),
         error: () => this.erreur.set('Chargement des ventes impossible.')
       });
   }

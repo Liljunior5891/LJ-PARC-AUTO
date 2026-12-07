@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, afterNextRender, computed, inject, input, model, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Billettage, SessionCaisse } from '../core/models/pdv';
 import { OptionsPdvService } from '../core/services/options-pdv.service';
@@ -348,11 +348,20 @@ export class FermetureSession {
   readonly ventesFinancees = signal<VentesFinanceesSession | null>(null);
 
   constructor() {
-    // Chargees a l'ouverture de la fenetre ; sans reponse, le reste de la fermeture fonctionne.
-    afterNextRender(() => this.service.ventesFinancees(this.session().id).subscribe({
+    // Rechargees a l'ouverture et des que la session change (nouvelle vente pendant le comptage) :
+    // le detail retombe toujours sur le total affiche. Sans reponse, la fermeture fonctionne quand meme.
+    effect(() => {
+      const s = this.session();
+      void s.chiffreAffaires;
+      untracked(() => this.chargerVentesFinancees(s.id));
+    });
+  }
+
+  private chargerVentesFinancees(sessionId: number): void {
+    this.service.ventesFinancees(sessionId).subscribe({
       next: (v) => this.ventesFinancees.set(v),
       error: () => this.ventesFinancees.set(null)
-    }));
+    });
   }
 
   /** « Asso ASSO 50 % · Admin 30 % » */
@@ -394,6 +403,8 @@ export class FermetureSession {
       next: (s) => {
         this.envoi.set(false);
         this.resultat.set(s);
+        // Le bilan reprend les ventes telles qu'a la fermeture.
+        this.chargerVentesFinancees(s.id);
         this.fermee.emit(s);
       },
       error: (e) => {

@@ -95,7 +95,8 @@ public class CaisseController {
     public tg.parcauto.api.pointdevente.financement.CompteSpecialService.VentesSession ventesFinancees(
             @PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         perimetre.exigerSession(id, principal);
-        return comptesSpeciaux.ventesDeSession(id);
+        // Le caissier voit les montants par compte ; les associes et leurs taux restent au gerant et a l'administrateur.
+        return comptesSpeciaux.ventesDeSession(id, tg.parcauto.api.pointdevente.personnel.PersonnelService.gestionnaire(principal));
     }
 
     @PostMapping("/{id}/controle")

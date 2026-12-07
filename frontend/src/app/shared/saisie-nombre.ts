@@ -29,7 +29,9 @@ export class SaisieNombre implements ControlValueAccessor, OnInit {
 
   writeValue(valeur: unknown): void {
     const nombre = valeur === null || valeur === undefined || valeur === '' ? null : Number(valeur);
-    this.champ.value = nombre === null || Number.isNaN(nombre) ? '' : formaterNombre(String(nombre).replace('.', ','));
+    // Jamais de notation « 1e-7 » : le nombre est ecrit en entier avant d'etre groupe.
+    this.champ.value = nombre === null || Number.isNaN(nombre) ? ''
+      : formaterNombre(nombre.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 }));
   }
 
   registerOnChange(fn: (valeur: number | null) => void): void {

@@ -207,7 +207,6 @@ public class CompteSpecialService {
     public record FormulaireVersement(boolean circuitActif, List<Choix> coffres) {
     }
 
-    /** Ce que les formulaires proposent : associes, produits et categories libres ou deja dans ce compte. */
     /** Ventes d'une session de caisse : total, part de chaque compte de produits finances, autres produits. */
     public record VentesSession(BigDecimal total, List<VentesCompte> comptes, BigDecimal autres) {
     }
@@ -221,10 +220,16 @@ public class CompteSpecialService {
      * globale d'un ticket est repartie sur ses lignes, pour que la somme tombe sur le total.
      */
     @Transactional(readOnly = true)
-    public VentesSession ventesDeSession(Long sessionId) {
-        Contexte ctx = contexte();
-        Map<Long, BigDecimal> sommeLignes = new HashMap<>();
+    public VentesSession ventesDeSession(Long sessionId, boolean avecFinanceurs) {
         List<Object[]> lignes = mouvements.lignesDeSession(sessionId);
+        // Seulement les produits vendus sur la session, et les noms des associes pour le seul gerant.
+        Set<Long> vendus = lignes.stream().map(l -> (Long) l[0]).collect(Collectors.toSet());
+        Map<Long, String> noms = !avecFinanceurs ? Map.of()
+                : utilisateurs.findByEntrepriseIdOrderByNomAscPrenomAsc(ContexteEntreprise.exiger()).stream()
+                        .collect(Collectors.toMap(Utilisateur::getId, Utilisateur::nomComplet));
+        Contexte ctx = new Contexte(perimetres.toutes(),
+                articles.findAllById(vendus).stream().collect(Collectors.toMap(Article::getId, Function.identity())), noms);
+        Map<Long, BigDecimal> sommeLignes = new HashMap<>();
         for (Object[] l : lignes) {
             sommeLignes.merge((Long) l[1], (BigDecimal) l[3], BigDecimal::add);
         }
@@ -248,12 +253,16 @@ public class CompteSpecialService {
         BigDecimal total = totalTickets.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
         Map<Long, CompteSpecial> connus = comptes.findAllById(parCompte.keySet()).stream()
                 .collect(Collectors.toMap(CompteSpecial::getId, Function.identity()));
+        // Une seule requete pour les financeurs de tous les comptes vendus, et seulement pour le gerant.
+        Map<Long, List<FinanceurDto>> parCompteFinanceurs = !avecFinanceurs || parCompte.isEmpty() ? Map.of()
+                : financeurs.findByCompteIdInOrderById(parCompte.keySet()).stream().collect(Collectors.groupingBy(
+                        f -> f.getCompte().getId(), LinkedHashMap::new,
+                        Collectors.mapping(f -> new FinanceurDto(f.getAssocieId(), ctx.nom(f.getAssocieId()), f.getTauxFinancement()),
+                                Collectors.toList())));
         List<VentesCompte> resultat = parCompte.entrySet().stream()
                 .filter(e -> connus.containsKey(e.getKey()))
                 .map(e -> new VentesCompte(e.getKey(), connus.get(e.getKey()).getNom(),
-                        financeurs.findByCompteIdOrderById(e.getKey()).stream()
-                                .map(f -> new FinanceurDto(f.getAssocieId(), ctx.nom(f.getAssocieId()), f.getTauxFinancement()))
-                                .toList(),
+                        parCompteFinanceurs.getOrDefault(e.getKey(), List.of()),
                         CalculCompte.arrondi(e.getValue())))
                 .sorted(Comparator.comparing(VentesCompte::montant).reversed())
                 .toList();
@@ -263,6 +272,7 @@ public class CompteSpecialService {
                 CalculCompte.arrondi(total).subtract(financees).max(BigDecimal.ZERO));
     }
 
+    /** Ce que les formulaires proposent : associes, produits et categories libres ou deja dans ce compte. */
     public record Formulaire(List<Choix> associes, List<Choix> articles, List<Choix> categories) {
     }
 

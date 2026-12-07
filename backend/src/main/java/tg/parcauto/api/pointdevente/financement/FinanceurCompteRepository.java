@@ -9,4 +9,6 @@ public interface FinanceurCompteRepository extends JpaRepository<FinanceurCompte
     List<FinanceurCompte> findByCompteIdOrderById(Long compteId);
 
     List<FinanceurCompte> findByAssocieId(Long associeId);
+
+    List<FinanceurCompte> findByCompteIdInOrderById(java.util.Collection<Long> compteIds);
 }

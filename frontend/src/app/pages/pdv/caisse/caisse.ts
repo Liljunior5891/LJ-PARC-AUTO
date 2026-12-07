@@ -230,7 +230,7 @@ export class Caisse implements OnInit, OnDestroy {
 
   /** « 3* » tape avant le scan ou le produit : quantite ajoutee d'un coup (1 sinon). */
   readonly quantiteSaisie = computed(() => decouperQuantite(this.recherche()).quantite);
-  /** Quantite a ajouter au prochain produit : prise dans la recherche au moment du choix. */
+  /** Quantite tapee (« 3* ») en attente du choix de l'unite ; 1 le reste du temps. */
   private multiplicateur = 1;
 
   readonly articlesAffiches = computed(() => {
@@ -568,15 +568,14 @@ export class Caisse implements OnInit, OnDestroy {
     if (valeur.length < 4) {
       return false;
     }
-    this.multiplicateur = quantite;
-    if (this.ajouterConditionnementParCode(valeur)) {
+    if (this.ajouterConditionnementParCode(valeur, quantite)) {
       return true;
     }
     const article = this.articles().find((a) => a.codeBarres === valeur);
     if (!article) {
       return false;
     }
-    this.ajouter(article);
+    this.ajouter(article, quantite);
     this.recherche.set('');
     return true;
   }
@@ -589,21 +588,20 @@ export class Caisse implements OnInit, OnDestroy {
     if (!valeur) {
       return;
     }
-    this.multiplicateur = quantite;
-    if (this.ajouterConditionnementParCode(valeur)) {
+    if (this.ajouterConditionnementParCode(valeur, quantite)) {
       return;
     }
     const exact = this.articles().find(
       (a) => a.codeBarres === valeur || a.code.toLowerCase() === valeur.toLowerCase()
     );
     if (exact) {
-      this.ajouter(exact);
+      this.ajouter(exact, quantite);
       this.recherche.set('');
       return;
     }
     const filtres = this.articlesAffiches();
     if (filtres.length === 1) {
-      this.ajouter(filtres[0]);
+      this.ajouter(filtres[0], quantite);
       this.recherche.set('');
       return;
     }
@@ -611,7 +609,7 @@ export class Caisse implements OnInit, OnDestroy {
     this.service.articleParCode(valeur).subscribe({
       next: (article) => {
         this.articles.update((liste) => [...liste, article]);
-        this.ajouter(article);
+        this.ajouter(article, quantite);
         this.recherche.set('');
       },
       error: () => this.signaler(`Aucun produit pour « ${valeur} »`)
@@ -622,26 +620,29 @@ export class Caisse implements OnInit, OnDestroy {
    * Produit touche ou lu. En quincaillerie, un produit vendu sous plusieurs
    * unites (sac, tonne) fait d'abord choisir l'unite.
    */
-  ajouter(article: ArticlePdv): void {
+  ajouter(article: ArticlePdv, quantite = 1): void {
     // Produit touche apres avoir tape « 3* » : la quantite s'applique et la recherche se vide.
     const saisie = decouperQuantite(this.recherche());
-    if (this.multiplicateur === 1 && saisie.quantite > 1 && !saisie.terme) {
-      this.multiplicateur = saisie.quantite;
+    if (quantite === 1 && saisie.quantite > 1 && !saisie.terme) {
+      quantite = saisie.quantite;
       this.recherche.set('');
     }
     this.fermerVenteTerminee();
     if ((this.conditionnements().get(article.id)?.length ?? 0) > 0) {
+      // La quantite attend le choix de l'unite ; fermer la fenetre l'abandonne.
+      this.multiplicateur = quantite;
       this.choixUnite.set(article);
       return;
     }
-    this.ajouterLigne(article, null);
+    this.ajouterLigne(article, null, quantite);
   }
 
   /** Ajoute une unite (ou un conditionnement) au panier, si le stock le permet. */
-  ajouterLigne(article: ArticlePdv, conditionnement: Conditionnement | null): void {
+  ajouterLigne(article: ArticlePdv, conditionnement: Conditionnement | null, quantite?: number): void {
     this.choixUnite.set(null);
     this.fermerVenteTerminee();
-    const nombre = this.multiplicateur;
+    // Sans quantite donnee : celle tapee avant le choix de l'unite (1 sinon).
+    const nombre = quantite ?? this.multiplicateur;
     this.multiplicateur = 1;
     const besoin = (conditionnement?.coefficient ?? 1) * nombre + this.unitesPrises(article.id);
     if (article.suiviStock && besoin > article.stockDisponible && !this.depassementPermis(article, besoin)) {
@@ -1549,13 +1550,13 @@ export class Caisse implements OnInit, OnDestroy {
   }
 
   /** Un code-barres de conditionnement (le carton, la botte) ajoute directement cette unite. */
-  private ajouterConditionnementParCode(code: string): boolean {
+  private ajouterConditionnementParCode(code: string, quantite = 1): boolean {
     for (const liste of this.conditionnements().values()) {
       const c = liste.find((x) => x.codeBarres === code);
       if (c) {
         const article = this.articles().find((a) => a.id === c.articleId);
         if (article) {
-          this.ajouterLigne(article, c);
+          this.ajouterLigne(article, c, quantite);
           this.recherche.set('');
           return true;
         }
