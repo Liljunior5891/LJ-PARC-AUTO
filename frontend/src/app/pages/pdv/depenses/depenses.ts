@@ -20,6 +20,7 @@ import { FormulaireDepensePdv } from '../../../shared/formulaire-depense-pdv';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { PERIODES, Periode, bornesPeriode, dateIso, datesDePeriode } from '../../../shared/periodes';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 type Onglet = 'depenses' | 'a-payer' | 'recurrentes' | 'categories';
 
@@ -34,7 +35,7 @@ const ICONES_DEPENSE = ['👥', '🏠', '⚡', '💧', '📶', '⛽', '🚚', '�
  */
 @Component({
   selector: 'app-depenses-pdv',
-  imports: [FormsModule, DecimalPipe, DatePipe, SuiteListe, FormulaireDepensePdv, Modale],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, SuiteListe, FormulaireDepensePdv, Modale],
   templateUrl: './depenses.html',
   styleUrl: './depenses.scss'
 })

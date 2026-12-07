@@ -13,6 +13,7 @@ import {
 import { OptionsPdvService } from '../../../core/services/options-pdv.service';
 import { Modale } from '../../../shared/modale';
 import { PieceJointe } from '../../../shared/piece-jointe';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Saisie (ou correction) d'un versement. */
 interface Formulaire {
@@ -36,7 +37,7 @@ interface Formulaire {
  */
 @Component({
   selector: 'app-versements-associes-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe],
   templateUrl: './versements-associes.html',
   styleUrl: './versements-associes.scss'
 })

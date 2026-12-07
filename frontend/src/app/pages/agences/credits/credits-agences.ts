@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CompteAgence, CreditAgence, RemboursementCredit, TypeCredit } from '../../../core/models/agences';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 type Nature = 'emprunt' | 'dette' | 'avance';
 type OngletType = 'TOUS' | 'DOIT' | 'DETTE' | 'AVANCE';
@@ -37,7 +38,7 @@ function plusMois(iso: string, mois: number): string {
  */
 @Component({
   selector: 'app-credits-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
   templateUrl: './credits-agences.html',
   styleUrl: './credits-agences.scss'
 })

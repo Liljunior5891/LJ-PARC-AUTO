@@ -12,6 +12,7 @@ import { Modale } from './modale';
 import { IconeMoyen } from './icone-moyen';
 import { OperationService } from '../core/operation/operation.service';
 import { imprimerRecuDepot, imprimerRecuReglement } from './ticket-pdv';
+import { SaisieNombre } from './saisie-nombre';
 
 /**
  * Compte d'un client de la quincaillerie : encours, ventes dues avec leur
@@ -23,7 +24,7 @@ type OngletCompte = 'dues' | 'livrer' | 'versements' | 'depots';
 
 @Component({
   selector: 'app-compte-client-pdv',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, RouterLink, IconeMoyen],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink, IconeMoyen],
   templateUrl: './compte-client-pdv.html',
   styleUrls: ['./compte-tiers.scss', './compte-client-pdv.scss']
 })

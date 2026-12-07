@@ -12,6 +12,7 @@ import { ComptesSpeciauxService } from '../../../core/services/comptes-speciaux.
 import { FiltrePeriode } from '../../../shared/filtre-periode';
 import { Modale } from '../../../shared/modale';
 import { datesDePeriode } from '../../../shared/periodes';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 interface SaisieDemande { compte: MonCompteFinance; type: TypeRetrait; montant: number | null; motif: string; }
 interface SaisieAnnulation { retrait: RetraitCompte; motif: string; }
@@ -23,7 +24,7 @@ interface SaisieAnnulation { retrait: RetraitCompte; motif: string; }
  */
 @Component({
   selector: 'app-mes-produits-finances-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, FiltrePeriode],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, FiltrePeriode],
   templateUrl: './mes-produits-finances.html',
   styleUrl: '../comptes-speciaux/comptes-speciaux.scss'
 })

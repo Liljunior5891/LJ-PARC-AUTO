@@ -9,6 +9,7 @@ import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { normaliserPays, optionsPays } from '../../shared/pays';
 import { SelectRecherche } from '../../shared/select-recherche';
 import { ouvrirFichier } from '../../shared/ouvrir-fichier';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 /**
  * Parametrage de l'entreprise (chapitre 39).
@@ -19,7 +20,7 @@ import { ouvrirFichier } from '../../shared/ouvrir-fichier';
  */
 @Component({
   selector: 'app-parametrage',
-  imports: [ReactiveFormsModule, VALIDATION_FORMULAIRE, SelectRecherche],
+  imports: [SaisieNombre, ReactiveFormsModule, VALIDATION_FORMULAIRE, SelectRecherche],
   templateUrl: './parametrage.html',
   styleUrl: './parametrage.scss'
 })

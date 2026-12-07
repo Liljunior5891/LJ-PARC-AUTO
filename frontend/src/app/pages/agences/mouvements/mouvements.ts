@@ -9,6 +9,7 @@ import { Modale } from '../../../shared/modale';
 import { PieceJointe } from '../../../shared/piece-jointe';
 import { OngletsInclines } from '../../../shared/onglets-inclines';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 const TYPES: { code: TypeMouvement; libelle: string; aide: string }[] = [
   { code: 'APPROVISIONNEMENT', libelle: 'Approvisionnement', aide: 'Alimenter un float, le compte de recharge ou une caisse' },
@@ -34,7 +35,7 @@ const STATUTS: Record<StatutMouvement, string> = {
  */
 @Component({
   selector: 'app-mouvements-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
   templateUrl: './mouvements.html',
   styleUrl: './mouvements.scss'
 })

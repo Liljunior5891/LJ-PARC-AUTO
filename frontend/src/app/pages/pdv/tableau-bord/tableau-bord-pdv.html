@@ -87,7 +87,7 @@
       <span class="titre">Chiffre d'affaires</span>
       <strong>{{ grosMontant(d.chiffreAffaires) }}<small>FCFA</small></strong>
       @if (!venteEnLigne) {
-        <span class="detail">{{ d.tickets }} commande(s) · panier moyen {{ d.panierMoyen | number: '1.0-0' }}</span>
+        <span class="detail">{{ d.tickets }} commande(s) · panier moyen {{ d.panierMoyen | number: '1.0-0' }} F</span>
       } @else {
         <!-- Marketplace : part du chiffre faite en ligne et au comptoir. -->
         <span class="detail repartition-ventes">
@@ -100,7 +100,7 @@
     <a class="carte-tete olive" routerLink="/pdv/stock">
       <span class="titre">Cout des ventes</span>
       <strong>{{ grosMontant(d.coutVentes) }}<small>FCFA</small></strong>
-      <span class="detail">au cout d'achat · {{ d.achatsRecus | number: '1.0-0' }} receptionnes</span>
+      <span class="detail">au cout d'achat · {{ d.achatsRecus | number: '1.0-0' }} F receptionnes</span>
       <ng-container [ngTemplateOutlet]="illustrationCabas" />
     </a>
     <a class="carte-tete violet" routerLink="/pdv/ventes">
@@ -367,7 +367,7 @@
               <small>{{ t.statut === 'ANNULEE' ? 'annule' : t.sessionNumero }}</small>
             </span>
             <span><span class="pastille-km">{{ t.dateVente | date: 'HH:mm' }}</span></span>
-            <span class="montant">{{ t.total | number: '1.0-0' }}</span>
+            <span class="montant">{{ t.total | number: '1.0-0' }} F</span>
           </a>
         } @empty {
           <p class="message vide">Aucune commande sur cette periode.</p>

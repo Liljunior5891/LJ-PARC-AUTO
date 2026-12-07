@@ -8,6 +8,7 @@ import { SessionTravailService } from '../core/services/session-travail.service'
 import { Modale } from './modale';
 import { SaisieBillettage, versBillettage } from './session-caisse';
 import { PieceJointe } from './piece-jointe';
+import { SaisieNombre } from './saisie-nombre';
 
 function message(reponse: unknown, defaut: string): string {
   return (reponse as { error?: { message?: string } })?.error?.message ?? defaut;
@@ -484,7 +485,7 @@ export class DepotBanque {
  */
 @Component({
   selector: 'app-verification-depot',
-  imports: [DecimalPipe, DatePipe, FormsModule, Modale],
+  imports: [SaisieNombre, DecimalPipe, DatePipe, FormsModule, Modale],
   template: `
     @let d = depot();
     <app-modale [titre]="'Depot ' + d.numero" [sousTitre]="'Coffre de ' + d.gerantNom" largeur="820px"

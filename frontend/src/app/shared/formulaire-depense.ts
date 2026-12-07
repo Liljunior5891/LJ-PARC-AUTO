@@ -19,6 +19,7 @@ import { ChargesParcService } from '../core/services/charges-parc.service';
 import { DepenseService, NaturesParCategorie } from '../core/services/depense.service';
 import { OptionSelect, SelectRecherche } from './select-recherche';
 import { VALIDATION_FORMULAIRE } from './validation-formulaire';
+import { SaisieNombre } from './saisie-nombre';
 
 type TypeDepense = 'VEHICULE' | 'GENERALE';
 
@@ -33,7 +34,7 @@ type TypeDepense = 'VEHICULE' | 'GENERALE';
  */
 @Component({
   selector: 'app-formulaire-depense',
-  imports: [ReactiveFormsModule, SelectRecherche, DecimalPipe, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, ReactiveFormsModule, SelectRecherche, DecimalPipe, VALIDATION_FORMULAIRE],
   templateUrl: './formulaire-depense.html',
   styleUrl: './formulaire-recette.scss'
 })

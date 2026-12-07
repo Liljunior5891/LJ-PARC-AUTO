@@ -31,6 +31,7 @@ import { Modale } from '../../shared/modale';
 import { OPTIONS_PAYS, PAYS_PAR_DEFAUT } from '../../shared/pays';
 import { SelectRecherche } from '../../shared/select-recherche';
 import { ChoixFormule } from './choix-formule';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 /** Saisie de la creation d'une entreprise par l'exploitant. */
 interface NouvelleEntreprise {
@@ -73,7 +74,7 @@ const LIBELLES_MODULES: Record<CodeModule, string> = {
  */
 @Component({
   selector: 'app-plateforme',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, ChoixFormule, SelectRecherche],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, ChoixFormule, SelectRecherche],
   templateUrl: './plateforme.html',
   styleUrl: './plateforme.scss'
 })

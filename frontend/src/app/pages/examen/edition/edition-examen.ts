@@ -24,6 +24,7 @@ import { DemandeConfirmation, OperationService } from '../../../core/operation/o
 import { ExamenService, telecharger } from '../../../core/services/examen.service';
 import { ResultatImportQuestions } from '../../../core/models/examen';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Question en cours d'edition : tous les champs de tous les types, convertis a l'enregistrement. */
 interface QuestionSaisie {
@@ -55,7 +56,7 @@ interface QuestionSaisie {
  */
 @Component({
   selector: 'app-edition-examen',
-  imports: [FormsModule, RouterLink, Modale],
+  imports: [SaisieNombre, FormsModule, RouterLink, Modale],
   templateUrl: './edition-examen.html',
   styleUrl: './edition-examen.scss'
 })

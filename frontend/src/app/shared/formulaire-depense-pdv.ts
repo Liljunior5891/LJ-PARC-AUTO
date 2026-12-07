@@ -7,6 +7,7 @@ import { AchatsService } from '../core/services/achats.service';
 import { ChoixSortie } from './choix-sortie';
 import { Modale } from './modale';
 import { PieceJointe } from './piece-jointe';
+import { SaisieNombre } from './saisie-nombre';
 
 /**
  * Saisie d'une depense (salaire, loyer, electricite...) avec son moyen de
@@ -15,7 +16,7 @@ import { PieceJointe } from './piece-jointe';
  */
 @Component({
   selector: 'app-formulaire-depense-pdv',
-  imports: [FormsModule, DecimalPipe, Modale, ChoixSortie, PieceJointe],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, Modale, ChoixSortie, PieceJointe],
   template: `
     <app-modale [titre]="depense() ? 'Depense ' + depense()!.numero : (aPayer() ? 'Payer ' + aPayer()!.libelle : 'Nouvelle depense')"
                 [sousTitre]="aPayer() ? 'Mois de ' + aPayer()!.periodeLibelle : 'Salaire, loyer, electricite, eau, transport...'"

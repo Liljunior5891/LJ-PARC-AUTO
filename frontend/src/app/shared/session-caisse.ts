@@ -6,6 +6,7 @@ import { OptionsPdvService } from '../core/services/options-pdv.service';
 import { PdvService } from '../core/services/pdv.service';
 import { ChampQuantite } from './champ-quantite';
 import { Modale } from './modale';
+import { SaisieNombre } from './saisie-nombre';
 
 /** Billets et pieces du franc CFA, de la plus forte valeur a la plus faible (le serveur fait foi). */
 export const COUPURES_FCFA = [10000, 5000, 2000, 1000, 500, 250, 200, 100, 50, 25, 10, 5];
@@ -42,13 +43,13 @@ export function telechargerRapportSession(service: PdvService, session: SessionC
  */
 @Component({
   selector: 'app-saisie-billettage',
-  imports: [DecimalPipe, ChampQuantite],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, ChampQuantite],
   template: `
     @if (parMontant()) {
       <div class="montant-seul">
         <label for="montant-compte">Montant compte (F)</label>
-        <input id="montant-compte" type="number" min="0" step="5" inputmode="numeric" [value]="montant() ?? ''"
-               (input)="changerMontant($any($event.target).value)" placeholder="Ex. 150000" />
+        <input id="montant-compte" type="number" min="0" step="5" [ngModel]="montant()"
+               (ngModelChange)="changerMontant($event)" placeholder="Ex. 150 000" />
       </div>
     } @else {
     <div class="billettage">
@@ -107,8 +108,8 @@ export class SaisieBillettage {
     COUPURES_FCFA.reduce((somme, v) => somme + v * Math.max(0, Math.floor(this.quantites()[v] ?? 0)), 0)
   );
 
-  changerMontant(valeur: string): void {
-    this.montant.set(valeur === '' ? null : Math.max(0, Math.round(Number(valeur)) || 0));
+  changerMontant(valeur: number | null): void {
+    this.montant.set(valeur === null ? null : Math.max(0, Math.round(valeur) || 0));
   }
 
   changer(valeur: number, quantite: number | null): void {
@@ -359,7 +360,7 @@ export class FermetureSession {
 /** Entree ou sortie d'especes hors vente : apport de monnaie, depense, retrait. */
 @Component({
   selector: 'app-mouvement-session',
-  imports: [DecimalPipe, FormsModule, Modale],
+  imports: [SaisieNombre, DecimalPipe, FormsModule, Modale],
   template: `
     <app-modale titre="Entree ou sortie d'especes" [sousTitre]="session().caisseNom + ' · ' + session().numero"
                 largeur="520px" [erreur]="erreur()" (ferme)="ferme.emit()">

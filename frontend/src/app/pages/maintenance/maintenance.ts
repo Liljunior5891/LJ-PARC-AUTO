@@ -18,12 +18,13 @@ import { ChauffeurService } from '../../core/services/chauffeur.service';
 import { MaintenanceService } from '../../core/services/maintenance.service';
 import { Modale } from '../../shared/modale';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 type Onglet = 'entretiens' | 'pneus' | 'incidents';
 
 @Component({
   selector: 'app-maintenance',
-  imports: [FormsModule, ReactiveFormsModule, DecimalPipe, DatePipe, Modale, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, FormsModule, ReactiveFormsModule, DecimalPipe, DatePipe, Modale, VALIDATION_FORMULAIRE],
   templateUrl: './maintenance.html',
   styleUrl: './maintenance.scss'
 })

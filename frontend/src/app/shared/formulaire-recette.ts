@@ -104,9 +104,10 @@ const PROFILS: Record<Exclude<TypeRecette, 'LOCATION'>, ProfilRecette> = {
 /** Types de recette qui engagent le vehicule sur leur periode (les recettes d'appoint ne l'engagent pas). */
 const TYPES_ENGAGEANTS: string[] = ['LOCATION', 'TRANSPORT', 'LIVRAISON', 'VOYAGE', 'MISSION_SPECIALE', 'CONTRAT'];
 import { DemandeLocationEnLigne } from '../core/models/marketplace';
+import { SaisieNombre } from './saisie-nombre';
 @Component({
   selector: 'app-formulaire-recette',
-  imports: [ReactiveFormsModule, SelectRecherche, DecimalPipe, VALIDATION_FORMULAIRE, FormulaireClient],
+  imports: [SaisieNombre, ReactiveFormsModule, SelectRecherche, DecimalPipe, VALIDATION_FORMULAIRE, FormulaireClient],
   templateUrl: './formulaire-recette.html',
   styleUrl: './formulaire-recette.scss'
 })

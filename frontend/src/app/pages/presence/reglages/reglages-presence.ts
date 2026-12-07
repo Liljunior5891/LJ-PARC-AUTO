@@ -2,11 +2,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ReglagePresence } from '../../../core/models/presence';
 import { PresenceService } from '../../../core/services/presence.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Horaire de l'entreprise, regle par l'administrateur : il sert a calculer les retards et les absences. */
 @Component({
   selector: 'app-reglages-presence',
-  imports: [FormsModule],
+  imports: [SaisieNombre, FormsModule],
   template: `
     <div class="entete-page">
       <div>

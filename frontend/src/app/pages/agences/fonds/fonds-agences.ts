@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApportAgence, Apporteur, CompteAgence, LigneFonds, SourceApport, SyntheseFonds } from '../../../core/models/agences';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Fonds de roulement et apports de capitaux des agences.
@@ -18,7 +19,7 @@ import { Modale } from '../../../shared/modale';
  */
 @Component({
   selector: 'app-fonds-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
   templateUrl: './fonds-agences.html',
   styleUrl: './fonds-agences.scss'
 })

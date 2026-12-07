@@ -89,11 +89,33 @@ public class VenteController {
             @RequestParam(required = false) Boolean enLigne,
             /** Avec une session : numero de commande, nom ou telephone du client. */
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) ModePaiementPdv mode,
+            @RequestParam(required = false) String caissier,
             @PageableDefault(size = 30) Pageable pageable,
             @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return service.lister(filtre(debut, fin, sessionId, enLigne, q, mode, caissier), principal, pageable);
+    }
+
+    @GetMapping("/totaux")
+    @PreAuthorize(Autorisations.PDV_CAISSE)
+    @Operation(summary = "Nombre et total des ventes validees de la liste filtree, et ses caissiers")
+    public VenteService.TotauxVentes totaux(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant debut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fin,
+            @RequestParam(required = false) Long sessionId,
+            @RequestParam(required = false) Boolean enLigne,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) ModePaiementPdv mode,
+            @RequestParam(required = false) String caissier,
+            @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return service.totaux(filtre(debut, fin, sessionId, enLigne, q, mode, caissier), principal);
+    }
+
+    private static VenteService.FiltreVentes filtre(Instant debut, Instant fin, Long sessionId, Boolean enLigne,
+                                                    String q, ModePaiementPdv mode, String caissier) {
         Instant finRetenue = fin == null ? Instant.now().plusSeconds(1) : fin;
         Instant debutRetenu = debut == null ? finRetenue.minus(1, ChronoUnit.DAYS) : debut;
-        return service.lister(debutRetenu, finRetenue, sessionId, enLigne, q, principal, pageable);
+        return new VenteService.FiltreVentes(debutRetenu, finRetenue, sessionId, enLigne, mode, caissier, q);
     }
 
     @GetMapping("/{id}")

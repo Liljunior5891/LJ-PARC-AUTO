@@ -13,6 +13,7 @@ import { Modale } from '../../../shared/modale';
 import { OperationService } from '../../../core/operation/operation.service';
 import { Page } from '../../../core/models/models';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Lecteur natif des navigateurs mobiles recents ; absent ailleurs : la saisie du numero reste possible. */
 declare const BarcodeDetector: {
@@ -26,7 +27,7 @@ declare const BarcodeDetector: {
  */
 @Component({
   selector: 'app-retraits-pdv',
-  imports: [FormsModule, DatePipe, DecimalPipe, Modale, SuiteListe],
+  imports: [SaisieNombre, FormsModule, DatePipe, DecimalPipe, Modale, SuiteListe],
   templateUrl: './retraits.html',
   styleUrl: './retraits.scss',
   host: { '(document:keydown)': 'captureDouchette($event)' }

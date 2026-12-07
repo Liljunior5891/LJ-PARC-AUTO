@@ -5,8 +5,8 @@ import { RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Page } from '../../../core/models/models';
-import { CoutsVente, SessionCaisse, Ticket, VenteResume } from '../../../core/models/pdv';
-import { PdvService } from '../../../core/services/pdv.service';
+import { CoutsVente, MODES_PAIEMENT_PDV, ModePaiementPdv, SessionCaisse, Ticket, VenteResume } from '../../../core/models/pdv';
+import { FiltreVentes, PdvService, TotauxVentes } from '../../../core/services/pdv.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
 import { SocieteService } from '../../../core/services/societe.service';
 import { Modale } from '../../../shared/modale';
@@ -34,6 +34,14 @@ export class VentesPdv implements OnInit {
   /** Canal filtre : tous, en ligne ou comptoir. */
   canal: '' | 'en-ligne' | 'comptoir' = '';
   readonly page = signal<Page<VenteResume> | null>(null);
+  /** Ventes validees de la liste filtree : nombre, total et reste du. */
+  readonly totaux = signal<TotauxVentes | null>(null);
+  readonly modes = MODES_PAIEMENT_PDV;
+  /** Numero de commande, nom ou telephone du client. */
+  recherche = '';
+  mode: ModePaiementPdv | null = null;
+  caissier: string | null = null;
+  private minuteurRecherche?: ReturnType<typeof setTimeout>;
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
 
@@ -92,6 +100,24 @@ export class VentesPdv implements OnInit {
     this.charger();
   }
 
+  /** La liste suit la frappe, sans bouton a cliquer. */
+  rechercher(): void {
+    clearTimeout(this.minuteurRecherche);
+    this.minuteurRecherche = setTimeout(() => this.charger(), 300);
+  }
+
+  /** Remet la recherche et les filtres a zero (la periode reste). */
+  effacerFiltres(): void {
+    this.recherche = '';
+    this.mode = null;
+    this.caissier = null;
+    this.charger();
+  }
+
+  filtresActifs(): boolean {
+    return !!this.recherche.trim() || !!this.mode || !!this.caissier;
+  }
+
   /** Bas de la liste atteint : la page suivante rejoint les lignes deja affichees. */
   changerPage(): void {
     if (this.suite.demander(this.page())) {
@@ -104,14 +130,21 @@ export class VentesPdv implements OnInit {
     const debut = new Date(`${this.debut}T00:00:00`);
     const fin = new Date(`${this.fin}T00:00:00`);
     fin.setDate(fin.getDate() + 1);
+    const filtre: FiltreVentes = {
+      debut: debut.toISOString(),
+      fin: fin.toISOString(),
+      sessionId: this.sessionId ?? undefined,
+      enLigne: this.canal === '' ? undefined : this.canal === 'en-ligne',
+      q: this.recherche,
+      mode: this.mode,
+      caissier: this.caissier
+    };
+    const numero = this.suite.numero();
+    if (numero === 0) {
+      this.service.totauxVentes(filtre).subscribe({ next: (t) => this.totaux.set(t), error: () => this.totaux.set(null) });
+    }
     this.service
-      .ventes({
-        debut: debut.toISOString(),
-        fin: fin.toISOString(),
-        sessionId: this.sessionId ?? undefined,
-        enLigne: this.canal === '' ? undefined : this.canal === 'en-ligne',
-        page: this.suite.numero()
-      })
+      .ventes({ ...filtre, page: numero })
       .subscribe({
         next: (p) => this.page.set(cumulerPage(this.page(), p)),
         error: () => this.erreur.set('Chargement des ventes impossible.')

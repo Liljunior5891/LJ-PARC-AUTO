@@ -14,6 +14,7 @@ import { AgencesService } from '../../../core/services/agences.service';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 const PIECES = ['CNI', 'Passeport', 'Permis de conduire', 'Carte consulaire', 'Carte d\'electeur', 'Autre'];
 
@@ -28,7 +29,7 @@ const PIECES = ['CNI', 'Passeport', 'Permis de conduire', 'Carte consulaire', 'C
  */
 @Component({
   selector: 'app-formulaire-transaction',
-  imports: [DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
   templateUrl: './formulaire-transaction.html',
   styleUrl: './formulaire-transaction.scss'
 })

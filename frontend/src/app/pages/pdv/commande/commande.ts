@@ -34,6 +34,7 @@ import { ImpressionService } from '../../../core/services/impression.service';
 import { TravailImpression } from '../../../core/models/restauration';
 import { PdvHorsLigneService } from '../../../core/services/pdv-hors-ligne.service';
 import { erreurReseau } from '../../../core/services/agences-hors-ligne.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Consignes proposees en un geste pour la cuisine ou le bar. */
 const CONSIGNES = ['Sans piment', 'Peu pimente', 'Bien cuit', 'A point', 'Sans glace', 'Bien frais', 'A emporter'];
@@ -60,7 +61,7 @@ const RAFRAICHISSEMENT_MS = 8000;
 @Component({
   selector: 'app-commande-pdv',
   host: { '(document:keydown.escape)': 'tiroir.set(false)', '(document:keydown)': 'captureDouchette($event)' },
-  imports: [DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise],
+  imports: [SaisieNombre, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise],
   templateUrl: './commande.html',
   styleUrl: './commande.scss'
 })
@@ -348,7 +349,7 @@ export class CommandePdv implements OnInit {
     if (o.enPreparation > 0) {
       return `${o.enPreparation} article(s) en preparation`;
     }
-    return o.total > 0 ? `reste ${o.resteAPayer} F a regler` : 'aucun article';
+    return o.total > 0 ? `reste ${Math.round(o.resteAPayer).toLocaleString('fr-FR')} F a regler` : 'aucun article';
   }
 
   private retenue(o: CommandeResume, filtre: 'toutes' | 'urgentes' | 'salle' | 'comptoir' | 'en-ligne'): boolean {

@@ -134,11 +134,7 @@
 
       @if (synthese(); as s) {
         <div class="synthese">
-          <div class="total">
-            <small>Depenses {{ libellePeriode() }}</small>
-            <strong>{{ s.total | number: '1.0-0' }} F</strong>
-            <small>{{ s.nombre }} depense(s)</small>
-          </div>
+          <!-- Le total de la periode est deja dans la premiere carte : ici, seulement sa repartition. -->
           <div class="repartition">
             @for (c of s.parCategorie; track c.categorieId) {
               <div class="barre">
@@ -205,8 +201,10 @@
                 <td style="white-space: nowrap; text-align: right">
                   <button class="bouton secondaire petit" type="button" title="Fiche de depense (PDF)" (click)="imprimerFiche(d)">🖨 Fiche</button>
                   @if (d.statut === 'VALIDE') {
-                    <button class="bouton secondaire petit info" type="button" (click)="formulaire.set(d)">Corriger</button>
-                    <button class="bouton danger petit" type="button" (click)="aAnnuler.set(d); motif = ''">Annuler</button>
+                    <details class="menu-plus"><summary title="Autres actions" aria-label="Autres actions">⋯</summary><div class="menu-plus-liste">
+                      <button type="button" (click)="formulaire.set(d)">Corriger</button>
+                      <button type="button" class="danger" (click)="aAnnuler.set(d); motif = ''">Annuler la depense</button>
+                    </div></details>
                   }
                 </td>
               </tr>

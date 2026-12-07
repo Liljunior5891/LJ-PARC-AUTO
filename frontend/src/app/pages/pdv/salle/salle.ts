@@ -23,10 +23,11 @@ const RAFRAICHISSEMENT_MS = 8000;
  */
 import { PdvHorsLigneService } from '../../../core/services/pdv-hors-ligne.service';
 import { erreurReseau } from '../../../core/services/agences-hors-ligne.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 @Component({
   selector: 'app-salle-pdv',
-  imports: [DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession],
+  imports: [SaisieNombre, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession],
   templateUrl: './salle.html',
   styleUrl: './salle.scss'
 })

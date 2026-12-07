@@ -37,6 +37,7 @@ import { PdvHorsLigneService, VenteHorsLigne } from '../../../core/services/pdv-
 import { erreurReseau } from '../../../core/services/agences-hors-ligne.service';
 import { MESSAGE_ANNULATION } from '../../../core/operation/operation.interceptor';
 import { imprimerBonsCuisine } from '../../../shared/bon-cuisine';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Ligne du panier en cours de constitution. */
 /** Part d'une ligne retiree dans un lieu : quantite de la ligne, et ce qui en est emporte tout de suite. */
@@ -83,9 +84,22 @@ const unitesDeBase = (l: LignePanier) => l.quantite * (l.conditionnement?.coeffi
  * conditionnements d'un produit (sac ou tonne), enregistre le panier en devis
  * et imprime la facture A4 ; chaque fonction suit les reglages de l'administrateur.
  */
+/** Touches qui choisissent le moyen de paiement (et ouvrent l'encaissement depuis la caisse). */
+const MODES_PAR_TOUCHE: Record<string, ModePaiementPdv> = { F6: 'ESPECES', F7: 'MOBILE_MONEY', F8: 'CARTE' };
+
+/** « 3*ciment » ou « 3* » : quantite et reste de la recherche ; sans prefixe, quantite 1. */
+export function decouperQuantite(valeur: string): { quantite: number; terme: string } {
+  const m = /^\s*(\d+(?:[.,]\d+)?)\s*\*\s*(.*)$/.exec(valeur ?? '');
+  if (!m) {
+    return { quantite: 1, terme: valeur ?? '' };
+  }
+  const quantite = Number(m[1].replace(',', '.'));
+  return { quantite: quantite > 0 ? quantite : 1, terme: m[2] };
+}
+
 @Component({
   selector: 'app-caisse',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv],
   templateUrl: './caisse.html',
   styleUrls: ['../commande/commande.scss', './caisse.scss'],
   host: { '(document:keydown)': 'captureDouchette($event)', '[class.sombre]': 'affichage.sombre()' }
@@ -214,8 +228,13 @@ export class Caisse implements OnInit, OnDestroy {
   readonly enregistrementDevis = signal(false);
   noteDevis = '';
 
+  /** « 3* » tape avant le scan ou le produit : quantite ajoutee d'un coup (1 sinon). */
+  readonly quantiteSaisie = computed(() => decouperQuantite(this.recherche()).quantite);
+  /** Quantite a ajouter au prochain produit : prise dans la recherche au moment du choix. */
+  private multiplicateur = 1;
+
   readonly articlesAffiches = computed(() => {
-    const motif = normaliserCodeBarres(this.recherche()).toLowerCase();
+    const motif = normaliserCodeBarres(decouperQuantite(this.recherche()).terme).toLowerCase();
     const categorie = this.categorieChoisie();
     return this.articles().filter(
       (a) =>
@@ -522,7 +541,9 @@ export class Caisse implements OnInit, OnDestroy {
   private readonly finDeSaisie = new FinDeSaisie(() => this.ajouterSiCodeComplet());
   /** Lectures faites alors que le focus n'est pas dans la recherche. */
   private readonly douchette = new LecteurDouchette((code, parEntree) => {
-    this.recherche.set(code);
+    // « 3* » deja tape : la lecture le complete au lieu de l'effacer.
+    const prefixe = /^\s*\d+(?:[.,]\d+)?\s*\*\s*$/.test(this.recherche()) ? this.recherche().trim() : '';
+    this.recherche.set(prefixe + code);
     if (parEntree) {
       this.valider();
     } else if (!this.ajouterSiCodeComplet()) {
@@ -542,10 +563,12 @@ export class Caisse implements OnInit, OnDestroy {
 
   /** Ajoute le produit (ou le conditionnement) dont le code-barres est exactement dans la recherche. */
   private ajouterSiCodeComplet(): boolean {
-    const valeur = normaliserCodeBarres(this.recherche());
+    const { quantite, terme } = decouperQuantite(this.recherche());
+    const valeur = normaliserCodeBarres(terme);
     if (valeur.length < 4) {
       return false;
     }
+    this.multiplicateur = quantite;
     if (this.ajouterConditionnementParCode(valeur)) {
       return true;
     }
@@ -561,10 +584,12 @@ export class Caisse implements OnInit, OnDestroy {
   /** Entree dans la recherche : un code lu a la douchette, ou le seul produit filtre. */
   valider(): void {
     this.finDeSaisie.arreter();
-    const valeur = normaliserCodeBarres(this.recherche());
+    const { quantite, terme } = decouperQuantite(this.recherche());
+    const valeur = normaliserCodeBarres(terme);
     if (!valeur) {
       return;
     }
+    this.multiplicateur = quantite;
     if (this.ajouterConditionnementParCode(valeur)) {
       return;
     }
@@ -598,6 +623,12 @@ export class Caisse implements OnInit, OnDestroy {
    * unites (sac, tonne) fait d'abord choisir l'unite.
    */
   ajouter(article: ArticlePdv): void {
+    // Produit touche apres avoir tape « 3* » : la quantite s'applique et la recherche se vide.
+    const saisie = decouperQuantite(this.recherche());
+    if (this.multiplicateur === 1 && saisie.quantite > 1 && !saisie.terme) {
+      this.multiplicateur = saisie.quantite;
+      this.recherche.set('');
+    }
     this.fermerVenteTerminee();
     if ((this.conditionnements().get(article.id)?.length ?? 0) > 0) {
       this.choixUnite.set(article);
@@ -610,7 +641,9 @@ export class Caisse implements OnInit, OnDestroy {
   ajouterLigne(article: ArticlePdv, conditionnement: Conditionnement | null): void {
     this.choixUnite.set(null);
     this.fermerVenteTerminee();
-    const besoin = (conditionnement?.coefficient ?? 1) + this.unitesPrises(article.id);
+    const nombre = this.multiplicateur;
+    this.multiplicateur = 1;
+    const besoin = (conditionnement?.coefficient ?? 1) * nombre + this.unitesPrises(article.id);
     if (article.suiviStock && besoin > article.stockDisponible && !this.depassementPermis(article, besoin)) {
       this.signaler(`Stock insuffisant pour ${article.nom}${conditionnement ? ' (' + conditionnement.nom + ')' : ''}`);
       return;
@@ -618,16 +651,22 @@ export class Caisse implements OnInit, OnDestroy {
     if (article.suiviStock && this.materiaux && besoin > article.stockDisponible) {
       this.avertirStock(article, besoin);
     }
-    const nouvelle: LignePanier = { article, conditionnement, quantite: 1 };
+    const nouvelle: LignePanier = { article, conditionnement, quantite: nombre };
     this.panier.update((lignes) => {
       const existante = lignes.find((l) => cle(l) === cle(nouvelle));
       return existante
-        ? lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + 1 } : l))
+        ? lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + nombre } : l))
         : [...lignes, nouvelle];
     });
     this.devisModifie.set(true);
     this.information.set(null);
     this.refocaliser();
+  }
+
+  /** Choix de l'unite abandonne : la quantite tapee ne reste pas en attente. */
+  fermerChoixUnite(): void {
+    this.choixUnite.set(null);
+    this.multiplicateur = 1;
   }
 
   changerQuantite(ligne: LignePanier, quantite: number): void {
@@ -766,6 +805,11 @@ export class Caisse implements OnInit, OnDestroy {
     const memes = this.panier().filter((x) => cle(x) === cle(l));
     const rang = memes.indexOf(l);
     return rang > 0 ? `${cle(l)}#${rang}` : cle(l);
+  }
+
+  /** Touche affichee sur la tuile d'un moyen de paiement. */
+  toucheDuMode(mode: ModePaiementPdv): string | null {
+    return Object.keys(MODES_PAR_TOUCHE).find((t) => MODES_PAR_TOUCHE[t] === mode) ?? null;
   }
 
   choisirMode(mode: ModePaiementPdv): void {
@@ -1763,10 +1807,18 @@ export class Caisse implements OnInit, OnDestroy {
     if (!fenetreOuverte && !this.fenetreCommandes() && !this.fenetreRetour() && this.raccourci(e)) {
       return;
     }
-    // Fenetre d'encaissement : F9 valide, comme le bouton.
+    // Fenetre d'encaissement : F9 valide, comme le bouton ; F6, F7, F8 changent le moyen de paiement.
     if (this.paiement() && e.key === 'F9') {
       e.preventDefault();
       void this.encaisser();
+      return;
+    }
+    const modeTouche = MODES_PAR_TOUCHE[e.key];
+    if (this.paiement() && modeTouche) {
+      e.preventDefault();
+      if (!this.compteSuffit() && (this.horsLigne.enLigne() || modeTouche === 'ESPECES')) {
+        this.choisirMode(modeTouche);
+      }
       return;
     }
     // Vente terminee : F9 ou Echap passent au client suivant.
@@ -1785,10 +1837,10 @@ export class Caisse implements OnInit, OnDestroy {
       this.saisie()?.nativeElement.focus();
       return true;
     }
-    if (e.key === 'F9') {
+    if (e.key === 'F9' || MODES_PAR_TOUCHE[e.key]) {
       e.preventDefault();
       if (this.session() && this.panier().length > 0) {
-        void this.ouvrirPaiement();
+        void this.ouvrirPaiement(MODES_PAR_TOUCHE[e.key] ?? 'ESPECES');
       }
       return true;
     }

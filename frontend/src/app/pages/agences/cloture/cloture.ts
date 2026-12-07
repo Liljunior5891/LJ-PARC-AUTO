@@ -7,6 +7,7 @@ import { Page } from '../../../core/models/models';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 const FAMILLES: Record<FamilleCompte, string> = {
   CASH: 'Cash',
@@ -32,7 +33,7 @@ const STATUTS: Record<string, string> = {
  */
 @Component({
   selector: 'app-cloture-agence',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, SuiteListe],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, SuiteListe],
   templateUrl: './cloture.html',
   styleUrl: './cloture.scss'
 })

@@ -12,6 +12,7 @@ import {
   libelleTypeQuestion
 } from '../../../core/models/examen';
 import { ExamenService } from '../../../core/services/examen.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 interface Saisie {
   points: number | null;
@@ -25,7 +26,7 @@ interface Saisie {
  */
 @Component({
   selector: 'app-correction-copie',
-  imports: [FormsModule, RouterLink, DecimalPipe],
+  imports: [SaisieNombre, FormsModule, RouterLink, DecimalPipe],
   templateUrl: './correction-copie.html',
   styleUrl: './correction.scss'
 })

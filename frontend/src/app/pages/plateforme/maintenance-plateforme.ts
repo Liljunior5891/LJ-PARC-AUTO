@@ -11,6 +11,7 @@ import {
   VersionPlateforme
 } from '../../core/services/etat-plateforme.service';
 import { Modale } from '../../shared/modale';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 type Vue = 'maintenances' | 'versions';
 
@@ -54,7 +55,7 @@ interface FormVersion {
  */
 @Component({
   selector: 'app-maintenance-plateforme',
-  imports: [DatePipe, FormsModule, Modale],
+  imports: [SaisieNombre, DatePipe, FormsModule, Modale],
   template: `
     <div class="entete-page">
       <div>

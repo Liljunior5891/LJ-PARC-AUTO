@@ -10,6 +10,7 @@ import { Fournisseur } from '../../../core/models/achats';
 import { AchatsService } from '../../../core/services/achats.service';
 import { FormulaireFournisseurPdv } from '../../../shared/formulaire-fournisseur-pdv';
 import { OptionSelect, SelectRecherche } from '../../../shared/select-recherche';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Produit sur la commande en cours de saisie. */
 interface LigneSaisie {
@@ -25,7 +26,7 @@ interface LigneSaisie {
  */
 @Component({
   selector: 'app-formulaire-commande',
-  imports: [DecimalPipe, FormsModule, Modale, ChampQuantite, SelectRecherche, FormulaireFournisseurPdv],
+  imports: [SaisieNombre, DecimalPipe, FormsModule, Modale, ChampQuantite, SelectRecherche, FormulaireFournisseurPdv],
   templateUrl: './formulaire-commande.html',
   styleUrl: './formulaire-commande.scss'
 })

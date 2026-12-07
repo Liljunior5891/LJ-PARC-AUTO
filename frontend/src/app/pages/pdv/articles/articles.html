@@ -123,16 +123,17 @@
               </td>
             }
             <td style="white-space: nowrap; text-align: right">
-              @if (a.suiviStock) {
-                <a class="bouton secondaire petit info" routerLink="/pdv/rapports"
-                   [queryParams]="{ type: 'FICHE_STOCK', article: a.id }" title="Entrees, sorties et solde">Fiche de stock</a>
-              }
               <button class="bouton secondaire petit info" type="button" (click)="ouvrir(a)">Modifier</button>
-              @if (a.actif) {
-                <button class="bouton secondaire petit danger" type="button" (click)="archiver(a)">Archiver</button>
-              } @else {
-                <button class="bouton secondaire petit succes" type="button" (click)="reactiver(a)">Reactiver</button>
-              }
+              <details class="menu-plus"><summary title="Autres actions" aria-label="Autres actions">⋯</summary><div class="menu-plus-liste">
+                @if (a.suiviStock) {
+                  <a routerLink="/pdv/rapports" [queryParams]="{ type: 'FICHE_STOCK', article: a.id }">Fiche de stock</a>
+                }
+                @if (a.actif) {
+                  <button type="button" class="danger" (click)="archiver(a)">Archiver</button>
+                } @else {
+                  <button type="button" (click)="reactiver(a)">Reactiver</button>
+                }
+              </div></details>
             </td>
           </tr>
         } @empty {
@@ -204,6 +205,14 @@
         <div class="champ">
           <label for="pa">Cout d'achat (F)</label>
           <input id="pa" name="pa" type="number" min="0" step="any" [(ngModel)]="formulaire.prixAchat" />
+          @if (formulaire.prixVente != null && formulaire.prixAchat != null && formulaire.prixAchat > 0) {
+            @let marge = formulaire.prixVente - formulaire.prixAchat;
+            <small class="marge-saisie" [class.perte]="marge < 0">
+              @let ecart = marge < 0 ? -marge : marge;
+              {{ marge < 0 ? 'Perte' : 'Marge' }} : {{ ecart | number: '1.0-0' }} F par unite
+              ({{ formulaire.prixVente > 0 ? (ecart / formulaire.prixVente * 100 | number: '1.0-1') : '—' }} % du prix de vente)
+            </small>
+          }
         </div>
         @if (avecEnLigne) {
           <!-- Point de vente avec Marketplace seulement : vendu au comptoir, ou aussi dans la boutique en ligne. -->

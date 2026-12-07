@@ -12,6 +12,7 @@ import {
 import { MarketplaceService } from '../../core/services/marketplace.service';
 import { Modale } from '../../shared/modale';
 import { reduirePhoto } from '../../shared/photo-article';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 /** Offre en cours de saisie dans la fenetre (creation ou modification). */
 interface Edition {
@@ -28,7 +29,7 @@ interface Edition {
  */
 @Component({
   selector: 'app-offres-marketplace',
-  imports: [FormsModule, DecimalPipe, LowerCasePipe, Modale],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, LowerCasePipe, Modale],
   templateUrl: './offres.html',
   styleUrl: './marketplace.scss'
 })

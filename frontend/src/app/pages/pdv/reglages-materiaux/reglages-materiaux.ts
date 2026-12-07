@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Observable, tap } from 'rxjs';
 import { ReglagesMateriaux } from '../../../core/models/materiaux';
 import { MateriauxService } from '../../../core/services/materiaux.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Reglages de la quincaillerie (credit et acomptes, devis, facture et TVA,
@@ -12,7 +13,7 @@ import { MateriauxService } from '../../../core/services/materiaux.service';
  */
 @Component({
   selector: 'app-reglages-materiaux',
-  imports: [FormsModule],
+  imports: [SaisieNombre, FormsModule],
   templateUrl: './reglages-materiaux.html',
   styleUrls: ['../reglages/reglages-blocs.scss']
 })

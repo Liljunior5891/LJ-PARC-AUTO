@@ -14,6 +14,7 @@ import { ApportsPdvService } from '../../../core/services/apports-pdv.service';
 import { Modale } from '../../../shared/modale';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Formulaire de saisie d'un apport. */
 interface Saisie {
@@ -40,7 +41,7 @@ interface Saisie {
  */
 @Component({
   selector: 'app-apports-pdv',
-  imports: [FiltrePeriode, DatePipe, DecimalPipe, LowerCasePipe, FormsModule, Modale, RouterLink],
+  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, LowerCasePipe, FormsModule, Modale, RouterLink],
   templateUrl: './apports.html',
   styleUrl: './apports.scss'
 })

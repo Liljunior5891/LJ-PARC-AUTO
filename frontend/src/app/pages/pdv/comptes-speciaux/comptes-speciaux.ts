@@ -22,6 +22,7 @@ import { ApportsPdvService } from '../../../core/services/apports-pdv.service';
 import { ComptesSpeciauxService } from '../../../core/services/comptes-speciaux.service';
 import { Modale } from '../../../shared/modale';
 import { OptionSelect, SelectRecherche } from '../../../shared/select-recherche';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 interface SaisieCompte { id: number | null; nom: string; note: string; }
 interface SaisiePerimetre { articles: { id: number; libelle: string }[]; categories: { id: number; libelle: string }[]; }
@@ -64,7 +65,7 @@ interface SaisieMotif { retrait: RetraitCompte; action: 'refus' | 'annulation'; 
  */
 @Component({
   selector: 'app-comptes-speciaux-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, SelectRecherche],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, SelectRecherche],
   templateUrl: './comptes-speciaux.html',
   styleUrl: './comptes-speciaux.scss'
 })

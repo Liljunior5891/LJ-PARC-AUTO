@@ -15,6 +15,7 @@ import {
 import { ChauffeurService } from '../core/services/chauffeur.service';
 import { DocumentService } from '../core/services/document.service';
 import { PieceJointe } from './piece-jointe';
+import { SaisieNombre } from './saisie-nombre';
 
 /** Ce que le formulaire demande selon le lien du chauffeur avec l'entreprise. */
 interface ProfilChauffeur {
@@ -139,7 +140,7 @@ export interface ChauffeurEnregistre {
  */
 @Component({
   selector: 'app-formulaire-chauffeur',
-  imports: [ReactiveFormsModule, PieceJointe],
+  imports: [SaisieNombre, ReactiveFormsModule, PieceJointe],
   templateUrl: './formulaire-chauffeur.html',
   styleUrl: './formulaire-client.scss',
   styles: `

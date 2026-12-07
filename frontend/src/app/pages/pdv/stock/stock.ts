@@ -23,6 +23,7 @@ import { AchatsService } from '../../../core/services/achats.service';
 import { Modale } from '../../../shared/modale';
 import { FormulaireCommande } from './formulaire-commande';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Reapprovisionnement du point de vente : les commandes passees aux
@@ -32,7 +33,7 @@ import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-lis
  */
 @Component({
   selector: 'app-stock-pdv',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, RouterLink, Modale, FormulaireCommande],
+  imports: [SaisieNombre, SuiteListe, FormsModule, DecimalPipe, DatePipe, RouterLink, Modale, FormulaireCommande],
   templateUrl: './stock.html',
   styleUrl: './stock.scss'
 })

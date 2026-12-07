@@ -19,10 +19,11 @@ import { Modale } from '../../shared/modale';
 import { OperationService } from '../../core/operation/operation.service';
 import { messageChampsManquants } from '../../shared/validation-formulaire';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 @Component({
   selector: 'app-factures',
-  imports: [SuiteListe, FormsModule, DecimalPipe, Modale],
+  imports: [SaisieNombre, SuiteListe, FormsModule, DecimalPipe, Modale],
   templateUrl: './factures.html'
 })
 export class Factures implements OnInit {

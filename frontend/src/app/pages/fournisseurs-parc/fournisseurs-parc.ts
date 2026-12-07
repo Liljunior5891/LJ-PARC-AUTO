@@ -13,6 +13,7 @@ import {
 import { ChargesParcService } from '../../core/services/charges-parc.service';
 import { Modale } from '../../shared/modale';
 import { Onglet, OngletsInclines } from '../../shared/onglets-inclines';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 /**
  * Fournisseurs du parc (garages, stations, assureurs...) : fiche, achats,
@@ -20,7 +21,7 @@ import { Onglet, OngletsInclines } from '../../shared/onglets-inclines';
  */
 @Component({
   selector: 'app-fournisseurs-parc',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines],
   templateUrl: './fournisseurs-parc.html',
   styleUrl: '../depenses/depenses.scss'
 })

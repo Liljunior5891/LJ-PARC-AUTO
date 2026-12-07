@@ -15,6 +15,7 @@ import { Modale } from '../../../shared/modale';
 import { FormulaireCommande } from './formulaire-commande';
 import { CompteFournisseurPdv } from '../../../shared/compte-fournisseur-pdv';
 import { AchatsService } from '../../../core/services/achats.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Une commande fournisseur et ses produits. Tant qu'elle est en cours, elle
@@ -23,7 +24,7 @@ import { AchatsService } from '../../../core/services/achats.service';
  */
 @Component({
   selector: 'app-commande-fournisseur-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, Modale, FormulaireCommande, ChampQuantite, CompteFournisseurPdv],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, RouterLink, Modale, FormulaireCommande, ChampQuantite, CompteFournisseurPdv],
   templateUrl: './commande-fournisseur.html',
   styleUrl: './commande-fournisseur.scss'
 })

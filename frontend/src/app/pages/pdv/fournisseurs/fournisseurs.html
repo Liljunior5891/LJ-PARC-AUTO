@@ -77,12 +77,14 @@
             </td>
             <td style="white-space: nowrap; text-align: right">
               <button class="bouton secondaire petit info" type="button" (click)="compteOuvert.set(f.id)">Compte</button>
-              <button class="bouton secondaire petit info" type="button" (click)="fiche.set(f)">Modifier</button>
-              @if (f.actif) {
-                <button class="bouton danger petit" type="button" (click)="archiver(f)">Archiver</button>
-              } @else {
-                <button class="bouton secondaire petit succes" type="button" (click)="reactiver(f)">Reactiver</button>
-              }
+              <details class="menu-plus"><summary title="Autres actions" aria-label="Autres actions">⋯</summary><div class="menu-plus-liste">
+                <button type="button" (click)="fiche.set(f)">Modifier</button>
+                @if (f.actif) {
+                  <button type="button" class="danger" (click)="archiver(f)">Archiver</button>
+                } @else {
+                  <button type="button" (click)="reactiver(f)">Reactiver</button>
+                }
+              </div></details>
             </td>
           </tr>
         } @empty {

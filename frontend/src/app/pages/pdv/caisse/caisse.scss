@@ -2131,3 +2131,37 @@
   font-size: 0.78rem;
   text-align: center;
 }
+
+/* « 3* » tape dans la recherche : quantite ajoutee au prochain produit. */
+.recherche {
+  position: relative;
+}
+
+.multiplicateur {
+  flex: none;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #1f9d6b;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+/* Touche du moyen de paiement (F6, F7, F8) sur sa tuile. */
+.tuile-mode {
+  position: relative;
+}
+
+.touche-mode {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 0 0.3rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--couleur-texte-doux);
+  font: inherit;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}

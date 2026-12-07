@@ -14,6 +14,7 @@ import {
 import { OptionsPdvService } from '../../../core/services/options-pdv.service';
 import { Modale } from '../../../shared/modale';
 import { PERIODES, Periode, bornesPeriode, datesDePeriode } from '../../../shared/periodes';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 type Onglet = 'tableau' | 'compte' | 'fonds';
 
@@ -25,7 +26,7 @@ type Onglet = 'tableau' | 'compte' | 'fonds';
  */
 @Component({
   selector: 'app-espace-associe-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, RouterLink],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, RouterLink],
   templateUrl: './espace-associe.html',
   styleUrl: './espace-associe.scss'
 })

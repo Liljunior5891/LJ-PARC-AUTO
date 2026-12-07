@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { BornePresence, CompteConvertible, LieuPresence, LieuRequete } from '../../../core/models/presence';
 import { PresenceService } from '../../../core/services/presence.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Lieux de travail et leurs bornes : position GPS et rayon du pointage par
@@ -12,7 +13,7 @@ import { Modale } from '../../../shared/modale';
  */
 @Component({
   selector: 'app-lieux-presence',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
   templateUrl: './lieux.html',
   styleUrl: './lieux.scss'
 })

@@ -11,6 +11,7 @@ import { PdvService } from '../../../core/services/pdv.service';
 import { Modale } from '../../../shared/modale';
 import { OptionSelect, SelectRecherche } from '../../../shared/select-recherche';
 import { ReglagesMateriauxPdv } from '../reglages-materiaux/reglages-materiaux';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Ligne de rattachement en cours de saisie : un produit ou une categorie, et un taux. */
 interface LignePart {
@@ -27,7 +28,7 @@ interface LignePart {
  */
 @Component({
   selector: 'app-reglages-pdv',
-  imports: [FormsModule, DecimalPipe, RouterLink, Modale, SelectRecherche, ReglagesMateriauxPdv],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, RouterLink, Modale, SelectRecherche, ReglagesMateriauxPdv],
   templateUrl: './reglages.html',
   styleUrls: ['./reglages-blocs.scss', './reglages.scss']
 })

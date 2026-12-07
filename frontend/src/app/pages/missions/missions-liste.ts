@@ -16,10 +16,11 @@ import { Modale } from '../../shared/modale';
 import { MissionFiche } from '../missions/mission-fiche';
 import { OperationService } from '../../core/operation/operation.service';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 @Component({
   selector: 'app-missions-liste',
-  imports: [SuiteListe, FormsModule, RouterLink, DecimalPipe, DatePipe, Modale, MissionFiche],
+  imports: [SaisieNombre, SuiteListe, FormsModule, RouterLink, DecimalPipe, DatePipe, Modale, MissionFiche],
   templateUrl: './missions-liste.html'
 })
 export class MissionsListe implements OnInit {

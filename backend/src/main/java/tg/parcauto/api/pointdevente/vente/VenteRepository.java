@@ -60,6 +60,75 @@ public interface VenteRepository extends JpaRepository<Vente, Long> {
 
     Page<Vente> findBySessionIdOrderByDateVenteDesc(Long sessionId, Pageable pageable);
 
+    /**
+     * Liste des ventes avec tous ses filtres, chacun facultatif : session (sinon la periode),
+     * canal, moyen de paiement, caissier, caisses permises et recherche ({@code q} en minuscules,
+     * vide = aucune). Un filtre absent vaut null, ou '' pour le texte.
+     */
+    @Query(value = """
+            select v from Vente v left join v.client c
+            where (:sessionId is null or v.session.id = :sessionId)
+              and (:sessionId is not null or (v.dateVente >= :debut and v.dateVente < :fin))
+              and (:enLigne is null or v.enLigne = :enLigne)
+              and (:mode is null or v.modePaiement = :mode)
+              and (:caissier = '' or v.caissierNom = :caissier)
+              and (:toutesCaisses = true or v.session.caisse.id in :caisses)
+              and (:q = '' or lower(v.numero) like concat('%', :q, '%')
+                   or lower(coalesce(v.clientNom, '')) like concat('%', :q, '%')
+                   or lower(coalesce(c.nom, '')) like concat('%', :q, '%')
+                   or lower(coalesce(c.telephone, '')) like concat('%', :q, '%'))
+            order by v.dateVente desc
+            """, countQuery = """
+            select count(v) from Vente v left join v.client c
+            where (:sessionId is null or v.session.id = :sessionId)
+              and (:sessionId is not null or (v.dateVente >= :debut and v.dateVente < :fin))
+              and (:enLigne is null or v.enLigne = :enLigne)
+              and (:mode is null or v.modePaiement = :mode)
+              and (:caissier = '' or v.caissierNom = :caissier)
+              and (:toutesCaisses = true or v.session.caisse.id in :caisses)
+              and (:q = '' or lower(v.numero) like concat('%', :q, '%')
+                   or lower(coalesce(v.clientNom, '')) like concat('%', :q, '%')
+                   or lower(coalesce(c.nom, '')) like concat('%', :q, '%')
+                   or lower(coalesce(c.telephone, '')) like concat('%', :q, '%'))
+            """)
+    Page<Vente> rechercher(@Param("sessionId") Long sessionId, @Param("debut") Instant debut, @Param("fin") Instant fin,
+                       @Param("enLigne") Boolean enLigne, @Param("mode") ModePaiementPdv mode,
+                       @Param("caissier") String caissier, @Param("toutesCaisses") boolean toutesCaisses,
+                       @Param("caisses") java.util.Collection<Long> caisses, @Param("q") String q, Pageable pageable);
+
+    /** Nombre de ventes validees, leur total et ce qui reste du, avec les memes filtres que {@link #rechercher}. */
+    @Query("""
+            select count(v), coalesce(sum(v.total), 0), coalesce(sum(v.resteDu), 0)
+            from Vente v left join v.client c
+            where (:sessionId is null or v.session.id = :sessionId)
+              and (:sessionId is not null or (v.dateVente >= :debut and v.dateVente < :fin))
+              and (:enLigne is null or v.enLigne = :enLigne)
+              and (:mode is null or v.modePaiement = :mode)
+              and (:caissier = '' or v.caissierNom = :caissier)
+              and (:toutesCaisses = true or v.session.caisse.id in :caisses)
+              and (:q = '' or lower(v.numero) like concat('%', :q, '%')
+                   or lower(coalesce(v.clientNom, '')) like concat('%', :q, '%')
+                   or lower(coalesce(c.nom, '')) like concat('%', :q, '%')
+                   or lower(coalesce(c.telephone, '')) like concat('%', :q, '%'))
+              and v.statut = tg.parcauto.api.pointdevente.vente.Vente.Statut.VALIDEE
+            """)
+    java.util.List<Object[]> totaux(@Param("sessionId") Long sessionId, @Param("debut") Instant debut, @Param("fin") Instant fin,
+                       @Param("enLigne") Boolean enLigne, @Param("mode") ModePaiementPdv mode,
+                       @Param("caissier") String caissier, @Param("toutesCaisses") boolean toutesCaisses,
+                       @Param("caisses") java.util.Collection<Long> caisses, @Param("q") String q);
+
+    /** Caissiers ayant vendu sur la periode (ou la session), pour le filtre de la liste. */
+    @Query("""
+            select distinct v.caissierNom from Vente v
+            where (:sessionId is null or v.session.id = :sessionId)
+              and (:sessionId is not null or (v.dateVente >= :debut and v.dateVente < :fin))
+              and (:toutesCaisses = true or v.session.caisse.id in :caisses)
+            order by v.caissierNom
+            """)
+    java.util.List<String> caissiers(@Param("sessionId") Long sessionId, @Param("debut") Instant debut,
+                                     @Param("fin") Instant fin, @Param("toutesCaisses") boolean toutesCaisses,
+                                     @Param("caisses") java.util.Collection<Long> caisses);
+
     /** Ventes d'une session dont le numero ou le client contient {@code q} (deja en minuscules). */
     @Query("""
             select v from Vente v left join v.client c

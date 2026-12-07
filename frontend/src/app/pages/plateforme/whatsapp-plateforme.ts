@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 interface ReglageWhatsApp {
   actif: boolean;
@@ -32,7 +33,7 @@ const LIBELLES_SESSION: Record<string, string> = {
  */
 @Component({
   selector: 'app-whatsapp-plateforme',
-  imports: [FormsModule],
+  imports: [SaisieNombre, FormsModule],
   template: `
     <div class="entete-page">
       <div>

@@ -10,6 +10,7 @@ import { MateriauxService } from '../../../core/services/materiaux.service';
 import { SessionTravailService } from '../../../core/services/session-travail.service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Reste a livrer : les commandes payees ou a credit dont le client n'a pas encore
@@ -19,7 +20,7 @@ import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-lis
  */
 @Component({
   selector: 'app-livraisons-pdv',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale],
+  imports: [SaisieNombre, SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale],
   templateUrl: './livraisons.html',
   styleUrl: './livraisons.scss'
 })

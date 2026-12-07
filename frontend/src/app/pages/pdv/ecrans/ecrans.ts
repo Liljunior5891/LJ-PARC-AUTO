@@ -8,6 +8,7 @@ import { imprimerBonsCuisine } from '../../../shared/bon-cuisine';
 import { PdvService } from '../../../core/services/pdv.service';
 import { RestaurationService } from '../../../core/services/restauration.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Postes de preparation crees par le gerant : chacun recoit les articles des
@@ -16,7 +17,7 @@ import { Modale } from '../../../shared/modale';
  */
 @Component({
   selector: 'app-ecrans-pdv',
-  imports: [FormsModule, RouterLink, Modale],
+  imports: [SaisieNombre, FormsModule, RouterLink, Modale],
   templateUrl: './ecrans.html',
   styleUrls: ['../caisses/caisses.scss', './ecrans.scss']
 })

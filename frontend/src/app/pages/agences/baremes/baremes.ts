@@ -15,6 +15,7 @@ import {
 import { AgencesService } from '../../../core/services/agences.service';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 interface FormulaireBareme {
   serviceId: number | null;
@@ -54,7 +55,7 @@ function aujourdhui(): string {
  */
 @Component({
   selector: 'app-baremes-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
   templateUrl: './baremes.html',
   styleUrl: './baremes.scss'
 })

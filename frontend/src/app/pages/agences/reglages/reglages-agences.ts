@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DroitsAgences, ReglagesAgences } from '../../../core/models/agences';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AgencesService } from '../../../core/services/agences.service';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Reglages communs a toutes les agences (journee de caisse, doublons,
@@ -10,7 +11,7 @@ import { AgencesService } from '../../../core/services/agences.service';
  */
 @Component({
   selector: 'app-reglages-agences',
-  imports: [FormsModule],
+  imports: [SaisieNombre, FormsModule],
   templateUrl: './reglages-agences.html',
   styleUrl: './reglages-agences.scss'
 })

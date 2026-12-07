@@ -77,12 +77,16 @@
             <td class="numerique" [style.color]="c.encoursEchu > 0 ? 'var(--couleur-danger)' : null">
               {{ c.encoursEchu > 0 ? (c.encoursEchu | number: '1.0-0') + ' F' : '—' }}
             </td>
-            <td style="white-space: nowrap; text-align: right">
-              <button class="bouton secondaire petit info" type="button" (click)="compteOuvert.set(c.id)">Compte</button>
-              <button class="bouton secondaire petit info" type="button" (click)="fiche.set(c)">Modifier</button>
-              @if (c.actif) {
-                <button class="bouton danger petit" type="button" (click)="archiver(c)">Archiver</button>
-              }
+            <td style="text-align: right">
+              <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem">
+              <button class="bouton secondaire petit info" type="button" (click)="ouvrirCompte(c.id)">Compte</button>
+              <details class="menu-plus"><summary title="Autres actions" aria-label="Autres actions">⋯</summary><div class="menu-plus-liste">
+                <button type="button" (click)="fiche.set(c)">Modifier</button>
+                @if (c.actif) {
+                  <button type="button" class="danger" (click)="archiver(c)">Archiver</button>
+                }
+              </div></details>
+              </div>
             </td>
           </tr>
         } @empty {
@@ -110,5 +114,5 @@
 }
 
 @if (compteOuvert(); as id) {
-  <app-compte-client-pdv [clientId]="id" (ferme)="compteOuvert.set(null)" (modifie)="charger()" />
+  <app-compte-client-pdv [clientId]="id" [versementDirect]="versementDirect()" (ferme)="compteOuvert.set(null)" (modifie)="charger()" />
 }

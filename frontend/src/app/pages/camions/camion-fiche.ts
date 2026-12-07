@@ -31,9 +31,10 @@ import { ReglageLocationEnLigne } from '../../core/models/marketplace';
 import { AuthService } from '../../core/auth/auth.service';
 import { PhotoVehicule } from '../../shared/photo-vehicule';
 import { GaleriePhotos } from '../../shared/galerie-photos';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 @Component({
   selector: 'app-camion-fiche',
-  imports: [PhotoVehicule, GaleriePhotos, ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe, SelectRecherche, FormulaireRecette, FormulaireDepense, CarteCamion, Modale, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, PhotoVehicule, GaleriePhotos, ReactiveFormsModule, FormsModule, RouterLink, DecimalPipe, SelectRecherche, FormulaireRecette, FormulaireDepense, CarteCamion, Modale, VALIDATION_FORMULAIRE],
   templateUrl: './camion-fiche.html'
 })
 export class CamionFiche implements OnInit {

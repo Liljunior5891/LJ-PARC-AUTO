@@ -28,7 +28,7 @@ import {
   TableauBordPdv,
   VenteProduitSession,
   Ticket,
-  VenteResume, CoutsVente } from '../models/pdv';
+  VenteResume, CoutsVente, ModePaiementPdv } from '../models/pdv';
 
 export interface FiltreArticle {
   q?: string;
@@ -42,6 +42,25 @@ export interface FiltreArticle {
 }
 
 /** Acces a l'API du module Point de vente. */
+/** Filtres de la liste des ventes ; chacun est facultatif. */
+export interface FiltreVentes {
+  debut?: string;
+  fin?: string;
+  sessionId?: number;
+  enLigne?: boolean;
+  q?: string;
+  mode?: ModePaiementPdv | null;
+  caissier?: string | null;
+  page?: number;
+}
+
+export interface TotauxVentes {
+  nombre: number;
+  total: number;
+  resteDu: number;
+  caissiers: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class PdvService {
   private readonly http = inject(HttpClient);
@@ -277,8 +296,24 @@ export class PdvService {
     });
   }
 
-  ventes(filtre: { debut?: string; fin?: string; sessionId?: number; enLigne?: boolean; q?: string; page?: number }): Observable<Page<VenteResume>> {
-    let params = new HttpParams().set('page', filtre.page ?? 0).set('size', 30);
+  ventes(filtre: FiltreVentes): Observable<Page<VenteResume>> {
+    const params = this.parametresVentes(filtre).set('page', filtre.page ?? 0).set('size', 30);
+    return this.http.get<Page<VenteResume>>(`${this.base}/ventes`, { params });
+  }
+
+  /** Nombre et total des ventes validees de la liste filtree, et les caissiers de la periode. */
+  totauxVentes(filtre: FiltreVentes): Observable<TotauxVentes> {
+    return this.http.get<TotauxVentes>(`${this.base}/ventes/totaux`, { params: this.parametresVentes(filtre) });
+  }
+
+  private parametresVentes(filtre: FiltreVentes): HttpParams {
+    let params = new HttpParams();
+    if (filtre.mode) {
+      params = params.set('mode', filtre.mode);
+    }
+    if (filtre.caissier) {
+      params = params.set('caissier', filtre.caissier);
+    }
     if (filtre.q?.trim()) {
       params = params.set('q', filtre.q.trim());
     }
@@ -295,7 +330,7 @@ export class PdvService {
         params = params.set('fin', filtre.fin);
       }
     }
-    return this.http.get<Page<VenteResume>>(`${this.base}/ventes`, { params });
+    return params;
   }
 
   ticket(id: number): Observable<Ticket> {

@@ -40,7 +40,41 @@
       <label>Periode</label>
       <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="filtrer()" [desactive]="!!sessionId" />
     </div>
+    <div class="champ">
+      <label for="recherche-ventes">Rechercher</label>
+      <input id="recherche-ventes" type="search" [(ngModel)]="recherche" (ngModelChange)="rechercher()"
+             placeholder="N° de commande, client ou telephone" autocomplete="off" />
+    </div>
+    <div class="champ">
+      <label for="mode-ventes">Paiement</label>
+      <select id="mode-ventes" [(ngModel)]="mode" (ngModelChange)="charger()">
+        <option [ngValue]="null">Tous</option>
+        @for (m of modes; track m.valeur) { <option [ngValue]="m.valeur">{{ m.libelle }}</option> }
+      </select>
+    </div>
+    @if ((totaux()?.caissiers?.length ?? 0) > 1 || caissier) {
+      <div class="champ">
+        <label for="caissier-ventes">Caissier</label>
+        <select id="caissier-ventes" [(ngModel)]="caissier" (ngModelChange)="charger()">
+          <option [ngValue]="null">Tous</option>
+          @for (c of totaux()?.caissiers ?? []; track c) { <option [ngValue]="c">{{ c }}</option> }
+        </select>
+      </div>
+    }
   </div>
+
+  @if (totaux(); as t) {
+    <div class="totaux-ventes">
+      <span><strong>{{ t.nombre }}</strong> vente(s) validee(s)</span>
+      <span>Total <strong>{{ t.total | number: '1.0-0' }} F</strong></span>
+      @if (t.resteDu > 0) {
+        <span class="reste">dont <strong>{{ t.resteDu | number: '1.0-0' }} F</strong> encore dus</span>
+      }
+      @if (filtresActifs()) {
+        <button type="button" class="lien-effacer" (click)="effacerFiltres()">Effacer les filtres</button>
+      }
+    </div>
+  }
 
   @if (erreur()) {
     <div class="message erreur" style="margin-top: 1rem">{{ erreur() }}</div>

@@ -6,11 +6,12 @@ import { Fournisseur, FournisseurRequete } from '../core/models/achats';
 import { AchatsService } from '../core/services/achats.service';
 import { Modale } from './modale';
 import { PieceJointe } from './piece-jointe';
+import { SaisieNombre } from './saisie-nombre';
 
 /** Fiche d'un fournisseur : creation et modification. */
 @Component({
   selector: 'app-formulaire-fournisseur-pdv',
-  imports: [FormsModule, Modale, PieceJointe],
+  imports: [SaisieNombre, FormsModule, Modale, PieceJointe],
   styleUrl: './formulaire-client.scss',
   styles: `
     .titre-pieces { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }

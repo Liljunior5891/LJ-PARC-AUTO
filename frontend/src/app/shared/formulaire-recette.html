@@ -7,7 +7,7 @@
     <!-- Recette qui conclut une demande en ligne : elle portera le canal « en ligne ». -->
     <div class="bandeau-demande">
       <strong>🌐 Demande en ligne {{ d.numero }} — {{ d.clientNom }} ({{ d.clientTelephone }})</strong>
-      <span>{{ d.vehicule }} · du {{ d.dateDebut }} au {{ d.dateFin }} · {{ d.tarifJour }} F / jour.
+      <span>{{ d.vehicule }} · du {{ d.dateDebut }} au {{ d.dateFin }} · {{ d.tarifJour | number: '1.0-0' }} F / jour.
         Choisissez le type de recette et completez la fiche client avec ses pieces.</span>
     </div>
   }

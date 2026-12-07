@@ -18,10 +18,11 @@ import { Modale } from '../../shared/modale';
 import { OperationService } from '../../core/operation/operation.service';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 @Component({
   selector: 'app-documents',
-  imports: [SuiteListe, FormsModule, ReactiveFormsModule, Modale, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, SuiteListe, FormsModule, ReactiveFormsModule, Modale, VALIDATION_FORMULAIRE],
   templateUrl: './documents.html'
 })
 export class Documents implements OnInit {

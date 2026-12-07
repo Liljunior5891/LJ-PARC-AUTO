@@ -7,6 +7,7 @@ import { Page } from '../../core/models/models';
 import { MarketplaceService } from '../../core/services/marketplace.service';
 import { Modale } from '../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 /** Reponse en cours de saisie : acceptation (contrat) ou refus. */
 interface Reponse {
@@ -25,7 +26,7 @@ interface Reponse {
  */
 @Component({
   selector: 'app-demandes-location',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, LowerCasePipe, RouterLink, Modale],
+  imports: [SaisieNombre, SuiteListe, FormsModule, DecimalPipe, DatePipe, LowerCasePipe, RouterLink, Modale],
   templateUrl: './demandes-location.html',
   styleUrl: './marketplace.scss'
 })

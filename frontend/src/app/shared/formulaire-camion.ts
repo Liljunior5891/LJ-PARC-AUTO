@@ -29,9 +29,10 @@ import { ReglageLocationEnLigne } from '../core/models/marketplace';
 import { AuthService } from '../core/auth/auth.service';
 import { PhotoVehicule } from './photo-vehicule';
 import { GaleriePhotos } from './galerie-photos';
+import { SaisieNombre } from './saisie-nombre';
 @Component({
   selector: 'app-formulaire-camion',
-  imports: [PhotoVehicule, GaleriePhotos, ReactiveFormsModule, FormsModule, SelectRecherche, Modale, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, PhotoVehicule, GaleriePhotos, ReactiveFormsModule, FormsModule, SelectRecherche, Modale, VALIDATION_FORMULAIRE],
   templateUrl: './formulaire-camion.html',
   styleUrl: './formulaire-camion.scss'
 })

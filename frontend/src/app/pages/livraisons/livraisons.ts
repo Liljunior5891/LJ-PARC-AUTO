@@ -19,10 +19,11 @@ import { MissionService } from '../../core/services/mission.service';
 import { Modale } from '../../shared/modale';
 import { VALIDATION_FORMULAIRE, messageChampsManquants } from '../../shared/validation-formulaire';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 @Component({
   selector: 'app-livraisons',
-  imports: [SuiteListe, FormsModule, ReactiveFormsModule, DecimalPipe, DatePipe, Modale, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, SuiteListe, FormsModule, ReactiveFormsModule, DecimalPipe, DatePipe, Modale, VALIDATION_FORMULAIRE],
   templateUrl: './livraisons.html'
 })
 export class Livraisons implements OnInit {

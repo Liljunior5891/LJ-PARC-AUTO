@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Boutique, CATEGORIES_BOUTIQUE } from '../../core/models/marketplace';
 import { MarketplaceService } from '../../core/services/marketplace.service';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 /** Largeur maximale du bandeau : net sur grand ecran, leger a charger. */
 const LARGEUR_BANDEAU = 1400;
@@ -13,7 +14,7 @@ const LARGEUR_BANDEAU = 1400;
  */
 @Component({
   selector: 'app-ma-boutique',
-  imports: [FormsModule],
+  imports: [SaisieNombre, FormsModule],
   templateUrl: './ma-boutique.html',
   styleUrl: './marketplace.scss'
 })

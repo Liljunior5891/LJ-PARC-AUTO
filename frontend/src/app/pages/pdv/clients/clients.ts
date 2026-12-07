@@ -39,6 +39,14 @@ export class ClientsPdv implements OnInit {
   /** Fiche ouverte en modification (null : creation, undefined : fermee). */
   readonly fiche = signal<ClientPdv | null | undefined>(undefined);
   readonly compteOuvert = signal<number | null>(null);
+  /** Compte ouvert sur le formulaire de versement (bouton « Regler »). */
+  readonly versementDirect = signal(false);
+
+  ouvrirCompte(id: number, regler = false): void {
+    this.versementDirect.set(regler);
+    this.compteOuvert.set(id);
+  }
+
 
   /** Total du par les clients affiches, et part en retard. */
   readonly totaux = computed(() => {

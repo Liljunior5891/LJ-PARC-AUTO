@@ -682,6 +682,14 @@ export class Shell {
 
   /** Un clic ailleurs referme le menu du compte. */
   clicDocument(evenement: MouseEvent): void {
+    // Menus « ⋯ » des tableaux : un clic ailleurs, ou sur une de leurs actions, les referme.
+    const cible = evenement.target as HTMLElement | null;
+    const surResume = cible?.closest?.('details.menu-plus > summary');
+    document.querySelectorAll<HTMLDetailsElement>('details.menu-plus[open]').forEach((d) => {
+      if (!surResume || !d.contains(cible)) {
+        d.open = false;
+      }
+    });
     if (this.menuCompte() && !(evenement.target as HTMLElement)?.closest?.('.zone-compte')) {
       this.menuCompte.set(false);
     }

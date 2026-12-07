@@ -11,6 +11,7 @@ import {
 } from '../../../core/models/restauration';
 import { RestaurationService } from '../../../core/services/restauration.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Gabarits proposes a l'ajout d'une table, en unites du plan. */
 const GABARITS: Record<FormeTable, { largeur: number; hauteur: number; places: number; libelle: string }> = {
@@ -36,7 +37,7 @@ interface Glisse {
  */
 @Component({
   selector: 'app-plan-salle-pdv',
-  imports: [FormsModule, RouterLink, Modale],
+  imports: [SaisieNombre, FormsModule, RouterLink, Modale],
   templateUrl: './plan-salle.html',
   styleUrls: ['../salle/salle.scss', './plan-salle.scss']
 })

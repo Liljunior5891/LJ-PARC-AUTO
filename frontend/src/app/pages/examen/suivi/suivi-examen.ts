@@ -15,6 +15,7 @@ import {
 } from '../../../core/models/examen';
 import { ExamenService } from '../../../core/services/examen.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Suivi en direct d'un examen : qui n'a pas commence, qui compose, qui est
@@ -22,7 +23,7 @@ import { Modale } from '../../../shared/modale';
  */
 @Component({
   selector: 'app-suivi-examen',
-  imports: [FormsModule, RouterLink, DatePipe, Modale],
+  imports: [SaisieNombre, FormsModule, RouterLink, DatePipe, Modale],
   templateUrl: './suivi-examen.html',
   styleUrl: './suivi-examen.scss'
 })

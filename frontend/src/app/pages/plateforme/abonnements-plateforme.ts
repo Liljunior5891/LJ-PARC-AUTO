@@ -19,6 +19,7 @@ import { environment } from '../../../environments/environment';
 import { imprimerFactureAbonnement } from '../../shared/facture-abonnement';
 import { Modale } from '../../shared/modale';
 import { ouvrirFichier } from '../../shared/ouvrir-fichier';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 type Vue = 'paiements' | 'echeances' | 'formules' | 'reglages';
 
@@ -48,7 +49,7 @@ function message(reponse: unknown, defaut: string): string {
  */
 @Component({
   selector: 'app-abonnements-plateforme',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
   templateUrl: './abonnements-plateforme.html',
   styleUrl: './abonnements-plateforme.scss'
 })

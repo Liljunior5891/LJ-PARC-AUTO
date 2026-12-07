@@ -5,6 +5,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { ClientPdv, EtatRetour, RetourClient, VenteRetournable } from '../core/models/materiaux';
 import { MateriauxService } from '../core/services/materiaux.service';
 import { Modale } from './modale';
+import { SaisieNombre } from './saisie-nombre';
 
 /**
  * Fenetre de saisie d'un retour de marchandise (Commerce general), ouverte depuis
@@ -14,7 +15,7 @@ import { Modale } from './modale';
  */
 @Component({
   selector: 'app-saisie-retour-pdv',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale],
   templateUrl: './saisie-retour-pdv.html',
   styleUrl: './saisie-retour-pdv.scss'
 })

@@ -9,6 +9,7 @@ import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Rapprochement des commissions : pour chaque operateur, les commissions
@@ -18,7 +19,7 @@ import { FiltrePeriode } from '../../../shared/filtre-periode';
  */
 @Component({
   selector: 'app-rapprochement',
-  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, LogoService, Modale, SuiteListe],
+  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, LogoService, Modale, SuiteListe],
   templateUrl: './rapprochement.html',
   styleUrl: './rapprochement.scss'
 })

@@ -7,6 +7,7 @@ import { AchatsService } from '../core/services/achats.service';
 import { ChoixSortie } from './choix-sortie';
 import { Modale } from './modale';
 import { IconeMoyen } from './icone-moyen';
+import { SaisieNombre } from './saisie-nombre';
 
 /** Paiement regroupe sous un meme numero (une ligne par commande reglee). */
 interface Paiement {
@@ -31,7 +32,7 @@ type OngletCompte = 'dettes' | 'paiements' | 'commandes' | 'avances';
  */
 @Component({
   selector: 'app-compte-fournisseur-pdv',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, RouterLink, ChoixSortie, IconeMoyen],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink, ChoixSortie, IconeMoyen],
   templateUrl: './compte-fournisseur-pdv.html',
   styleUrl: './compte-tiers.scss'
 })

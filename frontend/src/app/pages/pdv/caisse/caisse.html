@@ -24,9 +24,12 @@
     <div class="barre-recherche">
       <label class="recherche">
         <span aria-hidden="true">⌕</span>
-        <input #saisie type="search" placeholder="Scanner ou rechercher (F2)" autocomplete="off"
+        <input #saisie type="search" placeholder="Scanner ou rechercher (F2) · 3* pour 3" autocomplete="off"
                [ngModel]="recherche()" (ngModelChange)="saisir($event)" (keydown.enter)="valider()"
                aria-label="Code-barres ou nom du produit" />
+        @if (quantiteSaisie() > 1) {
+          <span class="multiplicateur" title="Quantite ajoutee au prochain produit">× {{ quantiteSaisie() | number: '1.0-3' }}</span>
+        }
       </label>
       <app-bouton-especes />
       <app-bouton-remise />
@@ -683,6 +686,7 @@
                   }
                 </span>
                 <small>{{ m.libelle }}</small>
+                @if (toucheDuMode(m.valeur); as t) { <kbd class="touche-mode">{{ t }}</kbd> }
                 @if (mode() === m.valeur) {
                   <span class="coche-mode" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></span>
                 }
@@ -803,7 +807,7 @@
 
 <!-- Quincaillerie : choix de l'unite de vente (sac, tonne, botte, carton) -->
 @if (choixUnite(); as a) {
-  <app-modale [titre]="a.nom" sousTitre="Choisissez l'unite de vente" largeur="600px" (ferme)="choixUnite.set(null)">
+  <app-modale [titre]="a.nom" sousTitre="Choisissez l'unite de vente" largeur="600px" (ferme)="fermerChoixUnite()">
     @if (a.suiviStock) {
       <div class="stock-unites" [class.bas]="a.stockDisponible <= 0">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" /><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" /></svg>

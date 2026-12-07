@@ -7,6 +7,7 @@ import { LIBELLES_STATUT_DEPENSE } from '../../../core/models/achats';
 import { FondsReserve } from '../../../core/models/options-pdv';
 import { OptionsPdvService } from '../../../core/services/options-pdv.service';
 import { Modale } from '../../../shared/modale';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Fonds de reserve commun : alimente par les apports des associes (depuis leur
@@ -15,7 +16,7 @@ import { Modale } from '../../../shared/modale';
  */
 @Component({
   selector: 'app-fonds-reserve-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, RouterLink],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, RouterLink],
   templateUrl: './fonds-reserve.html',
   styleUrl: './fonds-reserve.scss'
 })

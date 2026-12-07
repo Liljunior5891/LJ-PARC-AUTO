@@ -1578,3 +1578,82 @@ select.invalide + .select2-container .select2-selection--single {
     flex-wrap: nowrap;
   }
 }
+
+/* ---------------------------------------------------------------------
+ * Menu « ⋯ » des lignes de tableau : les actions moins frequentes
+ * (modifier, archiver, annuler) sortent de la ligne. Ferme au clic
+ * ailleurs ou sur une action (voir shell.ts).
+ * --------------------------------------------------------------------- */
+details.menu-plus {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  text-align: left;
+
+  > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 30px;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+    background: var(--couleur-surface, #fff);
+    color: var(--couleur-texte);
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background: #f1f4f8;
+    }
+  }
+
+  &[open] > summary {
+    border-color: var(--couleur-primaire, #1d4ed8);
+  }
+
+  .menu-plus-liste {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 170px;
+    padding: 0.3rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 10px 24px rgb(15 23 42 / 14%);
+
+    > button,
+    > a {
+      padding: 0.5rem 0.7rem;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--couleur-texte);
+      font: inherit;
+      font-size: 0.9rem;
+      text-align: left;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover {
+        background: #f1f4f8;
+      }
+
+      &.danger {
+        color: #b91c1c;
+      }
+    }
+  }
+}

@@ -7,11 +7,12 @@ import { LigneStockLieu } from '../../../core/models/lieux';
 import { Page } from '../../../core/models/models';
 import { LieuxService } from '../../../core/services/lieux.service';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Stock d'un lieu, en quantites : le magasinier voit ses lieux, le gerant les regle tous. */
 @Component({
   selector: 'app-stock-lieu-pdv',
-  imports: [FormsModule, DecimalPipe, SuiteListe],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, SuiteListe],
   styles: `
     .filtres-lieu {
       display: grid;

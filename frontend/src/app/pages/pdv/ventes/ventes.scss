@@ -60,3 +60,34 @@
     text-align: right;
   }
 }
+
+/* Total de la liste filtree, au-dessus du tableau. */
+.totaux-ventes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 10px;
+  background: #f8fafc;
+
+  strong {
+    font-size: 1.05rem;
+  }
+
+  .reste {
+    color: #96660a;
+  }
+
+  .lien-effacer {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--couleur-primaire, #1d4ed8);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}

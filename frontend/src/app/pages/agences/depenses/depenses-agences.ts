@@ -16,6 +16,7 @@ import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-lis
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 type Onglet = 'liste' | 'a-valider' | 'suivi' | 'recurrentes';
 
@@ -30,7 +31,7 @@ function moisCourant(): string {
  */
 @Component({
   selector: 'app-depenses-agences',
-  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
+  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
   templateUrl: './depenses-agences.html',
   styleUrl: './depenses-agences.scss'
 })

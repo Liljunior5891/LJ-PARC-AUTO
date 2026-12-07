@@ -12,6 +12,7 @@ import { FormulaireTransaction } from './formulaire-transaction';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Historique des transactions avec recherche et filtres (periode, service,
@@ -20,7 +21,7 @@ import { FiltrePeriode } from '../../../shared/filtre-periode';
  */
 @Component({
   selector: 'app-transactions-agences',
-  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, FormulaireTransaction, LogoService, MaCaisseAgence, Modale, SuiteListe],
+  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, FormulaireTransaction, LogoService, MaCaisseAgence, Modale, SuiteListe],
   templateUrl: './transactions.html',
   styleUrl: './transactions.scss'
 })

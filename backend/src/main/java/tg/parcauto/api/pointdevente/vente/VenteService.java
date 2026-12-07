@@ -595,21 +595,50 @@ public class VenteService {
     @Transactional(readOnly = true)
     public Page<VenteDto.Resume> lister(Instant debut, Instant fin, Long sessionId, Boolean enLigne, String q,
                                         UtilisateurPrincipal utilisateur, Pageable pageable) {
-        String recherche = q == null ? "" : q.trim().toLowerCase();
-        java.util.Set<Long> caisses = perimetre.caisses(utilisateur);
-        if (sessionId != null) {
-            perimetre.exigerSession(sessionId, utilisateur);
+        return lister(new FiltreVentes(debut, fin, sessionId, enLigne, null, null, q), utilisateur, pageable);
+    }
+
+    /** Filtres de la liste des ventes ; chacun peut etre absent (null). */
+    public record FiltreVentes(Instant debut, Instant fin, Long sessionId, Boolean enLigne, ModePaiementPdv mode,
+                               String caissier, String q) {
+
+        String recherche() {
+            return q == null ? "" : q.trim().toLowerCase();
         }
-        Page<Vente> page = sessionId != null && !recherche.isEmpty()
-                ? repository.deLaSession(sessionId, recherche, pageable)
-                : sessionId != null
-                ? repository.findBySessionIdOrderByDateVenteDesc(sessionId, pageable)
-                : enLigne != null
-                ? (caisses == null ? repository.periodeParCanal(debut, fin, enLigne, pageable)
-                        : repository.periodeParCanalDesCaisses(debut, fin, enLigne, caisses, pageable))
-                : caisses == null ? repository.periode(debut, fin, pageable)
-                : repository.periodeDesCaisses(debut, fin, caisses, pageable);
-        return page.map(VenteDto.Resume::de);
+
+        String caissierRetenu() {
+            return caissier == null ? "" : caissier.trim();
+        }
+    }
+
+    /** Ventes validees de la liste filtree : nombre, total, reste du ; et les caissiers de la periode. */
+    public record TotauxVentes(long nombre, BigDecimal total, BigDecimal resteDu, List<String> caissiers) {
+    }
+
+    /** Liste filtree. Un caissier ne voit que les ventes de ses caisses. */
+    @Transactional(readOnly = true)
+    public Page<VenteDto.Resume> lister(FiltreVentes f, UtilisateurPrincipal utilisateur, Pageable pageable) {
+        java.util.Set<Long> caisses = caissesPermises(f, utilisateur);
+        return repository.rechercher(f.sessionId(), f.debut(), f.fin(), f.enLigne(), f.mode(), f.caissierRetenu(),
+                caisses == null, caisses == null ? List.of(-1L) : caisses, f.recherche(), pageable).map(VenteDto.Resume::de);
+    }
+
+    @Transactional(readOnly = true)
+    public TotauxVentes totaux(FiltreVentes f, UtilisateurPrincipal utilisateur) {
+        java.util.Set<Long> caisses = caissesPermises(f, utilisateur);
+        boolean toutes = caisses == null;
+        java.util.Collection<Long> liste = toutes ? List.of(-1L) : caisses;
+        Object[] t = repository.totaux(f.sessionId(), f.debut(), f.fin(), f.enLigne(), f.mode(), f.caissierRetenu(),
+                toutes, liste, f.recherche()).get(0);
+        return new TotauxVentes(((Number) t[0]).longValue(), (BigDecimal) t[1], (BigDecimal) t[2],
+                repository.caissiers(f.sessionId(), f.debut(), f.fin(), toutes, liste));
+    }
+
+    private java.util.Set<Long> caissesPermises(FiltreVentes f, UtilisateurPrincipal utilisateur) {
+        if (f.sessionId() != null) {
+            perimetre.exigerSession(f.sessionId(), utilisateur);
+        }
+        return perimetre.caisses(utilisateur);
     }
 
     /** Ventes d'un client, les plus recentes d'abord. */

@@ -466,7 +466,8 @@ button.carte-apercu {
     font: inherit;
   }
 
-  input[type='number'] {
+  input[type='number'],
+  input[data-nombre] {
     width: 4.5rem;
   }
 }

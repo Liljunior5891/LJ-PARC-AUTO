@@ -5,6 +5,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { DocumentParc, TYPES_DOCUMENT, TypeDocument } from '../core/models/models';
 import { PieceJointe } from './piece-jointe';
 import { ClientFormulaire, RequeteFormulaire, SOURCE_CLIENTS, TypeFiche } from './source-clients';
+import { SaisieNombre } from './saisie-nombre';
 
 /** Ce que le formulaire demande selon le type de client. */
 interface ProfilClient {
@@ -126,7 +127,7 @@ export interface ClientEnregistre {
  */
 @Component({
   selector: 'app-formulaire-client',
-  imports: [ReactiveFormsModule, PieceJointe],
+  imports: [SaisieNombre, ReactiveFormsModule, PieceJointe],
   templateUrl: './formulaire-client.html',
   styleUrl: './formulaire-client.scss'
 })

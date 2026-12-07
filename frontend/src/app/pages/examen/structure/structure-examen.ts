@@ -5,6 +5,7 @@ import { AnneeScolaire, Classe, Decoupage, Etablissement, Filiere, Matiere, Peri
 import { ExamenService } from '../../../core/services/examen.service';
 import { Modale } from '../../../shared/modale';
 import { SelecteurEtablissement } from '../selecteur-etablissement';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 type Onglet = 'annees' | 'classes' | 'matieres' | 'filieres';
 
@@ -23,7 +24,7 @@ type Edition =
  */
 @Component({
   selector: 'app-structure-examen',
-  imports: [FormsModule, Modale, SelecteurEtablissement],
+  imports: [SaisieNombre, FormsModule, Modale, SelecteurEtablissement],
   templateUrl: './structure-examen.html',
   styleUrl: './structure-examen.scss'
 })

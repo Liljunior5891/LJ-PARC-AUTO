@@ -18,10 +18,11 @@ import { ClientService } from '../../core/services/client.service';
 import { LocationService } from '../../core/services/location.service';
 import { MissionService } from '../../core/services/mission.service';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
+import { SaisieNombre } from '../../shared/saisie-nombre';
 
 @Component({
   selector: 'app-mission-fiche',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, DatePipe, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, ReactiveFormsModule, RouterLink, DecimalPipe, DatePipe, VALIDATION_FORMULAIRE],
   templateUrl: './mission-fiche.html'
 })
 export class MissionFiche implements OnInit {

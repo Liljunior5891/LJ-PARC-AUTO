@@ -34,6 +34,7 @@ interface LigneUniteVente {
   codeBarres: string;
 }
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /** Valeurs du formulaire d'article, nombres compris ; null pour un champ vide. */
 interface FormulaireArticle {
@@ -64,7 +65,7 @@ const VIDE: FormulaireArticle = {
  */
 @Component({
   selector: 'app-articles-pdv',
-  imports: [SuiteListe, FormsModule, DecimalPipe, RouterLink, Modale, ExportPdv, ImportPdv, GaleriePhotos, FenetreCategorie, SelectRecherche],
+  imports: [SaisieNombre, SuiteListe, FormsModule, DecimalPipe, RouterLink, Modale, ExportPdv, ImportPdv, GaleriePhotos, FenetreCategorie, SelectRecherche],
   templateUrl: './articles.html',
   styleUrl: './articles.scss'
 })

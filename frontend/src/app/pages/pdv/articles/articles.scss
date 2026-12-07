@@ -170,3 +170,16 @@
     border-bottom: 1px solid var(--couleur-bordure);
   }
 }
+
+/* Marge calculee pendant la saisie des prix. */
+.marge-saisie {
+  display: block;
+  margin-top: 0.3rem;
+  color: #047857;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &.perte {
+    color: #b91c1c;
+  }
+}

@@ -10,6 +10,7 @@ import { OperationService } from '../../../core/operation/operation.service';
 import { Page } from '../../../core/models/models';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { FormulaireTransfert } from './formulaire-transfert';
+import { SaisieNombre } from '../../../shared/saisie-nombre';
 
 /**
  * Transferts entre lieux : le magasinier demande, le gerant valide, le depart expedie,
@@ -17,7 +18,7 @@ import { FormulaireTransfert } from './formulaire-transfert';
  */
 @Component({
   selector: 'app-transferts-pdv',
-  imports: [FormsModule, DatePipe, DecimalPipe, Modale, FormulaireTransfert, SuiteListe],
+  imports: [SaisieNombre, FormsModule, DatePipe, DecimalPipe, Modale, FormulaireTransfert, SuiteListe],
   templateUrl: './transferts.html',
   styleUrl: './transferts.scss'
 })
