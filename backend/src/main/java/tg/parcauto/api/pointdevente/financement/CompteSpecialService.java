@@ -208,6 +208,61 @@ public class CompteSpecialService {
     }
 
     /** Ce que les formulaires proposent : associes, produits et categories libres ou deja dans ce compte. */
+    /** Ventes d'une session de caisse : total, part de chaque compte de produits finances, autres produits. */
+    public record VentesSession(BigDecimal total, List<VentesCompte> comptes, BigDecimal autres) {
+    }
+
+    public record VentesCompte(Long compteId, String nom, List<FinanceurDto> financeurs, BigDecimal montant) {
+    }
+
+    /**
+     * Ventes validees d'une session reparties entre les comptes de produits finances,
+     * chaque ligne au compte qui finançait le produit a l'heure de la vente. La remise
+     * globale d'un ticket est repartie sur ses lignes, pour que la somme tombe sur le total.
+     */
+    @Transactional(readOnly = true)
+    public VentesSession ventesDeSession(Long sessionId) {
+        Contexte ctx = contexte();
+        Map<Long, BigDecimal> sommeLignes = new HashMap<>();
+        List<Object[]> lignes = mouvements.lignesDeSession(sessionId);
+        for (Object[] l : lignes) {
+            sommeLignes.merge((Long) l[1], (BigDecimal) l[3], BigDecimal::add);
+        }
+        Map<Long, BigDecimal> parCompte = new LinkedHashMap<>();
+        Map<Long, BigDecimal> totalTickets = new HashMap<>();
+        BigDecimal autres = BigDecimal.ZERO;
+        for (Object[] l : lignes) {
+            Long venteId = (Long) l[1];
+            BigDecimal ligne = (BigDecimal) l[3];
+            BigDecimal ticket = l[4] == null ? BigDecimal.ZERO : (BigDecimal) l[4];
+            totalTickets.put(venteId, ticket);
+            BigDecimal somme = sommeLignes.get(venteId);
+            BigDecimal montant = somme.signum() == 0 ? BigDecimal.ZERO : CalculCompte.prorata(ligne, ticket, somme);
+            Long compte = compteDe(ctx, ctx.lignes(), (Long) l[0], (Instant) l[2]);
+            if (compte == null) {
+                autres = autres.add(montant);
+            } else {
+                parCompte.merge(compte, montant, BigDecimal::add);
+            }
+        }
+        BigDecimal total = totalTickets.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<Long, CompteSpecial> connus = comptes.findAllById(parCompte.keySet()).stream()
+                .collect(Collectors.toMap(CompteSpecial::getId, Function.identity()));
+        List<VentesCompte> resultat = parCompte.entrySet().stream()
+                .filter(e -> connus.containsKey(e.getKey()))
+                .map(e -> new VentesCompte(e.getKey(), connus.get(e.getKey()).getNom(),
+                        financeurs.findByCompteIdOrderById(e.getKey()).stream()
+                                .map(f -> new FinanceurDto(f.getAssocieId(), ctx.nom(f.getAssocieId()), f.getTauxFinancement()))
+                                .toList(),
+                        CalculCompte.arrondi(e.getValue())))
+                .sorted(Comparator.comparing(VentesCompte::montant).reversed())
+                .toList();
+        BigDecimal financees = resultat.stream().map(VentesCompte::montant).reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Les arrondis retombent sur les autres produits : la somme affichee egale le total.
+        return new VentesSession(CalculCompte.arrondi(total), resultat,
+                CalculCompte.arrondi(total).subtract(financees).max(BigDecimal.ZERO));
+    }
+
     public record Formulaire(List<Choix> associes, List<Choix> articles, List<Choix> categories) {
     }
 

@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, input, model, output, signal } from '@angular/core';
+import { Component, afterNextRender, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Billettage, SessionCaisse } from '../core/models/pdv';
 import { OptionsPdvService } from '../core/services/options-pdv.service';
-import { PdvService } from '../core/services/pdv.service';
+import { PdvService, VentesFinanceesSession } from '../core/services/pdv.service';
 import { ChampQuantite } from './champ-quantite';
 import { Modale } from './modale';
 import { SaisieNombre } from './saisie-nombre';
@@ -190,6 +190,17 @@ export class OuvertureSession {
             <div><dt>Especes comptees</dt><dd>{{ s.montantCompte | number: '1.0-0' }} F</dd></div>
             <div [class.negatif]="(s.ecart ?? 0) < 0"><dt>Ecart</dt><dd>{{ s.ecart | number: '1.0-0' }} F</dd></div>
           </dl>
+          @if (ventesFinancees(); as vf) {
+            @if (vf.comptes.length > 0) {
+              <dl class="bilan-associes">
+                <div class="titre"><dt>Produits des associes</dt><dd></dd></div>
+                @for (c of vf.comptes; track c.compteId) {
+                  <div><dt>{{ c.nom }}<small>{{ libelleFinanceurs(c.financeurs) }}</small></dt><dd>{{ c.montant | number: '1.0-0' }} F</dd></div>
+                }
+                <div><dt>Autres produits</dt><dd>{{ vf.autres | number: '1.0-0' }} F</dd></div>
+              </dl>
+            }
+          }
         </div>
         <div class="actions-formulaire">
           <button class="bouton secondaire info" type="button" (click)="telecharger(s)">⤓ Rapport de caisse (PDF)</button>
@@ -231,8 +242,21 @@ export class OuvertureSession {
                 }
               </dl>
             }
-            <p class="ventes-session">{{ session().nombreVentes }} vente(s) · {{ session().chiffreAffaires | number: '1.0-0' }} F
-              de chiffre d'affaires</p>
+            <div class="total-ventes">
+              <span>Total des ventes <small>({{ session().nombreVentes }})</small></span>
+              <strong>{{ session().chiffreAffaires | number: '1.0-0' }} F</strong>
+            </div>
+            @if (ventesFinancees(); as vf) {
+              @if (vf.comptes.length > 0) {
+                <h4>Produits des associes</h4>
+                <dl class="ventes-financees">
+                  @for (c of vf.comptes; track c.compteId) {
+                    <div><dt>{{ c.nom }}<small>{{ libelleFinanceurs(c.financeurs) }}</small></dt><dd>{{ c.montant | number: '1.0-0' }} F</dd></div>
+                  }
+                  <div class="autres"><dt>Autres produits</dt><dd>{{ vf.autres | number: '1.0-0' }} F</dd></div>
+                </dl>
+              }
+            }
 
             <div class="champ">
               <label for="justification">Justification de l'ecart{{ ecartDirect() !== 0 ? ' *' : '' }}</label>
@@ -275,7 +299,17 @@ export class OuvertureSession {
     .controle-direct .ecart-direct.juste { background: #e3f6ed; color: #1f9d6b; }
     .controle-direct .ecart-direct.manque { background: #fde8e4; color: #d9452b; }
     .controle-direct .ecart-direct.surplus { background: #fff2df; color: #b8650a; }
-    .ventes-session { margin: 0.7rem 0 0.6rem; color: var(--couleur-texte-doux); font-size: 0.78rem; }
+    .total-ventes {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem;
+      margin: 0.8rem 0 0.2rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: #eef4ff;
+    }
+    .total-ventes span { font-size: 0.85rem; font-weight: 600; }
+    .total-ventes small { color: var(--couleur-texte-doux); font-weight: 400; }
+    .total-ventes strong { font-size: 1.05rem; white-space: nowrap; }
+    .ventes-financees dt small, .bilan-associes dt small { display: block; color: var(--couleur-texte-doux); font-size: 0.72rem; }
+    .ventes-financees .autres { padding-top: 0.3rem; border-top: 1px dashed var(--couleur-bordure); }
+    .controle-direct .ventes-financees + .champ, .controle-direct .total-ventes + .champ { margin-top: 0.8rem; }
+    .bilan-associes .titre dt { color: var(--couleur-texte); font-weight: 700; }
     .controle-direct .champ { margin-top: 0.5rem; }
     .champ textarea { width: 100%; background: #fff; }
     .champ textarea.requise { border-color: var(--couleur-danger); }
@@ -287,6 +321,7 @@ export class OuvertureSession {
       background: #e3f6ed; color: #1f9d6b; font-size: 1.8rem; font-weight: 700;
     }
     .bilan-fermeture dl { display: grid; gap: 0.35rem; max-width: 360px; margin: 0.8rem auto 0; text-align: left; }
+    .bilan-fermeture .bilan-associes { margin-top: 1rem; padding-top: 0.7rem; border-top: 1px dashed var(--couleur-bordure); }
     .bilan-fermeture dl div { display: flex; justify-content: space-between; }
     .bilan-fermeture dt { color: var(--couleur-texte-doux); }
     .bilan-fermeture dd { margin: 0; font-weight: 700; }
@@ -308,6 +343,22 @@ export class FermetureSession {
   quantites: Record<number, number | null> = {};
   justification = '';
   observations = '';
+
+  /** Ventes de la session par compte de produits finances (vide sans compte). */
+  readonly ventesFinancees = signal<VentesFinanceesSession | null>(null);
+
+  constructor() {
+    // Chargees a l'ouverture de la fenetre ; sans reponse, le reste de la fermeture fonctionne.
+    afterNextRender(() => this.service.ventesFinancees(this.session().id).subscribe({
+      next: (v) => this.ventesFinancees.set(v),
+      error: () => this.ventesFinancees.set(null)
+    }));
+  }
+
+  /** « Asso ASSO 50 % · Admin 30 % » */
+  libelleFinanceurs(financeurs: { nom: string; tauxFinancement: number }[]): string {
+    return financeurs.map((f) => `${f.nom} ${Number(f.tauxFinancement).toLocaleString('fr-FR')} %`).join(' · ');
+  }
 
   /** Ventes en especes de la session, et les autres moyens qui ne passent pas par le tiroir. */
   readonly especes = computed(() => this.session().parMode.find((m) => m.mode === 'ESPECES'));

@@ -48,6 +48,7 @@ public class CaisseController {
     private final CaisseService service;
     private final RapportSessionPdf rapportPdf;
     private final PerimetreCaisse perimetre;
+    private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
 
     @GetMapping("/coupures")
     @PreAuthorize(Autorisations.PDV_CAISSE)
@@ -86,6 +87,15 @@ public class CaisseController {
     public CaisseService.Reponse mouvement(@PathVariable Long id, @Valid @RequestBody CaisseService.Mouvement mouvement,
                                            @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.mouvement(id, mouvement, principal);
+    }
+
+    @GetMapping("/{id}/ventes-financees")
+    @PreAuthorize(Autorisations.PDV_CAISSE)
+    @Operation(summary = "Ventes de la session par compte de produits finances par les associes, et autres produits")
+    public tg.parcauto.api.pointdevente.financement.CompteSpecialService.VentesSession ventesFinancees(
+            @PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        perimetre.exigerSession(id, principal);
+        return comptesSpeciaux.ventesDeSession(id);
     }
 
     @PostMapping("/{id}/controle")

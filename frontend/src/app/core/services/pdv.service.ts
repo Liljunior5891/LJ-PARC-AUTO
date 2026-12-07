@@ -54,6 +54,13 @@ export interface FiltreVentes {
   page?: number;
 }
 
+/** Ventes d'une session : total, part de chaque compte de produits finances, autres produits. */
+export interface VentesFinanceesSession {
+  total: number;
+  comptes: { compteId: number; nom: string; financeurs: { associeId: number; nom: string; tauxFinancement: number }[]; montant: number }[];
+  autres: number;
+}
+
 export interface TotauxVentes {
   nombre: number;
   total: number;
@@ -207,6 +214,11 @@ export class PdvService {
 
   mouvementCaisse(id: number, type: 'ENTREE' | 'SORTIE', montant: number, motif: string): Observable<SessionCaisse> {
     return this.http.post<SessionCaisse>(`${this.base}/sessions/${id}/mouvements`, { type, montant, motif });
+  }
+
+  /** Ventes de la session par compte de produits finances par les associes. */
+  ventesFinancees(sessionId: number): Observable<VentesFinanceesSession> {
+    return this.http.get<VentesFinanceesSession>(`${this.base}/sessions/${sessionId}/ventes-financees`);
   }
 
   /** Comptage a l'aveugle : especes attendues et ecart, sans fermer. */

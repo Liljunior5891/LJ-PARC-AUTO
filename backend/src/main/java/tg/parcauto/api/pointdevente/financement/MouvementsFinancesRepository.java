@@ -25,6 +25,15 @@ public interface MouvementsFinancesRepository extends Repository<LigneVente, Lon
             """)
     List<Object[]> lignesVendues(@Param("articles") Collection<Long> articles, @Param("depuis") Instant depuis);
 
+    /** [articleId, venteId, date, total de la ligne, total du ticket] des ventes validees d'une session de caisse. */
+    @Query("""
+            select l.article.id, v.id, v.dateVente, coalesce(l.total, 0), v.total
+            from LigneVente l join l.vente v
+            where v.session.id = :sessionId
+              and v.statut = tg.parcauto.api.pointdevente.vente.Vente.Statut.VALIDEE
+            """)
+    List<Object[]> lignesDeSession(@Param("sessionId") Long sessionId);
+
     /** [articleId, quantite vendue, chiffre d'affaires, cout d'achat] des ventes validees d'une periode. */
     @Query("""
             select l.article.id, sum(l.quantite), sum(coalesce(l.total, 0)), sum(l.quantite * coalesce(l.prixAchat, 0))
