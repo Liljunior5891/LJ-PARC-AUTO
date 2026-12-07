@@ -39,4 +39,12 @@ public interface ApportPdvRepository extends JpaRepository<ApportPdv, Long> {
               and a.destination = tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.BANQUE
             """)
     BigDecimal totalBanque();
+
+    /** Apports valides destines a un compte special, du plus ancien au plus recent. */
+    @Query("""
+            select a from ApportPdv a
+            where a.statut = tg.parcauto.api.pointdevente.apport.ApportPdv.Statut.VALIDE and a.compteSpecialId = :compteId
+            order by a.dateApport asc, a.id asc
+            """)
+    List<ApportPdv> versCompteSpecial(@Param("compteId") Long compteId);
 }

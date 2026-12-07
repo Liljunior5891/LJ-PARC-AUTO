@@ -6,6 +6,7 @@ import { Page } from '../../../core/models/models';
 import { AgencesService } from '../../../core/services/agences.service';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 const OBJETS: { code: string; libelle: string }[] = [
   { code: 'TRANSACTION', libelle: 'Transactions' },
@@ -29,7 +30,7 @@ const OBJETS: { code: string; libelle: string }[] = [
  */
 @Component({
   selector: 'app-audit-agences',
-  imports: [DatePipe, FormsModule, SuiteListe],
+  imports: [FiltrePeriode, DatePipe, FormsModule, SuiteListe],
   templateUrl: './audit-agences.html',
   styleUrl: './audit-agences.scss'
 })

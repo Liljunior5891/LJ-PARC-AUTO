@@ -13,11 +13,12 @@ import { Modale } from '../../../shared/modale';
 import { imprimerTicket } from '../../../shared/ticket-pdv';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 /** Historique des ventes, par periode ou par session de caisse : consultation, reimpression et annulation. */
 @Component({
   selector: 'app-ventes-pdv',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink],
+  imports: [FiltrePeriode, SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink],
   templateUrl: './ventes.html',
   styleUrl: './ventes.scss'
 })

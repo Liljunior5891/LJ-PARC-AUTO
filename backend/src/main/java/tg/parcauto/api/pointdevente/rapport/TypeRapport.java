@@ -23,6 +23,10 @@ public enum TypeRapport {
     JOURNAL_BANQUE("Journal de banque (compte de l'entreprise)", "Tresorerie", true),
     JOURNAL_FONDS_RESERVE("Journal du fonds de reserve", "Tresorerie", true),
     APPORTS("Apports de fonds des associes", "Tresorerie", true),
+    COMPTES_SPECIAUX("Situation des comptes", "Produits finances", false),
+    FINANCEURS("Part des financeurs", "Produits finances", false),
+    RELEVE_COMPTES_SPECIAUX("Releve des comptes", "Produits finances", true),
+    RETRAITS_FINANCEURS("Retraits et departs des financeurs", "Produits finances", true),
     CAISSES("Sessions de caisse", "Caisses", true),
     COMMANDES_TABLE("Commandes de table", "Restaurant", true),
     PREPARATION_BONS("Bons par ecran de preparation", "Restaurant", true, false, true),
@@ -60,6 +64,11 @@ public enum TypeRapport {
     /** Rapports propres aux bars et restaurants. */
     public boolean isRestauration() {
         return this == COMMANDES_TABLE || parEcran;
+    }
+
+    /** Rapports des produits finances : seulement avec l'option des associes. */
+    public boolean isProduitsFinances() {
+        return "Produits finances".equals(famille);
     }
 
     /** Rapports d'achat filtrables par fournisseur. */

@@ -14,7 +14,9 @@ import { CamionService } from '../../core/services/camion.service';
 import { PilotageService } from '../../core/services/pilotage.service';
 import { RentabiliteService } from '../../core/services/rentabilite.service';
 import { grosMontant } from '../../shared/montant';
-import { CHOIX_PERIODES, ChoixPeriode, aujourdhui, dateIso, debutPeriode, periodeCourante } from '../../shared/periode';
+import { aujourdhui, dateIso } from '../../shared/periode';
+import { FiltrePeriode } from '../../shared/filtre-periode';
+import { datesDePeriode } from '../../shared/periodes';
 
 /** Un constat affiche dans la colonne « ce qui va » ou « ce qui coince ». */
 interface Constat {
@@ -37,7 +39,7 @@ const CIRCONFERENCE_MARGE = 2 * Math.PI * 50;
 
 @Component({
   selector: 'app-direction',
-  imports: [FormsModule, RouterLink, DecimalPipe, DatePipe],
+  imports: [FiltrePeriode, FormsModule, RouterLink, DecimalPipe, DatePipe],
   templateUrl: './direction.html',
   styleUrl: './direction.scss'
 })
@@ -59,7 +61,7 @@ export class Direction implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
 
-  debut = debutPeriode('mois');
+  debut = datesDePeriode('CE_MOIS').du;
   fin = aujourdhui();
   camionSynthese?: number;
 
@@ -290,23 +292,6 @@ export class Direction implements OnInit {
 
   /** Cale la periode sur le mois, le trimestre ou l'annee en cours, puis recharge. */
   /** Options du filtre de periode. */
-  readonly choixPeriodes = CHOIX_PERIODES;
-
-  /** Raccourci correspondant aux dates affichees, ou « personnalisee ». */
-  periodeCourante(): ChoixPeriode {
-    return periodeCourante(this.debut, this.fin);
-  }
-
-  choisirPeriode(periode: ChoixPeriode): void {
-    // « Dates personnalisees » laisse les dates telles quelles : on les modifie a cote.
-    if (periode === 'personnalisee') {
-      return;
-    }
-    this.debut = debutPeriode(periode);
-    this.fin = aujourdhui();
-    this.charger();
-  }
-
   /** Montant du bandeau, lisible en grand corps. */
   grosMontant(valeur: number): string {
     return grosMontant(valeur, this.locale);

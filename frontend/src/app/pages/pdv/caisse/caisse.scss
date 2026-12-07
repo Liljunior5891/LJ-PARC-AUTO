@@ -1291,7 +1291,8 @@
 
   dt { color: var(--couleur-texte-doux); text-align: left; }
   dd { margin: 0; font-weight: 700; white-space: nowrap; }
-  .fort dd { color: #14532d; font-size: 1.05rem; }
+  .fort dt { align-self: center; font-weight: 700; }
+  .fort dd { color: #14532d; font-size: 1.6rem; font-weight: 800; }
   .alerte dt, .alerte dd { color: #96660a; }
 }
 
@@ -1517,4 +1518,616 @@
     height: 1rem;
     margin: 0;
   }
+}
+
+/* =====================================================================
+ * Lisibilite de la caisse : barre d'outils sur une ligne, categories en
+ * pastilles basses, tuiles produits compactes (toucher la tuile = ajouter),
+ * total et bouton d'encaissement bien visibles, theme sombre au choix.
+ * ===================================================================== */
+
+.barre-recherche {
+  flex-wrap: wrap;
+  align-items: center;
+
+  .recherche {
+    flex: 1 1 240px;
+    min-width: 200px;
+  }
+
+  .bouton-en-ligne {
+    height: 44px;
+    border-radius: 12px;
+    background: var(--carte);
+    color: var(--couleur-texte);
+  }
+}
+
+.outils-affichage {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+/* Boutons de la barre sans caisse ouverte : neutres et lisibles, pas delaves. */
+:host ::ng-deep .bouton-especes:disabled,
+:host ::ng-deep .bouton-remise:disabled {
+  border-color: var(--couleur-bordure);
+  background: var(--carte);
+  color: var(--couleur-texte-doux);
+  opacity: 1;
+}
+
+.categorie {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.45rem 0.75rem;
+
+  .icone {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  strong {
+    white-space: nowrap;
+  }
+
+  small {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--fond-pos);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
+
+.plats {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+
+.plat {
+  gap: 0;
+  padding: 0;
+  border: 2px solid var(--couleur-bordure);
+
+  &.choisi {
+    border-color: var(--vert);
+  }
+}
+
+.tuile-produit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+  width: 100%;
+  padding: 0.45rem 0.5rem 0.55rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  &:hover:not(:disabled) .visuel img {
+    transform: scale(1.04);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--vert);
+    outline-offset: -3px;
+  }
+
+  .visuel {
+    aspect-ratio: 16 / 9;
+    margin-bottom: 0.15rem;
+    border-radius: 10px;
+  }
+
+  .sans-photo {
+    font-size: 2.2rem;
+  }
+}
+
+.quantite-prise {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--vert);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.nom-produit {
+  display: -webkit-box;
+  min-height: 2.4em;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.prix-produit {
+  color: var(--couleur-texte);
+  font-size: 1.12rem;
+  font-weight: 800;
+  white-space: nowrap;
+
+  small {
+    color: var(--couleur-texte-doux);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+
+.pied-produit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.4rem;
+}
+
+.stock-pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.vert { background: #e3f6e9; color: #166534; }
+  &.orange { background: #fff1d6; color: #9a5800; }
+  &.rouge { background: #fde4e1; color: #b42318; }
+}
+
+.plat > .compteur {
+  height: 42px;
+  padding: 0 0.5rem 0.5rem;
+
+  button {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* Commande : lignes plus lisibles, quantites faciles a toucher. */
+.ligne .droite > strong {
+  font-size: 1rem;
+}
+
+.compteur.petit {
+  height: 34px;
+
+  button {
+    width: 30px;
+    height: 30px;
+    font-size: 1.05rem;
+  }
+
+  input {
+    width: 3.6rem;
+    height: 30px;
+    background: transparent;
+    color: var(--couleur-texte);
+    font-size: 0.95rem;
+  }
+}
+
+.resume .montant-total {
+  align-items: baseline;
+  font-size: 1.05rem;
+
+  strong {
+    font-size: 2rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+.bouton-vert.principal {
+  min-height: 60px;
+  font-size: 1.15rem;
+
+  kbd {
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.72rem;
+    opacity: 0.85;
+  }
+
+  /* Rien a encaisser : un pointille sobre, pas un vert delave. */
+  &.attente:disabled {
+    border: 1px dashed var(--couleur-bordure);
+    background: var(--fond-pos);
+    color: var(--couleur-texte-doux);
+    opacity: 1;
+  }
+
+  /* Caisse fermee : bloque, et la raison est dite. */
+  &.bloque:disabled {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    border: 1px solid #f3c7c7;
+    background: #fdecea;
+    color: #9f1d1d;
+    text-align: left;
+    opacity: 1;
+
+    > span:first-child {
+      font-size: 1.4rem;
+    }
+
+    small {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+  }
+}
+
+/* ----------------------------------------------------------- theme sombre */
+
+:host(.sombre) {
+  .pos,
+  .barre-mobile {
+    --fond-pos: #0f141a;
+    --carte: #1a212b;
+    --couleur-surface: #1a212b;
+    --couleur-fond: #0f141a;
+    --couleur-texte: #eef2f6;
+    --couleur-texte-doux: #9eabba;
+    --couleur-bordure: #2c3643;
+    --vert: #1f9d55;
+    --vert-fonce: #5fd38d;
+    --vert-pale: rgba(31, 157, 85, 0.18);
+    --vert-bord: rgba(95, 211, 141, 0.45);
+    --ombre: none;
+    color: var(--couleur-texte);
+    color-scheme: dark;
+    scrollbar-color: #3a4553 transparent;
+  }
+
+  .pos-carte {
+    border: 1px solid #1f2731;
+  }
+
+  .pos-table {
+    border: 1px solid #1f2731;
+    background: #151b23;
+  }
+
+  .plat {
+    border-color: #26303c;
+    box-shadow: none;
+
+    &:hover {
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    &.choisi {
+      border-color: var(--vert);
+    }
+  }
+
+  .sans-photo {
+    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--teinte) 32%, #1a212b),
+      color-mix(in srgb, var(--teinte) 12%, #1a212b));
+  }
+
+  .vignette {
+    background: color-mix(in srgb, var(--teinte) 24%, #1a212b);
+  }
+
+
+  .pos input,
+  .pos select,
+  .pos textarea {
+    border-color: var(--couleur-bordure);
+    background: #0f141a;
+    color: var(--couleur-texte);
+  }
+
+  .recherche input {
+    background: transparent;
+  }
+
+  .pos .bouton {
+    --ton-fond: #222b36;
+    --ton-fond-survol: #2b3644;
+    --ton-texte: #e6ebf1;
+    --ton-bordure: #364252;
+  }
+
+  .bouton-vert.principal.bloque:disabled {
+    border-color: #5b2a2e;
+    background: #2a1719;
+    color: #fca5a5;
+  }
+
+  .bouton-en-ligne.alerte {
+    background: rgba(132, 85, 200, 0.25);
+  }
+
+  .pos .message.erreur {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+  }
+
+  .pos .message.avertissement {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.14);
+    color: #fcd34d;
+  }
+
+  .suggestions-clients {
+    background: #1a212b;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  }
+
+  .bandeau-en-ligne,
+  .bandeau-devis {
+    border-color: rgba(132, 85, 200, 0.45);
+    background: rgba(132, 85, 200, 0.18);
+    color: #ddd0fb;
+  }
+
+  .bandeau-echange {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.12);
+
+    &.VALIDE {
+      border-color: var(--vert-bord);
+      background: var(--vert-pale);
+    }
+
+    &.REFUSE,
+    &.ANNULE {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.12);
+    }
+  }
+
+  .bandeau-hors-ligne {
+    border-color: rgba(96, 165, 250, 0.4);
+    background: rgba(96, 165, 250, 0.12);
+    color: #bfdbfe;
+
+    &.coupe {
+      border-color: rgba(251, 146, 60, 0.45);
+      background: rgba(251, 146, 60, 0.14);
+      color: #fed7aa;
+    }
+  }
+
+  /* Composants de la barre et de la commande (bandeau de session, especes, remise). */
+  .pos ::ng-deep {
+    .etat-caisse { background: rgba(31, 157, 85, 0.18); color: #6ee7a0; }
+    .etat-caisse.fermee { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .etat-caisse.choix { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .etat-caisse select { background: #0f141a; color: var(--couleur-texte); }
+
+    .caisses-fermees .bouton {
+      --ton-fond: #222b36;
+      --ton-fond-survol: #2b3644;
+      --ton-texte: #e6ebf1;
+      --ton-bordure: #364252;
+    }
+
+    .select2-container--default .select2-selection--single {
+      border-color: var(--couleur-bordure);
+      background: #0f141a;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+      color: var(--couleur-texte);
+    }
+
+    .bouton-especes:not(:disabled) {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+    }
+
+    .bouton-remise:not(:disabled) {
+      border-color: rgba(31, 157, 85, 0.5);
+      background: rgba(31, 157, 85, 0.16);
+      color: #6ee7a0;
+    }
+
+    /* Les fenetres ouvertes depuis la barre restent claires, comme les autres. */
+    .voile-modale + .modale,
+    .modale {
+      --couleur-fond: #f4f6f9;
+      --couleur-surface: #ffffff;
+      --couleur-bordure: #e2e6ed;
+      --couleur-texte: #1f2733;
+      --couleur-texte-doux: #6b7684;
+      --carte: #ffffff;
+      --fond-pos: #f3f6f4;
+      --vert: #1e9e4a;
+      --vert-fonce: #157a38;
+      --vert-pale: #e6f5ea;
+      --vert-bord: #bfe3c9;
+      color: #1f2733;
+      color-scheme: light;
+    }
+
+    .modale input,
+    .modale select,
+    .modale textarea {
+      background: #fff;
+      color: #1f2733;
+    }
+  }
+}
+
+/* Telephone : boutons de la barre plus serres, pour tenir sur moins de lignes. */
+@media (max-width: 620px) {
+  .barre-recherche {
+    gap: 0.4rem;
+
+    .bouton-en-ligne {
+      height: 40px;
+      padding: 0 0.6rem;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------
+ * Photo plein cadre : l'image couvre toute la tuile, le nom, le prix et
+ * le stock s'ecrivent dessus, sur un degrade sombre qui les garde lisibles.
+ * ------------------------------------------------------------------ */
+.tuile-produit {
+  position: relative;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  aspect-ratio: 1 / 1;
+  min-height: 165px;
+  padding: 0.55rem 0.6rem 0.6rem;
+  overflow: hidden;
+  border-radius: calc(var(--arrondi) - 2px);
+  color: #fff;
+
+  .visuel {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .sans-photo {
+    font-size: 3.2rem;
+    align-items: flex-start;
+    padding-top: 12%;
+  }
+
+  /* Degrade du bas : le texte reste lisible sur toutes les photos. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 35% 0 0;
+    z-index: 1;
+    background: linear-gradient(to bottom, rgba(8, 12, 18, 0) 0%, rgba(8, 12, 18, 0.72) 45%, rgba(8, 12, 18, 0.92) 100%);
+    pointer-events: none;
+  }
+
+  .nom-produit,
+  .prix-produit,
+  .pied-produit {
+    position: relative;
+    z-index: 2;
+  }
+
+  .nom-produit {
+    min-height: 0;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  .prix-produit {
+    color: #fff;
+    font-size: 1.15rem;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+
+    small {
+      color: rgba(255, 255, 255, 0.8);
+    }
+  }
+
+  .quantite-prise {
+    z-index: 2;
+  }
+
+  /* Sur la photo, les pastilles sont toujours en version sombre. */
+  .stock-pastille {
+    backdrop-filter: blur(2px);
+
+    &.vert { background: rgba(22, 101, 52, 0.85); color: #bbf7d0; }
+    &.orange { background: rgba(146, 84, 0, 0.88); color: #fde68a; }
+    &.rouge { background: rgba(153, 27, 27, 0.88); color: #fecaca; }
+  }
+
+  .pastille-cat {
+    max-width: 100%;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(8, 12, 18, 0.7);
+    color: #fff;
+  }
+
+  .unites-produit {
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(91, 52, 176, 0.85);
+    color: #fff;
+  }
+}
+
+/* Le compteur sous la photo, quand le produit est dans la commande. */
+.plat > .compteur {
+  padding-top: 0.45rem;
+}
+
+/* Encaissement en un minimum de gestes : Entree valide, le recu peut s'imprimer seul. */
+.valider-encaissement kbd {
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.impression-auto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin: 0.2rem 0 0.8rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.astuce-suivant {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.78rem;
+  text-align: center;
 }

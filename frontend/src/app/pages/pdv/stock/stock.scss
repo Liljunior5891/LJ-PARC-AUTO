@@ -1,29 +1,5 @@
 /* Reapprovisionnement : onglets, commandes fournisseurs et alertes de stock. */
 
-.onglets-page {
-  display: flex;
-  gap: 0.25rem;
-  margin-bottom: 1rem;
-  border-bottom: 2px solid var(--couleur-bordure);
-
-  button {
-    margin-bottom: -2px;
-    padding: 0.65rem 1.1rem;
-    border: none;
-    border-bottom: 3px solid transparent;
-    background: none;
-    color: var(--couleur-texte-doux);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-
-    &.actif {
-      border-bottom-color: var(--couleur-primaire);
-      color: var(--couleur-primaire);
-    }
-  }
-}
-
 .titre-alerte {
   display: flex;
   align-items: center;
@@ -212,6 +188,7 @@ tr.cliquable {
 
 .bons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
   justify-content: flex-end;
 }

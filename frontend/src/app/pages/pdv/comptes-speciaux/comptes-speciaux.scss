@@ -1,0 +1,284 @@
+.carte + .carte {
+  margin-top: 1rem;
+}
+
+.actions-entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.entete-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+}
+
+.actions-ligne {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.vide {
+  color: #6b7684;
+  font-style: italic;
+}
+
+.negatif {
+  color: #b91c1c;
+}
+
+.positif {
+  color: #047857;
+}
+
+tr.choisi td {
+  background: #eef4ff;
+}
+
+tr.annule td {
+  color: #9aa3ad;
+  text-decoration: line-through;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #eceff3;
+  color: #4b5563;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0 1.2rem;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #e3e7ec;
+    border-radius: 10px;
+    background: #fafbfc;
+  }
+
+  span {
+    color: #6b7684;
+    font-size: 0.8rem;
+  }
+
+  strong {
+    font-size: 1.05rem;
+  }
+
+  .fort {
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+}
+
+.deux-colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 1.2rem;
+  margin-bottom: 1.2rem;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.puces {
+  margin: 0;
+  padding-left: 1.1rem;
+
+  li {
+    margin: 0.25rem 0;
+  }
+
+  small {
+    color: #6b7684;
+    margin-left: 0.3rem;
+  }
+}
+
+details {
+  margin-top: 0.6rem;
+  color: #6b7684;
+}
+
+.aide {
+  color: #6b7684;
+  font-size: 0.85rem;
+}
+
+.puces-choisies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.puce {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  font-size: 0.85rem;
+
+  button {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+    color: #6b7684;
+  }
+}
+
+.champ + .champ {
+  margin-top: 0.8rem;
+}
+
+
+.releve td:nth-child(2) {
+  min-width: 260px;
+  max-width: 420px;
+  white-space: normal;
+}
+
+.releve td:first-child {
+  white-space: nowrap;
+}
+
+.tableau-conteneur + .titre-section {
+  margin-top: 1.4rem;
+}
+
+.detail > .titre-section {
+  margin-top: 1.4rem;
+}
+
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.45rem 0;
+  font-weight: normal;
+  text-transform: none;
+}
+
+.etape {
+  margin: 1.1rem 0 0.5rem;
+  font-size: 0.95rem;
+  color: #1e3a8a;
+}
+
+.etape:first-child {
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------------------
+ * Assistant : financeurs et repartition du stock en grilles alignees,
+ * avec les memes champs que le reste du formulaire.
+ * --------------------------------------------------------------------- */
+.grille-financeurs,
+.repartition {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0.6rem;
+}
+
+.ligne-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 38px;
+  align-items: center;
+  gap: 0.5rem;
+
+  .champ {
+    margin: 0;
+  }
+}
+
+.avec-marge .ligne-grille {
+  grid-template-columns: minmax(0, 1fr) 120px 120px 38px;
+}
+
+.repartition .ligne-grille {
+  grid-template-columns: minmax(0, 1fr) 200px;
+
+  > label {
+    font-weight: 600;
+  }
+}
+
+/* En-tetes de colonnes, dans le style des libelles des champs. */
+.entete-grille span {
+  color: var(--couleur-texte-doux);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* Champ avec son unite (% ou F) dans la case, chiffres alignes a droite. */
+.saisie-unite {
+  position: relative;
+
+  input {
+    width: 100%;
+    padding-right: 2rem;
+    text-align: right;
+  }
+
+  > span {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    transform: translateY(-50%);
+    color: var(--couleur-texte-doux);
+    font-weight: 600;
+    pointer-events: none;
+  }
+}
+
+/* Bouton de retrait a la hauteur des champs. */
+.retirer-ligne {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.total-grille {
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--couleur-bordure);
+
+  span {
+    font-weight: 700;
+  }
+
+  strong {
+    padding-right: 0.75rem;
+    font-size: 1.05rem;
+    text-align: right;
+  }
+}

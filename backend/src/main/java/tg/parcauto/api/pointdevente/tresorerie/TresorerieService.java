@@ -65,6 +65,8 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
     private final tg.parcauto.api.pointdevente.reserve.FondsReserveService fondsReserve;
     /** Versements aux associes : ils sortent du coffre du gerant ou du compte de l'entreprise. */
     private final tg.parcauto.api.pointdevente.associe.DepotAssocieRepository depotsAssocies;
+    /** Retraits de capital des financeurs des produits finances (comptes speciaux). */
+    private final tg.parcauto.api.pointdevente.financement.RetraitCompteRepository retraitsComptes;
     /** Depots des clients par mobile money ou carte, et remboursements de depot par la banque. */
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientRepository depotsClients;
     /** Avances versees aux fournisseurs (coffre, banque) et remboursements d'avance (banque). */
@@ -478,6 +480,10 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
             versAssocies = versAssocies.add(d.getMontant());
             entrees.add(new MouvementCoffre(d.getSoumisLe(), d.getNumero(), libelleVersement(d), null, d.getMontant()));
         }
+        for (var r : retraitsComptes.versesPar(tg.parcauto.api.pointdevente.financement.RetraitCompte.Source.BANQUE)) {
+            versAssocies = versAssocies.add(r.getMontant());
+            entrees.add(new MouvementCoffre(r.instantVersement(), r.getNumero(), r.libelleTresorerie(), null, r.getMontant()));
+        }
         BigDecimal parApports = BigDecimal.ZERO;
         for (var a : apports.valides(tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.BANQUE)) {
             parApports = parApports.add(a.getMontant());
@@ -566,6 +572,11 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
                 mouvements.add(new MouvementCoffre(d.getSoumisLe(), d.getNumero(), libelleVersement(d), null, d.getMontant()));
             }
         }
+        for (var r : retraitsComptes.versesPar(tg.parcauto.api.pointdevente.financement.RetraitCompte.Source.COFFRE)) {
+            if (gerantId.equals(r.getCoffreId())) {
+                mouvements.add(new MouvementCoffre(r.instantVersement(), r.getNumero(), r.libelleTresorerie(), null, r.getMontant()));
+            }
+        }
         for (var a : apports.valides(tg.parcauto.api.pointdevente.apport.ApportPdv.Destination.COFFRE)) {
             if (gerantId.equals(a.getCoffreId())) {
                 mouvements.add(new MouvementCoffre(a.getEnregistreLe(), a.getNumero(), a.libelle(), a.getMontant(), null));
@@ -586,7 +597,8 @@ public class TresorerieService implements ReglagePdvService.ControleOptions {
     public BigDecimal solde(Long gerantId) {
         return remises.recuParCoffre(gerantId).add(apports.entreDansCoffre(gerantId)).subtract(degagements.sortiParCoffre(gerantId))
                 .subtract(depenses.sortiDuCoffre(gerantId)).subtract(reglementsFournisseurs.sortiDuCoffre(gerantId))
-                .subtract(depotsAssocies.sortiDuCoffre(gerantId)).subtract(avancesFournisseurs.sortiDuCoffre(gerantId));
+                .subtract(depotsAssocies.sortiDuCoffre(gerantId)).subtract(avancesFournisseurs.sortiDuCoffre(gerantId))
+                .subtract(retraitsComptes.sortiDuCoffre(gerantId));
     }
 
     /** Libelle d'un versement a un associe, dans le coffre comme sur le compte de l'entreprise. */

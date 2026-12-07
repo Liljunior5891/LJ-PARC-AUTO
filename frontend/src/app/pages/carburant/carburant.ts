@@ -6,10 +6,11 @@ import { Camion } from '../../core/models/models';
 import { CamionService } from '../../core/services/camion.service';
 import { CarburantService } from '../../core/services/carburant.service';
 import { datesDePeriode } from '../../shared/periodes';
+import { FiltrePeriode } from '../../shared/filtre-periode';
 
 @Component({
   selector: 'app-carburant',
-  imports: [FormsModule, DecimalPipe],
+  imports: [FiltrePeriode, FormsModule, DecimalPipe],
   templateUrl: './carburant.html'
 })
 export class Carburant implements OnInit {

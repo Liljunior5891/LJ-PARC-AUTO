@@ -35,6 +35,8 @@ export interface ApportPdv {
   annuleLe?: string | null;
   annuleParNom?: string | null;
   motifAnnulation?: string | null;
+  /** Compte special des produits finances que l'apport alimente. */
+  compteSpecialId?: number | null;
 }
 
 export interface ApporteurPdv {
@@ -65,6 +67,8 @@ export interface FormulaireApport {
   sessions: ChoixApport[];
   coffres: ChoixApport[];
   circuitActif: boolean;
+  /** Comptes speciaux des produits finances, avec les associes qui les financent. */
+  comptesSpeciaux: { id: number; libelle: string; associes: number[] }[];
 }
 
 export interface SaisieApport {
@@ -78,4 +82,5 @@ export interface SaisieApport {
   sessionId: number | null;
   coffreId: number | null;
   observations: string | null;
+  compteSpecialId: number | null;
 }

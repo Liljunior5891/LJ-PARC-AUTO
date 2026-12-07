@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { SANS_SUIVI } from '../operation/operation.interceptor';
 
-export type TypeNotificationPdv = 'VALIDATION' | 'APPEL' | 'ADDITION' | 'PRET' | 'BON' | 'CAISSE' | 'RETRAIT' | 'TRANSFERT' | 'HORS_LIGNE';
+export type TypeNotificationPdv = 'VALIDATION' | 'APPEL' | 'ADDITION' | 'PRET' | 'BON' | 'CAISSE' | 'RETRAIT' | 'TRANSFERT' | 'HORS_LIGNE' | 'FINANCEMENT';
 
 /** Evenement en attente pour le poste, tel que le serveur le decrit. */
 export interface NotificationPdv {
@@ -37,7 +37,8 @@ const MELODIES: Record<TypeNotificationPdv, number[]> = {
   CAISSE: [523, 784],
   RETRAIT: [784, 988],
   TRANSFERT: [587, 784, 587],
-  HORS_LIGNE: [659, 523, 659]
+  HORS_LIGNE: [659, 523, 659],
+  FINANCEMENT: [523, 659, 523]
 };
 
 /**

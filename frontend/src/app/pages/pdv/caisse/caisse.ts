@@ -5,6 +5,7 @@ import { catchError, forkJoin, of } from 'rxjs';
 import { CommandeEnLigne } from '../../../core/models/marketplace';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AffichageCaisseService } from '../../../core/services/affichage-caisse.service';
 import {
   ArticlePdv,
   CategoriePdv,
@@ -87,7 +88,7 @@ const unitesDeBase = (l: LignePanier) => l.quantite * (l.conditionnement?.coeffi
   imports: [FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv],
   templateUrl: './caisse.html',
   styleUrls: ['../commande/commande.scss', './caisse.scss'],
-  host: { '(document:keydown)': 'captureDouchette($event)' }
+  host: { '(document:keydown)': 'captureDouchette($event)', '[class.sombre]': 'affichage.sombre()' }
 })
 export class Caisse implements OnInit, OnDestroy {
   private readonly service = inject(PdvService);
@@ -103,6 +104,10 @@ export class Caisse implements OnInit, OnDestroy {
   readonly modes = MODES_PAIEMENT_PDV;
   readonly estGestionnaire = this.auth.aRole('ADMIN', 'GERANT');
   readonly vendeur = this.auth.utilisateur()?.nomComplet ?? '';
+  /** Theme sombre et menu replie, retenus sur ce poste. */
+  readonly affichage = inject(AffichageCaisseService);
+  /** Un poste de caisse a toujours la barre fine : le bouton « mode caisse » ne sert qu'aux autres. */
+  readonly estPoste = this.auth.estPoste();
 
   /** Session ouverte par un gerant sur laquelle le poste encaisse : indefinie tant qu'elle n'est pas lue, nulle si aucune. */
   private readonly sessions = inject(SessionTravailService);
@@ -129,6 +134,7 @@ export class Caisse implements OnInit, OnDestroy {
 
   private readonly saisie = viewChild<ElementRef<HTMLInputElement>>('saisie');
   private readonly champRecu = viewChild<ElementRef<HTMLInputElement>>('champRecu');
+  private readonly boutonClientSuivant = viewChild<ElementRef<HTMLButtonElement>>('clientSuivant');
   private readonly route = inject(ActivatedRoute);
   /** Confirmation des operations importantes (encaissement, commandes en ligne). */
   private readonly operation = inject(OperationService);
@@ -592,6 +598,7 @@ export class Caisse implements OnInit, OnDestroy {
    * unites (sac, tonne) fait d'abord choisir l'unite.
    */
   ajouter(article: ArticlePdv): void {
+    this.fermerVenteTerminee();
     if ((this.conditionnements().get(article.id)?.length ?? 0) > 0) {
       this.choixUnite.set(article);
       return;
@@ -602,6 +609,7 @@ export class Caisse implements OnInit, OnDestroy {
   /** Ajoute une unite (ou un conditionnement) au panier, si le stock le permet. */
   ajouterLigne(article: ArticlePdv, conditionnement: Conditionnement | null): void {
     this.choixUnite.set(null);
+    this.fermerVenteTerminee();
     const besoin = (conditionnement?.coefficient ?? 1) + this.unitesPrises(article.id);
     if (article.suiviStock && besoin > article.stockDisponible && !this.depassementPermis(article, besoin)) {
       this.signaler(`Stock insuffisant pour ${article.nom}${conditionnement ? ' (' + conditionnement.nom + ')' : ''}`);
@@ -1088,8 +1096,15 @@ export class Caisse implements OnInit, OnDestroy {
     };
     // Devis modifie : sa mise a jour part juste avant l'encaissement, sans seconde confirmation.
     const devisAMettreAJour = !!this.devisCharge() && this.devisModifie();
-    const accepte = await (devisAMettreAJour ? this.operation.confirmer(demande) : this.operation.demander(demande));
-    if (!accepte || this.enCours()) {
+    // Au comptant, la fenetre d'encaissement est deja la verification : pas de seconde question.
+    // Une vente a credit (de l'argent reste du) ou un devis a mettre a jour la gardent.
+    if (devisAMettreAJour || this.credit()) {
+      const accepte = await (devisAMettreAJour ? this.operation.confirmer(demande) : this.operation.demander(demande));
+      if (!accepte) {
+        return;
+      }
+    }
+    if (this.enCours()) {
       return;
     }
     this.enCours.set(true);
@@ -1297,6 +1312,11 @@ export class Caisse implements OnInit, OnDestroy {
     this.enCours.set(false);
     this.paiement.set(false);
     this.dernierTicket.set(ticket);
+    if (this.affichage.impressionAuto()) {
+      this.imprimer(ticket);
+    }
+    // Entree passe au client suivant ; scanner un produit aussi.
+    setTimeout(() => this.boutonClientSuivant()?.nativeElement.focus(), 50);
     this.bonsRetrait.set([]);
     if (this.multiLieux()) {
       this.lieuxService.retraitsDeLaVente(ticket.id).subscribe({ next: (b) => this.bonsRetrait.set(b) });
@@ -1416,6 +1436,14 @@ export class Caisse implements OnInit, OnDestroy {
       next: (pdf) => this.materiauxService.ouvrirPdf(pdf),
       error: () => this.erreurCommandes.set('Bon de livraison ' + b.numero + ' indisponible.')
     });
+  }
+
+  /** Premier produit du client suivant : l'ecran de la vente precedente se ferme seul. */
+  private fermerVenteTerminee(): void {
+    if (this.dernierTicket()) {
+      this.dernierTicket.set(null);
+      this.information.set(null);
+    }
   }
 
   nouvelleVente(): void {
@@ -1732,7 +1760,43 @@ export class Caisse implements OnInit, OnDestroy {
   captureDouchette(e: KeyboardEvent): void {
     const fenetreOuverte = this.paiement() || this.fenetreEnLigne() || !!this.choixUnite() || this.fenetreDevis()
       || this.nouveauClient() || !!this.compteOuvert();
+    if (!fenetreOuverte && !this.fenetreCommandes() && !this.fenetreRetour() && this.raccourci(e)) {
+      return;
+    }
+    // Fenetre d'encaissement : F9 valide, comme le bouton.
+    if (this.paiement() && e.key === 'F9') {
+      e.preventDefault();
+      void this.encaisser();
+      return;
+    }
+    // Vente terminee : F9 ou Echap passent au client suivant.
+    if (this.dernierTicket() && (e.key === 'F9' || e.key === 'Escape')) {
+      e.preventDefault();
+      this.nouvelleVente();
+      return;
+    }
     this.douchette.touche(e, !fenetreOuverte);
+  }
+
+  /** F2 : recherche ; F9 : encaisser ; Echap : vider la recherche. Vrai si la touche est prise. */
+  private raccourci(e: KeyboardEvent): boolean {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      this.saisie()?.nativeElement.focus();
+      return true;
+    }
+    if (e.key === 'F9') {
+      e.preventDefault();
+      if (this.session() && this.panier().length > 0) {
+        void this.ouvrirPaiement();
+      }
+      return true;
+    }
+    if (e.key === 'Escape' && this.recherche()) {
+      this.saisir('');
+      return true;
+    }
+    return false;
   }
 
   private refocaliser(): void {

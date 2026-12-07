@@ -352,6 +352,12 @@ export const routes: Routes = [
             title: 'Mon tableau de bord — Nova'
           },
           {
+            path: 'mes-produits-finances',
+            canActivate: [roleGuard('ASSOCIE')],
+            loadComponent: () => import('./pages/pdv/mes-produits-finances/mes-produits-finances').then((m) => m.MesProduitsFinancesPdv),
+            title: 'Mes produits finances — Nova'
+          },
+          {
             path: 'mon-compte',
             canActivate: [roleGuard('ASSOCIE')],
             data: { vue: 'compte' },
@@ -371,6 +377,13 @@ export const routes: Routes = [
             canActivate: [roleGuard('ADMIN', 'GERANT')],
             loadComponent: () => import('./pages/pdv/versements-associes/versements-associes').then((m) => m.VersementsAssociesPdv),
             title: 'Versements aux associes — Nova'
+          },
+          {
+            // Comptes speciaux des produits finances par les associes (administrateur ; le gerant consulte).
+            path: 'produits-finances',
+            canActivate: [roleGuard('ADMIN', 'GERANT')],
+            loadComponent: () => import('./pages/pdv/comptes-speciaux/comptes-speciaux').then((m) => m.ComptesSpeciauxPdv),
+            title: 'Produits finances — Nova'
           },
           {
             // Benefices des associes : l'administrateur voit tout, un associe sa seule part.

@@ -30,6 +30,12 @@ export interface SourceClients {
   aideDelai?: string;
   parId(id: number): Observable<ClientFormulaire>;
   parTelephone(telephone: string): Observable<ClientFormulaire[]>;
+  /** Fiches dont le nom ressemble : un doublon se repere aussi sans telephone. */
+  parNom?(nom: string): Observable<ClientFormulaire[]>;
+  /** Creation en version courte (type, nom, telephone, ville), le reste sous « Plus de details ». */
+  saisieCourte?: boolean;
+  /** Le telephone est exige a la creation (credit, relances). */
+  telephoneObligatoire?: boolean;
   creer(requete: RequeteFormulaire): Observable<ClientFormulaire>;
   modifier(id: number, requete: RequeteFormulaire): Observable<ClientFormulaire>;
   documents(clientId: number): Observable<DocumentParc[]>;
@@ -153,6 +159,9 @@ export function sourceClientsPdv(): SourceClients {
     aideDelai: 'Vide : delai par defaut des reglages.',
     parId: (id) => service.client(id).pipe(map(versFormulaire)),
     parTelephone: (telephone) => service.clientsParTelephone(telephone).pipe(map((l) => l.map(versFormulaire))),
+    parNom: (nom) => service.clients({ q: nom, size: 10 }).pipe(map((p) => p.content.map(versFormulaire))),
+    saisieCourte: true,
+    telephoneObligatoire: true,
     creer: (r) => service.creerClient(versRequetePdv(r)).pipe(map(versFormulaire)),
     modifier: (id, r) => service.modifierClient(id, versRequetePdv(r)).pipe(map(versFormulaire)),
     documents: (id) => service.documentsClient(id).pipe(map((p) => p.content)),

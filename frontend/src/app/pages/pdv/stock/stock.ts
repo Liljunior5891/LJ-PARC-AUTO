@@ -48,6 +48,11 @@ export class StockPdv implements OnInit {
   lieuId: number | null = null;
 
   readonly onglet = signal<'commandes' | 'mouvements' | 'lots'>('commandes');
+  readonly ongletsPage: { id: 'commandes' | 'mouvements' | 'lots'; libelle: string; icone: string }[] = [
+    { id: 'commandes', libelle: 'Commandes', icone: '🧾' },
+    { id: 'mouvements', libelle: 'Mouvements de stock', icone: '⇅' },
+    { id: 'lots', libelle: "Lots et cout d'achat", icone: '📦' }
+  ];
   readonly libellesStatut = LIBELLES_STATUT_COMMANDE_FOURNISSEUR;
   readonly libellesPaiement = LIBELLES_ETAT_PAIEMENT;
   readonly commandes = signal<Page<CommandeFournisseurResume> | null>(null);

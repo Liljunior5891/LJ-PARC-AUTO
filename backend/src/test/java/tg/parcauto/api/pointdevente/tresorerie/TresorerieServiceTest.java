@@ -73,8 +73,14 @@ class TresorerieServiceTest {
                 mock(tg.parcauto.api.pointdevente.vente.VenteRepository.class),
                 mock(tg.parcauto.api.pointdevente.materiaux.ReglementClientRepository.class),
                 mock(tg.parcauto.api.parc.document.StockageFichierService.class),
-                mock(tg.parcauto.api.pointdevente.reserve.FondsReserveService.class), versementsAssocies(),
+                mock(tg.parcauto.api.pointdevente.reserve.FondsReserveService.class), versementsAssocies(), retraitsComptes(),
                 mock(tg.parcauto.api.pointdevente.materiaux.DepotClientRepository.class), avancesFournisseurs(), apports());
+    }
+
+    private static tg.parcauto.api.pointdevente.financement.RetraitCompteRepository retraitsComptes() {
+        var r = mock(tg.parcauto.api.pointdevente.financement.RetraitCompteRepository.class);
+        when(r.sortiDuCoffre(any())).thenReturn(BigDecimal.ZERO);
+        return r;
     }
 
     private static tg.parcauto.api.pointdevente.apport.ApportPdvRepository apports() {

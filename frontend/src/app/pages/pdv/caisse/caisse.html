@@ -24,7 +24,7 @@
     <div class="barre-recherche">
       <label class="recherche">
         <span aria-hidden="true">⌕</span>
-        <input #saisie type="search" placeholder="Scanner un code-barres ou rechercher un produit..." autocomplete="off"
+        <input #saisie type="search" placeholder="Scanner ou rechercher (F2)" autocomplete="off"
                [ngModel]="recherche()" (ngModelChange)="saisir($event)" (keydown.enter)="valider()"
                aria-label="Code-barres ou nom du produit" />
       </label>
@@ -76,41 +76,43 @@
         @let pris = dansLePanier().get(a.id);
         @let rupture = a.suiviStock && a.stockDisponible <= 0;
         @let epuise = rupture && !depassementPermis(a, 1);
+        @let niveau = !a.suiviStock ? '' : rupture ? 'rouge' : a.stockBas ? 'orange' : 'vert';
         <article class="plat" [class.choisi]="!!pris" [class.epuise]="epuise">
-          <button type="button" class="visuel" [disabled]="epuise" (click)="ajouter(a)" [attr.aria-label]="'Ajouter ' + a.nom">
-            @if (a.image) {
-              <img [src]="a.image" [alt]="a.nom" loading="lazy" />
-            } @else {
-              <span class="sans-photo" [style.--teinte]="a.categorieCouleur || '#1e9e4a'" aria-hidden="true">
-                {{ a.categorieIcone || '🛍️' }}
-              </span>
-            }
-            @if (rupture) {
-              <span class="badge rupture">{{ a.stockReserve > 0 && physique(a) > 0 ? 'Tout reserve' : 'Epuise' }}</span>
-            } @else if (a.suiviStock && a.stockBas) {
-              <span class="badge">Plus que {{ a.stockDisponible | number: '1.0-0' }}</span>
-            }
+          <button type="button" class="tuile-produit" [disabled]="epuise" (click)="ajouter(a)" [attr.aria-label]="'Ajouter ' + a.nom">
+            <span class="visuel">
+              @if (a.image) {
+                <img [src]="a.image" [alt]="a.nom" loading="lazy" />
+              } @else {
+                <span class="sans-photo" [style.--teinte]="a.categorieCouleur || '#1e9e4a'" aria-hidden="true">
+                  {{ a.categorieIcone || '🛍️' }}
+                </span>
+              }
+              @if (pris) {
+                <span class="quantite-prise" aria-hidden="true">×{{ pris.quantite | number: '1.0-3' }}</span>
+              }
+            </span>
+            <span class="nom-produit">{{ a.nom }}</span>
+            <span class="prix-produit">{{ a.prixVente | number: '1.0-0' }} F@if (a.unite) {<small> / {{ a.unite }}</small>}</span>
+            <span class="pied-produit">
+              @if (niveau) {
+                <span [class]="'stock-pastille ' + niveau">
+                  @if (rupture) { {{ a.stockReserve > 0 && physique(a) > 0 ? 'Tout reserve' : 'Epuise' }} }
+                  @else { {{ a.stockDisponible | number: '1.0-3' }} en stock }
+                </span>
+              } @else if (a.categorieNom) {
+                <small class="pastille-cat" [style.--teinte]="a.categorieCouleur || '#1e9e4a'">{{ a.categorieNom }}</small>
+              }
+              @if (conditionnementsDe(a).length) {
+                <small class="unites-produit" [title]="conditionnementsDe(a).length + ' autre(s) unite(s) de vente'">+{{ conditionnementsDe(a).length }} unite(s)</small>
+              }
+            </span>
           </button>
-          <h3>{{ a.nom }}</h3>
-          @if (conditionnementsDe(a).length) {
-            <small class="unites-produit">{{ a.unite || 'unite' }} · {{ conditionnementsDe(a).length }} autre(s) unite(s)</small>
-          }
-          <div class="prix-ligne">
-            <strong>{{ a.prixVente | number: '1.0-0' }} F@if (a.unite) {<small> / {{ a.unite }}</small>}</strong>
-            @if (a.suiviStock && !rupture && !a.stockBas) {
-              <small class="stock-produit">{{ a.stockDisponible | number: '1.0-3' }} disponible(s)</small>
-            } @else if (a.categorieNom) {
-              <small class="pastille-cat" [style.--teinte]="a.categorieCouleur || '#1e9e4a'">{{ a.categorieNom }}</small>
-            }
-          </div>
           @if (pris) {
             <div class="compteur">
               <button type="button" aria-label="Retirer un" (click)="changerQuantite(pris, pris.quantite - 1)">−</button>
               <span>{{ pris.quantite | number: '1.0-3' }}</span>
               <button type="button" aria-label="Ajouter un" (click)="ajouter(a)">+</button>
             </div>
-          } @else {
-            <button type="button" class="ajouter" [disabled]="epuise" (click)="ajouter(a)">Ajouter</button>
           }
         </article>
       } @empty {
@@ -134,9 +136,18 @@
         <h2>Commande en cours</h2>
         <small>{{ vendeur }} · {{ nombreArticles() | number: '1.0-3' }} article(s)</small>
       </div>
-      @if (panier().length > 0) {
-        <button type="button" class="carre" (click)="viderPanier()" aria-label="Vider la commande" title="Vider la commande">🗑</button>
-      }
+      <span class="outils-affichage">
+        <button type="button" class="carre" (click)="affichage.basculerSombre()"
+                [title]="affichage.sombre() ? 'Passer en theme clair' : 'Passer en theme sombre'"
+                [attr.aria-label]="affichage.sombre() ? 'Passer en theme clair' : 'Passer en theme sombre'">{{ affichage.sombre() ? '☀' : '☾' }}</button>
+        @if (!estPoste && !affichage.compacte()) {
+          <button type="button" class="carre" (click)="affichage.basculerCompacte()"
+                  title="Mode caisse : replier le menu" aria-label="Mode caisse : replier le menu">⛶</button>
+        }
+        @if (panier().length > 0) {
+          <button type="button" class="carre" (click)="viderPanier()" aria-label="Vider la commande" title="Vider la commande">🗑</button>
+        }
+      </span>
     </header>
 
     <app-bandeau-session />
@@ -296,12 +307,18 @@
     }
 
     @if (!session()) {
-      <button type="button" class="bouton-vert principal" disabled>
-        {{ session() === null ? 'Caisse fermee' : 'Choisissez votre caisse' }}
+      <button type="button" class="bouton-vert principal bloque" disabled>
+        <span aria-hidden="true">🔒</span>
+        <span>{{ session() === null ? 'Caisse fermee' : 'Choisissez votre caisse' }}
+          <small>{{ session() === null ? 'Ouvrez une caisse pour encaisser' : 'Choisissez-la en haut de la commande' }}</small></span>
       </button>
     } @else {
-      <button type="button" class="bouton-vert principal" [disabled]="panier().length === 0" (click)="ouvrirPaiement()">
-        {{ panier().length === 0 ? 'Choisissez des produits' : 'Encaisser ' + (total() | number: '1.0-0') + ' F' }}
+      <button type="button" class="bouton-vert principal" [class.attente]="panier().length === 0" [disabled]="panier().length === 0" (click)="ouvrirPaiement()">
+        @if (panier().length === 0) {
+          Choisissez des produits
+        } @else {
+          Encaisser {{ total() | number: '1.0-0' }} F <kbd>F9</kbd>
+        }
       </button>
     }
   </aside>
@@ -713,6 +730,7 @@
         <button class="bouton secondaire annuler" type="button" (click)="paiement.set(false)">Retour</button>
         <button class="bouton-vert valider-encaissement" type="submit" [disabled]="enCours() || !paiementPossible()">
           {{ enCours() ? 'Enregistrement...' : (credit() ? 'Valider a credit' : 'Encaisser ' + (aPayer() | number: '1.0-0') + ' F') }}
+          @if (!enCours()) { <kbd>Entree</kbd> }
         </button>
       </div>
     </form>
@@ -769,10 +787,16 @@
         }
       </div>
 
-      <button class="bouton-vert client-suivant" type="button" (click)="nouvelleVente()">
+      <label class="impression-auto">
+        <input type="checkbox" [checked]="affichage.impressionAuto()" (change)="affichage.basculerImpressionAuto()" />
+        <span>Imprimer le recu a chaque vente</span>
+      </label>
+
+      <button #clientSuivant class="bouton-vert client-suivant" type="button" (click)="nouvelleVente()">
         Client suivant
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
       </button>
+      <small class="astuce-suivant">Entree, ou scannez directement le premier produit du client suivant.</small>
     </div>
   </app-modale>
 }

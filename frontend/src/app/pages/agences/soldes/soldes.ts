@@ -9,6 +9,7 @@ import { LogoService } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 /** Comptes sans solde d'ouverture : ils sont alimentes depuis la caisse generale. */
 const SANS_OUVERTURE: TypeCompte[] = ['CAISSE_CAISSIER', 'PETITE_CAISSE'];
@@ -37,7 +38,7 @@ const FAMILLES: Record<FamilleCompte, string> = {
  */
 @Component({
   selector: 'app-soldes-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, LogoService, Modale, SuiteListe],
+  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, RouterLink, LogoService, Modale, SuiteListe],
   templateUrl: './soldes.html',
   styleUrl: './soldes.scss'
 })

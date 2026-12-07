@@ -3,6 +3,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InstallationService } from '../../core/services/installation.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { AffichageCaisseService, ecranDeCaisse } from '../../core/services/affichage-caisse.service';
 import { environment } from '../../../environments/environment';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { IconeTrait } from '../../shared/icone-trait';
@@ -17,6 +18,7 @@ export class Login {
   private readonly fb = inject(FormBuilder);
   readonly installation = inject(InstallationService);
   private readonly auth = inject(AuthService);
+  private readonly affichageCaisse = inject(AffichageCaisseService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   /** Page commune a toutes les entreprises : elle porte la marque de la plateforme. */
@@ -108,6 +110,12 @@ export class Login {
 
   private entrer(): void {
     const retour = this.route.snapshot.queryParamMap.get('retour') ?? this.auth.pageAccueil();
+    // Caisse ou poste de travail : il s'ouvre en plein ecran. Le clic sur « Se connecter »
+    // vient d'avoir lieu, le navigateur l'accorde encore ; sinon l'ecran le reprend au premier geste.
+    this.affichageCaisse.reprendrePleinEcran();
+    if (this.auth.estPoste() || ecranDeCaisse(retour)) {
+      this.affichageCaisse.entrerPleinEcran();
+    }
     void this.router.navigateByUrl(retour);
   }
 }

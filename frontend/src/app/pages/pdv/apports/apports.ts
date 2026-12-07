@@ -12,7 +12,8 @@ import {
 } from '../../../core/models/apports-pdv';
 import { ApportsPdvService } from '../../../core/services/apports-pdv.service';
 import { Modale } from '../../../shared/modale';
-import { PERIODES, Periode, datesDePeriode } from '../../../shared/periodes';
+import { datesDePeriode } from '../../../shared/periodes';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 /** Formulaire de saisie d'un apport. */
 interface Saisie {
@@ -28,6 +29,8 @@ interface Saisie {
   reference: string;
   observations: string;
   fichier: File | null;
+  /** Compte special des produits finances, si l'apport sert a les acheter. */
+  compteSpecialId: number | null;
 }
 
 /**
@@ -37,16 +40,14 @@ interface Saisie {
  */
 @Component({
   selector: 'app-apports-pdv',
-  imports: [DatePipe, DecimalPipe, LowerCasePipe, FormsModule, Modale, RouterLink],
+  imports: [FiltrePeriode, DatePipe, DecimalPipe, LowerCasePipe, FormsModule, Modale, RouterLink],
   templateUrl: './apports.html',
   styleUrl: './apports.scss'
 })
 export class ApportsPdv implements OnInit {
   private readonly service = inject(ApportsPdvService);
 
-  readonly periodes = PERIODES.filter((p) => p.valeur !== 'PERSONNALISEE');
   readonly modes = MODES_VERSEMENT_APPORT;
-  periode: Periode = 'CE_MOIS';
   filtre = datesDePeriode('CE_MOIS');
 
   readonly synthese = signal<SyntheseApports | null>(null);
@@ -62,11 +63,6 @@ export class ApportsPdv implements OnInit {
   readonly erreurAnnulation = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.charger();
-  }
-
-  changerPeriode(): void {
-    this.filtre = datesDePeriode(this.periode);
     this.charger();
   }
 
@@ -104,7 +100,8 @@ export class ApportsPdv implements OnInit {
           dateApport: datesDePeriode('AUJOURDHUI').du,
           reference: '',
           observations: '',
-          fichier: null
+          fichier: null,
+          compteSpecialId: null
         });
       },
       error: (e) => this.erreur.set(e?.error?.message ?? 'Ouverture du formulaire impossible.')
@@ -117,6 +114,15 @@ export class ApportsPdv implements OnInit {
     if (destination !== 'BANQUE') {
       s.modeVersement = 'ESPECES';
     }
+  }
+
+  /** Comptes speciaux que l'associe choisi finance. */
+  comptesDe(s: Saisie): { id: number; libelle: string }[] {
+    const associe = s.apporteur;
+    if (associe === null || associe === 'autre') {
+      return [];
+    }
+    return (this.formulaire()?.comptesSpeciaux ?? []).filter((c) => c.associes.includes(associe));
   }
 
   choisirFichier(s: Saisie, evenement: Event): void {
@@ -157,7 +163,8 @@ export class ApportsPdv implements OnInit {
       destination: s.destination,
       sessionId: s.destination === 'CAISSE' ? s.sessionId : null,
       coffreId: s.destination === 'COFFRE' ? s.coffreId : null,
-      observations: s.observations.trim() || null
+      observations: s.observations.trim() || null,
+      compteSpecialId: s.apporteur === 'autre' ? null : s.compteSpecialId
     }).subscribe({
       next: (a) => {
         const fin = () => {

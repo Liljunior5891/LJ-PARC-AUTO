@@ -7,20 +7,8 @@ import { AgencesService } from '../../../core/services/agences.service';
 import { MaCaisseAgence } from '../caisses/ma-caisse-agence';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { grosMontant } from '../../../shared/montant';
-import { Periode, dateIso, datesDePeriode } from '../../../shared/periodes';
+import { PERIODES, Periode, datesDePeriode } from '../../../shared/periodes';
 
-/** Periodes du cahier des charges : aujourd'hui, hier, semaine, mois, mois precedent, annee, personnalisee. */
-type PeriodeAgence = Periode | 'MOIS_PRECEDENT';
-
-const PERIODES_AGENCE: { valeur: PeriodeAgence; libelle: string }[] = [
-  { valeur: 'AUJOURDHUI', libelle: 'Aujourd\'hui' },
-  { valeur: 'HIER', libelle: 'Hier' },
-  { valeur: 'CETTE_SEMAINE', libelle: 'Cette semaine' },
-  { valeur: 'CE_MOIS', libelle: 'Ce mois' },
-  { valeur: 'MOIS_PRECEDENT', libelle: 'Mois precedent' },
-  { valeur: 'CETTE_ANNEE', libelle: 'Cette annee' },
-  { valeur: 'PERSONNALISEE', libelle: 'Entre deux dates...' }
-];
 
 /** Geometrie commune des graphiques (unites du viewBox SVG). */
 const LARGEUR = 640;
@@ -50,7 +38,7 @@ interface Barre { x: number; y: number; largeur: number; hauteur: number; chemin
 export class TableauBordAgencesPage implements OnInit {
   readonly service = inject(AgencesService);
   private readonly locale = inject(LOCALE_ID);
-  readonly periodes = PERIODES_AGENCE;
+  readonly periodes = PERIODES;
   readonly circonference = CIRCONFERENCE;
   readonly opt = attributsOption;
   /** Caissier sans le droit de voir toutes les operations : le tableau de bord ne montre que les siennes. */
@@ -68,7 +56,7 @@ export class TableauBordAgencesPage implements OnInit {
   readonly caissiers = signal<{ id: number; nom: string }[]>([]);
   readonly alertes = signal<AlerteAgence[]>([]);
 
-  periode: PeriodeAgence = 'CE_MOIS';
+  periode: Periode = 'CE_MOIS';
   du = datesDePeriode('CE_MOIS').du;
   au = datesDePeriode('CE_MOIS').au;
   agenceId: number | null = null;
@@ -113,11 +101,7 @@ export class TableauBordAgencesPage implements OnInit {
   }
 
   changerPeriode(): void {
-    if (this.periode === 'MOIS_PRECEDENT') {
-      const d = new Date();
-      this.du = dateIso(new Date(d.getFullYear(), d.getMonth() - 1, 1));
-      this.au = dateIso(new Date(d.getFullYear(), d.getMonth(), 0));
-    } else if (this.periode !== 'PERSONNALISEE') {
+    if (this.periode !== 'PERSONNALISEE') {
       const p = datesDePeriode(this.periode);
       this.du = p.du;
       this.au = p.au;

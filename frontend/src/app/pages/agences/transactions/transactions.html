@@ -18,19 +18,7 @@
 
 <section class="carte barre-filtres">
   <div class="filtres-ligne">
-    <div class="choix-periode">
-      <select [ngModel]="portee" (ngModelChange)="changerPortee($event)" aria-label="Periode observee">
-        @for (p of portees; track p.valeur) { <option [value]="p.valeur">{{ p.libelle }}</option> }
-      </select>
-    </div>
-    @if (portee === 'PERSONNALISEE') {
-      <div class="dates-periode" [class.invalides]="(f.du ?? '') > (f.au ?? '')">
-        <span>Du</span>
-        <input type="date" [max]="f.au" [(ngModel)]="f.du" (change)="filtrer()" aria-label="Du" />
-        <span>au</span>
-        <input type="date" [min]="f.du" [(ngModel)]="f.au" (change)="filtrer()" aria-label="Au" />
-      </div>
-    }
+    <app-filtre-periode [(du)]="f.du" [(au)]="f.au" (choisi)="filtrer()" />
     @if ((service.moi()?.agences?.length ?? 0) > 1) {
       <div class="filtre">
         <select [(ngModel)]="f.agenceId" (ngModelChange)="filtrer()" aria-label="Agence">

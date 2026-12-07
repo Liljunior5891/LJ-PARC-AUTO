@@ -153,6 +153,15 @@ export class RapportsPdv implements OnInit {
   });
 
   readonly aDesTotaux = computed(() => Object.keys(this.rapport()?.totaux ?? {}).length > 0);
+  /** Colonnes qui ont au moins une valeur : une colonne vide partout (la table, hors restaurant) est masquee. */
+  readonly colonnes = computed(() => {
+    const r = this.rapport();
+    if (!r) {
+      return [];
+    }
+    const rempli = (v: unknown) => v !== null && v !== undefined && v !== '';
+    return r.colonnes.filter((c) => !r.lignes.length || r.lignes.some((l) => rempli(l[c.cle])) || rempli(r.totaux?.[c.cle]));
+  });
 
   ngOnInit(): void {
     const parametres = this.route.snapshot.queryParamMap;

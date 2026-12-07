@@ -55,6 +55,7 @@ public class AssocieService {
     private final CategorieRepository categorieRepository;
     private final VenteRepository venteRepository;
     private final ReglagePdvService reglages;
+    private final tg.parcauto.api.pointdevente.financement.MouvementsFinancesRepository mouvementsStock;
 
     // ------------------------------------------------------------------ dto
 
@@ -112,6 +113,25 @@ public class AssocieService {
     }
 
     /** Remplace les rattachements d'un associe, apres controle des 100 % par produit. */
+    /**
+     * Parts de marge d'un associe sur les produits et categories donnes (celles d'un
+     * compte special) : ses autres parts restent ; un taux nul retire la part.
+     */
+    public Associe fixerParts(Long associeId, java.util.Collection<Long> articles, java.util.Collection<Long> categories,
+                              BigDecimal taux) {
+        List<PartRequete> gardees = new ArrayList<>(repository.findByAssocieId(associeId).stream()
+                .filter(p -> p.getArticle() != null ? !articles.contains(p.getArticle().getId())
+                        : !categories.contains(p.getCategorie().getId()))
+                .map(p -> new PartRequete(p.getArticle() == null ? null : p.getArticle().getId(),
+                        p.getCategorie() == null ? null : p.getCategorie().getId(), p.getTaux()))
+                .toList());
+        if (taux != null && taux.signum() > 0) {
+            articles.forEach(a -> gardees.add(new PartRequete(a, null, taux)));
+            categories.forEach(c -> gardees.add(new PartRequete(null, c, taux)));
+        }
+        return remplacerParts(associeId, gardees);
+    }
+
     public Associe remplacerParts(Long associeId, List<PartRequete> demandes) {
         reglages.exigerAssocies();
         Utilisateur associe = comptesAssocies().stream().filter(u -> u.getId().equals(associeId)).findFirst()
@@ -199,6 +219,31 @@ public class AssocieService {
                         p.getArticle() != null ? "Produit" : "Categorie " + p.getCategorie().getNom()));
             }
         }
+        // Pertes, casse et manques d'inventaire (moins les surplus) : une marge negative du produit,
+        // partagee selon les memes taux. Elle rembourse le compte special qui financait le produit.
+        Map<Long, BigDecimal> pertes = pertesNettes(debut, fin);
+        if (!pertes.isEmpty()) {
+            Map<Long, Article> concernes = articleRepository.findAllById(pertes.keySet()).stream()
+                    .collect(Collectors.toMap(Article::getId, Function.identity()));
+            for (Map.Entry<Long, BigDecimal> e : pertes.entrySet()) {
+                BigDecimal perte = e.getValue();
+                marge = marge.subtract(perte);
+                Article article = concernes.get(e.getKey());
+                if (article == null) {
+                    continue;
+                }
+                for (Map.Entry<Long, AssociePart> t : tauxEffectifs(parts, article).entrySet()) {
+                    AssociePart p = t.getValue();
+                    BigDecimal part = perte.negate().multiply(p.getTaux()).divide(CENT, 2, RoundingMode.HALF_UP);
+                    totalParts = totalParts.add(part);
+                    parAssocie.computeIfAbsent(t.getKey(), k -> new ArrayList<>()).add(new LigneBenefice(
+                            article.getId(), article.getNom() + (perte.signum() > 0 ? " — pertes et casse" : " — surplus d'inventaire"),
+                            article.getCategorie() == null ? null : article.getCategorie().getNom(),
+                            BigDecimal.ZERO, BigDecimal.ZERO, perte, perte.negate(), p.getTaux(), part,
+                            p.getArticle() != null ? "Produit" : "Categorie " + p.getCategorie().getNom()));
+                }
+            }
+        }
         for (Utilisateur u : comptesAssocies()) {
             List<LigneBenefice> lignes = parAssocie.getOrDefault(u.getId(), List.of());
             resultat.add(new BeneficeAssocie(u.getId(), u.nomComplet(), u.getEmail(),
@@ -211,6 +256,20 @@ public class AssocieService {
     }
 
     // ------------------------------------------------------------ internes
+
+    /** Perte nette de chaque produit sur la periode : sorties hors vente au cout, moins les surplus d'inventaire. */
+    private Map<Long, BigDecimal> pertesNettes(Instant debut, Instant fin) {
+        Map<Long, BigDecimal> pertes = new HashMap<>();
+        for (Object[] l : mouvementsStock.pertesParArticle(debut, fin)) {
+            pertes.merge((Long) l[0], (BigDecimal) l[1], BigDecimal::add);
+        }
+        for (Object[] l : mouvementsStock.surplusParArticle(debut, fin)) {
+            pertes.merge((Long) l[0], ((BigDecimal) l[1]).negate(), BigDecimal::add);
+        }
+        pertes.replaceAll((k, v) -> v.setScale(2, RoundingMode.HALF_UP));
+        pertes.values().removeIf(v -> v.signum() == 0);
+        return pertes;
+    }
 
     /** Compte au profil ASSOCIE de l'entreprise, ou introuvable. */
     Utilisateur compteAssocie(Long id) {

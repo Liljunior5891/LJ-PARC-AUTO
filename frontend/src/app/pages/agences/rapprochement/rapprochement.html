@@ -34,12 +34,7 @@
   <section class="carte">
     <header class="tete">
       <h2>{{ o.service }} — commissions en attente</h2>
-      <div class="dates-periode">
-        <span>Du</span>
-        <input type="date" [(ngModel)]="du" (change)="filtrer()" aria-label="Du" />
-        <span>au</span>
-        <input type="date" [(ngModel)]="au" (change)="filtrer()" aria-label="Au" />
-      </div>
+      <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="filtrer()" />
     </header>
     @if (commissions(); as p) {
       <div class="tableau-conteneur">

@@ -36,13 +36,9 @@
         </select>
       </div>
     }
-    <div class="champ">
-      <label for="debut">Du</label>
-      <input id="debut" type="date" [(ngModel)]="debut" [disabled]="!!sessionId" (change)="filtrer()" />
-    </div>
-    <div class="champ">
-      <label for="fin">Au</label>
-      <input id="fin" type="date" [(ngModel)]="fin" [disabled]="!!sessionId" (change)="filtrer()" />
+    <div class="champ champ-periode">
+      <label>Periode</label>
+      <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="filtrer()" [desactive]="!!sessionId" />
     </div>
   </div>
 

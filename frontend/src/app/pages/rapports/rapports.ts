@@ -5,8 +5,7 @@ import { RapportPdfDisponible } from '../../core/models/pilotage';
 import { Camion } from '../../core/models/models';
 import { CamionService } from '../../core/services/camion.service';
 import { PilotageService } from '../../core/services/pilotage.service';
-import { CHOIX_PERIODES, ChoixPeriode, periodeCourante } from '../../shared/periode';
-import { datesDePeriode } from '../../shared/periodes';
+import { PERIODES, Periode, datesDePeriode, periodeDesDates } from '../../shared/periodes';
 
 /**
  * Menu Rapports (chapitre 35).
@@ -193,27 +192,19 @@ export class Rapports implements OnInit, OnDestroy {
 
   /** Raccourcis de periode : le mois, le trimestre ou l'annee en cours. */
   /** Options du filtre de periode. */
-  readonly choixPeriodes = CHOIX_PERIODES;
+  readonly choixPeriodes = PERIODES;
 
   /** Raccourci correspondant aux dates saisies, ou « personnalisee ». */
-  periodeCourante(): ChoixPeriode {
-    return periodeCourante(this.debut, this.fin);
+  periodeCourante(): Periode {
+    return periodeDesDates(this.debut, this.fin);
   }
 
-  periodeRapide(portee: ChoixPeriode): void {
-    // « Dates personnalisees » laisse les dates telles quelles : on les modifie a cote.
-    if (portee === 'personnalisee') {
+  periodeRapide(portee: Periode): void {
+    // « Entre deux dates » laisse les dates telles quelles : on les modifie a cote.
+    if (portee === 'PERSONNALISEE') {
       return;
     }
-    const aujourdhui = new Date();
-    const debut =
-      portee === 'mois'
-        ? new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), 1)
-        : portee === 'trimestre'
-          ? new Date(aujourdhui.getFullYear(), Math.floor(aujourdhui.getMonth() / 3) * 3, 1)
-          : new Date(aujourdhui.getFullYear(), 0, 1);
-    this.debut = this.iso(debut);
-    this.fin = this.aujourdhui();
+    ({ du: this.debut, au: this.fin } = datesDePeriode(portee));
     this.marquerPerime();
   }
 
@@ -251,16 +242,8 @@ export class Rapports implements OnInit, OnDestroy {
     }
   }
 
-  private aujourdhui(): string {
-    return this.iso(new Date());
-  }
 
   /** Date locale au format ISO : toISOString decalerait d'un jour. */
-  private iso(date: Date): string {
-    const mois = `${date.getMonth() + 1}`.padStart(2, '0');
-    const jour = `${date.getDate()}`.padStart(2, '0');
-    return `${date.getFullYear()}-${mois}-${jour}`;
-  }
 }
 
 /** Le PDF affiche et ce qu'il faut pour le relire ou l'enregistrer. */

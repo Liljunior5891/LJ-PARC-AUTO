@@ -159,6 +159,11 @@ export class FormulaireClient implements OnInit {
   /** Creer quand meme (homonyme ou numero partage), apres avoir vu les fiches existantes. */
   private doublonsVus = false;
   readonly erreur = signal<string | null>(null);
+  /** Creation courte : la suite de la fiche est ouverte a la demande. */
+  readonly details = signal(false);
+  readonly court = computed(() => !!this.source.saisieCourte && this.clientId() === null && !this.details());
+  /** Pourquoi les fiches proposees ressemblent a celle saisie. */
+  readonly motifDoublon = signal('');
   /** Pieces deja enregistrees pour ce client (modification). */
   readonly documents = signal<DocumentParc[]>([]);
   readonly pieces = signal<PieceSaisie[]>([]);
@@ -213,6 +218,9 @@ export class FormulaireClient implements OnInit {
       }
     } else if (!v.raisonSociale?.trim()) {
       manquants.push(this.profil().libelleNom.toLowerCase());
+    }
+    if (this.source.telephoneObligatoire && this.clientId() === null && !v.telephone?.trim()) {
+      manquants.push('le telephone');
     }
     if (this.formulaire.controls.email.invalid) {
       manquants.push('un email valide');
@@ -330,20 +338,22 @@ export class FormulaireClient implements OnInit {
     }
     const id = this.clientId();
     const telephone = this.formulaire.controls.telephone.value.trim();
-    if (id === null && telephone && !this.doublonsVus) {
+    const nom = this.nomSaisi();
+    if (id === null && (telephone || nom) && !this.doublonsVus) {
       this.enregistrement.set(true);
-      this.source.parTelephone(telephone).subscribe({
-        next: (existants) => {
-          this.enregistrement.set(false);
-          if (existants.length) {
-            this.doublons.set(existants);
-          } else {
-            this.doublonsVus = true;
-            this.enregistrer();
-          }
-        },
-        error: () => {
-          this.enregistrement.set(false);
+      const parTelephone = telephone ? this.source.parTelephone(telephone).pipe(catchError(() => of([]))) : of([]);
+      const parNom = nom && this.source.parNom
+        ? this.source.parNom(nom).pipe(map((l) => l.filter((c) => memeNom(c.raisonSociale, nom))), catchError(() => of([])))
+        : of([]);
+      forkJoin([parTelephone, parNom]).subscribe(([memeTelephone, memeNomListe]) => {
+        this.enregistrement.set(false);
+        const vus = new Set<number>();
+        const existants = [...memeTelephone, ...memeNomListe].filter((c) => !vus.has(c.id) && !!vus.add(c.id));
+        if (existants.length) {
+          this.motifDoublon.set(memeTelephone.length && memeNomListe.length ? 'Ce nom et ce numero sont deja enregistres'
+            : memeTelephone.length ? 'Ce numero de telephone est deja enregistre' : 'Un client porte deja ce nom');
+          this.doublons.set(existants);
+        } else {
           this.doublonsVus = true;
           this.enregistrer();
         }
@@ -387,6 +397,12 @@ export class FormulaireClient implements OnInit {
   }
 
   /** Homonyme ou numero partage : la nouvelle fiche est creee malgre tout. */
+  /** Nom tel qu'il s'affichera : nom et prenoms d'une personne, sinon la raison sociale. */
+  private nomSaisi(): string {
+    const v = this.formulaire.getRawValue();
+    return (this.profil().personne ? `${v.nom} ${v.prenoms}` : v.raisonSociale).trim().replace(/\s+/g, ' ');
+  }
+
   creerQuandMeme(): void {
     this.doublons.set([]);
     this.doublonsVus = true;
@@ -468,4 +484,10 @@ export class FormulaireClient implements OnInit {
     const pris = new Set([...liste.map((piece) => piece.type), ...this.documents().map((d) => d.type)]);
     return permises.find((type) => !pris.has(type)) ?? permises[permises.length - 1];
   }
+}
+
+/** Meme nom, a la casse, aux accents et aux espaces pres. */
+function memeNom(a: string | null | undefined, b: string): boolean {
+  const normal = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return !!a && normal(a) === normal(b);
 }

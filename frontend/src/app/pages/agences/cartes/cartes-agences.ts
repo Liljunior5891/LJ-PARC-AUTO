@@ -10,6 +10,7 @@ import { OngletsInclines } from '../../../shared/onglets-inclines';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { BANQUES_UEMOA } from '../../../shared/banques-uemoa';
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 type Onglet = 'ventes' | 'stock';
 
@@ -21,7 +22,7 @@ type Onglet = 'ventes' | 'stock';
  */
 @Component({
   selector: 'app-cartes-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines, SuiteListe],
+  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines, SuiteListe],
   templateUrl: './cartes-agences.html',
   styleUrl: './cartes-agences.scss'
 })

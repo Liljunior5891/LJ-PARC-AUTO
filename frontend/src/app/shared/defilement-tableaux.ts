@@ -6,9 +6,11 @@ const HAUTEUR_MINIMALE = 280;
 const MARGE_BASSE = 24;
 
 /**
- * Defilement interne des tableaux, sur tous les ecrans.
+ * Defilement interne des listes en cartes (`.liste-defilante`), sur tous les ecrans.
+ * Les tableaux (`.tableau-conteneur`) ne defilent plus en interne : toutes leurs
+ * lignes s'affichent et c'est la page qui defile.
  * <p>
- * Chaque `.tableau-conteneur` (et chaque liste en cartes `.liste-defilante`) recoit la hauteur qui reste dans la fenetre sous
+ * Chaque liste en cartes recoit la hauteur qui reste dans la fenetre sous
  * ce qui le precede (filtres, totaux), moins ce qui le suit dans sa carte
  * (pagination) : la page tient a l'ecran et seules les lignes defilent, sous un
  * entete de colonnes fige. La hauteur est recalculee quand le contenu change
@@ -42,7 +44,7 @@ export function activerDefilementTableaux(racine: HTMLElement, destroyRef: Destr
 }
 
 function ajuster(racine: HTMLElement): void {
-  racine.querySelectorAll<HTMLElement>('.tableau-conteneur, .liste-defilante').forEach((conteneur) => {
+  racine.querySelectorAll<HTMLElement>('.liste-defilante').forEach((conteneur) => {
     // Dans une fenetre, ou pour une liste d'appoint a hauteur fixe, la regle CSS s'applique.
     if (conteneur.closest('.modale') || conteneur.classList.contains('hauteur-fixe')) {
       return;

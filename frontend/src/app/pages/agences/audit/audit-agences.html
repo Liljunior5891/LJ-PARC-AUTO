@@ -24,12 +24,7 @@
         @for (o of objets; track o.code) { <option [value]="o.code">{{ o.libelle }}</option> }
       </select>
     </div>
-    <div class="dates-periode">
-      <span>Du</span>
-      <input type="date" [(ngModel)]="f.du" (change)="filtrer()" aria-label="Du" />
-      <span>au</span>
-      <input type="date" [(ngModel)]="f.au" (change)="filtrer()" aria-label="Au" />
-    </div>
+    <app-filtre-periode [(du)]="f.du" [(au)]="f.au" (choisi)="filtrer()" />
     <input class="recherche" type="search" [(ngModel)]="f.q" (keyup.enter)="filtrer()" (search)="filtrer()"
            placeholder="Reference, nom, mot..." aria-label="Recherche" />
   </div>

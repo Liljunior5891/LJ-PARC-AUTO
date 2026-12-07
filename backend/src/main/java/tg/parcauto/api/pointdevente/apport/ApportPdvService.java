@@ -57,6 +57,7 @@ public class ApportPdvService {
     private final NumerotationService numerotation;
     private final UtilisateurRepository utilisateurs;
     private final StockageFichierService stockage;
+    private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
 
     public record Saisie(
             /** Compte au profil ASSOCIE ; a defaut, {@code apporteurNom} (nom libre). */
@@ -70,7 +71,9 @@ public class ApportPdvService {
             @NotNull ApportPdv.Destination destination,
             Long sessionId,
             Long coffreId,
-            @Size(max = 500) String observations) {
+            @Size(max = 500) String observations,
+            /** Compte special des produits finances que l'apport alimente ; nul sinon. */
+            Long compteSpecialId) {
     }
 
     public record Annulation(@NotBlank @Size(max = 500) String motif) {
@@ -81,7 +84,7 @@ public class ApportPdvService {
                             ApportPdv.Destination destination, String destinationLibelle, String sessionNumero,
                             String caisseNom, String coffreNom, String observations, boolean piece, String pieceNom,
                             ApportPdv.Statut statut, String auteurNom, Instant enregistreLe, Instant annuleLe,
-                            String annuleParNom, String motifAnnulation) {
+                            String annuleParNom, String motifAnnulation, Long compteSpecialId) {
 
         static ApportDto de(ApportPdv a) {
             SessionCaisse s = a.getSession();
@@ -90,7 +93,7 @@ public class ApportPdvService {
                     a.getDestination(), destinationDe(a), s == null ? null : s.getNumero(),
                     s == null ? null : s.getCaisse().getNom(), a.getCoffreNom(), a.getObservations(),
                     a.getPieceChemin() != null, a.getPieceNom(), a.getStatut(), a.getAuteurNom(), a.getEnregistreLe(),
-                    a.getAnnuleLe(), a.getAnnuleParNom(), a.getMotifAnnulation());
+                    a.getAnnuleLe(), a.getAnnuleParNom(), a.getMotifAnnulation(), a.getCompteSpecialId());
         }
 
         private static String destinationDe(ApportPdv a) {
@@ -113,8 +116,16 @@ public class ApportPdvService {
     public record Choix(Long id, String libelle) {
     }
 
-    /** Ce que le formulaire propose : associes, sessions ouvertes, coffres (circuit des especes actif). */
-    public record Formulaire(List<Choix> associes, List<Choix> sessions, List<Choix> coffres, boolean circuitActif) {
+    /** Compte special propose a un associe qui le finance. */
+    public record CompteChoix(Long id, String libelle, List<Long> associes) {
+    }
+
+    /**
+     * Ce que le formulaire propose : associes, sessions ouvertes, coffres (circuit des especes actif)
+     * et comptes speciaux des produits finances (option associes), avec leurs financeurs.
+     */
+    public record Formulaire(List<Choix> associes, List<Choix> sessions, List<Choix> coffres, boolean circuitActif,
+                             List<CompteChoix> comptesSpeciaux) {
     }
 
     @Transactional(readOnly = true)
@@ -169,7 +180,18 @@ public class ApportPdvService {
         List<Choix> coffres = circuit
                 ? tresorerie.coffres().stream().map(c -> new Choix(c.gerantId(), c.gerantNom())).toList()
                 : List.of();
-        return new Formulaire(associes, ouvertes, coffres, circuit);
+        List<CompteChoix> comptes = new ArrayList<>();
+        if (reglages.lire().associesActif()) {
+            Map<Long, CompteChoix> parCompte = new LinkedHashMap<>();
+            for (Choix associe : associes) {
+                for (var c : comptesSpeciaux.comptesFinancesPar(associe.id())) {
+                    parCompte.computeIfAbsent(c.id(), k -> new CompteChoix(c.id(), c.libelle(), new ArrayList<>()))
+                            .associes().add(associe.id());
+                }
+            }
+            comptes.addAll(parCompte.values());
+        }
+        return new Formulaire(associes, ouvertes, coffres, circuit, comptes);
     }
 
     public ApportDto enregistrer(Saisie saisie, UtilisateurPrincipal admin) {
@@ -183,6 +205,12 @@ public class ApportPdvService {
             a.setApporteurNom(saisie.apporteurNom().trim());
         } else {
             throw new BusinessException("Choisissez l'associe qui apporte, ou saisissez le nom de l'apporteur");
+        }
+        if (saisie.compteSpecialId() != null) {
+            reglages.exigerAssocies();
+            comptesSpeciaux.exigerFinanceur(saisie.compteSpecialId(), a.getAssocieId());
+            a.setCompteSpecialId(saisie.compteSpecialId());
+            comptesSpeciaux.oublierAlertes();
         }
         BigDecimal montant = saisie.montant().setScale(2, RoundingMode.HALF_UP);
         LocalDate aujourdhui = LocalDate.now(FUSEAU);
@@ -237,6 +265,10 @@ public class ApportPdvService {
         ApportPdv a = charger(id);
         if (a.getStatut() == ApportPdv.Statut.ANNULE) {
             throw new BusinessException("L'apport " + a.getNumero() + " est deja annule");
+        }
+        if (a.getCompteSpecialId() != null) {
+            comptesSpeciaux.exigerAnnulationApport(a.getCompteSpecialId(), a.getAssocieId(), a.getMontant());
+            comptesSpeciaux.oublierAlertes();
         }
         switch (a.getDestination()) {
             case CAISSE -> {

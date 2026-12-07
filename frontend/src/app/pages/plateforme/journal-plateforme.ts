@@ -15,6 +15,7 @@ import {
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
 import { GrapheBarres } from './graphe-barres';
 import { datesDePeriode } from '../../shared/periodes';
+import { FiltrePeriode } from '../../shared/filtre-periode';
 
 /** Modules du journal general et leur libelle. */
 const MODULES: { valeur: string; libelle: string }[] = [
@@ -41,11 +42,6 @@ const ACTIONS: { valeur: string; libelle: string; classe: string }[] = [
   { valeur: 'ECHEC_CONNEXION', libelle: 'Connexion refusee', classe: 'suppression' }
 ];
 
-function jour(decalage = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + decalage);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 /**
  * Journal d'audit general du super-admin : un rapport de la periode (volumes,
@@ -54,7 +50,7 @@ function jour(decalage = 0): string {
  */
 @Component({
   selector: 'app-journal-plateforme',
-  imports: [DatePipe, DecimalPipe, FormsModule, SuiteListe, GrapheBarres],
+  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, SuiteListe, GrapheBarres],
   templateUrl: './journal-plateforme.html',
   styleUrls: ['../journal-audit/journal-audit.scss', './tableau-bord-plateforme.scss', './journal-plateforme.scss']
 })
@@ -133,17 +129,6 @@ export class JournalPlateforme implements OnInit, OnDestroy {
 
   choisirModule(c: CompteJournal): void {
     this.f.module = this.f.module === c.valeur ? '' : c.valeur;
-    this.filtrer();
-  }
-
-  periode(jours: number): void {
-    this.f.du = jour(-(jours - 1));
-    this.f.au = jour();
-    this.filtrer();
-  }
-
-  ceMois(): void {
-    ({ du: this.f.du, au: this.f.au } = datesDePeriode('CE_MOIS'));
     this.filtrer();
   }
 

@@ -27,18 +27,7 @@
         @for (m of modules; track m.valeur) { <option [value]="m.valeur">{{ m.libelle }}</option> }
       </select>
     </div>
-    <div class="dates-periode" [class.invalides]="!!f.du && !!f.au && f.du > f.au">
-      <span>Du</span>
-      <input type="date" [(ngModel)]="f.du" (change)="filtrer()" aria-label="Du" />
-      <span>au</span>
-      <input type="date" [(ngModel)]="f.au" (change)="filtrer()" aria-label="Au" />
-    </div>
-    <div class="raccourcis-periode">
-      <button type="button" (click)="periode(1)">Aujourd'hui</button>
-      <button type="button" (click)="periode(7)">7 jours</button>
-      <button type="button" (click)="periode(30)">30 jours</button>
-      <button type="button" (click)="ceMois()">Ce mois</button>
-    </div>
+    <app-filtre-periode [(du)]="f.du" [(au)]="f.au" (choisi)="filtrer()" />
   </div>
 </div>
 

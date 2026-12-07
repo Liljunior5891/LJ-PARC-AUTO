@@ -5,18 +5,7 @@
   </div>
   <div class="filtres-periode">
     <!-- Periode : liste deroulante habillee par Select2 (Select2Service). -->
-    <div class="raccourcis">
-      <select aria-label="Periode" [ngModel]="periodeCourante()" (ngModelChange)="choisirPeriode($event)">
-        @for (p of choixPeriodes; track p.valeur) {
-          <option [ngValue]="p.valeur">{{ p.libelle }}</option>
-        }
-      </select>
-    </div>
-    <div class="dates">
-      <input type="date" [(ngModel)]="debut" (change)="charger()" aria-label="Debut de la periode" />
-      <span aria-hidden="true">→</span>
-      <input type="date" [(ngModel)]="fin" (change)="charger()" aria-label="Fin de la periode" />
-    </div>
+    <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="charger()" />
     <button class="bouton secondaire" type="button" (click)="charger()" title="Actualiser">↻</button>
   </div>
 </div>

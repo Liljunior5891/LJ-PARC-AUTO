@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { FichePerformance, RentabiliteGlobale } from '../../core/models/finance';
 import { RentabiliteService } from '../../core/services/rentabilite.service';
 import { Modale } from '../../shared/modale';
-import { CHOIX_PERIODES, ChoixPeriode, aujourdhui, debutPeriode, periodeCourante } from '../../shared/periode';
+import { aujourdhui } from '../../shared/periode';
+import { FiltrePeriode } from '../../shared/filtre-periode';
+import { datesDePeriode } from '../../shared/periodes';
 
 /** Seuils de lecture de la marge d'un camion : en dessous, la pastille vire a l'orange puis au rouge. */
 const MARGE_CONFORTABLE = 30;
@@ -12,7 +14,7 @@ const MARGE_FAIBLE = 10;
 
 @Component({
   selector: 'app-rentabilite',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale],
+  imports: [FiltrePeriode, FormsModule, DecimalPipe, DatePipe, Modale],
   templateUrl: './rentabilite.html',
   styleUrl: './rentabilite.scss'
 })
@@ -24,7 +26,7 @@ export class Rentabilite implements OnInit {
   readonly chargement = signal(false);
   readonly erreur = signal<string | null>(null);
 
-  debut = debutPeriode('mois');
+  debut = datesDePeriode('CE_MOIS').du;
   fin = aujourdhui();
 
   /**
@@ -60,23 +62,6 @@ export class Rentabilite implements OnInit {
   }
 
   /** Options du filtre de periode. */
-  readonly choixPeriodes = CHOIX_PERIODES;
-
-  /** Raccourci correspondant aux dates affichees, ou « personnalisee ». */
-  periodeCourante(): ChoixPeriode {
-    return periodeCourante(this.debut, this.fin);
-  }
-
-  choisirPeriode(periode: ChoixPeriode): void {
-    // « Dates personnalisees » laisse les dates telles quelles : on les modifie a cote.
-    if (periode === 'personnalisee') {
-      return;
-    }
-    this.debut = debutPeriode(periode);
-    this.fin = aujourdhui();
-    this.charger();
-  }
-
   ouvrirFiche(camionId: number): void {
     this.service.camion(camionId, this.debut, this.fin).subscribe({
       next: (fiche) => this.fiche.set(fiche),

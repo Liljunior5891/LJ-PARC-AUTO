@@ -12,7 +12,8 @@ const APPARENCES: Record<NotificationPdv['type'], { icone: string; couleur: stri
   CAISSE: { icone: '💰', couleur: '#0f9aa8' },
   RETRAIT: { icone: '📦', couleur: '#1f6fd1' },
   TRANSFERT: { icone: '🚚', couleur: '#7a4fd1' },
-  HORS_LIGNE: { icone: '📴', couleur: '#c2410c' }
+  HORS_LIGNE: { icone: '📴', couleur: '#c2410c' },
+  FINANCEMENT: { icone: '🤝', couleur: '#b45309' }
 };
 
 /**
@@ -24,19 +25,6 @@ const APPARENCES: Record<NotificationPdv['type'], { icone: string; couleur: stri
   selector: 'app-notifications-pdv',
   template: `
     <div class="pile" aria-live="polite">
-      @if (service.permission() === 'default' && !service.propositionRepoussee()) {
-        <div class="message-pdv proposition" style="--accent: #1f6fd1">
-          <span class="icone" aria-hidden="true">🔔</span>
-          <div class="corps">
-            <strong>Etre prevenu en arriere-plan</strong>
-            <span>Recevez les commandes, bons et plats prets meme quand cet onglet n'est pas affiche.</span>
-            <span class="choix">
-              <button type="button" class="bouton petit succes" (click)="service.demanderPermissionSysteme()">Activer</button>
-              <button type="button" class="bouton secondaire petit" (click)="service.repousserProposition()">Plus tard</button>
-            </span>
-          </div>
-        </div>
-      }
       @for (m of service.messages(); track m.cle) {
         <div class="message-pdv" [style.--accent]="apparence(m).couleur" role="status">
           <span class="icone" aria-hidden="true">{{ apparence(m).icone }}</span>
@@ -54,6 +42,16 @@ const APPARENCES: Record<NotificationPdv['type'], { icone: string; couleur: stri
         </button>
       }
     </div>
+    <!-- Invitation discrete en bas a droite : elle ne cache ni la barre ni les boutons des ecrans. -->
+    @if (service.permission() === 'default' && !service.propositionRepoussee()) {
+      <div class="invitation" role="status">
+        <span aria-hidden="true">🔔</span>
+        <span class="texte-invitation"><strong>Etre prevenu en arriere-plan</strong>
+          <small>Commandes, bons et plats prets, meme onglet cache.</small></span>
+        <button type="button" class="bouton petit succes" (click)="service.demanderPermissionSysteme()">Activer</button>
+        <button type="button" class="fermer" (click)="service.repousserProposition()" aria-label="Plus tard" title="Plus tard">×</button>
+      </div>
+    }
   `,
   styles: `
     .pile {
@@ -79,7 +77,6 @@ const APPARENCES: Record<NotificationPdv['type'], { icone: string; couleur: stri
       border: none; background: none; font: inherit; text-align: left; cursor: pointer;
     }
     .corps:disabled { cursor: default; }
-    .proposition .corps { cursor: default; }
     .choix { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
     .corps strong { color: var(--accent); font-size: 0.9rem; }
     .corps span { color: var(--couleur-texte); font-size: 0.85rem; }
@@ -88,6 +85,17 @@ const APPARENCES: Record<NotificationPdv['type'], { icone: string; couleur: stri
       pointer-events: auto; padding: 0.25rem 0.7rem; border: 1px solid var(--couleur-bordure); border-radius: 999px;
       background: #fff; font: inherit; font-size: 0.75rem; cursor: pointer;
     }
+    .invitation {
+      position: fixed; right: 16px; bottom: 16px; z-index: 1100;
+      display: flex; align-items: center; gap: 0.6rem; max-width: calc(100vw - 32px); padding: 0.45rem 0.4rem 0.45rem 0.8rem;
+      border: 1px solid var(--couleur-bordure); border-left: 4px solid #1f6fd1; border-radius: 12px; background: #fff;
+      box-shadow: 0 8px 22px rgba(15, 30, 50, 0.18); animation: arrivee 0.25s ease-out;
+    }
+    .texte-invitation { display: flex; flex-direction: column; line-height: 1.25; }
+    .texte-invitation strong { color: #1f6fd1; font-size: 0.82rem; }
+    .texte-invitation small { color: var(--couleur-texte-doux); font-size: 0.75rem; }
+    .invitation .fermer { width: 28px; }
+    @media (max-width: 640px) { .invitation { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); } .texte-invitation small { display: none; } }
     @keyframes arrivee { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) { .message-pdv { animation: none; } }
   `

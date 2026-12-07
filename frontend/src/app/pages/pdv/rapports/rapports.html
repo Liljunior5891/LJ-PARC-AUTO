@@ -157,7 +157,7 @@
           <table class="tableau">
             <thead>
               <tr>
-                @for (c of r.colonnes; track c.cle) {
+                @for (c of colonnes(); track c.cle) {
                   <th [class.numerique]="estNombre(c.format)">{{ c.libelle }}</th>
                 }
               </tr>
@@ -165,7 +165,7 @@
             <tbody>
               @for (l of lignes(); track $index) {
                 <tr>
-                  @for (c of r.colonnes; track c.cle) {
+                  @for (c of colonnes(); track c.cle) {
                     @let v = valeur(l, c.cle);
                     <td [class.numerique]="estNombre(c.format)" [class.resultat-negatif]="estNombre(c.format) && $any(v) < 0">
                       @if (v === null || v === undefined || v === '') {
@@ -184,13 +184,13 @@
                   }
                 </tr>
               } @empty {
-                <tr><td [attr.colspan]="r.colonnes.length" class="vide">Aucune donnee sur cette periode.</td></tr>
+                <tr><td [attr.colspan]="colonnes().length" class="vide">Aucune donnee sur cette periode.</td></tr>
               }
             </tbody>
             @if (aDesTotaux() && !filtre()) {
               <tfoot>
                 <tr>
-                  @for (c of r.colonnes; track c.cle; let premier = $first) {
+                  @for (c of colonnes(); track c.cle; let premier = $first) {
                     @let t = r.totaux[c.cle];
                     <td [class.numerique]="estNombre(c.format)">
                       @if (t !== undefined && t !== null) {

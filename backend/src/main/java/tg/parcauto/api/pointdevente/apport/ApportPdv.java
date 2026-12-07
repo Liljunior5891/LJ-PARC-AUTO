@@ -134,6 +134,10 @@ public class ApportPdv extends BaseEntity {
     @Column(name = "motif_annulation", length = 500)
     private String motifAnnulation;
 
+    /** Compte special des produits finances auquel l'apport est destine ; nul sinon. */
+    @Column(name = "compte_special_id")
+    private Long compteSpecialId;
+
     /** Libelle des journaux : qui apporte, et comment. */
     public String libelle() {
         return "Apport de " + apporteurNom + " (" + modeVersement.getLibelle().toLowerCase()

@@ -24,13 +24,9 @@
         }
       </select>
     </div>
-    <div class="champ">
-      <label for="debut">Du</label>
-      <input id="debut" type="date" [(ngModel)]="debut" (change)="charger()" />
-    </div>
-    <div class="champ">
-      <label for="fin">Au</label>
-      <input id="fin" type="date" [(ngModel)]="fin" (change)="charger()" />
+    <div class="champ champ-periode">
+      <label>Periode</label>
+      <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="charger()" />
     </div>
   </div>
 </div>

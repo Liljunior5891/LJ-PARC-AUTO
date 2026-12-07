@@ -18,6 +18,11 @@
       padding: 0.75rem;
     }
   }
+
+  /* Caisse en theme sombre : le fond autour de l'ecran suit. */
+  &.caisse-sombre {
+    background: #0b0f14;
+  }
 }
 
 /* --------------------------------------------- poste de travail */
@@ -749,5 +754,81 @@ button.entree {
     flex: none;
     background: #fff;
     color: #1f3b63;
+  }
+}
+
+/* ---------------------------------------------------------------------
+ * Menu compact sur grand ecran : onglets plus bas, toutes les pages sur
+ * une seule ligne, sous-menu serre. Le contenu gagne environ 110 px.
+ * --------------------------------------------------------------------- */
+@media (min-width: 901px) {
+  .coquille {
+    --hauteur-chrome: 175px;
+
+    &.avec-sous-menu {
+      --hauteur-chrome: 205px;
+    }
+  }
+
+  .barre-haute {
+    padding: 0.35rem 1.5rem;
+  }
+
+  .navigation {
+    margin-top: 0.6rem;
+  }
+
+  .rangee-onglets {
+    height: 40px;
+  }
+
+  .onglet {
+    height: 34px;
+    font-size: 0.72rem;
+
+    &.actif {
+      height: 40px;
+
+      span::after {
+        bottom: -5px;
+      }
+    }
+  }
+
+  .panneau {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.15rem;
+    padding: 0.3rem 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .entree {
+    flex: 1 1 auto;
+    justify-content: center;
+    margin: 0;
+    padding: 0.42rem 0.6rem;
+
+    .chevrons {
+      font-size: 1.05rem;
+    }
+
+    strong {
+      font-size: 0.74rem;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  .sous-panneau {
+    padding: 0.3rem 0.6rem;
+  }
+
+  .sous-entree {
+    padding: 0.3rem 0.8rem;
+  }
+
+  .contenu {
+    padding-top: 0.9rem;
   }
 }

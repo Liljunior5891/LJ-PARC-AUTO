@@ -223,12 +223,8 @@
               largeur="1000px" [erreur]="erreurModale()" (ferme)="compteRegistre.set(null); erreurModale.set(null)">
     <div class="filtres-registre">
       <div class="champ">
-        <label for="du">Du</label>
-        <input id="du" type="date" [(ngModel)]="filtreDu" (change)="filtrerRegistre()" />
-      </div>
-      <div class="champ">
-        <label for="au">Au</label>
-        <input id="au" type="date" [(ngModel)]="filtreAu" (change)="filtrerRegistre()" />
+        <label>Periode</label>
+        <app-filtre-periode [(du)]="filtreDu" [(au)]="filtreAu" (choisi)="filtrerRegistre()" />
       </div>
       <div class="champ reconstitution">
         <label for="jour">Solde reconstitue a la fin du</label>

@@ -462,3 +462,27 @@
     }
   }
 }
+
+/* Creation courte au point de vente : type, nom, telephone et ville ; le reste sous « Plus de details ». */
+.court {
+  .blocs-fiche > .bloc-fiche:not(.essentiel),
+  .bloc-fiche.essentiel .champ:not(.essentiel) {
+    display: none;
+  }
+}
+
+.plus-details {
+  display: block;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--couleur-primaire);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

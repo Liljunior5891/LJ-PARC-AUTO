@@ -57,13 +57,9 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th>Code</th>
-          <th>Raison sociale</th>
-          <th>Type</th>
+          <th>Client</th>
           <th>Telephone</th>
-          <th>Contact</th>
-          <th>Ville</th>
-          <th class="numerique">Delai paiement</th>
+          <th class="numerique">Delai</th>
           <th class="numerique">Doit</th>
           <th class="numerique">En retard</th>
           <th></th>
@@ -72,16 +68,14 @@
       <tbody>
         @for (c of page()?.content ?? []; track c.id) {
           <tr [style.opacity]="c.actif ? 1 : 0.55">
-            <td>{{ c.code }}</td>
-            <td><strong>{{ c.nom }}</strong></td>
-            <td>{{ c.typeLibelle }}</td>
-            <td>{{ c.telephone || '—' }}</td>
-            <td>{{ c.personneContact || '—' }}</td>
-            <td>{{ c.ville || '—' }}</td>
+            <td><strong>{{ c.nom }}</strong>
+              <small class="sous-ligne">{{ c.code }} · {{ c.typeLibelle }}@if (c.ville) { · {{ c.ville }} }</small></td>
+            <td>{{ c.telephone || '—' }}
+              @if (c.personneContact) { <small class="sous-ligne">{{ c.personneContact }}</small> }</td>
             <td class="numerique">{{ c.delaiPaiementJours ? c.delaiPaiementJours + ' j' : '—' }}</td>
-            <td class="numerique"><strong>{{ c.encours | number: '1.0-0' }}</strong></td>
+            <td class="numerique"><strong>{{ c.encours | number: '1.0-0' }} F</strong></td>
             <td class="numerique" [style.color]="c.encoursEchu > 0 ? 'var(--couleur-danger)' : null">
-              {{ c.encoursEchu > 0 ? (c.encoursEchu | number: '1.0-0') : '—' }}
+              {{ c.encoursEchu > 0 ? (c.encoursEchu | number: '1.0-0') + ' F' : '—' }}
             </td>
             <td style="white-space: nowrap; text-align: right">
               <button class="bouton secondaire petit info" type="button" (click)="compteOuvert.set(c.id)">Compte</button>
@@ -93,7 +87,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="10">
+            <td colspan="6">
               <div class="message vide">
                 {{ chargement() ? 'Chargement...' : (debiteurs ? 'Aucun client ne doit d\'argent.' : 'Aucun client ne correspond a ces criteres.') }}
               </div>

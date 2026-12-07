@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class NotificationPdvService {
 
-    public enum Type { VALIDATION, APPEL, ADDITION, PRET, BON, CAISSE, RETRAIT, TRANSFERT, HORS_LIGNE }
+    public enum Type { VALIDATION, APPEL, ADDITION, PRET, BON, CAISSE, RETRAIT, TRANSFERT, HORS_LIGNE, FINANCEMENT }
 
     public record Evenement(String cle, Type type, String titre, String message, String lien, Instant date) {
     }
@@ -77,6 +77,7 @@ public class NotificationPdvService {
     private final tg.parcauto.api.pointdevente.materiaux.ReglageMateriauxService reglagesMateriaux;
     private final tg.parcauto.api.pointdevente.vente.VenteRepository ventes;
     private final tg.parcauto.api.pointdevente.materiaux.RetourClientService retoursClients;
+    private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
 
     public List<Evenement> pour(UtilisateurPrincipal u) {
         List<Evenement> evenements = new ArrayList<>();
@@ -108,6 +109,22 @@ public class NotificationPdvService {
         versementsAssocies(u, evenements);
         if (aRole(u, Role.ADMIN, Role.GERANT)) {
             horsLigne(evenements);
+            // Produits finances : retraits et departs de financeurs a valider (administrateur).
+            if (aRole(u, Role.ADMIN)) {
+                comptesSpeciaux.demandesEnAttente().forEach(r -> evenements.add(new Evenement(
+                        "retrait-compte-" + r.id(), Type.VALIDATION,
+                        (r.type() == tg.parcauto.api.pointdevente.financement.RetraitCompte.Type.DEPART ? "Depart" : "Retrait")
+                                + " d'un financeur a valider",
+                        r.numero() + " · " + r.associeNom() + " · compte " + r.compteNom()
+                                + (r.montantDemande() == null ? "" : " · " + entier(r.montantDemande()) + " F"),
+                        "/pdv/produits-finances", r.demandeLe())));
+            }
+            // Produits finances : l'entreprise avance de l'argent a un compte special (solde negatif).
+            comptesSpeciaux.alertes().forEach(a -> evenements.add(new Evenement(
+                    "financement-" + a.compteId() + "-" + (a.depuis() == null ? 0 : a.depuis().getEpochSecond()),
+                    Type.FINANCEMENT, "Compte " + a.nom() + " a decouvert",
+                    "L'entreprise avance " + entier(a.solde().negate()) + " F aux produits finances",
+                    "/pdv/produits-finances", a.depuis())));
             // Remboursements du depot d'un client, demandes par un caissier (quincaillerie seulement).
             if (reglagesMateriaux.estMateriaux()) {
                 // Retours de marchandise (echanges) saisis par un caissier : le gerant valide.

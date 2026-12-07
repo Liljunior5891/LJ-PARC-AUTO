@@ -53,7 +53,8 @@ export function cumulerPage<T>(precedente: Page<T> | null, nouvelle: Page<T>): P
 
 /**
  * Bas d'une liste qui se charge au defilement, sans pagination. Pose juste apres le
- * tableau, il surveille son defilement interne et demande la suite a l'approche de la fin,
+ * tableau, il surveille le defilement (de la page, d'une fenetre, ou de la liste si
+ * elle defile en interne) et demande la suite quand le bas de la liste approche,
  * ou tout de suite si les lignes ne remplissent pas encore la hauteur disponible.
  */
 @Component({
@@ -93,7 +94,7 @@ export class SuiteListe implements AfterViewInit, OnDestroy {
       const page = this.page();
       untracked(() => {
         // Liste remplacee (filtre, nouvelle recherche) : on revient en haut.
-        if (page.number === 0 && this.dernierNumero > 0 && this.conteneur) {
+        if (page.number === 0 && this.dernierNumero > 0 && this.conteneur && this.defileSeul(this.conteneur)) {
           this.conteneur.scrollTop = 0;
         }
         this.dernierNumero = page.number ?? 0;
@@ -107,7 +108,8 @@ export class SuiteListe implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.conteneur = this.trouverConteneur();
     if (this.conteneur) {
-      this.conteneur.addEventListener('scroll', this.verifier, { passive: true });
+      // Capture : le defilement de la page, d'une fenetre ou de la liste elle-meme.
+      document.addEventListener('scroll', this.verifier, { capture: true, passive: true });
       this.redimensionnement = new ResizeObserver(this.verifier);
       this.redimensionnement.observe(this.conteneur);
     }
@@ -116,15 +118,27 @@ export class SuiteListe implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.minuterie);
-    this.conteneur?.removeEventListener('scroll', this.verifier);
+    document.removeEventListener('scroll', this.verifier, { capture: true });
     this.redimensionnement?.disconnect();
   }
 
   private verifierMaintenant(): void {
     const c = this.conteneur;
-    if (c && !this.page().last && c.scrollHeight - c.scrollTop - c.clientHeight < SEUIL) {
+    if (!c || this.page().last) {
+      return;
+    }
+    // Liste qui defile seule : sa propre fin ; sinon, le bas de la liste par rapport a la fenetre.
+    const resteSous = this.defileSeul(c)
+      ? c.scrollHeight - c.scrollTop - c.clientHeight
+      : c.getBoundingClientRect().bottom - window.innerHeight;
+    if (resteSous < SEUIL) {
       this.suite.emit();
     }
+  }
+
+  private defileSeul(c: HTMLElement): boolean {
+    const debordement = getComputedStyle(c).overflowY;
+    return (debordement === 'auto' || debordement === 'scroll') && c.scrollHeight > c.clientHeight + 1;
   }
 
   /** La liste qui precede ce composant dans la page. */

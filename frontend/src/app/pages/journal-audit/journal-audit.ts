@@ -7,6 +7,7 @@ import { Page } from '../../core/models/models';
 import { JournalAuditService, LigneJournal, ReferentielsJournal } from '../../core/services/journal-audit.service';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
 import { datesDePeriode } from '../../shared/periodes';
+import { FiltrePeriode } from '../../shared/filtre-periode';
 
 /** Modules du journal et leur libelle. */
 const MODULES: { valeur: string; libelle: string }[] = [
@@ -41,7 +42,7 @@ const ACTIONS: { valeur: string; libelle: string; classe: string }[] = [
  */
 @Component({
   selector: 'app-journal-audit',
-  imports: [DatePipe, FormsModule, RouterLink, SuiteListe],
+  imports: [FiltrePeriode, DatePipe, FormsModule, RouterLink, SuiteListe],
   templateUrl: './journal-audit.html',
   styleUrl: './journal-audit.scss'
 })

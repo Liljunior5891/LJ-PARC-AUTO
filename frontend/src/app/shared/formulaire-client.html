@@ -1,4 +1,4 @@
-<div class="formulaire-client fiche-serree fiche-client" [class.compact]="compact()" [formGroup]="formulaire"
+<div class="formulaire-client fiche-serree fiche-client" [class.compact]="compact()" [class.court]="court()" [formGroup]="formulaire"
      (keydown.enter)="surEntree($event)">
   @if (erreur()) {
     <div class="message erreur">{{ erreur() }}</div>
@@ -27,15 +27,15 @@
   </div>
 
   <div class="blocs-fiche">
-    <section class="bloc-fiche">
+    <section class="bloc-fiche essentiel">
       <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM8 10h4M8 14h8M16 10h.01" /></svg>Identite</h3>
       <div class="grille-formulaire">
         @if (profil().personne) {
-          <div class="champ">
+          <div class="champ essentiel">
             <label for="fc-nom">Nom <span class="requis">*</span></label>
             <input id="fc-nom" formControlName="nom" placeholder="Nom de famille" autocomplete="family-name" />
           </div>
-          <div class="champ">
+          <div class="champ essentiel">
             <label for="fc-prenoms">Prenoms <span class="requis">*</span></label>
             <input id="fc-prenoms" formControlName="prenoms" autocomplete="given-name" />
           </div>
@@ -48,7 +48,7 @@
             <input id="fc-profession" formControlName="profession" />
           </div>
         } @else {
-          <div class="champ champ-large">
+          <div class="champ champ-large essentiel">
             <label for="fc-raison">{{ profil().libelleNom }} <span class="requis">*</span></label>
             <input id="fc-raison" formControlName="raisonSociale" [placeholder]="profil().placeholderNom" />
           </div>
@@ -103,11 +103,11 @@
       </div>
     </section>
 
-    <section class="bloc-fiche">
+    <section class="bloc-fiche essentiel">
       <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z" /></svg>Coordonnees</h3>
       <div class="grille-formulaire">
-        <div class="champ">
-          <label for="fc-telephone">Telephone</label>
+        <div class="champ essentiel">
+          <label for="fc-telephone">Telephone @if (source.telephoneObligatoire && clientId() === null) {<span class="requis">*</span>}</label>
           <input id="fc-telephone" type="tel" formControlName="telephone" autocomplete="tel" />
         </div>
         <div class="champ">
@@ -118,7 +118,7 @@
           <label for="fc-adresse">Adresse</label>
           <input id="fc-adresse" formControlName="adresse" />
         </div>
-        <div class="champ">
+        <div class="champ essentiel">
           <label for="fc-ville">Ville</label>
           <input id="fc-ville" formControlName="ville" />
         </div>
@@ -249,10 +249,16 @@
     </section>
   </div>
 
+  @if (court()) {
+    <button class="lien plus-details" type="button" (click)="details.set(true)">
+      + Plus de details : email, adresse, conditions de credit, pieces justificatives
+    </button>
+  }
+
   @if (doublons().length) {
     <!-- Ce numero est deja connu : on propose la fiche existante plutot qu'un doublon. -->
     <div class="doublons" role="alert">
-      <strong>Ce numero de telephone est deja enregistre :</strong>
+      <strong>{{ motifDoublon() }} :</strong>
       @for (c of doublons(); track c.id) {
         <div class="doublon">
           <span>{{ c.raisonSociale }} <small>· {{ c.code }} · {{ c.telephone }} · {{ c.typeLibelle }}</small></span>

@@ -5,12 +5,7 @@
       commission est un revenu.</p>
   </div>
   <div class="actions-entete">
-    <div class="dates-periode" [class.invalides]="du > au">
-      <span>Du</span>
-      <input type="date" [max]="au" [(ngModel)]="du" (change)="chargerSuivi()" aria-label="Debut du suivi" />
-      <span>au</span>
-      <input type="date" [min]="du" [(ngModel)]="au" (change)="chargerSuivi()" aria-label="Fin du suivi" />
-    </div>
+    <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="chargerSuivi()" libelle="Periode du suivi" />
     @if (agences().length > 1) {
       <div class="choix-agence-entete">
         <select [(ngModel)]="agenceId" (ngModelChange)="chargerTout()" aria-label="Agence">

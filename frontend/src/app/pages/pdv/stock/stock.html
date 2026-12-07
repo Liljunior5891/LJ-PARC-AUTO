@@ -12,11 +12,16 @@
   </div>
 </div>
 
-<nav class="onglets-page" aria-label="Sections">
-  <button type="button" [class.actif]="onglet() === 'commandes'" (click)="onglet.set('commandes')">Commandes</button>
-  <button type="button" [class.actif]="onglet() === 'mouvements'" (click)="onglet.set('mouvements')">Mouvements de stock</button>
-  <button type="button" [class.actif]="onglet() === 'lots'" (click)="onglet.set('lots')">Lots et cout d'achat</button>
-</nav>
+<div class="onglets-inclines" role="tablist" aria-label="Sections">
+  @for (o of ongletsPage; track o.id; let i = $index) {
+    <button type="button" role="tab" [class.actif]="onglet() === o.id"
+            [style.z-index]="onglet() === o.id ? ongletsPage.length + 1 : ongletsPage.length - i"
+            [attr.aria-selected]="onglet() === o.id" (click)="onglet.set(o.id)">
+      <span class="icone" aria-hidden="true">{{ o.icone }}</span>
+      <span>{{ o.libelle }}</span>
+    </button>
+  }
+</div>
 
 @if (succes()) {
   <div class="message succes">{{ succes() }}</div>
@@ -77,7 +82,6 @@
             <th>Fournisseur</th>
             <th class="numerique">Produits</th>
             <th class="numerique">Montant</th>
-            <th>Livraison prevue</th>
             <th>Statut</th>
             <th>Paiement</th>
             <th class="colonne-bons">Imprimer</th>
@@ -87,11 +91,12 @@
           @for (c of commandes()?.content ?? []; track c.id) {
             <tr class="cliquable" tabindex="0" (click)="ouvrirCommande(c)" (keydown.enter)="ouvrirCommande(c)">
               <td><strong>{{ c.numero }}</strong></td>
-              <td>{{ c.dateCommande | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ c.dateCommande | date: 'dd/MM/yyyy' }}
+                @if (c.livraisonPrevue) { <small class="sous-ligne">livraison le {{ c.livraisonPrevue | date: 'dd/MM/yyyy' }}</small> }
+              </td>
               <td>{{ c.fournisseur }}</td>
               <td class="numerique">{{ c.produits }}</td>
               <td class="numerique">{{ c.total | number: '1.0-0' }} F</td>
-              <td>{{ c.livraisonPrevue ? (c.livraisonPrevue | date: 'dd/MM/yyyy') : '—' }}</td>
               <td><span class="statut {{ c.statut.toLowerCase() }}">{{ libellesStatut[c.statut] }}</span></td>
               <td>
                 @if (c.paiement) {
@@ -109,17 +114,17 @@
               <td class="colonne-bons">
                 <div class="bons">
                   <button class="bouton secondaire petit info" type="button" title="Imprimer le bon de commande"
-                          (click)="imprimer($event, c, 'commande')" (keydown.enter)="$event.stopPropagation()">🖨 Bon de commande</button>
+                          (click)="imprimer($event, c, 'commande')" (keydown.enter)="$event.stopPropagation()">🖨 Commande</button>
                   @if (c.statut !== 'ANNULEE') {
                     <button class="bouton secondaire petit succes" type="button"
                             [title]="c.statut === 'RECUE' ? 'Imprimer le bon de livraison' : 'Bon de livraison a remplir pendant le controle de la marchandise'"
-                            (click)="imprimer($event, c, 'livraison')" (keydown.enter)="$event.stopPropagation()">🚚 Bon de livraison</button>
+                            (click)="imprimer($event, c, 'livraison')" (keydown.enter)="$event.stopPropagation()">🚚 Livraison</button>
                   }
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="9" class="vide">Aucune commande. Cliquez sur « Nouvelle commande » pour reapprovisionner.</td></tr>
+            <tr><td colspan="8" class="vide">Aucune commande. Cliquez sur « Nouvelle commande » pour reapprovisionner.</td></tr>
           }
         </tbody>
       </table>

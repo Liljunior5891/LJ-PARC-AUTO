@@ -32,12 +32,7 @@
   @case ('liste') {
     <div class="carte" style="margin-bottom: 1rem">
       <div class="filtres-ligne">
-        <div class="dates-periode">
-          <span>Du</span>
-          <input type="date" [(ngModel)]="debut" (change)="filtrer()" aria-label="Du" />
-          <span>au</span>
-          <input type="date" [(ngModel)]="fin" (change)="filtrer()" aria-label="Au" />
-        </div>
+        <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="filtrer()" />
         <div class="filtre">
           <select [(ngModel)]="type" (change)="filtrer()" aria-label="Type">
             <option value="">Vehicules et charges generales</option>

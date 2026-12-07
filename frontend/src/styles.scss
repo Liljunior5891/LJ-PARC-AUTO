@@ -429,8 +429,10 @@ table.tableau select {
 /* Les donnees defilent a l'interieur du tableau : la page garde ses filtres et
    ses boutons en vue, et l'entete des colonnes reste fige en haut. */
 .tableau-conteneur {
-  overflow: auto;
-  max-height: 62vh;
+  /* Pas de defilement dans les tableaux : toutes les lignes s'affichent et c'est la page qui defile.
+     clip (et non hidden) laisse l'entete des colonnes se figer en haut de la fenetre. */
+  overflow-x: clip;
+  overflow-y: visible;
   border: 1px solid var(--couleur-bordure);
   border-radius: 10px;
   overscroll-behavior: contain;
@@ -458,9 +460,9 @@ table.tableau select {
   }
 }
 
-/* Liste saisie dans une fenetre : elle defile seule, la fenetre garde ses champs et ses boutons en vue. */
-.modale .tableau-conteneur.liste-modale {
-  max-height: min(46vh, 420px);
+/* Sous la barre fine d'un poste (sticky, 52 px), l'entete des colonnes se fige juste dessous. */
+.coquille.poste .tableau-conteneur table.tableau thead th {
+  top: 52px;
 }
 
 /* Listes en cartes (caisses, ecrans, codes QR) : elles defilent dans la hauteur restante, comme les tableaux. */
@@ -471,9 +473,10 @@ table.tableau select {
   margin: -0.25rem -0.25rem 0;
 }
 
+/* Telephone : un tableau trop large pour l'ecran se fait glisser plutot que d'etre coupe. */
 @media (max-width: 640px) {
   .tableau-conteneur {
-    max-height: 70vh;
+    overflow-x: auto;
   }
 }
 
@@ -482,12 +485,14 @@ table.tableau {
   border-collapse: collapse;
   font-size: 0.9rem;
 
+  /* Le texte passe a la ligne plutot que d'elargir le tableau : tout tient dans la largeur, sans defilement. */
   th,
   td {
-    padding: 0.65rem 0.8rem;
+    padding: 0.55rem 0.65rem;
     text-align: left;
     border-bottom: 1px solid var(--couleur-bordure);
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   th {
@@ -505,6 +510,19 @@ table.tableau {
   td.numerique,
   th.numerique {
     text-align: right;
+  }
+
+  /* Detail sous la valeur principale d'une cellule (code, type, ville) : une colonne de moins. */
+  .sous-ligne {
+    display: block;
+    color: var(--couleur-texte-doux);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  /* Un montant ne se coupe jamais entre ses chiffres et son unite. */
+  td.numerique {
+    white-space: nowrap;
   }
 }
 
@@ -1545,4 +1563,18 @@ select.invalide + .select2-container .select2-selection--single {
   background: color-mix(in srgb, var(--couleur-accent) 18%, transparent);
   color: color-mix(in srgb, var(--couleur-accent) 70%, var(--couleur-texte));
   white-space: nowrap;
+}
+
+/* Filtre de periode commun (app-filtre-periode) pose dans une grille de champs :
+   la liste et les deux dates tiennent sur une ligne. */
+.champ.champ-periode {
+  grid-column: span 2;
+
+  .filtre-periode {
+    flex-wrap: nowrap;
+  }
+
+  .dates-periode {
+    flex-wrap: nowrap;
+  }
 }

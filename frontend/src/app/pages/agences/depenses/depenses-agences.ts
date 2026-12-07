@@ -15,6 +15,7 @@ import { OngletsInclines } from '../../../shared/onglets-inclines';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { datesDePeriode } from '../../../shared/periodes';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 type Onglet = 'liste' | 'a-valider' | 'suivi' | 'recurrentes';
 
@@ -29,7 +30,7 @@ function moisCourant(): string {
  */
 @Component({
   selector: 'app-depenses-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
+  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
   templateUrl: './depenses-agences.html',
   styleUrl: './depenses-agences.scss'
 })

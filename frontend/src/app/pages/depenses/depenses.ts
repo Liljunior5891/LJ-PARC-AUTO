@@ -26,6 +26,7 @@ import { FormulaireDepense } from '../../shared/formulaire-depense';
 import { Modale } from '../../shared/modale';
 import { Onglet, OngletsInclines } from '../../shared/onglets-inclines';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { FiltrePeriode } from '../../shared/filtre-periode';
 
 type IdOnglet = 'liste' | 'a-payer' | 'recurrentes' | 'a-valider' | 'categories';
 
@@ -36,7 +37,7 @@ type IdOnglet = 'liste' | 'a-payer' | 'recurrentes' | 'a-valider' | 'categories'
  */
 @Component({
   selector: 'app-depenses',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, FormulaireDepense, OngletsInclines],
+  imports: [FiltrePeriode, SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, FormulaireDepense, OngletsInclines],
   templateUrl: './depenses.html',
   styleUrl: './depenses.scss'
 })

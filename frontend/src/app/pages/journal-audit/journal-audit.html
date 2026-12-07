@@ -39,12 +39,7 @@
         @for (a of referentiels().auteurs; track a.valeur) { <option [ngValue]="+a.valeur">{{ a.libelle }}</option> }
       </select>
     </div>
-    <div class="dates-periode" [class.invalides]="!!f.du && !!f.au && f.du > f.au">
-      <span>Du</span>
-      <input type="date" [(ngModel)]="f.du" (change)="filtrer()" aria-label="Du" />
-      <span>au</span>
-      <input type="date" [(ngModel)]="f.au" (change)="filtrer()" aria-label="Au" />
-    </div>
+    <app-filtre-periode [(du)]="f.du" [(au)]="f.au" (choisi)="filtrer()" />
     <input class="recherche" type="search" [(ngModel)]="f.recherche" (keyup.enter)="filtrer()" (search)="filtrer()"
            placeholder="Numero, nom, mot..." aria-label="Recherche" />
   </div>

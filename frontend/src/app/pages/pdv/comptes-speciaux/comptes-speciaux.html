@@ -1,0 +1,663 @@
+<div class="entete-page">
+  <div>
+    <h1>Produits finances par les associes</h1>
+    <p class="sous-titre">Chaque compte suit l'argent d'un groupe de produits : les apports de ses financeurs, le cout d'achat
+      qui revient a chaque vente encaissee et les achats recus. La marge est partagee dans les benefices des associes ; elle
+      rembourse au compte les pertes et la casse de ses produits.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="charger()" [disabled]="chargement()">Actualiser</button>
+    @if (estAdmin) { <button class="bouton" type="button" (click)="nouveauCompte()">+ Nouveau compte</button> }
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<section class="cartes-apercu indicateurs">
+  <div class="carte-apercu bleu">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z" /><path d="M4 11h16" /></svg></span>
+    <span class="textes"><span class="libelle">Soldes des comptes</span><strong>{{ totaux().solde | number: '1.0-0' }}<em> F</em></strong>
+      <small>argent disponible pour racheter</small></span>
+  </div>
+  <div class="carte-apercu orange">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg></span>
+    <span class="textes"><span class="libelle">Stock finance</span><strong>{{ totaux().stock | number: '1.0-0' }}<em> F</em></strong>
+      <small>au cout d'achat</small></span>
+  </div>
+  <div class="carte-apercu vert">
+    <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /></svg></span>
+    <span class="textes"><span class="libelle">Capital engage</span><strong>{{ totaux().capital | number: '1.0-0' }}<em> F</em></strong>
+      <small>soldes + stock</small></span>
+  </div>
+</section>
+
+<div class="carte">
+  <h3 class="titre-section">Comptes</h3>
+  @if (!comptes().length && !chargement()) {
+    <p class="vide">Aucun compte. Creez-en un par groupe de produits finances (une categorie, quelques produits...).</p>
+  } @else {
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead>
+          <tr><th>Compte</th><th>Financeurs</th><th class="numerique">Produits</th><th class="numerique">Solde</th>
+            <th class="numerique">Stock au cout</th><th class="numerique">Capital</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (c of comptes(); track c.id) {
+            <tr [class.choisi]="detail()?.compte?.id === c.id">
+              <td><strong>{{ c.nom }}</strong>@if (!c.actif) { <span class="badge">ferme</span> }
+                @if (c.note) { <br /><small>{{ c.note }}</small> }</td>
+              <td><small>{{ financeursTexte(c) }}</small></td>
+              <td class="numerique">{{ c.categories }} cat. · {{ c.produits }} prod.</td>
+              <td class="numerique" [class.negatif]="c.situation.solde < 0">{{ c.situation.solde | number: '1.0-0' }}</td>
+              <td class="numerique">{{ c.situation.valeurStock | number: '1.0-0' }}</td>
+              <td class="numerique"><strong>{{ c.situation.capital | number: '1.0-0' }}</strong></td>
+              <td class="actions-ligne"><button class="bouton petit secondaire" type="button" (click)="ouvrir(c.id)">Voir</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (detail(); as d) {
+  <div class="carte detail">
+    <div class="entete-section">
+      <div>
+        <h2>Compte {{ d.compte.nom }}</h2>
+        <small>Ouvert le {{ d.compte.ouvertLe | date: 'dd/MM/yyyy' }}</small>
+      </div>
+      <div class="actions-entete">
+        @if (estAdmin) {
+          <button class="bouton petit secondaire" type="button" (click)="renommer(d.compte)">Renommer</button>
+          @if (d.compte.actif) {
+            <button class="bouton petit secondaire" type="button" (click)="ajouterArgent(d)">+ Ajouter de l'argent</button>
+          }
+          <button class="bouton petit secondaire" type="button" (click)="activer(d.compte, !d.compte.actif)">
+            {{ d.compte.actif ? 'Fermer le compte' : 'Rouvrir' }}</button>
+        }
+        <button class="bouton petit secondaire" type="button" (click)="fermerDetail()">×</button>
+      </div>
+    </div>
+
+    @if (d.compte.situation.solde < 0) {
+      <div class="message avertissement">Solde negatif : l'entreprise avance {{ -d.compte.situation.solde | number: '1.0-0' }} F a ce compte.
+        Les prochaines ventes ou un apport des financeurs la rembourseront.</div>
+    } @else if (d.compte.situation.soldeApresCommandes < 0) {
+      <div class="message avertissement">Les commandes en cours ({{ d.compte.situation.commandesEnCours | number: '1.0-0' }} F) depassent le solde :
+        a leur reception, l'entreprise avancera {{ -d.compte.situation.soldeApresCommandes | number: '1.0-0' }} F.</div>
+    }
+
+    <div class="chiffres">
+      <div><span>Apports et capital</span><strong>{{ d.compte.situation.apports | number: '1.0-0' }} F</strong></div>
+      <div><span>Cout des ventes revenu</span><strong>{{ d.compte.situation.coutVentes | number: '1.0-0' }} F</strong></div>
+      <div><span>Stock repris</span><strong>{{ d.compte.situation.stockRepris | number: '1.0-0' }} F</strong></div>
+      <div><span>Achats recus</span><strong>{{ d.compte.situation.achats | number: '1.0-0' }} F</strong></div>
+      @if (d.compte.situation.pertes) {
+        <div><span>{{ d.compte.situation.pertes > 0 ? 'Pertes remboursees par la marge' : 'Surplus pris sur la marge' }}</span>
+          <strong>{{ (d.compte.situation.pertes > 0 ? d.compte.situation.pertes : -d.compte.situation.pertes) | number: '1.0-0' }} F</strong></div>
+      }
+      @if (d.compte.situation.retraits) {
+        <div><span>Retraits verses</span><strong>{{ d.compte.situation.retraits | number: '1.0-0' }} F</strong></div>
+      }
+      @if (d.compte.situation.stockRendu) {
+        <div><span>Stock rendu</span><strong>{{ d.compte.situation.stockRendu | number: '1.0-0' }} F</strong></div>
+      }
+      <div><span>Solde</span><strong [class.negatif]="d.compte.situation.solde < 0">{{ d.compte.situation.solde | number: '1.0-0' }} F</strong></div>
+      <div><span>Stock au cout</span><strong>{{ d.compte.situation.valeurStock | number: '1.0-0' }} F</strong></div>
+      <div class="fort"><span>Capital</span><strong>{{ d.compte.situation.capital | number: '1.0-0' }} F</strong></div>
+      @if (d.compte.situation.commandesEnCours) {
+        <div><span>Commandes en cours</span><strong>{{ d.compte.situation.commandesEnCours | number: '1.0-0' }} F</strong></div>
+        <div><span>Solde apres commandes</span><strong [class.negatif]="d.compte.situation.soldeApresCommandes < 0">{{ d.compte.situation.soldeApresCommandes | number: '1.0-0' }} F</strong></div>
+      }
+    </div>
+
+    <div class="deux-colonnes">
+      <section>
+        <div class="entete-section">
+          <h3 class="titre-section">Produits finances</h3>
+          @if (estAdmin && d.compte.actif) {
+            <button class="bouton petit secondaire" type="button" (click)="modifierPerimetre(d)">Modifier</button>
+          }
+        </div>
+        @if (!d.perimetre.length) {
+          <p class="vide">Aucun produit. Ajoutez une categorie entiere ou des produits.</p>
+        } @else {
+          <ul class="puces">
+            @for (p of d.perimetre; track p.id) {
+              <li>@if (p.categorieNom) { <span class="etiquette">Categorie</span> {{ p.categorieNom }} } @else { {{ p.articleNom }} }
+                <small>depuis le {{ p.ajouteLe | date: 'dd/MM/yyyy' }}</small></li>
+            }
+          </ul>
+        }
+        @if (d.historique.length) {
+          <details>
+            <summary>{{ d.historique.length }} produit(s) ou categorie(s) retire(s)</summary>
+            <ul class="puces">
+              @for (p of d.historique; track p.id) {
+                <li>{{ p.categorieNom ?? p.articleNom }} <small>du {{ p.ajouteLe | date: 'dd/MM/yyyy' }} au {{ p.retireLe | date: 'dd/MM/yyyy' }}</small></li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+
+      <section>
+        <div class="entete-section">
+          <h3 class="titre-section">Financeurs</h3>
+          <div class="actions-entete">
+            <button class="bouton petit secondaire" type="button" (click)="detailParts.set(!detailParts())">
+              {{ detailParts() ? 'Masquer le detail' : 'Voir le detail' }}</button>
+            @if (estAdmin) {
+              <button class="bouton petit secondaire" type="button" (click)="modifierFinanceurs(d)">Modifier</button>
+            }
+          </div>
+        </div>
+        <div class="tableau-conteneur">
+          <table class="tableau">
+            <thead>
+              <tr><th>Financeur</th><th class="numerique">Taux</th><th class="numerique">Apporte</th>
+                @if (detailParts()) {
+                  <th class="numerique">Attendu</th><th class="numerique">Ecart</th><th class="numerique">Part du capital</th>
+                }
+                <th class="numerique">Ce qui lui revient</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (p of d.parts; track p.nom) {
+                <tr>
+                  <td><strong>{{ p.nom }}</strong></td>
+                  <td class="numerique">{{ p.tauxFinancement }} %</td>
+                  <td class="numerique">{{ p.apporte | number: '1.0-0' }}</td>
+                  @if (detailParts()) {
+                    <td class="numerique">{{ p.attendu | number: '1.0-0' }}</td>
+                    <td class="numerique" [class.negatif]="p.ecart < 0" [class.positif]="p.ecart > 0"
+                        [title]="p.ecart < 0 ? 'Reste a apporter' : p.ecart > 0 ? 'A avance plus que sa part' : ''">
+                      {{ p.ecart > 0 ? '+' : '' }}{{ p.ecart | number: '1.0-0' }}</td>
+                    <td class="numerique">{{ p.partCapital | number: '1.0-0' }}</td>
+                  }
+                  <td class="numerique"><strong>{{ p.avoir | number: '1.0-0' }}</strong></td>
+                  <td class="actions-ligne">
+                    @if (p.associeId) {
+                      <button class="bouton petit secondaire" type="button" (click)="demanderRetrait(p, 'RETRAIT')">Retrait</button>
+                      <button class="bouton petit secondaire" type="button" (click)="demanderRetrait(p, 'DEPART')">Depart</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td [attr.colspan]="detailParts() ? 8 : 5" class="vide">Aucun financeur.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="aide">« Ce qui lui revient » est la limite de ses retraits, et ce qu'on lui verse s'il quitte le compte.
+          @if (detailParts()) { Le taux fait foi : l'ecart montre ce qu'il reste a apporter (negatif) ou ce qui a ete avance en trop
+          (positif) ; ce qui lui revient = part du capital + ecart. }</p>
+      </section>
+    </div>
+
+    @if (d.retraits.length) {
+      <h3 class="titre-section">Retraits et departs</h3>
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead>
+            <tr><th>Demande</th><th>Financeur</th><th>Statut</th><th class="numerique">Montant</th><th>Versement</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (r of d.retraits; track r.id) {
+              <tr [class.annule]="r.statut === 'ANNULE' || r.statut === 'REFUSE'">
+                <td><span class="etiquette">{{ r.typeLibelle }}</span> {{ r.numero }}<br />
+                  <small>{{ r.demandeLe | date: 'dd/MM/yyyy' }} par {{ r.demandeParNom }}</small>
+                  @if (r.motif) { <br /><small>{{ r.motif }}</small> }</td>
+                <td>{{ r.associeNom }}</td>
+                <td><span class="badge">{{ libellesRetrait[r.statut] }}</span>
+                  @if (r.motifRefus) { <br /><small>{{ r.motifRefus }}</small> }
+                  @if (r.motifAnnulation) { <br /><small>{{ r.motifAnnulation }}</small> }</td>
+                <td class="numerique">
+                  @if (r.statut === 'VALIDE') {
+                    <strong>{{ r.montant | number: '1.0-0' }}</strong>
+                    @if (r.montantRachat) {
+                      <br /><small>{{ r.montantCompte | number: '1.0-0' }} sur le solde + {{ r.montantRachat | number: '1.0-0' }} stock rachete</small>
+                    }
+                  } @else if (r.montantDemande) {
+                    {{ r.montantDemande | number: '1.0-0' }}
+                  } @else {
+                    <small>tout son avoir</small>
+                  }
+                </td>
+                <td>@if (r.statut === 'VALIDE') {
+                    {{ r.source === 'COFFRE' ? 'Coffre de ' + r.coffreNom : 'Banque' + (r.banque ? ' ' + r.banque : '') }}<br />
+                    <small>{{ r.reference }} · {{ r.dateVersement | date: 'dd/MM/yyyy' }} · {{ r.traiteParNom }}</small>
+                  }</td>
+                <td class="actions-ligne">
+                  @if (r.statut === 'DEMANDE' && estAdmin) {
+                    <button class="bouton petit" type="button" (click)="valider(r)">Valider</button>
+                    <button class="bouton petit secondaire" type="button" (click)="demanderMotif(r, 'refus')">Refuser</button>
+                  }
+                  @if (r.statut === 'DEMANDE' || (r.statut === 'VALIDE' && estAdmin)) {
+                    <button class="bouton petit secondaire" type="button" (click)="demanderMotif(r, 'annulation')">Annuler</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h3 class="titre-section">Releve</h3>
+    <div class="tableau-conteneur releve">
+      <table class="tableau">
+        <thead>
+          <tr><th>Date</th><th>Operation</th><th>Financeur</th><th class="numerique">Credit</th><th class="numerique">Debit</th>
+            <th class="numerique">Solde</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (m of d.releve; track $index) {
+            <tr [class.annule]="m.annule">
+              <td>{{ m.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="etiquette">{{ libelles[m.type] ?? m.type }}</span> {{ m.libelle }}
+                @if (m.reference) { <br /><small>{{ m.reference }}</small> }
+                @if (m.annule) { <span class="badge">annulee</span> }</td>
+              <td>{{ m.financeur ?? '' }}</td>
+              <td class="numerique">{{ m.credit ? (m.credit | number: '1.0-0') : '' }}</td>
+              <td class="numerique">{{ m.debit ? (m.debit | number: '1.0-0') : '' }}</td>
+              <td class="numerique" [class.negatif]="m.solde < 0">{{ m.solde | number: '1.0-0' }}</td>
+              <td class="actions-ligne">
+                @if (annulable(m)) { <button class="bouton petit secondaire" type="button" (click)="demanderAnnulation(m)">Annuler</button> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="vide">Aucun mouvement.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (saisieCompte(); as s) {
+  <app-modale [titre]="s.id ? 'Modifier le compte' : 'Nouveau compte'" largeur="520px" [erreur]="erreurSaisie()" (ferme)="saisieCompte.set(null)">
+    <form (ngSubmit)="enregistrerCompte()">
+      <div class="champ">
+        <label for="nomCompte">Nom *</label>
+        <input id="nomCompte" name="nom" maxlength="120" [(ngModel)]="s.nom" placeholder="Ex. Ciment, Peinture..." />
+      </div>
+      <div class="champ">
+        <label for="noteCompte">Note</label>
+        <input id="noteCompte" name="note" maxlength="500" [(ngModel)]="s.note" placeholder="Accord, contrat..." />
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire" type="button" (click)="saisieCompte.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="envoi()">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (saisiePerimetre(); as s) {
+  <app-modale titre="Produits finances" [sousTitre]="'Compte ' + detail()?.compte?.nom" largeur="640px" [erreur]="erreurSaisie()"
+              (ferme)="saisiePerimetre.set(null)">
+    <p class="aide">Un produit n'appartient qu'a un seul compte ; une ligne de produit l'emporte sur sa categorie. Le stock d'un produit
+      qui entre dans le compte y est repris au cout d'achat ; celui d'un produit qui en sort est rachete au cout par l'entreprise.</p>
+    <div class="champ">
+      <label>Categories entieres</label>
+      <app-select-recherche [options]="optionsCategories(s)" placeholder="Ajouter une categorie"
+                            [ngModel]="null" (ngModelChange)="ajouterCategorie(s, $event)" />
+      <div class="puces-choisies">
+        @for (c of s.categories; track c.id) {
+          <span class="puce">{{ c.libelle }} <button type="button" (click)="retirerCategorie(s, c.id)" aria-label="Retirer">×</button></span>
+        }
+      </div>
+    </div>
+    <div class="champ">
+      <label>Produits</label>
+      <app-select-recherche [options]="optionsArticles(s)" placeholder="Ajouter un produit"
+                            [ngModel]="null" (ngModelChange)="ajouterArticle(s, $event)" />
+      <div class="puces-choisies">
+        @for (a of s.articles; track a.id) {
+          <span class="puce">{{ a.libelle }} <button type="button" (click)="retirerArticle(s, a.id)" aria-label="Retirer">×</button></span>
+        }
+      </div>
+    </div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="saisiePerimetre.set(null)">Annuler</button>
+      <button class="bouton" type="button" (click)="enregistrerPerimetre()" [disabled]="envoi()">Enregistrer</button>
+    </div>
+  </app-modale>
+}
+
+@if (saisieFinanceurs(); as s) {
+  <app-modale titre="Financeurs" [sousTitre]="'Compte ' + detail()?.compte?.nom" largeur="560px" [erreur]="erreurSaisie()"
+              (ferme)="saisieFinanceurs.set(null)">
+    <p class="aide">Le taux de financement dit quelle part du capital revient a chacun ; le reste revient a l'entreprise.</p>
+    <div class="grille-financeurs" [class.avec-marge]="s.marges && s.margeDifferente">
+      <div class="ligne-grille entete-grille">
+        <span>Associe</span>
+        <span>Financement</span>
+        @if (s.marges && s.margeDifferente) { <span>Part de marge</span> }
+        <span></span>
+      </div>
+      @for (l of s.lignes; track $index; let i = $index) {
+        <div class="ligne-grille">
+          <div class="champ">
+            <select [name]="'associe' + i" [(ngModel)]="l.associeId" aria-label="Associe">
+              <option [ngValue]="null">Choisir un associe</option>
+              @for (a of formulaire()?.associes ?? []; track a.id) { <option [ngValue]="a.id">{{ a.libelle }}</option> }
+            </select>
+          </div>
+          <div class="champ saisie-unite">
+            <input type="number" min="0.01" max="100" step="0.01" [name]="'taux' + i" [(ngModel)]="l.taux"
+                   (ngModelChange)="rafraichirTaux()" placeholder="0" aria-label="Taux de financement" />
+            <span aria-hidden="true">%</span>
+          </div>
+          @if (s.marges && s.margeDifferente) {
+            <div class="champ saisie-unite">
+              <input type="number" min="0" max="100" step="0.01" [name]="'marge' + i" [(ngModel)]="l.tauxMarge"
+                     [placeholder]="'' + (l.taux ?? '')" aria-label="Part de marge (vide : taux de financement)" />
+              <span aria-hidden="true">%</span>
+            </div>
+          }
+          <button class="bouton secondaire retirer-ligne" type="button" (click)="retirerFinanceur(s, i)"
+                  aria-label="Retirer ce financeur" title="Retirer ce financeur">×</button>
+        </div>
+      }
+    </div>
+    <button class="bouton petit secondaire" type="button" (click)="ajouterFinanceur(s)">+ Ajouter un financeur</button>
+    <p class="aide" [class.negatif]="tauxEntreprise() < 0">Part de l'entreprise : <strong>{{ tauxEntreprise() }} %</strong></p>
+    <label class="case"><input type="checkbox" name="marges" [(ngModel)]="s.marges" /> Mettre a jour leurs parts de marge sur les produits du compte</label>
+    @if (s.marges) {
+      <label class="case"><input type="checkbox" name="margeDifferente" [(ngModel)]="s.margeDifferente" /> Part de marge differente du taux de financement</label>
+    }
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="saisieFinanceurs.set(null)">Annuler</button>
+      <button class="bouton" type="button" (click)="enregistrerFinanceurs()" [disabled]="envoi()">Enregistrer</button>
+    </div>
+  </app-modale>
+}
+
+@if (saisieArgent(); as s) {
+  <app-modale titre="Ajouter de l'argent" [sousTitre]="'Compte ' + detail()?.compte?.nom" largeur="560px" [erreur]="erreurSaisie()"
+              (ferme)="saisieArgent.set(null)">
+    <form (ngSubmit)="enregistrerArgent()">
+      <div class="champ">
+        <label for="apporteurArgent">De la part de</label>
+        <select id="apporteurArgent" name="associe" [(ngModel)]="s.associeId" (ngModelChange)="changerApporteur(s)">
+          @for (f of detail()?.compte?.financeurs ?? []; track f.associeId) { <option [ngValue]="f.associeId">{{ f.nom }}</option> }
+          <option [ngValue]="null">L'entreprise</option>
+        </select>
+      </div>
+      <div class="champ">
+        <label for="montantArgent">Montant (F) *</label>
+        <input id="montantArgent" name="montant" type="number" min="1" step="1" [(ngModel)]="s.montant" />
+      </div>
+      @if (s.associeId !== null) {
+        <div class="champ">
+          <label>L'argent</label>
+          <label class="case"><input type="radio" name="origine" value="ARRIVE" [(ngModel)]="s.origine" /> arrive maintenant (banque, caisse ou coffre)</label>
+          <label class="case"><input type="radio" name="origine" value="DEJA" [(ngModel)]="s.origine" /> est deja dans l'entreprise (engage avant ce compte)</label>
+        </div>
+      }
+      @if (s.origine === 'ARRIVE' && s.associeId !== null) {
+        <div class="champ">
+          <label for="modeArgent">Versement</label>
+          <select id="modeArgent" name="mode" [(ngModel)]="s.mode">
+            @for (m of modes; track m.valeur) { <option [ngValue]="m.valeur">{{ m.libelle }}</option> }
+          </select>
+        </div>
+        <div class="champ">
+          <label for="destinationArgent">Verse a</label>
+          <select id="destinationArgent" name="destination" [(ngModel)]="s.destination">
+            <option value="BANQUE">Compte de l'entreprise (banque)</option>
+            <option value="CAISSE">Une caisse ouverte</option>
+            @if (formulaireApport()?.circuitActif) { <option value="COFFRE">Coffre d'un gerant</option> }
+          </select>
+        </div>
+        @if (s.destination === 'CAISSE') {
+          <div class="champ">
+            <label for="sessionArgent">Caisse</label>
+            <select id="sessionArgent" name="session" [(ngModel)]="s.sessionId">
+              @for (c of formulaireApport()?.sessions ?? []; track c.id) { <option [ngValue]="c.id">{{ c.libelle }}</option> }
+            </select>
+          </div>
+        }
+        @if (s.destination === 'COFFRE') {
+          <div class="champ">
+            <label for="coffreArgent">Coffre</label>
+            <select id="coffreArgent" name="coffre" [(ngModel)]="s.coffreId">
+              @for (c of formulaireApport()?.coffres ?? []; track c.id) { <option [ngValue]="c.id">{{ c.libelle }}</option> }
+            </select>
+          </div>
+        }
+        <div class="champ">
+          <label for="referenceArgent">Reference</label>
+          <input id="referenceArgent" name="reference" maxlength="80" [(ngModel)]="s.reference" placeholder="Bordereau, virement, recu" />
+        </div>
+        <div class="champ">
+          <label for="dateArgent">Date</label>
+          <input id="dateArgent" name="date" type="date" [(ngModel)]="s.dateApport" />
+        </div>
+      }
+      <div class="champ">
+        <label for="libelleArgent">Note</label>
+        <input id="libelleArgent" name="libelle" maxlength="255" [(ngModel)]="s.libelle" />
+      </div>
+      <p class="aide">
+        @if (s.origine === 'ARRIVE' && s.associeId !== null) { L'apport entre dans la tresorerie et dans ce compte ; il figure aussi dans les apports de fonds. }
+        @else { L'argent est compte dans ce compte sans mouvement de tresorerie. }
+      </p>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire" type="button" (click)="saisieArgent.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="envoi()">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (annulation(); as a) {
+  <app-modale titre="Annuler l'ecriture" [sousTitre]="(a.mouvement.reference ?? '') + ' — ' + (a.mouvement.credit | number: '1.0-0') + ' F'"
+              largeur="520px" [erreur]="erreurSaisie()" (ferme)="annulation.set(null)">
+    <div class="champ">
+      <label for="motifAnnulation">Motif *</label>
+      <input id="motifAnnulation" name="motif" maxlength="500" [(ngModel)]="a.motif" />
+    </div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="annulation.set(null)">Fermer</button>
+      <button class="bouton danger" type="button" (click)="confirmerAnnulation()" [disabled]="envoi()">Annuler l'ecriture</button>
+    </div>
+  </app-modale>
+}
+
+@if (saisieRetrait(); as s) {
+  <app-modale [titre]="s.type === 'DEPART' ? 'Depart d\'un financeur' : 'Retrait de capital'" [sousTitre]="s.part.nom + ' — compte ' + detail()?.compte?.nom"
+              largeur="560px" [erreur]="erreurSaisie()" (ferme)="saisieRetrait.set(null)">
+    <form (ngSubmit)="enregistrerRetrait()">
+      @if (s.type === 'RETRAIT') {
+        <p class="aide">Son avoir : <strong>{{ s.part.avoir | number: '1.0-0' }} F</strong>. Il peut retirer jusqu'a
+          <strong>{{ maximumRetrait(s.part) | number: '1.0-0' }} F</strong> (le reste de son avoir est dans le stock).</p>
+        <div class="champ">
+          <label for="montantRetrait">Montant (F) *</label>
+          <input id="montantRetrait" name="montant" type="number" min="1" step="1" [(ngModel)]="s.montant" />
+        </div>
+      } @else {
+        <p class="aide">On lui versera tout son avoir, calcule a la validation (aujourd'hui {{ s.part.avoir | number: '1.0-0' }} F) :
+          la part que le solde couvre sort du compte, le reste (sa part du stock) est rachete au cout par l'entreprise, qui reprend
+          aussi son taux de financement ({{ s.part.tauxFinancement }} %). Pensez a revoir ses parts de marge dans les reglages.</p>
+      }
+      <div class="champ">
+        <label for="motifRetrait">Motif</label>
+        <input id="motifRetrait" name="motif" maxlength="500" [(ngModel)]="s.motif" />
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire" type="button" (click)="saisieRetrait.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="envoi()">Envoyer la demande</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (saisieVersement(); as s) {
+  <app-modale titre="Valider et verser" [sousTitre]="s.retrait.typeLibelle + ' ' + s.retrait.numero + ' — ' + s.retrait.associeNom"
+              largeur="560px" [erreur]="erreurSaisie()" (ferme)="saisieVersement.set(null)">
+    <form (ngSubmit)="enregistrerVersement()">
+      <p class="aide">
+        @if (s.retrait.type === 'RETRAIT') { Montant verse : <strong>{{ s.retrait.montantDemande | number: '1.0-0' }} F</strong>, pris sur le solde du compte. }
+        @else { Montant verse : tout l'avoir du financeur, calcule a la validation. }
+      </p>
+      <div class="champ">
+        <label for="sourceVersement">L'argent sort de</label>
+        <select id="sourceVersement" name="source" [(ngModel)]="s.source">
+          <option value="BANQUE">Compte de l'entreprise (banque)</option>
+          @if (formulaireVersement()?.circuitActif) { <option value="COFFRE">Coffre d'un gerant (especes)</option> }
+        </select>
+      </div>
+      @if (s.source === 'COFFRE') {
+        <div class="champ">
+          <label for="coffreVersement">Coffre *</label>
+          <select id="coffreVersement" name="coffre" [(ngModel)]="s.coffreId">
+            <option [ngValue]="null">Choisir</option>
+            @for (c of formulaireVersement()?.coffres ?? []; track c.id) { <option [ngValue]="c.id">{{ c.libelle }}</option> }
+          </select>
+        </div>
+      } @else {
+        <div class="champ">
+          <label for="banqueVersement">Banque</label>
+          <input id="banqueVersement" name="banque" maxlength="100" [(ngModel)]="s.banque" />
+        </div>
+      }
+      <div class="champ">
+        <label for="referenceVersement">Reference *</label>
+        <input id="referenceVersement" name="reference" maxlength="80" [(ngModel)]="s.reference" placeholder="Bordereau, virement, recu" />
+      </div>
+      <div class="champ">
+        <label for="dateVersement">Date du versement *</label>
+        <input id="dateVersement" name="date" type="date" [(ngModel)]="s.dateVersement" />
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire" type="button" (click)="saisieVersement.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="envoi()">Valider le versement</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (saisieMotif(); as s) {
+  <app-modale [titre]="s.action === 'refus' ? 'Refuser la demande' : 'Annuler'" [sousTitre]="s.retrait.typeLibelle + ' ' + s.retrait.numero + ' — ' + s.retrait.associeNom"
+              largeur="520px" [erreur]="erreurSaisie()" (ferme)="saisieMotif.set(null)">
+    @if (s.action === 'annulation' && s.retrait.statut === 'VALIDE') {
+      <p class="aide">Le versement est annule : l'argent est cense etre revenu{{ s.retrait.type === 'DEPART' ? ', et le financeur retrouve son taux' : '' }}.</p>
+    }
+    <div class="champ">
+      <label for="motifRetraitAction">Motif *</label>
+      <input id="motifRetraitAction" name="motif" maxlength="500" [(ngModel)]="s.motif" />
+    </div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="saisieMotif.set(null)">Fermer</button>
+      <button class="bouton danger" type="button" (click)="confirmerMotif()" [disabled]="envoi()">Confirmer</button>
+    </div>
+  </app-modale>
+}
+
+@if (saisieAssistant(); as s) {
+  <app-modale titre="Nouveau compte de produits finances" largeur="720px" [erreur]="erreurSaisie()" (ferme)="saisieAssistant.set(null)">
+    <h4 class="etape">1. Les produits finances</h4>
+    <div class="champ">
+      <label>Categories entieres</label>
+      <app-select-recherche [options]="optionsCategories(s)" placeholder="Ajouter une categorie"
+                            [ngModel]="null" (ngModelChange)="assistantCategorie(s, $event)" />
+      <div class="puces-choisies">
+        @for (c of s.categories; track c.id) {
+          <span class="puce">{{ c.libelle }} <button type="button" (click)="assistantRetirerCategorie(s, c.id)" aria-label="Retirer">×</button></span>
+        }
+      </div>
+    </div>
+    <div class="champ">
+      <label>Ou des produits un par un</label>
+      <app-select-recherche [options]="optionsArticles(s)" placeholder="Ajouter un produit"
+                            [ngModel]="null" (ngModelChange)="assistantArticle(s, $event)" />
+      <div class="puces-choisies">
+        @for (a of s.articles; track a.id) {
+          <span class="puce">{{ a.libelle }} <button type="button" (click)="assistantRetirerArticle(s, a.id)" aria-label="Retirer">×</button></span>
+        }
+      </div>
+    </div>
+    @if (apercu(); as a) {
+      <p class="aide">{{ a.produits }} produit(s), stock en magasin : <strong>{{ a.valeurStock | number: '1.0-0' }} F</strong> au cout d'achat.</p>
+    }
+    <div class="champ">
+      <label for="nomAssistant">Nom du compte</label>
+      <input id="nomAssistant" name="nom" maxlength="120" [(ngModel)]="s.nom" (ngModelChange)="s.nomTouche = true" placeholder="Propose d'apres les produits" />
+    </div>
+
+    <h4 class="etape">2. Les financeurs</h4>
+    <div class="grille-financeurs" [class.avec-marge]="s.marges && s.margeDifferente">
+      <div class="ligne-grille entete-grille">
+        <span>Associe</span>
+        <span>Financement</span>
+        @if (s.marges && s.margeDifferente) { <span>Part de marge</span> }
+        <span></span>
+      </div>
+      @for (l of s.lignes; track $index; let i = $index) {
+        <div class="ligne-grille">
+          <div class="champ">
+            <select [name]="'aAssocie' + i" [(ngModel)]="l.associeId" (ngModelChange)="changerLignesAssistant(s)" aria-label="Associe">
+              <option [ngValue]="null">Choisir un associe</option>
+              @for (x of formulaire()?.associes ?? []; track x.id) { <option [ngValue]="x.id">{{ x.libelle }}</option> }
+            </select>
+          </div>
+          <div class="champ saisie-unite">
+            <input type="number" min="0.01" max="100" step="0.01" [name]="'aTaux' + i" [(ngModel)]="l.taux"
+                   (ngModelChange)="changerLignesAssistant(s)" placeholder="0" aria-label="Taux de financement" />
+            <span aria-hidden="true">%</span>
+          </div>
+          @if (s.marges && s.margeDifferente) {
+            <div class="champ saisie-unite">
+              <input type="number" min="0" max="100" step="0.01" [name]="'aMarge' + i" [(ngModel)]="l.tauxMarge"
+                     [placeholder]="'' + (l.taux ?? '')" aria-label="Part de marge (vide : taux de financement)" />
+              <span aria-hidden="true">%</span>
+            </div>
+          }
+          <button class="bouton secondaire retirer-ligne" type="button" (click)="retirerLigneAssistant(s, i)"
+                  aria-label="Retirer ce financeur" title="Retirer ce financeur">×</button>
+        </div>
+      }
+    </div>
+    <button class="bouton petit secondaire" type="button" (click)="ajouterLigneAssistant(s)">+ Ajouter un financeur</button>
+    <p class="aide" [class.negatif]="tauxRestant(s.lignes) < 0">Part de l'entreprise : <strong>{{ tauxRestant(s.lignes) }} %</strong></p>
+    <label class="case"><input type="checkbox" name="aMarges" [(ngModel)]="s.marges" /> Chacun touche aussi sa part de marge sur ces produits</label>
+    @if (s.marges) {
+      <label class="case"><input type="checkbox" name="aMargeDifferente" [(ngModel)]="s.margeDifferente" /> Part de marge differente du taux de financement</label>
+    }
+
+    <h4 class="etape">3. Le stock deja en magasin</h4>
+    <label class="case"><input type="checkbox" name="aRepartir" [(ngModel)]="s.repartir" /> Il est apporte par les financeurs</label>
+    @if (s.repartir) {
+      <div class="repartition">
+        <div class="ligne-grille entete-grille"><span>Apporte par</span><span>Montant</span></div>
+        @for (p of partsStock(s); track p.cle) {
+          <div class="ligne-grille">
+            <label [for]="'aMontant' + p.cle">{{ p.nom }}</label>
+            <div class="champ saisie-unite">
+              <input [id]="'aMontant' + p.cle" type="number" min="0" step="1" [name]="'aMontant' + p.cle" [(ngModel)]="s.montants[p.cle]"
+                     (ngModelChange)="toucherMontants(s)" />
+              <span aria-hidden="true">F</span>
+            </div>
+          </div>
+        }
+        <div class="ligne-grille total-grille">
+          <span>Total</span><strong>{{ totalMontants(s) | number: '1.0-0' }} F</strong>
+        </div>
+      </div>
+      @if (s.montantsTouches) {
+        <button class="bouton petit secondaire" type="button" (click)="repartirSelonTaux(s)">Repartir selon les taux</button>
+      }
+      <p class="aide">Reparti selon les taux, le compte demarre a zero. Si vous decochez, le stock est repris sans apport et le compte
+        demarre a decouvert jusqu'aux premiers apports.</p>
+    }
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="saisieAssistant.set(null)">Annuler</button>
+      <button class="bouton" type="button" (click)="creerAssistant()" [disabled]="envoi()">Creer le compte</button>
+    </div>
+  </app-modale>
+}

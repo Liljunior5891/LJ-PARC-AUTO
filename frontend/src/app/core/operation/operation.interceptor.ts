@@ -185,6 +185,9 @@ function decrire(req: HttpRequest<unknown>): DemandeConfirmation {
   if (segments[0] === 'examen') {
     return decrireExamen(req.method, segments);
   }
+  if (segments.includes('comptes-speciaux') || segments.includes('mes-produits-finances')) {
+    return decrireProduitsFinances(req.method, segments);
+  }
   if (segments.includes('marketplace')) {
     const marketplace = decrireMarketplace(req.method, dernier);
     if (marketplace) {
@@ -232,6 +235,41 @@ const RESSOURCES_EXAMEN: Record<string, Ressource> = {
 };
 
 /** Operations de Nova Examen : l'adresse dit l'action, le titre la nomme. */
+/** Comptes des produits finances par les associes, et l'espace de l'associe. */
+function decrireProduitsFinances(methode: string, segments: string[]): DemandeConfirmation {
+  const dernier = segments[segments.length - 1] ?? '';
+  const dansRetraits = segments.includes('retraits');
+  switch (dernier) {
+    case 'assistant':
+      return { titre: 'Creer le compte de produits finances ?',
+        message: 'Ses produits, ses financeurs, leurs parts de marge et la repartition du stock seront enregistres.',
+        libelleAction: 'Creer' };
+    case 'perimetre':
+      return { titre: 'Enregistrer les produits du compte ?',
+        message: "Le stock d'un produit qui change de compte suit au cout d'achat.", libelleAction: 'Enregistrer' };
+    case 'financeurs':
+      return { titre: 'Enregistrer les financeurs ?', libelleAction: 'Enregistrer' };
+    case 'ecritures':
+      return { titre: "Ajouter cet argent au compte ?", libelleAction: 'Ajouter' };
+    case 'retraits':
+      return { titre: 'Envoyer la demande ?', message: "L'administrateur la valide avec le versement.", libelleAction: 'Envoyer' };
+    case 'validation':
+      return { titre: 'Valider et verser ?', message: "L'argent sort de la tresorerie et du compte.", libelleAction: 'Valider' };
+    case 'refus':
+      return { titre: 'Refuser la demande ?', libelleAction: 'Refuser', danger: true };
+    case 'annulation':
+      return dansRetraits
+        ? { titre: 'Annuler ?', libelleAction: 'Annuler', danger: true }
+        : { titre: "Annuler l'ecriture ?", message: 'Elle reste visible, barree, dans le releve.', libelleAction: 'Annuler', danger: true };
+    case 'activation':
+      return { titre: "Changer l'etat du compte ?", libelleAction: 'Confirmer' };
+    default:
+      return methode === 'PUT'
+        ? { titre: 'Renommer le compte ?', libelleAction: 'Enregistrer' }
+        : { titre: 'Creer le compte ?', libelleAction: 'Creer' };
+  }
+}
+
 function decrireExamen(methode: string, segments: string[]): DemandeConfirmation {
   const dernier = segments[segments.length - 1] ?? '';
   switch (dernier) {

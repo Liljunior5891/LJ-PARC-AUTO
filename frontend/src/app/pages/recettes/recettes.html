@@ -55,13 +55,9 @@
 
 <div class="carte" style="margin-bottom: 1rem">
   <div class="grille-formulaire">
-    <div class="champ">
-      <label for="debut">Du</label>
-      <input id="debut" type="date" [(ngModel)]="debut" (change)="filtrer()" />
-    </div>
-    <div class="champ">
-      <label for="fin">Au</label>
-      <input id="fin" type="date" [(ngModel)]="fin" (change)="filtrer()" />
+    <div class="champ champ-periode">
+      <label>Periode</label>
+      <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="filtrer()" />
     </div>
     <div class="champ">
       <label for="camionFiltre">Vehicule</label>

@@ -11,6 +11,7 @@ import { Modale } from '../../../shared/modale';
 import { FormulaireTransaction } from './formulaire-transaction';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
+import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 /**
  * Historique des transactions avec recherche et filtres (periode, service,
@@ -19,7 +20,7 @@ import { datesDePeriode } from '../../../shared/periodes';
  */
 @Component({
   selector: 'app-transactions-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, FormulaireTransaction, LogoService, MaCaisseAgence, Modale, SuiteListe],
+  imports: [FiltrePeriode, DatePipe, DecimalPipe, FormsModule, FormulaireTransaction, LogoService, MaCaisseAgence, Modale, SuiteListe],
   templateUrl: './transactions.html',
   styleUrl: './transactions.scss'
 })
@@ -89,36 +90,6 @@ export class TransactionsAgences implements OnInit {
     this.filtrer();
   }
 
-  /** Periode choisie dans la liste, comme au PDV ; « Entre deux dates » montre les deux dates. */
-  portee = 'MOIS';
-  readonly portees = [
-    { valeur: 'AUJOURDHUI', libelle: 'Aujourd\'hui' },
-    { valeur: 'HIER', libelle: 'Hier' },
-    { valeur: '7J', libelle: '7 derniers jours' },
-    { valeur: 'MOIS', libelle: 'Ce mois' },
-    { valeur: 'PERSONNALISEE', libelle: 'Entre deux dates...' }
-  ];
-
-  changerPortee(valeur: string): void {
-    this.portee = valeur;
-    const jours: Record<string, number | 'mois'> = { AUJOURDHUI: 0, HIER: -1, '7J': -6, MOIS: 'mois' };
-    if (valeur in jours) {
-      this.periode(jours[valeur]);
-    }
-  }
-
-  periode(jours: number | 'mois'): void {
-    if (jours === 'mois') {
-      const d = new Date();
-      this.f.du = new Date(d.getFullYear(), d.getMonth(), 1, 12).toISOString().slice(0, 10);
-      this.f.au = this.jour(0);
-    } else {
-      this.f.du = this.jour(jours);
-      this.f.au = jours === -1 ? this.jour(-1) : this.jour(0);
-    }
-    this.filtrer();
-  }
-
   /** Transaction validee dans la fenetre : message et liste a jour. */
   transactionEnregistree(t: Transaction): void {
     this.succes.set(`${t.reference} validee : ${t.typeLibelle} ${t.reseauNom ?? t.serviceNom} de ${t.montant.toLocaleString('fr-FR')} F, `
@@ -154,11 +125,6 @@ export class TransactionsAgences implements OnInit {
     });
   }
 
-  private jour(decalage: number): string {
-    const d = new Date();
-    d.setDate(d.getDate() + decalage);
-    return d.toISOString().slice(0, 10);
-  }
 
   private message(reponse: unknown, defaut: string): string {
     return (reponse as { error?: { message?: string } })?.error?.message ?? defaut;

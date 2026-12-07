@@ -49,11 +49,8 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th>Code</th>
           <th>Fournisseur</th>
           <th>Telephone</th>
-          <th>Contact</th>
-          <th>Ville</th>
           <th class="numerique">Delai</th>
           <th class="numerique">Commandes</th>
           <th class="numerique">On lui doit</th>
@@ -64,14 +61,13 @@
       <tbody>
         @for (f of page()?.content ?? []; track f.id) {
           <tr [style.opacity]="f.actif ? 1 : 0.55">
-            <td>{{ f.code }}</td>
-            <td><strong>{{ f.nom }}</strong></td>
-            <td>{{ f.telephone || '—' }}</td>
-            <td>{{ f.personneContact || '—' }}</td>
-            <td>{{ f.ville || '—' }}</td>
+            <td><strong>{{ f.nom }}</strong>
+              <small class="sous-ligne">{{ f.code }}@if (f.ville) { · {{ f.ville }} }</small></td>
+            <td>{{ f.telephone || '—' }}
+              @if (f.personneContact) { <small class="sous-ligne">{{ f.personneContact }}</small> }</td>
             <td class="numerique">{{ f.delaiPaiementJours ? f.delaiPaiementJours + ' j' : '—' }}</td>
             <td class="numerique">{{ f.commandes }}</td>
-            <td class="numerique"><strong>{{ f.du > 0 ? (f.du | number: '1.0-0') : '—' }}</strong></td>
+            <td class="numerique"><strong>{{ f.du > 0 ? (f.du | number: '1.0-0') + ' F' : '—' }}</strong></td>
             <td>
               @if (f.prochaineEcheance) {
                 <span class="etiquette" [class.immobilise]="f.enRetard > 0" [class.disponible]="f.enRetard === 0">
@@ -91,7 +87,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="10">
+            <td colspan="7">
               <div class="message vide">
                 {{ chargement() ? 'Chargement...' : (dettes ? 'Aucune dette fournisseur : tout est paye.' : 'Aucun fournisseur ne correspond a ces criteres.') }}
               </div>

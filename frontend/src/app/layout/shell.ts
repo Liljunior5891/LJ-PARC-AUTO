@@ -13,6 +13,7 @@ import { EtatHorsLigneAgences } from './etat-hors-ligne-agences';
 import { BonsAImprimer } from './bons-a-imprimer';
 import { SansCaisse } from './sans-caisse';
 import { PdvService } from '../core/services/pdv.service';
+import { AffichageCaisseService, ecranDeCaisse } from '../core/services/affichage-caisse.service';
 import { NotificationsPdv } from './notifications-pdv';
 import { AlertesPdv } from './alertes-pdv';
 import { PanneauCompte } from './panneau-compte';
@@ -284,6 +285,7 @@ export class Shell {
         // Un associe sans profil de gestion : ses trois ecrans, en haut du menu.
         { libelle: 'Mon tableau de bord', route: '/pdv/tableau-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
         { libelle: 'Mon compte', route: '/pdv/mon-compte', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
+        { libelle: 'Mes produits finances', route: '/pdv/mes-produits-finances', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
         { libelle: 'Fonds de reserve', route: '/pdv/fonds-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
         {
           // Argent de l'entreprise hors caisse : coffre, fonds de reserve, associes (selon les options activees).
@@ -294,9 +296,11 @@ export class Shell {
             { libelle: 'Fonds', route: '/pdv/fonds', roles: ['GERANT'], sansRoles: ['ADMIN'], option: 'reserve' },
             { libelle: 'Remises et coffre', route: '/pdv/tresorerie', option: 'circuit' },
             { libelle: 'Benefices associes', route: '/pdv/benefices', roles: ['ADMIN'], option: 'associes' },
+            { libelle: 'Produits finances', route: '/pdv/produits-finances', option: 'associes' },
             { libelle: 'Versements aux associes', route: '/pdv/versements-associes', option: 'associes' },
             // Gerant ou administrateur qui est aussi associe : son propre compte.
-            { libelle: 'Mon compte d\'associe', route: '/pdv/mon-compte', roles: ['ASSOCIE'], option: 'associes' }
+            { libelle: 'Mon compte d\'associe', route: '/pdv/mon-compte', roles: ['ASSOCIE'], option: 'associes' },
+            { libelle: 'Mes produits finances', route: '/pdv/mes-produits-finances', roles: ['ASSOCIE'], option: 'associes' }
           ]
         },
         { libelle: 'Rapports', route: '/pdv/rapports', roles: ['ADMIN', 'GERANT'] },
@@ -481,6 +485,13 @@ export class Shell {
     { initialValue: this.router.url }
   );
 
+  /** Menu replie et theme de l'ecran de caisse, retenus sur ce poste. */
+  readonly affichageCaisse = inject(AffichageCaisseService);
+  /** Ecran de caisse de la boutique affiche. */
+  readonly surCaisse = computed(() => this.url().split(/[?#]/)[0] === '/pdv/caisse');
+  /** Barre fine au lieu du grand menu : toujours pour un poste, sur la caisse en mode caisse pour les autres. */
+  readonly barreFine = computed(() => this.estPoste || (this.surCaisse() && this.affichageCaisse.compacte()));
+
   private correspond(route: string | undefined): boolean {
     const url = this.url();
     return !!route && (url === route || url.startsWith(route + '/') || url.startsWith(route + '?'));
@@ -502,7 +513,7 @@ export class Shell {
 
   /** Groupe dont les sous-menus s'affichent : celui choisi, sinon celui de la page ouverte. */
   readonly groupeOuvert = computed<EntreeMenu | null>(() => {
-    const groupes = this.ongletOuvert().entrees.filter((e) => e.enfants);
+    const groupes = (this.ongletOuvert()?.entrees ?? []).filter((e) => e.enfants);
     return groupes.find((g) => g.libelle === this.groupeChoisi())
       ?? groupes.find((g) => this.groupeActif(g))
       ?? null;
@@ -587,9 +598,31 @@ export class Shell {
       const relecture = window.setInterval(() => this.sansCaisse() && this.verifierCaisse(), 20_000);
       destroyRef.onDestroy(() => clearInterval(relecture));
     }
-    const suivrePleinEcran = () => this.pleinEcran.set(!!document.fullscreenElement);
+    const suivrePleinEcran = () => {
+      this.pleinEcran.set(!!document.fullscreenElement);
+      if (!document.fullscreenElement) {
+        // Quitte par Echap ou le bouton : plus impose jusqu'a la prochaine connexion.
+        this.affichageCaisse.noterPleinEcranQuitte();
+      }
+    };
     document.addEventListener('fullscreenchange', suivrePleinEcran);
-    destroyRef.onDestroy(() => document.removeEventListener('fullscreenchange', suivrePleinEcran));
+    // Caisse et postes de travail en plein ecran par defaut : le navigateur ne l'accorde
+    // que sur un geste, il est donc pris au premier clic ou a la premiere touche.
+    const gestePleinEcran = (e: Event) => {
+      if (e instanceof KeyboardEvent && (e.key === 'Escape' || e.key === 'F11')) {
+        return;
+      }
+      if (this.estPoste || ecranDeCaisse(this.url())) {
+        this.affichageCaisse.entrerPleinEcran();
+      }
+    };
+    document.addEventListener('click', gestePleinEcran, true);
+    document.addEventListener('keydown', gestePleinEcran, true);
+    destroyRef.onDestroy(() => {
+      document.removeEventListener('fullscreenchange', suivrePleinEcran);
+      document.removeEventListener('click', gestePleinEcran, true);
+      document.removeEventListener('keydown', gestePleinEcran, true);
+    });
     afterNextRender(() => activerDefilementTableaux(this.contenu().nativeElement, destroyRef));
     // Rechargee a chaque ouverture : la session precedente du navigateur
     // pouvait appartenir a une autre entreprise.
@@ -668,6 +701,7 @@ export class Shell {
     if (document.fullscreenElement) {
       void document.exitFullscreen();
     } else {
+      this.affichageCaisse.reprendrePleinEcran();
       void document.documentElement.requestFullscreen?.().catch(() => undefined);
     }
   }
