@@ -185,3 +185,18 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--couleur-primaire) 20%, transparent);
   }
 }
+
+/* Installation chez le client : la licence, en tete de page. */
+.licence {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 1rem;
+  padding: .9rem 1.1rem;
+
+  > div { display: flex; flex-direction: column; gap: 2px; }
+  .numero-licence { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .detail { font-size: .85rem; opacity: .8; }
+  .validite { text-align: right; }
+}

@@ -37,6 +37,21 @@ export class InstallationPriveeService {
   constructor() {
     this.privee$.subscribe();
   }
+
+  /** Licence de l'installation (administrateur). */
+  licence(): Observable<LicenceInstallation> {
+    return this.http.get<LicenceInstallation>(`${environment.apiUrl}/licence`);
+  }
+}
+
+export interface LicenceInstallation {
+  numero: string;
+  client: string;
+  /** Libelles, avec le type d'activite retenu. */
+  modules: string[];
+  emiseLe: string;
+  /** Absente : licence sans fin. */
+  valableJusqu?: string | null;
 }
 
 /**

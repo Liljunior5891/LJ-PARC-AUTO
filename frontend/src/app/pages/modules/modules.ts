@@ -16,9 +16,11 @@ import { Modale } from '../../shared/modale';
  * ensuite. La session est mise a jour aussitot : le menu suit sans
  * reconnexion.
  */
+import { DatePipe } from '@angular/common';
+import { InstallationPriveeService, LicenceInstallation } from '../../core/services/installation-privee.service';
 @Component({
   selector: 'app-modules',
-  imports: [FormsModule, Modale],
+  imports: [FormsModule, Modale, DatePipe],
   templateUrl: './modules.html',
   styleUrl: './modules.scss'
 })
@@ -26,6 +28,9 @@ export class Modules implements OnInit {
   private readonly service = inject(PlateformeService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly installationPrivee = inject(InstallationPriveeService);
+  /** Installation chez le client : sa licence, en tete de page. */
+  readonly licence = signal<LicenceInstallation | null>(null);
 
   readonly presentation = PRESENTATION_MODULES;
   readonly icones = ICONES_VARIANTES;
@@ -45,6 +50,11 @@ export class Modules implements OnInit {
   readonly detail = signal<ModuleCatalogue | null>(null);
 
   ngOnInit(): void {
+    this.installationPrivee.privee$.subscribe((privee) => {
+      if (privee && this.estAdmin) {
+        this.installationPrivee.licence().subscribe({ next: (l) => this.licence.set(l), error: () => undefined });
+      }
+    });
     this.service.modules().subscribe({
       next: (modules) => this.appliquer(modules),
       error: () => {

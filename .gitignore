@@ -24,3 +24,7 @@ data/
 # Systeme
 Thumbs.db
 .DS_Store
+
+# Licences des installations privees et cle de signature : jamais dans le depot
+*.licence
+*.pem

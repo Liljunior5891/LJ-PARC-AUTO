@@ -24,11 +24,10 @@ import java.util.List;
  * fiche societe, administrateur (mot de passe provisoire, a changer a la
  * premiere connexion) et modules de l'installation avec leur type d'activite.
  * <p>
- * A chaque demarrage ensuite, l'abonnement reste permanent et les modules
- * ajoutes a NOVA_MODULES depuis la derniere fois s'activent (pas ceux que
+ * A chaque demarrage ensuite, l'abonnement suit la licence (modules, date de fin) et les modules
+ * ajoutes a la licence depuis la derniere fois s'activent (pas ceux que
  * l'administrateur a lui-meme desactives). Un module retire
- * de la liste n'est pas desactive (ses donnees restent), mais ne peut plus
- * etre reactive.
+ * de la licence est desactive ; ses donnees restent.
  */
 @Slf4j
 @Component
@@ -78,6 +77,18 @@ public class InstallationInitiale implements ApplicationRunner {
                 }
             });
         }
-        abonnements.rendrePermanent(entrepriseId, installation.modules().keySet());
+        // Module retire de la licence : desactive, ses donnees restent ; une licence qui le rend permet
+        // a l'administrateur de le reactiver depuis la page des modules.
+        for (var module : modules.actifs(entrepriseId)) {
+            if (!installation.permet(module)) {
+                modules.desactiver(entrepriseId, module);
+                log.warn("Installation privee : module {} desactive, absent de la licence", module.getLibelle());
+            }
+        }
+                abonnements.appliquerLicence(entrepriseId, installation.modules().keySet(),
+                installation.licence().valableJusqu());
+        log.info("Installation privee : licence {} de {}, valable {}", installation.licence().numero(),
+                installation.licence().client(), installation.licence().valableJusqu() == null
+                        ? "sans fin" : "jusqu'au " + installation.licence().valableJusqu());
     }
 }

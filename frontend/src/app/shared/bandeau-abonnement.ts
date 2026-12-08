@@ -11,6 +11,7 @@ const MASQUE_JUSQUA = 'parcauto.abonnement.masque';
  * echeance proche ou depassee (grace), lecture seule. Le rappel simple peut
  * etre masque pour la journee ; la lecture seule reste toujours affichee.
  */
+import { InstallationPriveeService } from '../core/services/installation-privee.service';
 @Component({
   selector: 'app-bandeau-abonnement',
   imports: [DatePipe, RouterLink],
@@ -20,7 +21,15 @@ const MASQUE_JUSQUA = 'parcauto.abonnement.masque';
         <div class="bandeau" [class.grave]="e.lectureSeule || e.etat === 'GRACE'" role="status">
           <span class="icone" aria-hidden="true">{{ e.lectureSeule ? '🔒' : '⏳' }}</span>
           <span class="texte">
-            @if (e.lectureSeule) {
+            @if (privee()) {
+              @if (e.lectureSeule) {
+                Licence expiree : l'application est en <strong>lecture seule</strong>.
+              } @else if (e.etat === 'GRACE') {
+                Licence echue : tout fonctionne encore jusqu'au <strong>{{ e.finGrace | date: 'dd/MM/yyyy' }}</strong>, puis lecture seule.
+              } @else {
+                La licence de Nova arrive a echeance le <strong>{{ e.fin | date: 'dd/MM/yyyy' }}</strong>.
+              }
+            } @else if (e.lectureSeule) {
               Abonnement expire : l'application est en <strong>lecture seule</strong> jusqu'au paiement.
             } @else if (e.etat === 'GRACE') {
               Echeance depassee : tout fonctionne encore jusqu'au <strong>{{ e.finGrace | date: 'dd/MM/yyyy' }}</strong>, puis lecture seule.
@@ -30,7 +39,9 @@ const MASQUE_JUSQUA = 'parcauto.abonnement.masque';
               Votre abonnement {{ e.formuleNom }} arrive a echeance le <strong>{{ e.fin | date: 'dd/MM/yyyy' }}</strong>.
             }
           </span>
-          @if (estAdmin) {
+          @if (privee()) {
+            <span class="discret">{{ estAdmin ? 'Contactez votre fournisseur pour la renouveler.' : 'Prevenez votre administrateur.' }}</span>
+          } @else if (estAdmin) {
             <a class="action" routerLink="/abonnement">{{ e.essai ? 'Choisir ma formule' : 'Renouveler' }}</a>
           } @else {
             <span class="discret">Prevenez votre administrateur.</span>
@@ -55,6 +66,8 @@ const MASQUE_JUSQUA = 'parcauto.abonnement.masque';
 export class BandeauAbonnement implements OnInit, OnDestroy {
   readonly service = inject(AbonnementService);
   private readonly auth = inject(AuthService);
+  /** Installation chez le client : c'est la licence qui arrive a echeance, sans page d'abonnement. */
+  readonly privee = inject(InstallationPriveeService).privee;
   readonly estAdmin = this.auth.aRole('ADMIN');
   readonly masque = signal(this.lireMasque());
   private minuterie?: ReturnType<typeof setInterval>;

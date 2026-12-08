@@ -74,12 +74,12 @@ parcauto:
     documents-dir: ${DOCUMENTS_DIR:./data/documents}
   # Installation privee sur le serveur d'un client (NOVA_INSTALLATION=true) : une seule entreprise,
   # creee au premier demarrage, sans inscription, abonnement ni console de la plateforme.
-  # NOVA_MODULES : modules de l'installation, avec le type d'activite des modules qui se declinent,
-  # par exemple « POINT_DE_VENTE:MATERIAUX,GESTION_PARC ».
+  # NOVA_LICENCE_FICHIER : licence signee par l'editeur (outils/licences/generer-licence.mjs) ;
+  # elle fixe les modules et la date de fin. La remplacer, puis redemarrer, pour la renouveler.
   installation:
     active: ${NOVA_INSTALLATION:false}
     entreprise: ${NOVA_ENTREPRISE:}
-    modules: ${NOVA_MODULES:}
+    licence-fichier: ${NOVA_LICENCE_FICHIER:}
     admin:
       email: ${NOVA_ADMIN_EMAIL:}
       # Provisoire : l'administrateur le change a sa premiere connexion.

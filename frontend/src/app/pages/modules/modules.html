@@ -8,6 +8,24 @@
   </div>
 </div>
 
+@if (licence(); as l) {
+  <section class="carte licence" aria-label="Licence">
+    <div>
+      <span class="numero-licence">Licence {{ l.numero }}</span>
+      <strong>{{ l.client }}</strong>
+      <span class="detail">{{ l.modules.join(' · ') }}</span>
+    </div>
+    <div class="validite">
+      @if (l.valableJusqu) {
+        Valable jusqu'au <strong>{{ l.valableJusqu | date: 'dd/MM/yyyy' }}</strong>
+      } @else {
+        <strong>Sans date de fin</strong>
+      }
+      <span class="detail">Pour ajouter un module ou renouveler, contactez votre fournisseur.</span>
+    </div>
+  </section>
+}
+
 @if (aucunActif()) {
   <div class="message vide">
     @if (estAdmin) {

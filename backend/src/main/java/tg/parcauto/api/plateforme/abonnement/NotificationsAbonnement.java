@@ -31,10 +31,16 @@ public class NotificationsAbonnement {
 
     private final JdbcTemplate jdbc;
     private final AlertesEntreprise alertes;
+    private final tg.parcauto.api.plateforme.installation.InstallationPrivee installation;
 
     /** Chaque matin a 8 h : rappels du jour, une seule fois par entreprise et par echeance. */
     @Scheduled(cron = "0 0 8 * * *")
     public void rappels() {
+        if (installation.active()) {
+            // Installation privee : la licence s'annonce dans le bandeau de l'application ; ces messages
+            // parlent d'abonnement et de paiement en ligne, qui n'existent pas chez le client.
+            return;
+        }
         Map<String, Object> p = jdbc.queryForMap("select jours_grace, jours_rappel from abo_parametres order by id limit 1");
         int grace = ((Number) p.get("jours_grace")).intValue();
         int rappel = Math.max(1, ((Number) p.get("jours_rappel")).intValue());

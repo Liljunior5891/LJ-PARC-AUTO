@@ -29,6 +29,7 @@ public class AccesPublicInterceptor implements HandlerInterceptor {
 
     private final JdbcTemplate jdbc;
     private final AbonnementService abonnements;
+    private final tg.parcauto.api.plateforme.installation.InstallationPrivee installation;
 
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
@@ -43,7 +44,7 @@ public class AccesPublicInterceptor implements HandlerInterceptor {
             throw new ResourceNotFoundException("Ce service n'est pas disponible pour le moment");
         }
         if (!LECTURES.contains(request.getMethod()) && abonnements.lectureSeule(entreprise)) {
-            throw new AbonnementExpireException();
+            throw new AbonnementExpireException(installation.active());
         }
         return true;
     }

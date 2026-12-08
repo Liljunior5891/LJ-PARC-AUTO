@@ -311,18 +311,22 @@ public class AbonnementService {
         abonnements.save(a);
     }
 
-    /** Echeance d'une installation privee : jamais atteinte, donc ni rappel, ni grace, ni lecture seule. */
+    /** Echeance d'une licence sans fin : jamais atteinte, donc ni rappel, ni grace, ni lecture seule. */
     public static final LocalDate FIN_INSTALLATION = LocalDate.of(2999, 12, 31);
 
+    /** Installation privee : la licence s'annonce plus tot qu'un abonnement, le temps de la renouveler. */
+    public static final int JOURS_RAPPEL_LICENCE = 30;
+
     /**
-     * Installation privee : un abonnement sans essai, sans formule (donc sans limite)
-     * et sans echeance, qui comprend les modules de l'installation.
+     * Installation privee : un abonnement sans essai ni formule (donc sans limite),
+     * qui suit la licence : ses modules, et sa date de fin (nulle : sans fin).
+     * Passe la fin, la grace puis la lecture seule s'appliquent comme a un abonnement.
      */
-    public void rendrePermanent(Long entrepriseId, java.util.Set<ModuleApplicatif> modules) {
+    public void appliquerLicence(Long entrepriseId, java.util.Set<ModuleApplicatif> modules, LocalDate fin) {
         Abonnement a = abonnement(entrepriseId);
         a.setEssai(false);
         a.setFormule(null);
-        a.setFin(FIN_INSTALLATION);
+        a.setFin(fin == null ? FIN_INSTALLATION : fin);
         a.definirModules(modules);
         abonnements.save(a);
     }
@@ -359,6 +363,10 @@ public class AbonnementService {
         ParametresAbonnement p = parametres();
         LocalDate jour = LocalDate.now();
         EtatAbonnement etat = etat(a, p, jour);
+        if (installation.active() && etat == EtatAbonnement.ACTIF
+                && ChronoUnit.DAYS.between(jour, a.getFin()) < JOURS_RAPPEL_LICENCE) {
+            etat = EtatAbonnement.A_RENOUVELER;
+        }
         boolean rappel = etat == EtatAbonnement.A_RENOUVELER || etat == EtatAbonnement.GRACE
                 || etat == EtatAbonnement.EXPIRE
                 || (etat == EtatAbonnement.ESSAI && ChronoUnit.DAYS.between(jour, a.getFin()) < p.getJoursRappel());
@@ -1021,6 +1029,10 @@ public class AbonnementService {
                         a.isEssai() || f == null ? null : f.limite(r)))
                 .toList();
         BigDecimal mensualite = mensualite(a, paye);
+        if (installation.active() && etat == EtatAbonnement.ACTIF
+                && ChronoUnit.DAYS.between(jour, a.getFin()) < JOURS_RAPPEL_LICENCE) {
+            etat = EtatAbonnement.A_RENOUVELER;
+        }
         boolean rappel = etat == EtatAbonnement.A_RENOUVELER || etat == EtatAbonnement.GRACE
                 || etat == EtatAbonnement.EXPIRE
                 || (etat == EtatAbonnement.ESSAI && ChronoUnit.DAYS.between(jour, a.getFin()) < p.getJoursRappel());

@@ -4,9 +4,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Locale;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 
 /**
@@ -14,9 +15,9 @@ import java.util.Map;
  * service en ligne partage.
  * <p>
  * Une seule entreprise, creee au premier demarrage ; ni inscription, ni
- * abonnements, ni console de la plateforme ; seuls les modules de
- * l'installation peuvent s'activer. Le meme code sert les deux usages : le
- * mode se choisit au demarrage par NOVA_INSTALLATION=true.
+ * abonnements, ni console de la plateforme. Les modules et la date de fin
+ * viennent de la licence signee par l'editeur ({@link Licence}). Le meme code
+ * sert les deux usages : le mode se choisit au demarrage par NOVA_INSTALLATION=true.
  */
 @Component
 public class InstallationPrivee {
@@ -25,51 +26,34 @@ public class InstallationPrivee {
     private final String entreprise;
     private final String adminEmail;
     private final String adminMotDePasse;
-    private final Map<ModuleApplicatif, String> modules;
+    private final Licence licence;
 
     public InstallationPrivee(@Value("${parcauto.installation.active:false}") boolean active,
                               @Value("${parcauto.installation.entreprise:}") String entreprise,
                               @Value("${parcauto.installation.admin.email:}") String adminEmail,
                               @Value("${parcauto.installation.admin.password:}") String adminMotDePasse,
-                              @Value("${parcauto.installation.modules:}") String modules) {
+                              @Value("${parcauto.installation.licence-fichier:}") String fichierLicence) {
         this.active = active;
         this.entreprise = entreprise == null ? "" : entreprise.trim();
         this.adminEmail = adminEmail == null ? "" : adminEmail.trim();
         this.adminMotDePasse = adminMotDePasse == null ? "" : adminMotDePasse;
-        this.modules = active ? lireModules(modules) : Map.of();
         if (active) {
-            verifierConfiguration();
+            verifierConfiguration(fichierLicence);
+            this.licence = Licence.lire(lireFichier(fichierLicence));
+        } else {
+            this.licence = null;
         }
     }
 
-    /**
-     * « POINT_DE_VENTE:MATERIAUX,GESTION_PARC » : chaque module, avec son type
-     * d'activite pour ceux qui se declinent.
-     */
-    static Map<ModuleApplicatif, String> lireModules(String valeur) {
-        Map<ModuleApplicatif, String> resultat = new EnumMap<>(ModuleApplicatif.class);
-        if (valeur == null || valeur.isBlank()) {
-            return resultat;
+    private static String lireFichier(String chemin) {
+        try {
+            return Files.readString(Path.of(chemin.trim()), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new Licence.LicenceInvalide("fichier illisible (" + chemin.trim() + ")");
         }
-        for (String morceau : valeur.split(",")) {
-            String element = morceau.trim();
-            if (element.isEmpty()) {
-                continue;
-            }
-            String[] parties = element.split(":", 2);
-            ModuleApplicatif module;
-            try {
-                module = ModuleApplicatif.valueOf(parties[0].trim().toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException e) {
-                throw new IllegalStateException("NOVA_MODULES : module inconnu « " + parties[0].trim() + " »");
-            }
-            String variante = parties.length > 1 && !parties[1].isBlank() ? module.varianteValide(parties[1].trim().toUpperCase(Locale.ROOT)) : null;
-            resultat.put(module, variante);
-        }
-        return resultat;
     }
 
-    private void verifierConfiguration() {
+    private void verifierConfiguration(String fichierLicence) {
         StringBuilder manque = new StringBuilder();
         if (entreprise.isEmpty()) {
             manque.append(" NOVA_ENTREPRISE (nom de l'entreprise du client) ;");
@@ -80,8 +64,8 @@ public class InstallationPrivee {
         if (adminMotDePasse.length() < 8) {
             manque.append(" NOVA_ADMIN_PASSWORD (mot de passe provisoire, 8 caracteres au moins) ;");
         }
-        if (modules.isEmpty()) {
-            manque.append(" NOVA_MODULES (modules de l'installation, ex. POINT_DE_VENTE:MATERIAUX) ;");
+        if (fichierLicence == null || fichierLicence.isBlank()) {
+            manque.append(" NOVA_LICENCE_FICHIER (chemin du fichier de licence fourni par l'editeur) ;");
         }
         if (!manque.isEmpty()) {
             throw new IllegalStateException("Installation privee : demarrage refuse, a renseigner :" + manque);
@@ -104,13 +88,18 @@ public class InstallationPrivee {
         return adminMotDePasse;
     }
 
-    /** Modules de l'installation et leur type d'activite initial (nul : celui par defaut). */
-    public Map<ModuleApplicatif, String> modules() {
-        return Collections.unmodifiableMap(modules);
+    /** Licence de l'installation ; nulle sur le service en ligne. */
+    public Licence licence() {
+        return licence;
     }
 
-    /** Hors installation privee, tout module est permis ; sinon seuls ceux de l'installation. */
+    /** Modules de la licence et leur type d'activite initial (nul : celui par defaut) ; vide en ligne. */
+    public Map<ModuleApplicatif, String> modules() {
+        return licence == null ? Map.of() : licence.modules();
+    }
+
+    /** Hors installation privee, tout module est permis ; sinon seuls ceux de la licence. */
     public boolean permet(ModuleApplicatif module) {
-        return !active || modules.containsKey(module);
+        return !active || licence.modules().containsKey(module);
     }
 }
