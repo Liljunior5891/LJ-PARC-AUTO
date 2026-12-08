@@ -34,8 +34,13 @@ public class AdminInitializer {
 
     @Bean
     public ApplicationRunner creerAdministrateurPlateforme(UtilisateurRepository repository,
-                                                           PasswordEncoder encoder) {
+                                                           PasswordEncoder encoder,
+                                                           tg.parcauto.api.plateforme.installation.InstallationPrivee installation) {
         return args -> {
+            if (installation.active()) {
+                // Installation privee : pas d'exploitant de plateforme sur le serveur du client.
+                return;
+            }
             if (repository.existeAvecRole(Role.SUPER_ADMIN)) {
                 // Compte encore protege par le mot de passe par defaut : il devra le changer a la connexion.
                 repository.findByEmailIgnoreCase(email)

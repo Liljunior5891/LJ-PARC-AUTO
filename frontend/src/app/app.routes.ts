@@ -10,22 +10,27 @@ import {
   varianteGuard
 } from './core/auth/auth.guard';
 
+import { serviceEnLigneGuard } from './core/services/installation-privee.service';
+
 export const routes: Routes = [
   // Presentation de la plateforme, ouverte aux visiteurs, servie a la racine.
   {
     path: '',
     pathMatch: 'full',
     title: 'Nova — Logiciels de gestion pour entreprises',
+    canMatch: [serviceEnLigneGuard],
     loadComponent: () => import('./pages/accueil/accueil').then((m) => m.Accueil)
   },
   {
     path: 'inscription',
+    canMatch: [serviceEnLigneGuard],
     loadComponent: () => import('./pages/inscription/inscription').then((m) => m.Inscription),
     title: 'Creer un compte entreprise — Nova'
   },
   {
     // Lien envoye par e-mail a l'inscription : cree le compte et ouvre la session.
     path: 'inscription/confirmation',
+    canMatch: [serviceEnLigneGuard],
     loadComponent: () => import('./pages/inscription/confirmation-inscription').then((m) => m.ConfirmationInscription),
     title: 'Confirmation de l\'inscription — Nova'
   },
@@ -38,6 +43,7 @@ export const routes: Routes = [
   // Marketplace : place de marche, boutiques et suivi de commande, sans compte ni menu.
   {
     path: 'marche',
+    canMatch: [serviceEnLigneGuard],
     loadComponent: () => import('./pages/boutique-publique/marche').then((m) => m.MarchePage),
     title: 'Place de marche — Nova'
   },
@@ -962,6 +968,7 @@ export const routes: Routes = [
       },
       {
         path: 'abonnement',
+        canMatch: [serviceEnLigneGuard],
         loadComponent: () => import('./pages/abonnement/mon-abonnement').then((m) => m.MonAbonnement),
         canActivate: [entrepriseGuard, roleGuard('ADMIN')],
         title: 'Mon abonnement — Nova'

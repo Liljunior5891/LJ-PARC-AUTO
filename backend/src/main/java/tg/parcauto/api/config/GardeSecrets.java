@@ -36,6 +36,8 @@ public class GardeSecrets {
     private final String fournisseurPaiement;
     private final String urlPayGate;
     private final boolean developpementDeclare;
+    /** Installation privee : pas de compte d'exploitant, ses identifiants ne servent a rien. */
+    private final boolean installationPrivee;
 
     public GardeSecrets(Environment environnement,
                         @Value("${parcauto.security.jwt.secret}") String cleJwt,
@@ -43,7 +45,8 @@ public class GardeSecrets {
                         @Value("${parcauto.plateforme.admin.email}") String adresseAdmin,
                         @Value("${parcauto.paiement.fournisseur:}") String fournisseurPaiement,
                         @Value("${parcauto.paygate.url:https://paygateglobal.com}") String urlPayGate,
-                        @Value("${PARCAUTO_DEV:false}") boolean developpementDeclare) {
+                        @Value("${PARCAUTO_DEV:false}") boolean developpementDeclare,
+                        @Value("${parcauto.installation.active:false}") boolean installationPrivee) {
         this.environnement = environnement;
         this.cleJwt = cleJwt;
         this.motDePasseAdmin = motDePasseAdmin;
@@ -51,6 +54,7 @@ public class GardeSecrets {
         this.fournisseurPaiement = fournisseurPaiement;
         this.urlPayGate = urlPayGate;
         this.developpementDeclare = developpementDeclare;
+        this.installationPrivee = installationPrivee;
     }
 
     @PostConstruct
@@ -61,7 +65,7 @@ public class GardeSecrets {
         if (CLE_DE_DEVELOPPEMENT.equals(cleJwt) || cleJwt.getBytes(StandardCharsets.UTF_8).length < 64) {
             problemes.append(" JWT_SECRET (cle de signature des jetons) est celle de developpement ou fait moins de 64 octets ;");
         }
-        if (MOT_DE_PASSE_ADMIN_PAR_DEFAUT.equals(motDePasseAdmin)) {
+        if (!installationPrivee && MOT_DE_PASSE_ADMIN_PAR_DEFAUT.equals(motDePasseAdmin)) {
             problemes.append(" PLATEFORME_ADMIN_PASSWORD est celui par defaut ;");
         }
         // Paiement de demonstration : n'importe quel acheteur declarerait lui-meme sa commande payee.
@@ -72,7 +76,7 @@ public class GardeSecrets {
         if (urlPayGate != null && !urlPayGate.trim().startsWith("https://")) {
             problemes.append(" PAYGATE_URL n'est pas une adresse HTTPS (simulateur de developpement ?) ;");
         }
-        if (ADRESSE_ADMIN_PAR_DEFAUT.equalsIgnoreCase(adresseAdmin)) {
+        if (!installationPrivee && ADRESSE_ADMIN_PAR_DEFAUT.equalsIgnoreCase(adresseAdmin)) {
             problemes.append(" PLATEFORME_ADMIN_EMAIL est l'adresse par defaut, facile a deviner ;");
         }
         if (problemes.isEmpty()) {

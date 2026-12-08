@@ -24,6 +24,7 @@ public class ModuleService {
     private final EntrepriseModuleRepository repository;
     private final List<GardeVariante> gardes;
     private final ApplicationEventPublisher evenements;
+    private final tg.parcauto.api.plateforme.installation.InstallationPrivee installation;
 
     /** Publie apres l'activation d'un module (inscription, super-administrateur ou administrateur). */
     public record ModuleActive(Long entrepriseId, ModuleApplicatif module) {
@@ -87,6 +88,8 @@ public class ModuleService {
             repository.findByEntrepriseId(entrepriseId).forEach(s -> souscriptions.put(s.getModule(), s));
         }
         return Arrays.stream(ModuleApplicatif.values())
+                // Installation privee : seuls les modules de l'installation, ou deja actives, sont proposes.
+                .filter(m -> installation.permet(m) || (souscriptions.containsKey(m) && souscriptions.get(m).isActif()))
                 .map(m -> {
                     EntrepriseModule s = souscriptions.get(m);
                     return new ModuleCatalogue(m.name(), m.getLibelle(), m.getDescription(),
@@ -107,6 +110,10 @@ public class ModuleService {
     public void activer(Long entrepriseId, ModuleApplicatif module, String variante) {
         if (!module.isDisponible()) {
             throw new BusinessException("Le module " + module.getLibelle() + " n'est pas encore disponible");
+        }
+        if (!installation.permet(module)) {
+            throw new BusinessException("Le module " + module.getLibelle()
+                    + " ne fait pas partie de cette installation : contactez votre fournisseur pour l'ajouter");
         }
         EntrepriseModule souscription = repository.findByEntrepriseIdAndModule(entrepriseId, module)
                 .orElseGet(() -> {

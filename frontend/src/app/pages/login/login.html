@@ -10,7 +10,9 @@
       <a routerLink="/" class="lien-logo" aria-label="Retour à l'accueil">
         <img src="/nova-detoure.png" [alt]="nomPlateforme" width="96" height="36" />
       </a>
-      <a routerLink="/" class="retour"><span aria-hidden="true">←</span> Accueil</a>
+      @if (!installationPrivee.privee()) {
+        <a routerLink="/" class="retour"><span aria-hidden="true">←</span> Accueil</a>
+      }
     </header>
 
     <div class="zone-formulaire">
@@ -86,9 +88,11 @@
             @if (enCours()) { <span class="roue" aria-hidden="true"></span> Connexion… } @else { Se connecter <span aria-hidden="true">→</span> }
           </button>
 
-          <div class="separateur"><span>Nouveau sur {{ nomPlateforme }} ?</span></div>
+          @if (!installationPrivee.privee()) {
+            <div class="separateur"><span>Nouveau sur {{ nomPlateforme }} ?</span></div>
 
-          <a class="bouton-contour" routerLink="/inscription">Créer le compte de mon entreprise</a>
+            <a class="bouton-contour" routerLink="/inscription">Créer le compte de mon entreprise</a>
+          }
 
           @if (installation.proposable()) {
             <button type="button" class="installer" (click)="installation.installer()">
@@ -101,7 +105,7 @@
 
     <!-- Sur tablette et telephone, la vitrine disparait : les modules restent rappeles ici. -->
     <ul class="puces-modules" aria-hidden="true">
-      @for (m of modules; track m.nom) {
+      @for (m of modules(); track m.nom) {
         <li [class]="'teinte-' + m.teinte"><app-icone-trait [nom]="m.icone" /> {{ m.nom }}</li>
       }
     </ul>
@@ -119,7 +123,7 @@
       <p>Retrouvez vos véhicules, votre caisse, votre boutique, vos agences et votre équipe là où vous les avez laissés.</p>
 
       <ul class="modules">
-        @for (m of modules; track m.nom; let i = $index) {
+        @for (m of modules(); track m.nom; let i = $index) {
           <li [class]="'teinte-' + m.teinte" [style.--i]="i">
             <span class="ico"><app-icone-trait [nom]="m.icone" /></span>
             <span><strong>{{ m.nom }}</strong><small>{{ m.texte }}</small></span>

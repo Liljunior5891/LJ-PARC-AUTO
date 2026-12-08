@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { InstallationService } from '../../core/services/installation.service';
@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { IconeTrait } from '../../shared/icone-trait';
 
+import { InstallationPriveeService } from '../../core/services/installation-privee.service';
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, IconeTrait],
@@ -17,6 +18,7 @@ import { IconeTrait } from '../../shared/icone-trait';
 export class Login {
   private readonly fb = inject(FormBuilder);
   readonly installation = inject(InstallationService);
+  readonly installationPrivee = inject(InstallationPriveeService);
   private readonly auth = inject(AuthService);
   private readonly affichageCaisse = inject(AffichageCaisseService);
   private readonly router = inject(Router);
@@ -25,13 +27,21 @@ export class Login {
   readonly nomPlateforme = environment.nomPlateforme;
 
   /** Vitrine a droite : les modules, chacun dans une couleur de la barre du logo. */
-  readonly modules = [
-    { icone: 'camion', nom: 'Gestion de parc', texte: 'GPS, coûts et rentabilité', teinte: 'bleu' },
-    { icone: 'recu', nom: 'Point de vente', texte: 'Caisse, stock, même hors ligne', teinte: 'jaune' },
-    { icone: 'panier', nom: 'Marketplace', texte: 'Boutique en ligne, mobile money', teinte: 'rouge' },
-    { icone: 'banque', nom: 'Agences multiservices', texte: 'Cash et virtuel par agence', teinte: 'vert' },
-    { icone: 'horloge', nom: 'Gestion de présence', texte: 'Pointage QR et GPS', teinte: 'spectre' }
-  ];
+  private readonly tousLesModules = [
+    { code: 'GESTION_PARC', icone: 'camion', nom: 'Gestion de parc', texte: 'GPS, coûts et rentabilité', teinte: 'bleu' },
+    { code: 'POINT_DE_VENTE', icone: 'recu', nom: 'Point de vente', texte: 'Caisse, stock, même hors ligne', teinte: 'jaune' },
+    { code: 'MARKETPLACE', icone: 'panier', nom: 'Marketplace', texte: 'Boutique en ligne, mobile money', teinte: 'rouge' },
+    { code: 'AGENCES', icone: 'banque', nom: 'Agences multiservices', texte: 'Cash et virtuel par agence', teinte: 'vert' },
+    { code: 'PRESENCE', icone: 'horloge', nom: 'Gestion de présence', texte: 'Pointage QR et GPS', teinte: 'spectre' }
+  ] as const;
+
+  /** Sur une installation privee, seuls les modules du client. */
+  readonly modules = computed(() => {
+    const prives = this.installationPrivee.modules();
+    return this.installationPrivee.privee()
+      ? this.tousLesModules.filter((m) => (prives as string[]).includes(m.code))
+      : this.tousLesModules;
+  });
 
   readonly motDePasseVisible = signal(false);
   readonly enCours = signal(false);

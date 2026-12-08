@@ -72,6 +72,18 @@ parcauto:
     deux-facteurs-super-admin: ${DEUX_FACTEURS_SUPER_ADMIN:true}
   storage:
     documents-dir: ${DOCUMENTS_DIR:./data/documents}
+  # Installation privee sur le serveur d'un client (NOVA_INSTALLATION=true) : une seule entreprise,
+  # creee au premier demarrage, sans inscription, abonnement ni console de la plateforme.
+  # NOVA_MODULES : modules de l'installation, avec le type d'activite des modules qui se declinent,
+  # par exemple « POINT_DE_VENTE:MATERIAUX,GESTION_PARC ».
+  installation:
+    active: ${NOVA_INSTALLATION:false}
+    entreprise: ${NOVA_ENTREPRISE:}
+    modules: ${NOVA_MODULES:}
+    admin:
+      email: ${NOVA_ADMIN_EMAIL:}
+      # Provisoire : l'administrateur le change a sa premiere connexion.
+      password: ${NOVA_ADMIN_PASSWORD:}
   plateforme:
     # Compte de l'exploitant, cree au premier demarrage. A changer imperativement en production.
     admin:

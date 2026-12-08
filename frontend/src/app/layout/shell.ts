@@ -50,6 +50,8 @@ interface EntreeMenu {
   avecModules?: CodeModule[];
   /** Visible seulement si l'entreprise a aussi au moins l'un de ces modules. */
   avecUnDesModules?: CodeModule[];
+  /** Seulement sur le service en ligne (absente d'une installation privee chez un client). */
+  serviceEnLigne?: boolean;
   /** Sous-menus d'un groupe (Stock, Caisse), affiches sur une seconde rangee. */
   enfants?: EntreeMenu[];
 }
@@ -66,6 +68,7 @@ interface Onglet {
   sansModules?: CodeModule[];
 }
 
+import { InstallationPriveeService } from '../core/services/installation-privee.service';
 @Component({
   selector: 'app-shell',
   host: { '(document:click)': 'clicDocument($event)' },
@@ -79,6 +82,7 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly lieux = inject(LieuxService);
   private readonly optionsPdv = inject(OptionsPdvService);
+  private readonly installationPrivee = inject(InstallationPriveeService);
 
   readonly nomPlateforme = environment.nomPlateforme;
   readonly estSuperAdmin = this.auth.estSuperAdmin();
@@ -386,7 +390,7 @@ export class Shell {
         { libelle: 'Utilisateurs', route: '/utilisateurs', roles: ['ADMIN'] },
         { libelle: 'Parametrage', route: '/parametrage', roles: ['ADMIN'] },
         { libelle: 'Notifications', route: '/notifications', roles: ['ADMIN'] },
-        { libelle: 'Mon abonnement', route: '/abonnement', roles: ['ADMIN'] },
+        { libelle: 'Mon abonnement', route: '/abonnement', roles: ['ADMIN'], serviceEnLigne: true },
         { libelle: 'Journal d\'audit', route: '/journal-audit', roles: ['ADMIN'] }
       ]
     }
@@ -454,9 +458,11 @@ export class Shell {
       validation: this.optionsPdv.validationDepensesActive() || this.optionsPdv.fondsReserveActif(),
       reserve: this.optionsPdv.fondsReserveActif() };
     const varianteCourante = this.auth.variante('POINT_DE_VENTE') ?? '';
+    const privee = this.installationPrivee.privee();
     const autorise = (e: { roles?: Role[]; sansRoles?: Role[]; module?: CodeModule; variante?: string | string[]; sansModules?: CodeModule[];
                            avecModules?: CodeModule[]; avecUnDesModules?: CodeModule[]; avecLieux?: boolean;
-                           option?: 'associes' | 'circuit' | 'validation' | 'reserve' }) =>
+                           option?: 'associes' | 'circuit' | 'validation' | 'reserve'; serviceEnLigne?: boolean }) =>
+      (!e.serviceEnLigne || !privee) &&
       (!e.avecLieux || lieuxActifs) &&
       (!e.option || optionsActives[e.option]) &&
       (!e.roles || this.auth.aRole(...e.roles)) &&

@@ -72,6 +72,7 @@ public class AbonnementService {
     private final JdbcTemplate jdbc;
     private final tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient payGate;
     private final NotificationsAbonnement notificationsAbonnement;
+    private final tg.parcauto.api.plateforme.installation.InstallationPrivee installation;
 
     // ================================================================ vues
 
@@ -307,6 +308,22 @@ public class AbonnementService {
         a.setEssai(true);
         a.setDebut(LocalDate.now());
         a.setFin(LocalDate.now().plusDays(duree - 1L));
+        abonnements.save(a);
+    }
+
+    /** Echeance d'une installation privee : jamais atteinte, donc ni rappel, ni grace, ni lecture seule. */
+    public static final LocalDate FIN_INSTALLATION = LocalDate.of(2999, 12, 31);
+
+    /**
+     * Installation privee : un abonnement sans essai, sans formule (donc sans limite)
+     * et sans echeance, qui comprend les modules de l'installation.
+     */
+    public void rendrePermanent(Long entrepriseId, java.util.Set<ModuleApplicatif> modules) {
+        Abonnement a = abonnement(entrepriseId);
+        a.setEssai(false);
+        a.setFormule(null);
+        a.setFin(FIN_INSTALLATION);
+        a.definirModules(modules);
         abonnements.save(a);
     }
 
@@ -765,6 +782,10 @@ public class AbonnementService {
     /** Une fois l'abonnement paye, seuls les modules payes (compris ou en option) s'activent. */
     @Transactional(readOnly = true)
     public void verifierModuleAutorise(Long entrepriseId, ModuleApplicatif module) {
+        if (installation.active()) {
+            // Installation privee : la liste des modules de l'installation decide (ModuleService).
+            return;
+        }
         abonnements.findByEntrepriseId(entrepriseId)
                 .filter(a -> !a.isEssai())
                 .filter(a -> !a.modulesPayes().contains(module))
