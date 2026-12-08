@@ -75,7 +75,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 "Activez d'abord la double authentification depuis Mon compte");
                         return;
                     }
-                    if (verrouEcran.concerne(compte)) {
+                    // Mot de passe provisoire : seuls les chemins du compte passent deja. Le verrou attend
+                    // le changement, sinon un nouveau caissier ne pourrait ni changer son mot de passe
+                    // (ecran verrouille) ni creer son code PIN (mot de passe a changer).
+                    if (verrouEcran.concerne(compte) && !compte.isMotDePasseAChanger()) {
                         String cle = VerrouEcranService.cle(claims.get("sid"), compte.getId(), claims.getIssuedAt());
                         request.setAttribute(ATTRIBUT_SESSION, cle);
                         // Ecran de caisse verrouille : seuls le code PIN, le compte et la deconnexion repondent.
