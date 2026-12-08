@@ -2,9 +2,10 @@
 // (bons de retrait, file hors ligne des agences) et permet son installation.
 // Le reseau passe toujours d'abord : le cache ne sert que lorsqu'il ne repond plus.
 // Seuls les fichiers de l'application sont concernes ; l'API, sur une autre origine, n'est jamais mise en cache.
-const CACHE = 'nova-application-v3';
+const CACHE = 'nova-application-v4';
 // Coquille de l'application, gardee des l'installation : l'icone ouvre l'application meme sans reseau.
-const COQUILLE = ['/', '/manifest.webmanifest', '/favicon.ico', '/icones/icone-192.png', '/icones/icone-512.png'];
+// '/index.html' et non '/' : en installation privee, '/' peut etre le site de presentation du client.
+const COQUILLE = ['/index.html', '/manifest.webmanifest', '/favicon.ico', '/icones/icone-192.png', '/icones/icone-512.png'];
 
 self.addEventListener('install', (evenement) => {
   evenement.waitUntil(
@@ -45,7 +46,7 @@ self.addEventListener('fetch', (evenement) => {
         }
         // Une page de l'application, rouverte sans reseau : l'index la reconstruit.
         if (requete.mode === 'navigate') {
-          const accueil = await caches.match('/');
+          const accueil = await caches.match('/index.html');
           if (accueil) {
             return accueil;
           }

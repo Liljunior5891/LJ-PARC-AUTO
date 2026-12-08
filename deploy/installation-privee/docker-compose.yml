@@ -1,0 +1,89 @@
+# Nova chez le client (installation privee) : base PostgreSQL, API et site (Caddy), sur un seul serveur.
+# Installation : voir INSTALLATION.md. Secrets dans .env et api.env (crees par installer.sh).
+name: nova
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nova-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nova
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      NOVA_OWNER_PASSWORD: ${NOVA_OWNER_PASSWORD:?}
+      NOVA_APP_PASSWORD: ${NOVA_APP_PASSWORD:?}
+      TZ: UTC
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    # Aucun port publie : seule l'API joint la base.
+    networks: [nova]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nova"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    image: eclipse-temurin:21-jre
+    container_name: nova-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /app
+    command: ["java", "-Xms256m", "-Xmx768m", "-XX:+ExitOnOutOfMemoryError", "-Duser.timezone=UTC",
+              "-jar", "/app/nova-api.jar"]
+    # Cles (jetons, double authentification, WhatsApp, PIN de presence), entreprise et administrateur.
+    env_file: api.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: nova
+      DB_USER: nova_app
+      DB_PASSWORD: ${NOVA_APP_PASSWORD:?}
+      # Migrations par le proprietaire des tables ; l'API tourne avec un role restreint.
+      SPRING_FLYWAY_USER: nova_owner
+      SPRING_FLYWAY_PASSWORD: ${NOVA_OWNER_PASSWORD:?}
+      SERVER_PORT: "8080"
+      DOCUMENTS_DIR: /app/documents
+      CORS_ORIGINS: ${ADRESSE_PUBLIQUE:?}
+      URL_APPLICATION: ${ADRESSE_PUBLIQUE:?}
+      NOVA_INSTALLATION: "true"
+      NOVA_LICENCE_FICHIER: /app/licence/nova.licence
+      # Caddy joint l'API depuis le reseau interne.
+      PROXIES_DE_CONFIANCE: 172\.29\.0\.\d+
+    volumes:
+      - ./app/nova-api.jar:/app/nova-api.jar:ro
+      - ./licence:/app/licence:ro
+      - ./data/documents:/app/documents
+    networks: [nova]
+    mem_limit: 1100m
+
+  web:
+    image: caddy:2-alpine
+    container_name: nova-web
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      # Nom de domaine (ex. nova.client.com) : certificat HTTPS automatique.
+      # « :80 » : HTTP simple (reseau local, ou HTTPS fourni par un autre serveur devant).
+      DOMAINE: ${DOMAINE:-:80}
+    ports:
+      - "${PORT_HTTP:-80}:80"
+      - "${PORT_HTTPS:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./app/front:/srv:ro
+      # Site de presentation du client (facultatif, changer-site.sh) ; vide : l'adresse mene a la connexion.
+      - ./site:/site:ro
+      - ./data/caddy:/data
+    networks: [nova]
+
+networks:
+  nova:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24

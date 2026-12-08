@@ -1,0 +1,85 @@
+# Site Nova : les ecrans (application Angular) et l'API sous /api.
+# Site de presentation du client (facultatif) : dossier site/, servi a l'adresse principale.
+{$DOMAINE} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# 70 Mo : import des produits en ZIP avec leurs photos ; l'API garde ses propres plafonds.
+	request_body {
+		max_size 70MB
+	}
+
+	# Ordre d'examen fixe (route) : la premiere regle qui convient repond.
+	route {
+		# 1. API et carte GPS en direct.
+		handle /api/* {
+			reverse_proxy api:8080
+		}
+		handle /ws* {
+			reverse_proxy api:8080
+		}
+
+		# 2. Page d'accueil : le site du client, s'il y en a un. L'application installee
+		#    (?source=application) ouvre toujours Nova.
+		@accueilSite {
+			path /
+			not query source=application
+			file {
+				root /site
+				try_files /index.html
+			}
+		}
+		handle @accueilSite {
+			root * /site
+			rewrite * /index.html
+			header Cache-Control "no-cache"
+			file_server
+		}
+
+		# 3. Fichiers de Nova (ecrans, icones, service worker) : toujours prioritaires,
+		#    un fichier du site ne peut pas les masquer.
+		@fichierNova {
+			not path /
+			file {
+				root /srv
+				try_files {path}
+			}
+		}
+		handle @fichierNova {
+			root * /srv
+			# Fichiers a nom empreinte (main-XXXXXXXX.js...) : gardes un an ; le reste est revalide.
+			@empreinte path_regexp -[A-Z0-9]{8}\.(js|css)$
+			header @empreinte Cache-Control "public, max-age=31536000, immutable"
+			@frais not path_regexp -[A-Z0-9]{8}\.(js|css)$
+			header @frais Cache-Control "no-cache"
+			file_server
+		}
+
+		# 4. Autres fichiers du site du client (images, styles, pages secondaires).
+		@fichierSite {
+			not path /
+			file {
+				root /site
+				try_files {path} {path}/index.html
+			}
+		}
+		handle @fichierSite {
+			root * /site
+			header Cache-Control "no-cache"
+			file_server
+		}
+
+		# 5. Tout le reste : pages de Nova (/connexion, /pdv/...), reconstruites par l'application.
+		handle {
+			root * /srv
+			try_files {path} /index.html
+			header Cache-Control "no-cache"
+			file_server
+		}
+	}
+}
