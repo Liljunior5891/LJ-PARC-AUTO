@@ -4,7 +4,7 @@
 set -e
 N=/mnt/HC_Volume_107456986/nova
 D=$N/sauvegardes
-J=$(date -u +%Y-%m-%d_%H%M)
+J=$(date -u +%Y-%m-%d_%H%M%S)
 umask 077
 docker exec nova-postgres pg_dump -U postgres -Fc nova > "$D/nova-$J.dump"
 tar czf "$D/documents-$J.tgz" -C "$N/data" documents

@@ -174,6 +174,7 @@ public class VenteService {
         }
         VenteDto.Reglement reglement = new VenteDto.Reglement(demande.remise(), ModePaiementPdv.ESPECES,
                 demande.montantRecu(), null, demande.clientNom(), sessionId);
+        stockService.verrouiller(lignes.stream().map(LigneVente::getArticle).toList());
         Vente vente = enregistrer(lignes, reglement, caissier, null, null, null, demande.saisieLe());
         vente.setHorsLigne(true);
         vente.setNumeroProvisoire(demande.numeroProvisoire());
@@ -292,6 +293,8 @@ public class VenteService {
      */
     public Vente encaisserLignes(List<LigneVente> lignes, VenteDto.Reglement reglement, VenteDto.Compte compte,
                                  UtilisateurPrincipal caissier, Long devisId) {
+        // Une autre caisse qui vend les memes articles attend la fin de cette vente.
+        stockService.verrouiller(lignes.stream().map(LigneVente::getArticle).toList());
         Vente vente = enregistrer(lignes, reglement, caissier, null, null, compte);
         vente.setDevisId(devisId);
         vente.setRemisesMasquees(compte != null && compte.remisesMasquees());

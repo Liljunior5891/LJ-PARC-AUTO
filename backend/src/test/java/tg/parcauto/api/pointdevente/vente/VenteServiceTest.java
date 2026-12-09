@@ -1,0 +1,139 @@
+package tg.parcauto.api.pointdevente.vente;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
+import tg.parcauto.api.common.BusinessException;
+import tg.parcauto.api.common.NumerotationService;
+import tg.parcauto.api.pointdevente.caisse.SessionCaisse;
+import tg.parcauto.api.pointdevente.caisse.SessionTravailService;
+import tg.parcauto.api.pointdevente.catalogue.Article;
+import tg.parcauto.api.pointdevente.catalogue.ArticleRepository;
+import tg.parcauto.api.pointdevente.lieu.LieuStockService;
+import tg.parcauto.api.pointdevente.reglage.ReglagePdvService;
+import tg.parcauto.api.pointdevente.stock.LotService;
+import tg.parcauto.api.pointdevente.stock.MouvementStockRepository;
+import tg.parcauto.api.pointdevente.stock.StockService;
+import tg.parcauto.api.security.Role;
+import tg.parcauto.api.security.Utilisateur;
+import tg.parcauto.api.security.UtilisateurPrincipal;
+
+import java.math.BigDecimal;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * Chemin d'argent de la caisse : total, plafond de remise du caissier, sortie
+ * de stock et annulation. Le stock est le vrai service, sur un article en memoire.
+ */
+class VenteServiceTest {
+
+    private VenteService service;
+    private VenteRepository ventes;
+    private Article article;
+
+    @BeforeEach
+    void preparer() {
+        ventes = mock(VenteRepository.class);
+        when(ventes.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        MouvementStockRepository mouvements = mock(MouvementStockRepository.class);
+        when(mouvements.save(any())).thenAnswer(i -> i.getArgument(0));
+        LotService lots = mock(LotService.class);
+        LieuStockService lieux = mock(LieuStockService.class);
+        StockService stock = new StockService(mock(ArticleRepository.class), mouvements, lieux, lots);
+
+        SessionTravailService sessions = mock(SessionTravailService.class);
+        when(sessions.exiger(any(), any())).thenReturn(new SessionCaisse());
+        NumerotationService numeros = mock(NumerotationService.class);
+        when(numeros.prochainNumero(anyString())).thenReturn("COM-2026-0001");
+        ReglagePdvService reglages = mock(ReglagePdvService.class);
+        // Un caissier accorde au plus 10 % de remise.
+        when(reglages.lire()).thenReturn(new ReglagePdvService.Reglages(false, false, BigDecimal.ZERO, false, 0,
+                new BigDecimal("10"), false));
+
+        @SuppressWarnings("unchecked")
+        ObjectProvider<PrixCommandesEnLigne> prix = mock(ObjectProvider.class);
+        service = new VenteService(ventes, sessions, mock(ArticleRepository.class), stock, lots, numeros,
+                mock(ApplicationEventPublisher.class),
+                mock(tg.parcauto.api.pointdevente.catalogue.ConditionnementRepository.class),
+                mock(tg.parcauto.api.pointdevente.materiaux.ReglageMateriauxService.class),
+                mock(tg.parcauto.api.pointdevente.materiaux.CompteClientService.class),
+                mock(tg.parcauto.api.pointdevente.materiaux.ReglementClientRepository.class),
+                mock(tg.parcauto.api.pointdevente.materiaux.SoldeResteRepository.class),
+                mock(tg.parcauto.api.pointdevente.materiaux.RetourClientRepository.class),
+                lieux,
+                mock(tg.parcauto.api.pointdevente.caisse.PerimetreCaisse.class),
+                mock(tg.parcauto.api.pointdevente.impression.ImpressionService.class),
+                prix, reglages,
+                mock(tg.parcauto.api.pointdevente.materiaux.DepotClientService.class));
+
+        article = new Article();
+        article.setNom("Savon");
+        article.setPrixVente(new BigDecimal("1000"));
+        article.setStockActuel(new BigDecimal("10"));
+    }
+
+    @Test
+    @DisplayName("Un caissier ne depasse pas le plafond de remise ; le stock ne bouge pas")
+    void remiseAuDelaDuPlafondRefuseeAuCaissier() {
+        // 2 x 1000 = 2000, remise de 400 : 20 % pour un plafond de 10 %.
+        assertThatThrownBy(() -> vendre(principal(Role.CAISSIER), "400"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("au plus 10 %");
+        assertThat(article.getStockActuel()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    @DisplayName("Le gerant n'est pas plafonne : total, monnaie et stock sont justes")
+    void venteDuGerant() {
+        Vente vente = vendre(principal(Role.GERANT), "400");
+
+        assertThat(vente.getTotalBrut()).isEqualByComparingTo("2000");
+        assertThat(vente.getTotal()).isEqualByComparingTo("1600");
+        assertThat(vente.getMonnaieRendue()).isEqualByComparingTo("400");
+        assertThat(article.getStockActuel()).isEqualByComparingTo("8");
+    }
+
+    @Test
+    @DisplayName("L'annulation remet en stock ce qui etait sorti")
+    void annulationRemetLeStock() {
+        Vente vente = vendre(principal(Role.GERANT), "0");
+        assertThat(article.getStockActuel()).isEqualByComparingTo("8");
+        when(ventes.detail(any())).thenReturn(Optional.of(vente));
+
+        service.annuler(1L, "Erreur de saisie", principal(Role.GERANT));
+
+        assertThat(vente.getStatut()).isEqualTo(Vente.Statut.ANNULEE);
+        assertThat(article.getStockActuel()).isEqualByComparingTo("10");
+    }
+
+    private Vente vendre(UtilisateurPrincipal vendeur, String remiseTicket) {
+        LigneVente ligne = service.ligne(article, null, new BigDecimal("2"), BigDecimal.ZERO, null);
+        VenteDto.Reglement reglement = new VenteDto.Reglement(new BigDecimal(remiseTicket), ModePaiementPdv.ESPECES,
+                new BigDecimal("2000"), null, null, null);
+        return service.encaisserLignes(List.of(ligne), reglement, null, vendeur, null);
+    }
+
+    private static UtilisateurPrincipal principal(Role role) {
+        Utilisateur u = new Utilisateur();
+        u.setId(7L);
+        u.setEmail(role.name().toLowerCase() + "@test.tg");
+        u.setNom(role.name().toLowerCase());
+        u.setMotDePasse("x");
+        u.setRoles(EnumSet.of(role));
+        u.setActif(true);
+        u.setEntrepriseId(1L);
+        return new UtilisateurPrincipal(u, "Boutique Test", true);
+    }
+}

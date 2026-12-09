@@ -39,6 +39,30 @@ public class StockService {
     private final LieuStockService lieux;
     private final LotService lotsService;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
+
+    /**
+     * Verrouille les articles suivis en stock, dans l'ordre de leurs identifiants,
+     * et relit leur stock en base. Deux caisses qui vendent le meme article au meme
+     * instant passent l'une apres l'autre au lieu que la seconde soit refusee pour
+     * conflit de version. Meme principe que RegistreService.verrouiller (agences).
+     */
+    public void verrouiller(java.util.Collection<Article> articles) {
+        List<Article> suivis = articles.stream()
+                .filter(a -> a.getId() != null && a.isSuiviStock())
+                .collect(java.util.stream.Collectors.toMap(Article::getId, a -> a, (a, b) -> a, java.util.TreeMap::new))
+                .values().stream().toList();
+        if (suivis.isEmpty()) {
+            return;
+        }
+        // Les changements en attente partent d'abord en base : le rafraichissement les effacerait sinon.
+        em.flush();
+        for (Article article : suivis) {
+            em.refresh(article, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
+    }
+
     public record Saisie(
             @NotNull Long articleId,
             @NotNull TypeMouvementStock type,
