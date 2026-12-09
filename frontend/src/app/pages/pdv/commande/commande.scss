@@ -1255,7 +1255,7 @@ input.grand {
   &.pret { --teinte: #e8870e; }
   &.addition { --teinte: #7a4fd1; }
   &.attente { --teinte: #8a94a0; }
-  &.cuisine { --teinte: #1565c0; }
+  &.cuisine { --teinte: var(--couleur-info); }
 
   &:hover {
     border-color: color-mix(in srgb, var(--teinte) 40%, transparent);

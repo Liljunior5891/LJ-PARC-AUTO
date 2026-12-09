@@ -70,7 +70,7 @@
     </section>
 
     <div class="carte">
-      <h3 class="titre-section">Mes produits</h3>
+      <h2 class="titre-section">Mes produits</h2>
       <div class="tableau-conteneur">
         <table class="tableau">
           <thead>
@@ -97,7 +97,7 @@
     </div>
 
     <div class="carte">
-      <h3 class="titre-section">Ma part, mois par mois</h3>
+      <h2 class="titre-section">Ma part, mois par mois</h2>
       <div class="tableau-conteneur">
         <table class="tableau">
           <thead><tr><th>Mois</th><th class="numerique">Ventes</th><th class="numerique">Marge</th><th class="numerique">Ma part</th></tr></thead>
@@ -146,7 +146,7 @@
 
       <div class="carte">
         <div class="entete-section">
-          <h3 class="titre-section">Versements a valider</h3>
+          <h2 class="titre-section">Versements a valider</h2>
           <button class="bouton" type="button" [disabled]="c.solde <= 0 || !fonds()?.actif"
                   [title]="!fonds()?.actif ? 'Le fonds de reserve n\'est pas active' : ''"
                   (click)="apport.set({ montant: null, note: '' })">Apporter au fonds de reserve</button>
@@ -172,7 +172,7 @@
       </div>
 
       <div class="carte">
-        <h3 class="titre-section">Historique de mon sous-compte</h3>
+        <h2 class="titre-section">Historique de mon sous-compte</h2>
         <div class="tableau-conteneur">
           <table class="tableau">
             <thead><tr><th>Date</th><th>Operation</th><th>Statut</th><th class="numerique">Credit</th><th class="numerique">Debit</th></tr></thead>
@@ -231,7 +231,7 @@
       </section>
 
       <div class="carte">
-        <h3 class="titre-section">Depenses communes payees par le fonds</h3>
+        <h2 class="titre-section">Depenses communes payees par le fonds</h2>
         <div class="tableau-conteneur">
           <table class="tableau">
             <thead><tr><th>Depense</th><th>Categorie et libelle</th><th>Statut</th><th class="numerique">Montant</th></tr></thead>
@@ -252,7 +252,7 @@
       </div>
 
       <div class="carte">
-        <h3 class="titre-section">Mes apports</h3>
+        <h2 class="titre-section">Mes apports</h2>
         <div class="tableau-conteneur">
           <table class="tableau">
             <thead><tr><th>Apport</th><th>Note</th><th class="numerique">Montant</th></tr></thead>

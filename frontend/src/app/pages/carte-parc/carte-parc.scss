@@ -386,7 +386,7 @@
   }
 
   .remplissage.orange {
-    stroke: #f0a202;
+    stroke: var(--couleur-accent);
   }
 
   .remplissage.vert {
@@ -408,7 +408,7 @@
       background: #fff;
 
       &.milieu {
-        border-color: #f0a202;
+        border-color: var(--couleur-accent);
       }
     }
 
@@ -618,7 +618,7 @@
     &.en-mouvement {
       border: 0;
       border-radius: 10px;
-      background: #f0a202;
+      background: var(--couleur-accent);
       color: #fff;
     }
 
@@ -694,7 +694,7 @@
       }
 
       .valeur {
-        stroke: #f0a202;
+        stroke: var(--couleur-accent);
         stroke-linecap: round;
       }
 
@@ -826,7 +826,7 @@
 }
 
 .titre-flottant .en-direct {
-  color: #1e874b;
+  color: var(--couleur-succes);
 }
 
 .panneau-jeton .horaires {

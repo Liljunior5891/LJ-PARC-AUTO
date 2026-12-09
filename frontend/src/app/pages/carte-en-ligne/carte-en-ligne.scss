@@ -6,9 +6,9 @@
   --vert-pale: #e6f5ea;
   --fond: #f3f6f4;
   --carte: #ffffff;
-  --texte: #1f2733;
-  --doux: #6b7684;
-  --bord: #e2e6ed;
+  --texte: var(--couleur-texte);
+  --doux: var(--couleur-texte-doux);
+  --bord: var(--couleur-bordure);
   display: block;
   min-height: 100vh;
   background: var(--fond);

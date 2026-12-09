@@ -1,8 +1,8 @@
 /* Plan de service : les tables a leur place, colorees selon leur etat. */
 
 :host {
-  --etat-libre: #1e874b;
-  --etat-occupee: #1565c0;
+  --etat-libre: var(--couleur-succes);
+  --etat-occupee: var(--couleur-info);
   --etat-a-envoyer: #8a94a0;
   --etat-prete: #e8870e;
   --etat-addition: #7a4fd1;

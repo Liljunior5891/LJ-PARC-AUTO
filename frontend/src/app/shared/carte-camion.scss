@@ -259,7 +259,7 @@
 
     &.en-mouvement {
       border-radius: 12px;
-      background: #f0a202;
+      background: var(--couleur-accent);
     }
 
     &.hors-connexion {

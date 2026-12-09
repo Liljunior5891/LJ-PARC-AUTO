@@ -27,7 +27,7 @@
 </section>
 
 <div class="carte">
-  <h3 class="titre-section">Depenses payees par la caisse{{ options.fondsReserveActif() ? ' ou le fonds de reserve' : '' }}</h3>
+  <h2 class="titre-section">Depenses payees par la caisse{{ options.fondsReserveActif() ? ' ou le fonds de reserve' : '' }}</h2>
   <div class="tableau-conteneur">
     <table class="tableau">
       <thead>
@@ -59,7 +59,7 @@
 </div>
 
 <div class="carte">
-  <h3 class="titre-section">Sorties d'especes demandees a la caisse</h3>
+  <h2 class="titre-section">Sorties d'especes demandees a la caisse</h2>
   <div class="tableau-conteneur">
     <table class="tableau">
       <thead>
@@ -91,7 +91,7 @@
 
 @if (remboursements().length) {
   <div class="carte">
-    <h3 class="titre-section">Remboursements de depot demandes pour des clients</h3>
+    <h2 class="titre-section">Remboursements de depot demandes pour des clients</h2>
     <div class="tableau-conteneur">
       <table class="tableau">
         <thead><tr><th>Demande</th><th>Client</th><th>Par</th><th class="numerique">Montant</th><th></th></tr></thead>
@@ -118,7 +118,7 @@
 
 @if (traitees().length) {
   <div class="carte">
-    <h3 class="titre-section">Dernieres sorties traitees</h3>
+    <h2 class="titre-section">Dernieres sorties traitees</h2>
     <div class="tableau-conteneur">
       <table class="tableau">
         <thead><tr><th>Sortie</th><th>Motif</th><th>Caisse</th><th>Decision</th><th class="numerique">Montant</th></tr></thead>

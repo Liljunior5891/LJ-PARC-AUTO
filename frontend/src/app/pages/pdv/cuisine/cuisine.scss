@@ -67,7 +67,7 @@
 }
 
 .colonne {
-  --teinte: #1565c0;
+  --teinte: var(--couleur-info);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -80,7 +80,7 @@
   }
 
   &.prets {
-    --teinte: #1e874b;
+    --teinte: var(--couleur-succes);
   }
 
   h2 {
@@ -206,7 +206,7 @@
   }
 
   .coche {
-    color: #1e874b;
+    color: var(--couleur-succes);
     font-weight: 800;
   }
 

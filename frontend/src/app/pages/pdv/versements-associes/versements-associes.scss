@@ -39,7 +39,7 @@
 }
 
 .motif {
-  color: #c62828;
+  color: var(--couleur-danger);
 }
 
 .badge {
@@ -54,7 +54,7 @@
 
 .badge.refuse {
   background: #fdecea;
-  color: #c62828;
+  color: var(--couleur-danger);
 }
 
 .badge.valide {
@@ -77,7 +77,7 @@
 }
 
 .depasse {
-  color: #c62828;
+  color: var(--couleur-danger);
 }
 
 /* Verse en avance : deduit des prochaines parts. */

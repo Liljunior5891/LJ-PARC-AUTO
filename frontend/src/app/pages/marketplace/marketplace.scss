@@ -51,7 +51,7 @@ h2 {
   span {
     padding: 0 0.6rem;
     border-right: 1px solid var(--couleur-bordure);
-    background: #f4f6f9;
+    background: var(--couleur-fond);
     color: var(--couleur-texte-doux);
     font-size: 0.82rem;
     line-height: 38px;
@@ -160,7 +160,7 @@ h2 {
 
     &.en-ligne {
       background: #e8f7ee;
-      color: #1e874b;
+      color: var(--couleur-succes);
     }
   }
 
@@ -175,7 +175,7 @@ h2 {
       overflow: hidden;
       padding: 0.45rem 0.55rem;
       border-radius: 8px;
-      background: #f4f6f9;
+      background: var(--couleur-fond);
       font-size: 0.74rem;
       text-align: left;
       text-overflow: ellipsis;
@@ -231,11 +231,11 @@ h2 {
     font-weight: 700;
 
     &.type-vehicule {
-      color: #1565c0;
+      color: var(--couleur-info);
     }
 
     &.type-article {
-      color: #1e874b;
+      color: var(--couleur-succes);
     }
 
     &.type-libre {
@@ -436,7 +436,7 @@ tr.message-client td {
   &.statut-confirmee,
   &.statut-prete {
     background: #e3f0fd;
-    color: #1565c0;
+    color: var(--couleur-info);
   }
 
   &.statut-en_livraison {
@@ -448,7 +448,7 @@ tr.message-client td {
   &.statut-acceptee,
   &.statut-conclue {
     background: #e8f7ee;
-    color: #1e874b;
+    color: var(--couleur-succes);
   }
 
   &.statut-annulee,
@@ -464,7 +464,7 @@ tr.message-client td {
   color: #c25e00;
 
   &.payee {
-    color: #1e874b;
+    color: var(--couleur-succes);
     font-weight: 700;
   }
 }

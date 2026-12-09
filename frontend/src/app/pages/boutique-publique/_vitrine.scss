@@ -349,7 +349,7 @@
   &.ambre {
     border-color: var(--ambre);
     background: var(--ambre);
-    color: #1f2733;
+    color: var(--couleur-texte);
 
     &:hover {
       filter: brightness(0.95);
@@ -566,7 +566,7 @@
 
     &.ambre {
       background: var(--ambre);
-      color: #1f2733;
+      color: var(--couleur-texte);
     }
 
     &.gris {

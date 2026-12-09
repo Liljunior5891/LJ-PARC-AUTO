@@ -6,7 +6,7 @@
   }
 
   input[readonly] {
-    background: #f4f6f9;
+    background: var(--couleur-fond);
     color: var(--couleur-texte-doux);
     cursor: default;
   }

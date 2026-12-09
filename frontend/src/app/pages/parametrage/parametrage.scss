@@ -191,7 +191,7 @@ h2 {
     .bandeau { top: 0; left: 0; width: 34px; height: 17px; background: #22272e; border-bottom-right-radius: 12px; z-index: 1; }
     .barre { top: 0; left: 0; right: 0; height: 11px; background: #1f6fd1; }
     .entete-tableau { background: #1f6fd1; border-radius: 2px 2px 0 0; }
-    .rang { border-bottom: 1px solid #e2e6ed; }
+    .rang { border-bottom: 1px solid var(--couleur-bordure); }
     .total { background: #1f6fd1; border-radius: 2px; }
   }
 
