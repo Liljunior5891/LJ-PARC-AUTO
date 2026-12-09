@@ -1,11 +1,13 @@
-<div class="page">
+<div class="page" [class.animations-en-pause]="animationsEnPause()">
+  <a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
   <!-- ============================================================ entete -->
   <header class="entete" [class.opaque]="defile() || menuOuvert()">
     <a class="marque" routerLink="/" aria-label="{{ nomPlateforme }} — accueil">
       <img src="/nova-detoure.png" alt="{{ nomPlateforme }}" width="96" height="36" />
     </a>
 
-    <nav class="navigation" [class.ouvert]="menuOuvert()" aria-label="Navigation principale">
+    <nav id="navigation-principale" class="navigation" [class.ouvert]="menuOuvert()" aria-label="Navigation principale">
       <a href="#fonctionnement" (click)="menuOuvert.set(false)">Comment ça marche</a>
       <a href="#modules" (click)="menuOuvert.set(false)">Modules</a>
       <a href="#atouts" (click)="menuOuvert.set(false)">Pourquoi Nova</a>
@@ -23,13 +25,15 @@
         <a class="lien-connexion" routerLink="/connexion">Connexion</a>
         <a class="bouton plein" routerLink="/inscription">Essai gratuit <span aria-hidden="true">→</span></a>
       }
-      <button class="burger" type="button" aria-label="Ouvrir le menu" [attr.aria-expanded]="menuOuvert()"
+      <button class="burger" type="button" [attr.aria-label]="menuOuvert() ? 'Fermer le menu' : 'Ouvrir le menu'"
+              aria-controls="navigation-principale" [attr.aria-expanded]="menuOuvert()"
               (click)="basculerMenu()">
         <span></span><span></span><span></span>
       </button>
     </div>
   </header>
 
+  <main id="contenu" tabindex="-1">
   <!-- ============================================================ ouverture -->
   <section class="heros">
     <div class="fond-heros" aria-hidden="true">
@@ -108,15 +112,20 @@
 
   <!-- ============================================================ metiers -->
   <section class="defilant" aria-label="Métiers concernés">
-    <div class="piste">
-      @for (tour of [0, 1]; track tour) {
-        @for (s of secteurs; track s.nom) {
-          <span class="secteur" [attr.aria-hidden]="tour === 1">
-            <app-icone-trait [nom]="s.icone" />
-            {{ s.nom }}
-          </span>
+    <button type="button" class="pause-animations" (click)="basculerAnimations()">
+      {{ animationsEnPause() ? 'Reprendre les animations' : 'Mettre les animations en pause' }}
+    </button>
+    <div class="masque-piste">
+      <div class="piste">
+        @for (tour of [0, 1]; track tour) {
+          @for (s of secteurs; track s.nom) {
+            <span class="secteur" [attr.aria-hidden]="tour === 1">
+              <app-icone-trait [nom]="s.icone" />
+              {{ s.nom }}
+            </span>
+          }
         }
-      }
+      </div>
     </div>
   </section>
 
@@ -147,9 +156,11 @@
     </div>
 
     <div class="explorateur" appApparition>
-      <div class="liste-onglets" role="tablist" aria-label="Modules">
+      <div class="liste-onglets" role="tablist" aria-label="Modules" (keydown)="clavierOnglets($event)">
         @for (f of fiches; track f.code) {
           <button type="button" role="tab" class="onglet" [class]="'onglet teinte-' + f.teinte"
+                  [id]="'onglet-' + f.code" aria-controls="fiche-module"
+                  [attr.tabindex]="selection() === f.code ? 0 : -1"
                   [class.actif]="selection() === f.code" [attr.aria-selected]="selection() === f.code"
                   (click)="choisir(f.code)">
             <span class="ico-onglet" aria-hidden="true"><app-icone-trait [nom]="f.icone" /></span>
@@ -162,7 +173,8 @@
       </div>
 
       @let f = ficheActive();
-      <article class="fiche" [class]="'fiche teinte-' + f.teinte" role="tabpanel">
+      <article id="fiche-module" class="fiche" [class]="'fiche teinte-' + f.teinte" role="tabpanel"
+               [attr.aria-labelledby]="'onglet-' + f.code">
         @for (cle of [f.code]; track cle) {
           <div class="contenu-fiche">
             <div class="tete-fiche">
@@ -219,7 +231,7 @@
     <div class="grille-offres">
       @for (o of offres; track o.nom; let i = $index) {
         <article class="offre" [class.vedette]="o.vedette" appApparition [retardApparition]="i * 100">
-          @if (o.vedette) { <span class="ruban">Le plus choisi</span> }
+          @if (o.vedette) { <span class="ruban">Recommandé</span> }
           <span class="nom-offre">{{ o.nom }}</span>
           <div class="prix">{{ o.prix }}</div>
           <small class="mention">{{ o.mention }}</small>
@@ -242,11 +254,13 @@
     <div class="liste-questions" appApparition>
       @for (item of questions; track item.q; let i = $index) {
         <div class="question" [class.ouverte]="questionOuverte() === i">
-          <button type="button" [attr.aria-expanded]="questionOuverte() === i" (click)="basculerQuestion(i)">
+          <button type="button" [id]="'question-' + i" [attr.aria-controls]="'reponse-' + i"
+                  [attr.aria-expanded]="questionOuverte() === i" (click)="basculerQuestion(i)">
             <span>{{ item.q }}</span>
             <span class="signe" aria-hidden="true"></span>
           </button>
-          <div class="reponse"><div><p>{{ item.r }}</p></div></div>
+          <div class="reponse" [id]="'reponse-' + i" role="region" [attr.aria-labelledby]="'question-' + i"
+               [attr.inert]="questionOuverte() === i ? null : ''"><div><p>{{ item.r }}</p></div></div>
         </div>
       }
     </div>
@@ -264,6 +278,7 @@
       </div>
     </div>
   </section>
+  </main>
 
   <!-- ============================================================ pied -->
   <footer class="pied">

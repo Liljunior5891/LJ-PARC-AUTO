@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
@@ -59,6 +59,8 @@ export class Accueil implements OnInit, OnDestroy {
   readonly menuOuvert = signal(false);
   /** L'entete devient opaque des que la page defile. */
   readonly defile = signal(false);
+  /** Le visiteur peut arreter le bandeau defilant et les cartes qui flottent (WCAG 2.2.2). */
+  readonly animationsEnPause = signal(false);
 
   readonly fiches: FicheModule[] = [
     {
@@ -218,10 +220,41 @@ export class Accueil implements OnInit, OnDestroy {
     });
     window.addEventListener('scroll', this.surDefilement, { passive: true });
     this.surDefilement();
+    // Page sombre : barres de defilement et controles natifs sombres aussi.
+    document.documentElement.style.colorScheme = 'dark';
   }
 
   ngOnDestroy(): void {
     window.removeEventListener('scroll', this.surDefilement);
+    document.documentElement.style.colorScheme = '';
+  }
+
+  @HostListener('document:keydown.escape')
+  fermerMenu(): void {
+    if (!this.menuOuvert()) return;
+    this.menuOuvert.set(false);
+    document.querySelector<HTMLElement>('.burger')?.focus();
+  }
+
+  basculerAnimations(): void {
+    this.animationsEnPause.update((p) => !p);
+  }
+
+  /** Fleches, Debut et Fin deplacent la selection entre les onglets des modules. */
+  clavierOnglets(evenement: KeyboardEvent): void {
+    const i = this.fiches.findIndex((f) => f.code === this.selection());
+    const n = this.fiches.length;
+    const cible =
+      evenement.key === 'ArrowRight' || evenement.key === 'ArrowDown' ? (i + 1) % n
+      : evenement.key === 'ArrowLeft' || evenement.key === 'ArrowUp' ? (i - 1 + n) % n
+      : evenement.key === 'Home' ? 0
+      : evenement.key === 'End' ? n - 1
+      : -1;
+    if (cible < 0) return;
+    evenement.preventDefault();
+    const code = this.fiches[cible].code;
+    this.choisir(code);
+    document.getElementById('onglet-' + code)?.focus();
   }
 
   /** Vrai si l'API annonce le module en preparation ; sans reponse, on ne promet rien de plus. */

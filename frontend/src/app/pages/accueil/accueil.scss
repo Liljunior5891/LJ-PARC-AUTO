@@ -21,7 +21,7 @@
   --rouge: #ff5757;
   /* Bleu de la charte : titres en italique et boutons d'action. */
   --accent: #5271ff;
-  --accent-bouton: linear-gradient(180deg, #6280ff, #4a67f2);
+  --accent-bouton: linear-gradient(180deg, #4f6af0, #4a67f2); /* blanc dessus : 4,5:1 au moins */
   --accent-encre: #ffffff;
   --spectre: linear-gradient(90deg, var(--jaune), var(--vert), var(--bleu), var(--rouge));
 
@@ -50,6 +50,32 @@ h1, h2, h3 {
   color: var(--blanc);
   letter-spacing: -0.02em;
   margin: 0;
+  text-wrap: balance;
+}
+
+/* Lien d'evitement : invisible jusqu'a ce qu'on l'atteigne au clavier. */
+.lien-evitement {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.7rem 1.1rem;
+  border-radius: 10px;
+  background: var(--blanc);
+  color: var(--noir);
+  font-weight: 700;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: none;
+    outline: 2px solid var(--vert);
+    outline-offset: 2px;
+  }
+}
+
+/* Cible du lien d'evitement, focalisee par programme seulement. */
+#contenu:focus {
+  outline: none;
 }
 
 p {
@@ -614,6 +640,11 @@ b.bleu { color: var(--bleu); }
   padding: 1.3rem 0;
   border-block: 1px solid var(--bord);
   background: var(--noir-2);
+}
+
+/* Fondu des bords sur la piste seule, pour ne pas estomper le bouton de pause. */
+.masque-piste {
+  overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 
@@ -622,9 +653,50 @@ b.bleu { color: var(--bleu); }
   width: max-content;
   animation: defiler 38s linear infinite;
 
-  .defilant:hover & {
+  .defilant:hover &,
+  .defilant:focus-within &,
+  .animations-en-pause & {
     animation-play-state: paused;
   }
+}
+
+/* Arret du bandeau et des cartes flottantes ; discret, il apparait au clavier. */
+.pause-animations {
+  position: absolute;
+  top: 50%;
+  right: var(--gouttiere);
+  z-index: 1;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--bord-fort);
+  border-radius: 999px;
+  background: var(--noir);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.2s;
+
+  .defilant:hover &,
+  &:focus-visible,
+  .animations-en-pause & {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vert);
+    outline-offset: 2px;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+.animations-en-pause .flottante {
+  animation-play-state: paused;
 }
 
 @keyframes defiler {
@@ -1477,6 +1549,7 @@ b.bleu { color: var(--bleu); }
     background: rgba(11, 11, 12, 0.96);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid var(--bord);
+    overscroll-behavior: contain;
     opacity: 0;
     visibility: hidden;
     transform: translateY(-8px);
@@ -1708,5 +1781,10 @@ b.bleu { color: var(--bleu); }
   .piste {
     animation: none;
     flex-wrap: wrap;
+  }
+
+  /* Rien ne bouge : le bouton de pause n'a plus d'objet. */
+  .pause-animations {
+    display: none;
   }
 }
