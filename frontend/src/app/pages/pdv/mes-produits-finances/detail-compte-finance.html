@@ -1,0 +1,136 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" routerLink="/pdv/mon-compte" [queryParams]="{ vue: 'produits', du: filtre.du, au: filtre.au }">← Mes produits finances</a>
+    <h1>{{ compte() ? 'Compte ' + compte()!.compte.nom : 'Detail du compte' }}</h1>
+    @if (compte(); as c) {
+      <p class="sous-titre">Ouvert le {{ c.compte.ouvertLe | date: 'dd/MM/yyyy' }} · votre taux de financement : {{ c.maPart.tauxFinancement }} %</p>
+    }
+  </div>
+  <div class="actions-entete">
+    <app-filtre-periode [(du)]="filtre.du" [(au)]="filtre.au" (choisi)="charger()" />
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (compte(); as c) {
+  <section class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="recu" /></span>
+      <span class="textes"><span class="libelle">Ventes de mes produits</span><strong>{{ totaux().ventes | number: '1.0-0' }}<em> F</em></strong>
+        <small>sur la periode choisie</small></span>
+    </div>
+    <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="panier" /></span>
+      <span class="textes"><span class="libelle">Cout d'achat</span><strong>{{ totaux().cout | number: '1.0-0' }}<em> F</em></strong>
+        <small>revenu au compte (lots FIFO)</small></span>
+    </div>
+    <div class="carte-apercu vert" [class.rouge]="totaux().marge < 0">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+      <span class="textes"><span class="libelle">Marge brute</span><strong>{{ totaux().marge | number: '1.0-0' }}<em> F</em></strong>
+        <small>{{ tauxMarge() }} % des ventes · partagee selon les parts</small></span>
+    </div>
+    <div class="carte-apercu violet">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="colis" /></span>
+      <span class="textes"><span class="libelle">Stock au cout</span><strong>{{ totaux().stock | number: '1.0-0' }}<em> F</em></strong>
+        <small>@if (totaux().pertes) { {{ totaux().pertes | number: '1.0-0' }} F de pertes } @else { aucune perte }</small></span>
+    </div>
+  </section>
+
+  <section class="carte bloc">
+    <header class="titre-bloc">
+      <span class="pastille bleu" aria-hidden="true"><app-icone-trait nom="barres" /></span>
+      <div><h2>Mes produits sur la periode</h2><small>Stock, ventes, cout d'achat et marge de chaque produit</small></div>
+    </header>
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead>
+          <tr><th>Produit</th><th class="numerique">Stock</th><th class="numerique">Valeur au cout</th>
+            <th class="numerique">Vendu</th><th class="numerique">Ventes</th><th class="numerique">Cout d'achat</th>
+            <th>Marge brute</th><th class="numerique">Pertes</th></tr>
+        </thead>
+        <tbody>
+          @for (p of c.produits; track p.articleId) {
+            <tr>
+              <td><strong>{{ p.nom }}</strong>@if (p.categorie) { <br /><small>{{ p.categorie }}</small> }</td>
+              <td class="numerique">{{ p.stock | number: '1.0-2' }} {{ p.unite }}</td>
+              <td class="numerique">{{ p.valeurStock | number: '1.0-0' }}</td>
+              <td class="numerique">{{ p.quantiteVendue | number: '1.0-2' }}</td>
+              <td class="numerique">{{ p.ventes | number: '1.0-0' }}</td>
+              <td class="numerique">{{ p.coutVentes | number: '1.0-0' }}</td>
+              <td class="marge">
+                <span class="marge-ligne">
+                  <span class="barre" aria-hidden="true"><i [style.width.%]="part(p.marge)"></i></span>
+                  <strong [class.negatif]="p.marge < 0">{{ p.marge | number: '1.0-0' }}</strong>
+                </span>
+              </td>
+              <td class="numerique" [class.negatif]="p.pertes > 0">{{ p.pertes | number: '1.0-0' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8"><div class="message vide">Aucun produit dans ce compte.</div></td></tr>
+          }
+        </tbody>
+        @if (c.produits.length > 1) {
+          <tfoot>
+            <tr><th>Total</th><th></th><th class="numerique">{{ totaux().stock | number: '1.0-0' }}</th><th></th>
+              <th class="numerique">{{ totaux().ventes | number: '1.0-0' }}</th>
+              <th class="numerique">{{ totaux().cout | number: '1.0-0' }}</th>
+              <th class="marge">{{ totaux().marge | number: '1.0-0' }}</th>
+              <th class="numerique">{{ totaux().pertes | number: '1.0-0' }}</th></tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+    <p class="aide">La marge brute est partagee selon les parts de marge ; les pertes et la casse s'en deduisent.</p>
+  </section>
+
+  <section class="carte bloc">
+    <header class="titre-bloc">
+      <span class="pastille violet" aria-hidden="true"><app-icone-trait nom="colis" /></span>
+      <div><h2>Produits du compte</h2><small>Ce que votre argent finance</small></div>
+    </header>
+    <ul class="produits-compte">
+      @for (p of c.perimetre; track p.id) {
+        <li>
+          <span class="type">{{ p.categorieId ? 'Categorie' : 'Produit' }}</span>
+          <strong>{{ p.categorieNom ?? p.articleNom }}</strong>
+          <small>depuis le {{ p.ajouteLe | date: 'dd/MM/yyyy' }}</small>
+        </li>
+      } @empty {
+        <li class="vide">Aucun produit.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="carte bloc">
+    <header class="titre-bloc">
+      <span class="pastille vert" aria-hidden="true"><app-icone-trait nom="liste" /></span>
+      <div><h2>Releve du compte</h2><small>Apports, achats recus, cout des ventes revenu et retraits, du plus recent au plus ancien</small></div>
+    </header>
+    <div class="tableau-conteneur">
+      <table class="tableau releve">
+        <thead>
+          <tr><th>Date</th><th>Operation</th><th>Financeur</th><th class="numerique">Credit</th>
+            <th class="numerique">Debit</th><th class="numerique">Solde</th></tr>
+        </thead>
+        <tbody>
+          @for (m of c.releve; track $index) {
+            <tr [class.annule]="m.annule">
+              <td>{{ m.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="type-mvt" [class.entree]="m.credit" [class.sortie]="m.debit">{{ libelles[m.type] ?? m.type }}</span> {{ m.libelle }}
+                @if (m.reference) { <br /><small>{{ m.reference }}</small> }</td>
+              <td>{{ m.financeur || '—' }}</td>
+              <td class="numerique credit">{{ m.credit ? '+ ' + (m.credit | number: '1.0-0') : '' }}</td>
+              <td class="numerique debit">{{ m.debit ? '− ' + (m.debit | number: '1.0-0') : '' }}</td>
+              <td class="numerique"><strong [class.negatif]="m.solde < 0">{{ m.solde | number: '1.0-0' }}</strong></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><div class="message vide">Aucun mouvement.</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (chargement()) {
+  <div class="message vide">Chargement...</div>
+}

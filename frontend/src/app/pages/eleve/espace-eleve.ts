@@ -8,6 +8,7 @@ import { ExamenEleve, LIBELLES_TYPE_EXAMEN, Passation, PeriodeEleve, TableauElev
 import { telecharger } from '../../core/services/examen.service';
 import { EspaceEleveService } from '../../core/services/espace-eleve.service';
 import { IconeTrait } from '../../shared/icone-trait';
+import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 
 /** Examen ouvert par le code QR de la salle, garde le temps de la connexion. */
 const CLE_ENTREE = 'nova.eleve.entree';
@@ -19,7 +20,7 @@ const CLE_ENTREE = 'nova.eleve.entree';
  */
 @Component({
   selector: 'app-espace-eleve',
-  imports: [FormsModule, DatePipe, DecimalPipe, IconeTrait],
+  imports: [OeilMotDePasse, FormsModule, DatePipe, DecimalPipe, IconeTrait],
   templateUrl: './espace-eleve.html',
   styleUrls: ['./_eleve.scss', './espace-eleve.scss']
 })

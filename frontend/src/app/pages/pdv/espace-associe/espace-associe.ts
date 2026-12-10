@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LIBELLES_STATUT_DEPENSE } from '../../../core/models/achats';
 import {
@@ -15,6 +15,8 @@ import { OptionsPdvService } from '../../../core/services/options-pdv.service';
 import { Modale } from '../../../shared/modale';
 import { PERIODES, Periode, bornesPeriode, datesDePeriode } from '../../../shared/periodes';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { MesProduitsFinancesPdv } from '../mes-produits-finances/mes-produits-finances';
+import { Onglet as OngletIncline, OngletsInclines } from '../../../shared/onglets-inclines';
 
 type Onglet = 'tableau' | 'compte' | 'fonds';
 
@@ -26,18 +28,25 @@ type Onglet = 'tableau' | 'compte' | 'fonds';
  */
 @Component({
   selector: 'app-espace-associe-pdv',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, RouterLink],
+  imports: [MesProduitsFinancesPdv, OngletsInclines, SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, RouterLink],
   templateUrl: './espace-associe.html',
   styleUrl: './espace-associe.scss'
 })
 export class EspaceAssociePdv implements OnInit {
   readonly options = inject(OptionsPdvService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly monId = inject(AuthService).utilisateur()?.id;
   readonly libellesDepot = LIBELLES_STATUT_DEPOT;
   readonly libellesDepense = LIBELLES_STATUT_DEPENSE;
 
   readonly onglet = signal<Onglet>('tableau');
+  /** Onglet de « Mon compte » : versements de ma part, ou produits que je finance. */
+  readonly vueCompte = signal<'versements' | 'produits'>('versements');
+  readonly ongletsCompte = computed<OngletIncline[]>(() => [
+    { id: 'versements', libelle: 'Mes versements', icone: '💰', compteur: this.aValider().length || null },
+    { id: 'produits', libelle: 'Mes produits finances', icone: '📦' }
+  ]);
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
 
@@ -64,11 +73,21 @@ export class EspaceAssociePdv implements OnInit {
   readonly refus = signal<{ depot: DepotAssocie; motif: string } | null>(null);
   readonly apport = signal<{ montant: number | null; note: string } | null>(null);
 
+  /** L'onglet va dans l'adresse : le retour depuis une page de detail le retrouve. */
+  changerVue(vue: 'versements' | 'produits'): void {
+    this.vueCompte.set(vue);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { vue: vue === 'produits' ? vue : null },
+      queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
   // ---------------------------------------------------------------- fonds
   readonly fonds = signal<FondsAssocie | null>(null);
 
   ngOnInit(): void {
     this.onglet.set((this.route.snapshot.data['vue'] as Onglet | undefined) ?? 'tableau');
+    if (this.route.snapshot.queryParamMap.get('vue') === 'produits') {
+      this.vueCompte.set('produits');
+    }
     // Le compte sert aux trois ecrans (reste a verser, solde, versements a valider) ; le fonds, au compte et au fonds.
     this.chargerCompte();
     if (this.onglet() === 'tableau') {

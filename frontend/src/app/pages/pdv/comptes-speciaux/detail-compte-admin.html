@@ -1,0 +1,119 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" routerLink="/pdv/produits-finances">← Produits finances</a>
+    <h1>{{ detail() ? 'Compte ' + detail()!.compte.nom : 'Detail du compte' }}</h1>
+    @if (detail(); as d) {
+      <p class="sous-titre">Ouvert le {{ d.compte.ouvertLe | date: 'dd/MM/yyyy' }}@if (!d.compte.actif) { · ferme }
+        @if (d.compte.note) { · {{ d.compte.note }} }</p>
+    }
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (detail(); as d) {
+  <section class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+      <span class="textes"><span class="libelle">Apports et capital</span><strong>{{ d.compte.situation.apports | number: '1.0-0' }}<em> F</em></strong>
+        <small>argent mis par les financeurs</small></span>
+    </div>
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+      <span class="textes"><span class="libelle">Cout des ventes revenu</span><strong>{{ d.compte.situation.coutVentes | number: '1.0-0' }}<em> F</em></strong>
+        <small>rendu au compte a chaque vente encaissee</small></span>
+    </div>
+    <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="panier" /></span>
+      <span class="textes"><span class="libelle">Achats recus</span><strong>{{ d.compte.situation.achats | number: '1.0-0' }}<em> F</em></strong>
+        <small>marchandise payee par le compte</small></span>
+    </div>
+    <div class="carte-apercu violet" [class.active]="true">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="cible" /></span>
+      <span class="textes"><span class="libelle">Capital</span><strong>{{ d.compte.situation.capital | number: '1.0-0' }}<em> F</em></strong>
+        <small>{{ d.compte.situation.solde | number: '1.0-0' }} F de solde + {{ d.compte.situation.valeurStock | number: '1.0-0' }} F de stock</small></span>
+    </div>
+  </section>
+
+  <section class="carte bloc">
+    <header class="titre-bloc">
+      <span class="pastille violet" aria-hidden="true"><app-icone-trait nom="colis" /></span>
+      <div><h2>Produits du compte</h2><small>Ce que l'argent des financeurs paie</small></div>
+    </header>
+    <ul class="produits-compte">
+      @for (p of d.perimetre; track p.id) {
+        <li>
+          <span class="type">{{ p.categorieId ? 'Categorie' : 'Produit' }}</span>
+          <strong>{{ p.categorieNom ?? p.articleNom }}</strong>
+          <small>depuis le {{ p.ajouteLe | date: 'dd/MM/yyyy' }}</small>
+        </li>
+      } @empty {
+        <li class="vide">Aucun produit.</li>
+      }
+    </ul>
+    @if (d.historique.length) {
+      <details class="retires">
+        <summary>{{ d.historique.length }} produit(s) ou categorie(s) retire(s)</summary>
+        <ul class="produits-compte">
+          @for (p of d.historique; track p.id) {
+            <li class="retire">
+              <span class="type">{{ p.categorieId ? 'Categorie' : 'Produit' }}</span>
+              <strong>{{ p.categorieNom ?? p.articleNom }}</strong>
+              <small>du {{ p.ajouteLe | date: 'dd/MM/yyyy' }} au {{ p.retireLe | date: 'dd/MM/yyyy' }}</small>
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+
+  <section class="carte bloc">
+    <header class="titre-bloc">
+      <span class="pastille vert" aria-hidden="true"><app-icone-trait nom="liste" /></span>
+      <div><h2>Releve du compte</h2><small>Apports, achats recus, cout des ventes revenu et retraits, du plus recent au plus ancien</small></div>
+    </header>
+    <div class="tableau-conteneur">
+      <table class="tableau releve">
+        <thead>
+          <tr><th>Date</th><th>Operation</th><th>Financeur</th><th class="numerique">Credit</th>
+            <th class="numerique">Debit</th><th class="numerique">Solde</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (m of d.releve; track $index) {
+            <tr [class.annule]="m.annule">
+              <td>{{ m.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="type-mvt" [class.entree]="m.credit" [class.sortie]="m.debit">{{ libelles[m.type] ?? m.type }}</span> {{ m.libelle }}
+                @if (m.reference) { <br /><small>{{ m.reference }}</small> }</td>
+              <td>{{ m.financeur || '—' }}</td>
+              <td class="numerique credit">{{ m.credit ? '+ ' + (m.credit | number: '1.0-0') : '' }}</td>
+              <td class="numerique debit">{{ m.debit ? '− ' + (m.debit | number: '1.0-0') : '' }}</td>
+              <td class="numerique"><strong [class.negatif]="m.solde < 0">{{ m.solde | number: '1.0-0' }}</strong></td>
+              <td class="actions-ligne">
+                @if (annulable(m)) { <button class="bouton petit secondaire" type="button" (click)="demanderAnnulation(m)">Annuler</button> }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><div class="message vide">Aucun mouvement.</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else if (!erreur()) {
+  <div class="message vide">Chargement...</div>
+}
+
+@if (annulation(); as a) {
+  <app-modale titre="Annuler l'ecriture" [sousTitre]="(a.mouvement.reference ?? '') + ' — ' + (a.mouvement.credit | number: '1.0-0') + ' F'"
+              largeur="520px" [erreur]="erreurSaisie()" (ferme)="annulation.set(null)">
+    <div class="champ">
+      <label for="motifAnnulation">Motif *</label>
+      <input id="motifAnnulation" name="motif" maxlength="500" [(ngModel)]="a.motif" />
+    </div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="annulation.set(null)">Fermer</button>
+      <button class="bouton danger" type="button" (click)="confirmerAnnulation()" [disabled]="envoi()">Annuler l'ecriture</button>
+    </div>
+  </app-modale>
+}

@@ -1,0 +1,137 @@
+.retour {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  color: var(--couleur-primaire);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+.cartes-apercu { margin-bottom: 1rem; }
+
+.bloc + .bloc { margin-top: 1rem; }
+
+.titre-bloc {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+
+  h2 { margin: 0; font-size: 1.05rem; }
+  small { color: var(--couleur-texte-doux); }
+}
+
+/* Icone de section, aux couleurs des cartes d'apercu. */
+.pastille {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 10px;
+  color: #fff;
+
+  &.bleu { background: #1f6fd1; }
+  &.violet { background: #7c4ddb; }
+  &.vert { background: #1e9e6a; }
+
+  ::ng-deep svg { width: 1.2rem; height: 1.2rem; }
+}
+
+table.tableau td.marge,
+table.tableau th.marge {
+  min-width: 170px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+td.marge .marge-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* Part de la marge du produit, a l'echelle du produit le plus rentable. */
+.barre {
+  flex: 1 1 auto;
+  max-width: 90px;
+  height: 6px;
+  border-radius: 999px;
+  background: #e8edf3;
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #34d399, #1e9e6a);
+  }
+}
+
+.produits-compte {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 180px;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid #e3e7ec;
+    border-left: 4px solid #7c4ddb;
+    border-radius: 10px;
+    background: #faf8ff;
+  }
+
+  .type {
+    color: #7c4ddb;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  small { color: var(--couleur-texte-doux); }
+}
+
+.type-mvt {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #eef2f6;
+  color: var(--couleur-texte-doux);
+  font-size: 0.72rem;
+  font-weight: 700;
+
+  &.entree { background: #e3f6ed; color: #157a52; }
+  &.sortie { background: #fdecec; color: #b42318; }
+}
+
+.credit { color: #157a52; font-weight: 600; }
+.debit { color: #b42318; font-weight: 600; }
+.negatif { color: #b42318; }
+
+tr.annule td { opacity: 0.5; text-decoration: line-through; }
+
+.aide {
+  margin: 0.6rem 0 0;
+  color: var(--couleur-texte-doux);
+  font-size: 0.82rem;
+}
+
+.retires {
+  margin-top: 0.9rem;
+
+  summary { cursor: pointer; color: var(--couleur-texte-doux); font-size: 0.85rem; margin-bottom: 0.6rem; }
+  li.retire { border-left-color: #b8bfc9; background: #f6f7f9; }
+  li.retire .type { color: var(--couleur-texte-doux); }
+}

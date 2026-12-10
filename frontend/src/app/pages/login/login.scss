@@ -238,33 +238,12 @@
   }
 }
 
-.avec-oeil {
-  position: relative;
+.champ-oeil > .oeil-mdp {
+  color: var(--doux);
 
-  input {
-    padding-right: 5.5rem;
-  }
-
-  .oeil {
-    position: absolute;
-    top: 50%;
-    right: 0.5rem;
-    transform: translateY(-50%);
-    padding: 0.35rem 0.65rem;
-    border: 0;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--doux);
-    font: inherit;
-    font-size: 0.76rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: color 0.2s, background 0.2s;
-
-    &:hover {
-      color: var(--blanc);
-      background: rgba(255, 255, 255, 0.12);
-    }
+  &:hover {
+    color: var(--blanc);
+    background: rgba(255, 255, 255, 0.12);
   }
 }
 

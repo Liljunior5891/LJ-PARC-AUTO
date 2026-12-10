@@ -2,11 +2,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EspaceEleveService } from '../../core/services/espace-eleve.service';
+import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 
 /** Connexion a l'espace eleve : code de l'etablissement, matricule et mot de passe. */
 @Component({
   selector: 'app-connexion-eleve',
-  imports: [FormsModule],
+  imports: [OeilMotDePasse, FormsModule],
   template: `
     <div class="page-eleve">
       <div class="marque"><img src="nova-detoure.png" alt="" /><strong>Nova Examen</strong><span>Espace eleve</span></div>

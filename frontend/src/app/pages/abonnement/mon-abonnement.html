@@ -119,7 +119,7 @@
             @for (r of reseaux; track r.code) { <option [value]="r.code">{{ r.libelle }}</option> }
           </select></div>
         <div class="champ"><label for="ma-tel">Numero mobile money</label>
-          <input id="ma-tel" [(ngModel)]="telephone" inputmode="tel" maxlength="20" placeholder="90 12 34 56" /></div>
+          <input id="ma-tel" [(ngModel)]="telephone" inputmode="tel" maxlength="20" placeholder="XX XX XX XX" /></div>
       </div>
       <p class="doux">Une demande de paiement arrive sur ce numero : validez-la avec votre code secret. L'abonnement
         s'ouvre des que le paiement est confirme, sans attendre la plateforme.</p>

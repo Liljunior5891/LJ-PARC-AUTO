@@ -31,3 +31,4 @@ Thumbs.db
 
 # Paquets de livraison (scripts/construire-livraison-privee.ps1)
 livraison/
+tests/pdv-commerce/*.md

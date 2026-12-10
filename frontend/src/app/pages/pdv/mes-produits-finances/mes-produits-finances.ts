@@ -1,8 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  LIBELLES_MOUVEMENT,
   LIBELLES_STATUT_RETRAIT,
   MonCompteFinance,
   RetraitCompte,
@@ -10,6 +10,7 @@ import {
 } from '../../../core/models/comptes-speciaux';
 import { ComptesSpeciauxService } from '../../../core/services/comptes-speciaux.service';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
+import { IconeTrait } from '../../../shared/icone-trait';
 import { Modale } from '../../../shared/modale';
 import { datesDePeriode } from '../../../shared/periodes';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
@@ -24,14 +25,17 @@ interface SaisieAnnulation { retrait: RetraitCompte; motif: string; }
  */
 @Component({
   selector: 'app-mes-produits-finances-pdv',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, FiltrePeriode],
+  imports: [IconeTrait, RouterLink, SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, FiltrePeriode],
   templateUrl: './mes-produits-finances.html',
   styleUrl: '../comptes-speciaux/comptes-speciaux.scss'
 })
 export class MesProduitsFinancesPdv implements OnInit {
   private readonly service = inject(ComptesSpeciauxService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  /** Affiche dans l'onglet de « Mon compte » : sans le titre de page. */
+  readonly integre = input(false);
 
-  readonly libelles = LIBELLES_MOUVEMENT;
   readonly libellesRetrait = LIBELLES_STATUT_RETRAIT;
   readonly filtre = { ...datesDePeriode('CE_MOIS') };
   readonly comptes = signal<MonCompteFinance[]>([]);
@@ -51,12 +55,12 @@ export class MesProduitsFinancesPdv implements OnInit {
     apporte: t.apporte + c.maPart.apporte,
     disponible: t.disponible + c.maximumRetrait
   }), { avoir: 0, apporte: 0, disponible: 0 }));
-  readonly totauxProduits = computed(() => (this.compte()?.produits ?? []).reduce((t, p) => ({
-    ventes: t.ventes + p.ventes, cout: t.cout + p.coutVentes, marge: t.marge + p.marge, pertes: t.pertes + p.pertes,
-    stock: t.stock + p.valeurStock
-  }), { ventes: 0, cout: 0, marge: 0, pertes: 0, stock: 0 }));
-
   ngOnInit(): void {
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('du') && q.get('au')) {
+      this.filtre.du = q.get('du')!;
+      this.filtre.au = q.get('au')!;
+    }
     this.charger();
   }
 
@@ -67,6 +71,9 @@ export class MesProduitsFinancesPdv implements OnInit {
     const debut = new Date(`${this.filtre.du}T00:00:00`);
     const fin = new Date(`${this.filtre.au}T00:00:00`);
     fin.setDate(fin.getDate() + 1);
+    // La periode va dans l'adresse : elle suit entre la liste et le detail, et au retour.
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { du: this.filtre.du, au: this.filtre.au },
+      queryParamsHandling: 'merge', replaceUrl: true });
     this.chargement.set(true);
     this.erreur.set(null);
     this.service.mesComptes(debut.toISOString(), fin.toISOString()).subscribe({

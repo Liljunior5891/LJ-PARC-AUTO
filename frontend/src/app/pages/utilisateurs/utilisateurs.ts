@@ -13,6 +13,7 @@ import { UtilisateurService } from '../../core/services/utilisateur.service';
 import { Modale } from '../../shared/modale';
 import { messageChampsManquants } from '../../shared/validation-formulaire';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
+import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 
 /**
  * Gestion des comptes (chapitre 40), reservee a l'administrateur.
@@ -23,7 +24,7 @@ import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste'
  */
 @Component({
   selector: 'app-utilisateurs',
-  imports: [SuiteListe, FormsModule, DatePipe, Modale, RouterLink],
+  imports: [OeilMotDePasse, SuiteListe, FormsModule, DatePipe, Modale, RouterLink],
   templateUrl: './utilisateurs.html',
   styleUrl: './utilisateurs.scss'
 })

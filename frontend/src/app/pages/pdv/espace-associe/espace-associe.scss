@@ -1,5 +1,6 @@
 .carte + .carte,
-.cartes-apercu + .carte {
+.cartes-apercu + .carte,
+.cartes-apercu + .cote-a-cote {
   margin-top: 1rem;
 }
 
@@ -66,4 +67,19 @@
 .aide {
   color: var(--couleur-texte-doux);
   font-size: 0.85rem;
+}
+
+
+/* Versements a valider et historique, cote a cote sur grand ecran. */
+.cote-a-cote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  align-items: start;
+
+  > .carte + .carte { margin-top: 0; }
+
+  &.large-gauche { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+
+  @media (max-width: 1100px) { &, &.large-gauche { grid-template-columns: minmax(0, 1fr); } }
 }

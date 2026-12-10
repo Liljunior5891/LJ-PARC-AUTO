@@ -1,14 +1,13 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   DetailCompte,
   FormulaireCompte,
   FormulaireVersement,
-  LIBELLES_MOUVEMENT,
   LIBELLES_STATUT_RETRAIT,
-  MouvementCompte,
   PartFinanceur,
   ResumeCompte,
   RetraitCompte,
@@ -23,6 +22,7 @@ import { ComptesSpeciauxService } from '../../../core/services/comptes-speciaux.
 import { Modale } from '../../../shared/modale';
 import { OptionSelect, SelectRecherche } from '../../../shared/select-recherche';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 interface SaisieCompte { id: number | null; nom: string; note: string; }
 interface SaisiePerimetre { articles: { id: number; libelle: string }[]; categories: { id: number; libelle: string }[]; }
@@ -65,7 +65,7 @@ interface SaisieMotif { retrait: RetraitCompte; action: 'refus' | 'annulation'; 
  */
 @Component({
   selector: 'app-comptes-speciaux-pdv',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, SelectRecherche],
+  imports: [IconeTrait, RouterLink, SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, SelectRecherche],
   templateUrl: './comptes-speciaux.html',
   styleUrl: './comptes-speciaux.scss'
 })
@@ -80,7 +80,6 @@ export class ComptesSpeciauxPdv implements OnInit {
   /** Colonnes de calcul (attendu, ecart, part du capital) du tableau des financeurs. */
   readonly detailParts = signal(false);
   readonly estAdmin = inject(AuthService).aRole('ADMIN');
-  readonly libelles = LIBELLES_MOUVEMENT;
   readonly libellesRetrait = LIBELLES_STATUT_RETRAIT;
   readonly saisieRetrait = signal<SaisieRetrait | null>(null);
   readonly saisieVersement = signal<SaisieVersement | null>(null);
@@ -100,7 +99,6 @@ export class ComptesSpeciauxPdv implements OnInit {
   readonly saisiePerimetre = signal<SaisiePerimetre | null>(null);
   readonly saisieFinanceurs = signal<SaisieFinanceurs | null>(null);
 
-  readonly annulation = signal<{ mouvement: MouvementCompte; motif: string } | null>(null);
 
   readonly totaux = computed(() => this.comptes().reduce((t, c) => ({
     solde: t.solde + c.situation.solde,
@@ -181,7 +179,7 @@ export class ComptesSpeciauxPdv implements OnInit {
         this.formulaire.set(f);
         this.saisieAssistant.set({ articles: [], categories: [], nom: '', nomTouche: false,
           lignes: [{ associeId: null, taux: null, tauxMarge: null }], marges: true, margeDifferente: false,
-          repartir: true, montants: {}, montantsTouches: false });
+          repartir: false, montants: {}, montantsTouches: false });
       },
       error: (e) => this.erreur.set(e?.error?.message ?? 'Ouverture du formulaire impossible.')
     });
@@ -583,38 +581,6 @@ export class ComptesSpeciauxPdv implements OnInit {
         error: (e) => this.echec(e)
       });
     }
-  }
-
-  annulable(m: MouvementCompte): boolean {
-    return this.estAdmin && !!m.ecritureId && !m.annule && (m.type === 'OUVERTURE' || m.type === 'AFFECTATION');
-  }
-
-  demanderAnnulation(m: MouvementCompte): void {
-    this.erreurSaisie.set(null);
-    this.annulation.set({ mouvement: m, motif: '' });
-  }
-
-  confirmerAnnulation(): void {
-    const a = this.annulation();
-    const d = this.detail();
-    if (!a || !d || !a.mouvement.ecritureId || this.envoi()) {
-      return;
-    }
-    if (!a.motif.trim()) {
-      this.erreurSaisie.set("Indiquez le motif de l'annulation.");
-      return;
-    }
-    this.envoi.set(true);
-    this.service.annulerEcriture(d.compte.id, a.mouvement.ecritureId, a.motif.trim()).subscribe({
-      next: (nouveau) => {
-        this.envoi.set(false);
-        this.annulation.set(null);
-        this.detail.set(nouveau);
-        this.succes.set(`Ecriture ${a.mouvement.reference} annulee.`);
-        this.charger();
-      },
-      error: (e) => this.echec(e)
-    });
   }
 
   // ------------------------------------------------------------ retraits

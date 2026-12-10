@@ -512,6 +512,78 @@ export const GUIDE_PDV: GuideModule = {
       ]
     },
     {
+      id: 'produits-finances',
+      titre: 'Les produits financés par les associés',
+      resume: 'Un compte par groupe de produits que des associés financent : leurs apports, le coût des ventes qui revient au compte, '
+        + 'les achats et ce qui revient à chacun.',
+      profils: [...ENCADREMENT],
+      rubriques: [
+        {
+          titre: 'Créer un compte',
+          etapes: [
+            'Trésorerie > Produits financés, « + Nouveau compte ». Le formulaire tient en trois étapes.',
+            '1. Les produits financés : une catégorie entière ou des produits un par un. Le stock déjà en magasin et sa valeur au coût s\'affichent.',
+            '2. Les financeurs : l\'associé et son taux de financement ; la barre montre la part des associés et celle de l\'entreprise. '
+              + 'Cochez si chacun touche aussi sa part de marge, et si cette part diffère du taux.',
+            '3. Le stock déjà en magasin : décoché par défaut, le compte démarre à découvert jusqu\'aux premiers apports. '
+              + 'Cochez « Il est apporté par les financeurs » pour le répartir selon les taux.',
+            '« Créer le compte ».'
+          ],
+          conseils: ['Un produit n\'appartient qu\'à un seul compte ; une ligne de produit l\'emporte sur sa catégorie.']
+        },
+        {
+          titre: 'Suivre un compte',
+          etapes: [
+            '« Voir » sur la ligne du compte : ses chiffres (apports, coût des ventes revenu, achats, solde, stock, capital), ses financeurs '
+              + 'et les demandes de retrait.',
+            '« Produits du compte » ajoute ou retire des produits ; « + Ajouter de l\'argent » enregistre un apport.',
+            '« Détail du compte » ouvre une page à part : les produits du compte, ceux qui en sont sortis, et le relevé de toutes les '
+              + 'opérations. L\'administrateur y annule un apport saisi par erreur.'
+          ]
+        },
+        {
+          titre: 'Retraits et départs',
+          texte: 'Sur la ligne d\'un financeur, « Retrait » ou « Départ » enregistre la demande ; l\'administrateur la valide avec le versement '
+            + '(banque ou coffre). « Ce qui lui revient » est la limite de ses retraits, et ce qu\'on lui verse s\'il quitte le compte.'
+        }
+      ]
+    },
+    {
+      id: 'espace-associe',
+      titre: 'L\'espace de l\'associé',
+      resume: 'L\'associé suit sa part des bénéfices, les versements reçus, le fonds de réserve et les produits qu\'il finance.',
+      profils: ['ASSOCIE'],
+      rubriques: [
+        {
+          titre: 'Se repérer',
+          etapes: [
+            'Tableau de bord : sa part de marge du mois et son évolution.',
+            'Mon compte > Mon compte : deux onglets, « Mes versements » et « Mes produits financés ».',
+            'Mon compte > Fonds de réserve : le solde du fonds, les dépenses communes qu\'il a payées et ses propres apports.'
+          ]
+        },
+        {
+          titre: 'Mes versements',
+          etapes: [
+            'Les chiffres du haut : solde du sous-compte, reste à verser, reçu au total, estimation du mois en cours.',
+            'À gauche, les versements à valider : vérifiez le bordereau, puis « Valider la réception » ou « Refuser » avec le motif.',
+            'À droite, l\'historique du sous-compte : versements reçus et apports au fonds.',
+            '« Apporter au fonds de réserve » verse une partie du solde au fonds commun.'
+          ],
+          conseils: ['Le nombre de versements à valider s\'affiche sur l\'onglet.']
+        },
+        {
+          titre: 'Mes produits financés',
+          etapes: [
+            'Choisissez la période. Les chiffres du haut : son avoir, ce qu\'il a apporté et ce qu\'il peut retirer aujourd\'hui.',
+            'Pour chaque compte : solde, stock au coût, capital, son avoir et l\'écart avec son taux.',
+            '« Détail du compte » : les ventes, le coût d\'achat et la marge de chaque produit sur la période, les produits du compte et le relevé.',
+            '« Demander un retrait » ou « Demander mon départ » : l\'administrateur valide et verse.'
+          ]
+        }
+      ]
+    },
+    {
       id: 'reglages',
       titre: 'Réglages et options',
       resume: 'Réservé à l\'administrateur : les options s\'activent une à une ; désactivées, elles ne changent rien.',

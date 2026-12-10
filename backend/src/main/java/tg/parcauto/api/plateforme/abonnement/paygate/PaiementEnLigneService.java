@@ -141,7 +141,7 @@ public class PaiementEnLigneService {
             chiffres = chiffres.substring(3);
         }
         if (!chiffres.matches("^[279]\\d{7}$")) {
-            throw new BusinessException("Numero mobile money invalide : 8 chiffres, par exemple 90 12 34 56");
+            throw new BusinessException("Numero mobile money invalide : 8 chiffres commencant par 2, 7 ou 9");
         }
         return chiffres;
     }

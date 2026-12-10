@@ -128,7 +128,7 @@
             <div class="champ client">
               <label for="tx-tel">Téléphone</label>
               <input id="tx-tel" name="tel" type="tel" maxlength="30" required [(ngModel)]="clientTelephone"
-                     (ngModelChange)="chercherClient($event); recalculer()" autocomplete="off" placeholder="90 00 00 00" />
+                     (ngModelChange)="chercherClient($event); recalculer()" autocomplete="off" placeholder="XX XX XX XX" />
               @if (suggestions().length) {
                 <ul class="suggestions" role="listbox">
                   @for (c of suggestions(); track c.id) {

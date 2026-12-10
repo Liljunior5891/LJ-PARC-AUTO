@@ -112,7 +112,7 @@ public class FacturePdfService {
         Client client = new Client();
         client.setRaisonSociale("Client Exemple SARL");
         client.setPersonneContact("M. Koffi Mensah");
-        client.setTelephone("+228 90 00 00 00");
+        client.setTelephone("+228 XX XX XX XX");
         client.setEmail("contact@client-exemple.tg");
         client.setAdresse("12 rue du Commerce");
         client.setVille("Lomé");

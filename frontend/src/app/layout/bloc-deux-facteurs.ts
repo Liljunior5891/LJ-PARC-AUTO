@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/auth/auth.service';
 import { environment } from '../../environments/environment';
+import { OeilMotDePasse } from '../shared/oeil-mot-de-passe';
 
 interface Etat { actif: boolean; codesSecoursRestants: number; }
 interface Preparation { secret: string; adresse: string; codeQrSvg: string; }
@@ -18,7 +19,7 @@ function message(r: unknown, defaut: string): string {
  */
 @Component({
   selector: 'app-bloc-deux-facteurs',
-  imports: [FormsModule],
+  imports: [OeilMotDePasse, FormsModule],
   template: `
     <section class="bloc-2fa">
       <h3>Double authentification</h3>

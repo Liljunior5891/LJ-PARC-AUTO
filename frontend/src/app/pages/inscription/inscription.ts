@@ -10,6 +10,7 @@ import { CodeModule } from '../../core/models/models';
 import { ModuleCatalogue } from '../../core/models/plateforme';
 import { LONGUEUR_MOT_DE_PASSE } from '../../core/models/utilisateur';
 import { PlateformeService } from '../../core/services/plateforme.service';
+import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 
 /** Les deux saisies du mot de passe doivent concorder. */
 function confirmationIdentique(groupe: AbstractControl): ValidationErrors | null {
@@ -25,7 +26,7 @@ function confirmationIdentique(groupe: AbstractControl): ValidationErrors | null
  */
 @Component({
   selector: 'app-inscription',
-  imports: [ReactiveFormsModule, RouterLink, SelectRecherche, IconeTrait],
+  imports: [OeilMotDePasse, ReactiveFormsModule, RouterLink, SelectRecherche, IconeTrait],
   templateUrl: './inscription.html',
   styleUrls: ['../login/login.scss', './inscription.scss']
 })
@@ -72,7 +73,6 @@ export class Inscription implements OnInit {
     { icone: 'courbe', titre: 'Vos chiffres', texte: 'Ventes, dépenses et marge en temps réel', teinte: 'rouge' }
   ];
 
-  readonly motDePasseVisible = signal(false);
   readonly catalogue = signal<ModuleCatalogue[]>([]);
   /** La gestion de parc est proposee cochee : c'est le module qui motive la plupart des inscriptions. */
   readonly choisis = signal<Set<CodeModule>>(new Set(['GESTION_PARC']));

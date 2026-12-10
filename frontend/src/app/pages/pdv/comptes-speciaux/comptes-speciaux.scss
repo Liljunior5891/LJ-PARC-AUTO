@@ -60,45 +60,8 @@ tr.annule td {
   text-decoration: none;
 }
 
-.chiffres {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0.6rem;
+.chiffres-compte {
   margin: 0.8rem 0 1.2rem;
-
-  div {
-    display: flex;
-    flex-direction: column;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid #e3e7ec;
-    border-radius: 10px;
-    background: #fafbfc;
-  }
-
-  span {
-    color: var(--couleur-texte-doux);
-    font-size: 0.8rem;
-  }
-
-  strong {
-    font-size: 1.05rem;
-  }
-
-  .fort {
-    border-color: #93c5fd;
-    background: #eff6ff;
-  }
-}
-
-.deux-colonnes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-  gap: 1.2rem;
-  margin-bottom: 1.2rem;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .puces {
@@ -156,16 +119,6 @@ details {
 }
 
 
-.releve td:nth-child(2) {
-  min-width: 260px;
-  max-width: 420px;
-  white-space: normal;
-}
-
-.releve td:first-child {
-  white-space: nowrap;
-}
-
 .tableau-conteneur + .titre-section {
   margin-top: 1.4rem;
 }
@@ -182,16 +135,6 @@ details {
   margin: 0.45rem 0;
   font-weight: normal;
   text-transform: none;
-}
-
-.etape {
-  margin: 1.1rem 0 0.5rem;
-  font-size: 0.95rem;
-  color: #1e3a8a;
-}
-
-.etape:first-child {
-  margin-top: 0;
 }
 
 /* ---------------------------------------------------------------------
@@ -281,4 +224,145 @@ details {
     font-size: 1.05rem;
     text-align: right;
   }
+}
+
+/* Onglet « Mes produits finances » de « Mon compte » : la periode a cote du texte. */
+.barre-produits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .sous-titre { margin: 0; }
+}
+
+/* ---------------------------------------------------------------------
+ * Assistant de creation : trois etapes encadrees et numerotees.
+ * --------------------------------------------------------------------- */
+.etape-bloc {
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid #e1e7ef;
+  border-radius: 12px;
+  background: #fbfcfe;
+
+  & + & { margin-top: 0.9rem; }
+
+  > header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-bottom: 0.9rem;
+
+    h4 { margin: 0; font-size: 1rem; color: #12305e; }
+    small { color: var(--couleur-texte-doux); font-size: 0.82rem; }
+  }
+
+  .numero {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #3b86e0, #1f6fd1);
+    color: #fff;
+    font-weight: 700;
+  }
+}
+
+.deux-champs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+
+  .champ + .champ { margin-top: 0; }
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
+}
+
+.etape-bloc .puces-choisies { margin: 0.6rem 0 0; }
+
+.puce.categorie { background: #ede7fb; color: #5b34b5; }
+
+.resume-stock {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.8rem 0 0.2rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: #f1ebfd;
+  color: #3f2a7a;
+  font-size: 0.88rem;
+
+  .icone {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 8px;
+    background: #7c4ddb;
+    color: #fff;
+
+    ::ng-deep svg { width: 1.05rem; height: 1.05rem; }
+  }
+}
+
+.etape-bloc > .champ:last-child { margin-top: 0.8rem; }
+
+.repartition-taux {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.8rem 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--couleur-texte-doux);
+
+  .barre-taux {
+    flex: 0 0 140px;
+    height: 8px;
+    border-radius: 999px;
+    background: #dfe6ef;
+    overflow: hidden;
+
+    i { display: block; height: 100%; max-width: 100%; border-radius: inherit; background: #1f6fd1; }
+  }
+
+  &.negatif { color: #b42318; .barre-taux i { background: #b42318; } }
+}
+
+.case.option {
+  align-items: flex-start;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #e1e7ef;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+
+  input { margin-top: 0.2rem; }
+
+  > span { display: flex; flex-direction: column; gap: 0.1rem; }
+  strong { font-weight: 600; }
+  small { color: var(--couleur-texte-doux); font-size: 0.8rem; }
+
+  &:has(input:checked) { border-color: #9cc2f0; background: #f2f7fe; }
+}
+
+/* Espace entre les chiffres du haut et la carte qui suit. */
+.cartes-apercu.indicateurs {
+  margin-bottom: 1.2rem;
+}
+
+/* Options de marge cote a cote. */
+.options-cote {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-top: 0.45rem;
+
+  .case.option { margin: 0; }
+
+  @media (max-width: 640px) { grid-template-columns: 1fr; }
 }

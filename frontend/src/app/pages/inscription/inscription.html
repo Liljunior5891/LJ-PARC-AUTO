@@ -67,7 +67,7 @@
               </div>
               <div class="champ">
                 <label for="telephone">Téléphone</label>
-                <input id="telephone" formControlName="telephone" autocomplete="tel" placeholder="+228 90 00 00 00" />
+                <input id="telephone" formControlName="telephone" autocomplete="tel" placeholder="+228 XX XX XX XX" />
               </div>
             </div>
           </fieldset>
@@ -98,7 +98,7 @@
             <div class="deux-colonnes">
               <div class="champ">
                 <label for="motDePasse">Mot de passe *</label>
-                <input id="motDePasse" [type]="motDePasseVisible() ? 'text' : 'password'" formControlName="motDePasse"
+                <input id="motDePasse" type="password" formControlName="motDePasse"
                        autocomplete="new-password" [class.invalide]="invalide('motDePasse')" />
                 @if (invalide('motDePasse')) {
                   <span class="erreur-champ">{{ longueurMinimale }} caractères minimum</span>
@@ -106,7 +106,7 @@
               </div>
               <div class="champ">
                 <label for="confirmation">Confirmation *</label>
-                <input id="confirmation" [type]="motDePasseVisible() ? 'text' : 'password'" formControlName="confirmation"
+                <input id="confirmation" type="password" formControlName="confirmation"
                        autocomplete="new-password"
                        [class.invalide]="formulaire.controls.confirmation.touched && formulaire.hasError('confirmation')" />
                 @if (formulaire.controls.confirmation.touched && formulaire.hasError('confirmation')) {
@@ -114,9 +114,6 @@
                 }
               </div>
             </div>
-            <button type="button" class="lien voir-mdp" (click)="motDePasseVisible.set(!motDePasseVisible())">
-              {{ motDePasseVisible() ? 'Masquer les mots de passe' : 'Afficher les mots de passe' }}
-            </button>
           </fieldset>
 
           <button class="bouton-nova" type="button" (click)="continuer()">Continuer : choisir mes modules <span aria-hidden="true">→</span></button>

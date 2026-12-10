@@ -65,19 +65,15 @@
 
           <div class="champ">
             <label for="motDePasse">Mot de passe</label>
-            <div class="avec-oeil">
+            <div>
               <input
                 id="motDePasse"
-                [type]="motDePasseVisible() ? 'text' : 'password'"
+                type="password"
                 formControlName="motDePasse"
                 autocomplete="current-password"
                 placeholder="••••••••"
                 [class.invalide]="formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid"
               />
-              <button type="button" class="oeil" (click)="motDePasseVisible.set(!motDePasseVisible())"
-                      [attr.aria-label]="motDePasseVisible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'">
-                {{ motDePasseVisible() ? 'Masquer' : 'Afficher' }}
-              </button>
             </div>
             @if (formulaire.controls.motDePasse.touched && formulaire.controls.motDePasse.invalid) {
               <span class="erreur-champ">Mot de passe requis</span>

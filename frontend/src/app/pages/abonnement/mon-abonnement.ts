@@ -209,7 +209,7 @@ export class MonAbonnement implements OnInit, OnDestroy {
       return;
     }
     if (!/^(\+?228)?[279]\d{7}$/.test(this.telephone.replace(/[\s.-]/g, ''))) {
-      this.erreur.set('Numero mobile money invalide : 8 chiffres, par exemple 90 12 34 56.');
+      this.erreur.set('Numero mobile money invalide : 8 chiffres commencant par 2, 7 ou 9.');
       return;
     }
     this.enCours.set(true);

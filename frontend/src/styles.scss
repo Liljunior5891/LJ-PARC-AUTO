@@ -1623,3 +1623,37 @@ details.menu-plus {
     stroke-linejoin: round;
   }
 }
+
+/* Oeil des champs de mot de passe (shared/oeil-mot-de-passe.ts) */
+.champ-oeil {
+  position: relative;
+  display: block;
+
+  > input {
+    width: 100%;
+    /* important : les styles de page (connexion, PIN centre...) fixent leur propre marge. */
+    padding-right: 2.6rem !important;
+  }
+
+  > .oeil-mdp {
+    position: absolute;
+    top: 50%;
+    right: 0.35rem;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--couleur-texte-doux, #64748b);
+    cursor: pointer;
+
+    &:hover { color: var(--couleur-texte, #1e293b); background: rgba(100, 116, 139, 0.12); }
+    &:focus-visible { outline: 2px solid var(--couleur-primaire, #2563eb); outline-offset: 1px; }
+
+    svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  }
+}

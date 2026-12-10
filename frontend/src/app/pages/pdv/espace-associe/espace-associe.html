@@ -3,7 +3,7 @@
     @switch (onglet()) {
       @case ('compte') {
         <h1>Mon compte</h1>
-        <p class="sous-titre">Votre sous-compte : versements de votre part a valider, historique et apports au fonds de reserve</p>
+        <p class="sous-titre">Votre sous-compte (versements de votre part, apports au fonds) et les produits que vous financez</p>
       }
       @case ('fonds') {
         <h1>Fonds de reserve</h1>
@@ -120,7 +120,10 @@
 
   <!-- ======================================================= sous-compte -->
   @case ('compte') {
-    @if (compte(); as c) {
+    <app-onglets-inclines [onglets]="ongletsCompte()" [actif]="vueCompte()" (choisir)="changerVue($any($event))" />
+    @if (vueCompte() === 'produits') {
+      <app-mes-produits-finances-pdv [integre]="true" />
+    } @else if (compte(); as c) {
       <section class="cartes-apercu indicateurs">
         <div class="carte-apercu vert">
           <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" /></svg></span>
@@ -144,6 +147,7 @@
         </div>
       </section>
 
+      <div class="cote-a-cote">
       <div class="carte">
         <div class="entete-section">
           <h2 class="titre-section">Versements a valider</h2>
@@ -203,6 +207,7 @@
           </table>
         </div>
       </div>
+      </div>
     } @else {
       <div class="message vide">Chargement...</div>
     }
@@ -230,6 +235,7 @@
         </div>
       </section>
 
+      <div class="cote-a-cote large-gauche">
       <div class="carte">
         <h2 class="titre-section">Depenses communes payees par le fonds</h2>
         <div class="tableau-conteneur">
@@ -269,6 +275,7 @@
             </tbody>
           </table>
         </div>
+      </div>
       </div>
     } @else {
       <div class="message vide">Chargement...</div>

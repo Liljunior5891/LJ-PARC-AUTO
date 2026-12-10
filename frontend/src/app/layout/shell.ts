@@ -286,11 +286,15 @@ export class Shell {
             { libelle: 'Codes QR', route: '/pdv/codes-qr', variante: 'RESTAURATION' }
           ]
         },
-        // Un associe sans profil de gestion : ses trois ecrans, en haut du menu.
-        { libelle: 'Mon tableau de bord', route: '/pdv/tableau-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
-        { libelle: 'Mon compte', route: '/pdv/mon-compte', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
-        { libelle: 'Mes produits finances', route: '/pdv/mes-produits-finances', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
-        { libelle: 'Fonds de reserve', route: '/pdv/fonds-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
+        // Un associe sans profil de gestion : son tableau de bord, puis son compte (versements, produits finances) et le fonds.
+        { libelle: 'Tableau de bord', route: '/pdv/tableau-associe', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes' },
+        {
+          libelle: 'Mon compte', roles: ['ASSOCIE'], sansRoles: ['ADMIN', 'GERANT'], option: 'associes',
+          enfants: [
+            { libelle: 'Mon compte', route: '/pdv/mon-compte' },
+            { libelle: 'Fonds de reserve', route: '/pdv/fonds-associe' }
+          ]
+        },
         {
           // Argent de l'entreprise hors caisse : coffre, fonds de reserve, associes (selon les options activees).
           libelle: 'Tresorerie', roles: ['ADMIN', 'GERANT'],
@@ -303,8 +307,7 @@ export class Shell {
             { libelle: 'Produits finances', route: '/pdv/produits-finances', option: 'associes' },
             { libelle: 'Versements aux associes', route: '/pdv/versements-associes', option: 'associes' },
             // Gerant ou administrateur qui est aussi associe : son propre compte.
-            { libelle: 'Mon compte d\'associe', route: '/pdv/mon-compte', roles: ['ASSOCIE'], option: 'associes' },
-            { libelle: 'Mes produits finances', route: '/pdv/mes-produits-finances', roles: ['ASSOCIE'], option: 'associes' }
+            { libelle: 'Mon compte d\'associe', route: '/pdv/mon-compte', roles: ['ASSOCIE'], option: 'associes' }
           ]
         },
         { libelle: 'Rapports', route: '/pdv/rapports', roles: ['ADMIN', 'GERANT'] },

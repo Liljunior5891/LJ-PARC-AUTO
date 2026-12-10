@@ -6,6 +6,7 @@ import { UtilisateurService } from '../core/services/utilisateur.service';
 import { VerrouService } from '../core/services/verrou.service';
 import { OperationService } from '../core/operation/operation.service';
 import { BlocDeuxFacteurs } from './bloc-deux-facteurs';
+import { OeilMotDePasse } from '../shared/oeil-mot-de-passe';
 
 /**
  * « Mon compte », dans une fenetre verticale ancree a droite : chacun met a jour
@@ -15,7 +16,7 @@ import { BlocDeuxFacteurs } from './bloc-deux-facteurs';
  */
 @Component({
   selector: 'app-panneau-compte',
-  imports: [FormsModule, BlocDeuxFacteurs],
+  imports: [OeilMotDePasse, FormsModule, BlocDeuxFacteurs],
   template: `
     <div class="voile-compte"></div>
     <aside class="panneau-compte" role="dialog" aria-modal="true" aria-label="Mon compte">
@@ -71,7 +72,7 @@ import { BlocDeuxFacteurs } from './bloc-deux-facteurs';
           <div class="champ">
             <label for="compte-telephone">Telephone</label>
             <input id="compte-telephone" name="telephone" type="tel" maxlength="30" [(ngModel)]="telephone"
-                   autocomplete="tel" placeholder="Ex. +228 90 00 00 00" />
+                   autocomplete="tel" placeholder="Ex. +228 XX XX XX XX" />
           </div>
           <div class="champ">
             <label for="compte-email">Adresse e-mail</label>

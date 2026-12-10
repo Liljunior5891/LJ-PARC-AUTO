@@ -9,9 +9,10 @@ import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { IconeTrait } from '../../shared/icone-trait';
 
 import { InstallationPriveeService } from '../../core/services/installation-privee.service';
+import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, IconeTrait],
+  imports: [OeilMotDePasse, ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, IconeTrait],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
@@ -43,7 +44,6 @@ export class Login {
       : this.tousLesModules;
   });
 
-  readonly motDePasseVisible = signal(false);
   readonly enCours = signal(false);
   readonly erreur = signal<string | null>(null);
   /** Renseigne lorsque l'utilisateur a ete redirige apres expiration de sa session. */

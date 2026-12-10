@@ -357,12 +357,14 @@ export const routes: Routes = [
             loadComponent: () => import('./pages/pdv/espace-associe/espace-associe').then((m) => m.EspaceAssociePdv),
             title: 'Mon tableau de bord — Nova'
           },
+          // Les produits finances sont un onglet de « Mon compte ».
           {
-            path: 'mes-produits-finances',
+            path: 'mon-compte/produits/:id',
             canActivate: [roleGuard('ASSOCIE')],
-            loadComponent: () => import('./pages/pdv/mes-produits-finances/mes-produits-finances').then((m) => m.MesProduitsFinancesPdv),
-            title: 'Mes produits finances — Nova'
+            loadComponent: () => import('./pages/pdv/mes-produits-finances/detail-compte-finance').then((m) => m.DetailCompteFinance),
+            title: 'Detail du compte finance — Nova'
           },
+          { path: 'mes-produits-finances', redirectTo: () => inject(Router).createUrlTree(['/pdv/mon-compte'], { queryParams: { vue: 'produits' } }) },
           {
             path: 'mon-compte',
             canActivate: [roleGuard('ASSOCIE')],
@@ -383,6 +385,12 @@ export const routes: Routes = [
             canActivate: [roleGuard('ADMIN', 'GERANT')],
             loadComponent: () => import('./pages/pdv/versements-associes/versements-associes').then((m) => m.VersementsAssociesPdv),
             title: 'Versements aux associes — Nova'
+          },
+          {
+            path: 'produits-finances/:id',
+            canActivate: [roleGuard('ADMIN', 'GERANT')],
+            loadComponent: () => import('./pages/pdv/comptes-speciaux/detail-compte-admin').then((m) => m.DetailCompteAdmin),
+            title: 'Detail du compte finance — Nova'
           },
           {
             // Comptes speciaux des produits finances par les associes (administrateur ; le gerant consulte).

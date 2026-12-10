@@ -3,6 +3,7 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { SaisieNombre } from '../../shared/saisie-nombre';
+import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 
 interface ReglageWhatsApp {
   actif: boolean;
@@ -33,7 +34,7 @@ const LIBELLES_SESSION: Record<string, string> = {
  */
 @Component({
   selector: 'app-whatsapp-plateforme',
-  imports: [SaisieNombre, FormsModule],
+  imports: [OeilMotDePasse, SaisieNombre, FormsModule],
   template: `
     <div class="entete-page">
       <div>
@@ -133,7 +134,7 @@ const LIBELLES_SESSION: Record<string, string> = {
           <form (ngSubmit)="essayer()">
             <div class="champ">
               <label for="telephone">Numero du destinataire</label>
-              <input id="telephone" name="telephone" inputmode="tel" [(ngModel)]="telephone" placeholder="+228 90 00 00 00"
+              <input id="telephone" name="telephone" inputmode="tel" [(ngModel)]="telephone" placeholder="+228 XX XX XX XX"
                      maxlength="30" required />
             </div>
             <button class="bouton info" type="submit" [disabled]="occupe() || !telephone.trim()">Envoyer</button>
