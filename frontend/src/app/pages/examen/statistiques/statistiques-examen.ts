@@ -3,11 +3,12 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { StatistiquesExamen, libelleTypeQuestion } from '../../../core/models/examen';
 import { ExamenService } from '../../../core/services/examen.service';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 /** Statistiques d'un examen : repartition des notes, classes, reussite par question. */
 @Component({
   selector: 'app-statistiques-examen',
-  imports: [RouterLink, DecimalPipe],
+  imports: [IconeTrait, RouterLink, DecimalPipe],
   templateUrl: './statistiques-examen.html',
   styleUrl: './statistiques-examen.scss'
 })

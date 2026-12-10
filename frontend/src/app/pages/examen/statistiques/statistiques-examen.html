@@ -14,18 +14,32 @@
 @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 
 @if (stats(); as s) {
-  <div class="chiffres">
-    <div><strong>{{ s.copies }}</strong><span>copies remises{{ s.attendus ? ' sur ' + s.attendus + ' eleves' : '' }}</span></div>
-    <div><strong>{{ s.moyenne != null ? (s.moyenne | number: '1.0-2') : '—' }}</strong><span>moyenne / {{ s.noteSur }}</span></div>
-    <div><strong>{{ s.mediane != null ? (s.mediane | number: '1.0-2') : '—' }}</strong><span>mediane</span></div>
-    <div><strong>{{ s.min != null ? (s.min | number: '1.0-2') : '—' }} – {{ s.max != null ? (s.max | number: '1.0-2') : '—' }}</strong><span>plus basse – plus haute</span></div>
-    <div><strong>{{ s.tauxReussite }} %</strong><span>ont la moyenne</span></div>
-    @if (s.ecartType != null) { <div><strong>{{ s.ecartType | number: '1.0-2' }}</strong><span>ecart-type</span></div> }
+  <div class="cartes-apercu">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="document" /></span>
+      <span class="textes"><span class="libelle">Copies</span><strong>{{ s.copies }}</strong>
+      <small>{{ s.attendus ? 'sur ' + s.attendus + ' eleves' : 'remises' }}</small></span>
+    </div>
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+      <span class="textes"><span class="libelle">Moyenne</span><strong>{{ s.moyenne != null ? (s.moyenne | number: '1.0-2') : '—' }}<em> /{{ s.noteSur }}</em></strong>
+      <small>mediane {{ s.mediane != null ? (s.mediane | number: '1.0-2') : '—' }}</small></span>
+    </div>
+    <div class="carte-apercu violet">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="barres" /></span>
+      <span class="textes"><span class="libelle">Ecart</span><strong>{{ s.min != null ? (s.min | number: '1.0-2') : '—' }} – {{ s.max != null ? (s.max | number: '1.0-2') : '—' }}</strong>
+      <small>{{ s.ecartType != null ? 'ecart-type ' + (s.ecartType | number: '1.0-2') : 'plus basse – plus haute' }}</small></span>
+    </div>
+    <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="trophee" /></span>
+      <span class="textes"><span class="libelle">Reussite</span><strong>{{ s.tauxReussite }} %</strong>
+      <small>ont la moyenne</small></span>
+    </div>
   </div>
 
   <div class="grille-deux">
     <div class="carte">
-      <h2>Repartition des notes</h2>
+      <h2 class="titre-icone"><span class="pastille-titre bleu" aria-hidden="true"><app-icone-trait nom="barres" /></span>Repartition des notes</h2>
       @if (s.notees) {
         <div class="histogramme" role="img" [attr.aria-label]="'Repartition des ' + s.notees + ' notes'">
           @for (t of s.repartition; track t.libelle) {
@@ -42,7 +56,7 @@
     </div>
 
     <div class="carte">
-      <h2>Par classe</h2>
+      <h2 class="titre-icone"><span class="pastille-titre vert" aria-hidden="true"><app-icone-trait nom="equipe" /></span>Par classe</h2>
       <table class="tableau">
         <thead><tr><th>Classe</th><th>Copies</th><th>Moyenne</th></tr></thead>
         <tbody>
@@ -59,8 +73,8 @@
   </div>
 
   <div class="carte">
-    <h2>Question par question</h2>
-    <p class="sous-titre">Reussite = points complets. Les questions en rouge ont moins d'un tiers de reussite : a revoir en classe, ou enonce a verifier.</p>
+    <h2 class="titre-icone"><span class="pastille-titre violet" aria-hidden="true"><app-icone-trait nom="liste" /></span>Question par question</h2>
+    <p class="sous-titre">En rouge : moins d'un tiers de reussite.</p>
     @for (q of s.questions; track q.questionId) {
       <div class="question-stat" [class.difficile]="difficile(q.reussite, q.corrigees)">
         <div class="tete">
@@ -81,7 +95,7 @@
           <div class="choix">
             @for (c of q.choix; track c.id) {
               <div class="ligne-choix" [class.bonne]="c.bonne">
-                <span class="texte">{{ c.bonne ? '✓ ' : '' }}{{ c.texte }}</span>
+                <span class="texte">{{ c.bonne ? '✓ ' : '' }}{{ c.texte || 'Image ' + 'ABCDEFGHIJKL'.charAt($index) }}</span>
                 <span class="barre-choix"><span [style.width.%]="c.nombre * 100 / maxChoix(q.choix)"></span></span>
                 <span class="nombre">{{ c.nombre }}</span>
               </div>

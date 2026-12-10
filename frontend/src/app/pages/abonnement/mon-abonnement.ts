@@ -20,6 +20,7 @@ import { environment } from '../../../environments/environment';
 import { imprimerFactureAbonnement } from '../../shared/facture-abonnement';
 import { ouvrirFichier } from '../../shared/ouvrir-fichier';
 import { ChoixFormule } from '../plateforme/choix-formule';
+import { PieceJointe } from '../../shared/piece-jointe';
 import { Modale } from '../../shared/modale';
 
 const LIBELLES_MODULES: Record<string, string> = {
@@ -41,7 +42,7 @@ function message(reponse: unknown, defaut: string): string {
  */
 @Component({
   selector: 'app-mon-abonnement',
-  imports: [DatePipe, DecimalPipe, FormsModule, ChoixFormule, Modale],
+  imports: [DatePipe, DecimalPipe, FormsModule, ChoixFormule, Modale, PieceJointe],
   templateUrl: './mon-abonnement.html',
   styleUrl: './mon-abonnement.scss'
 })
@@ -100,13 +101,16 @@ export class MonAbonnement implements OnInit, OnDestroy {
   }
 
   /** Part de la periode deja ecoulee, pour la barre de l'echeance. */
+  /** Instant fige a l'ouverture : recalcule a chaque rendu, la jauge changeait entre deux verifications d'Angular (NG0100). */
+  private readonly maintenant = Date.now();
+
   partPeriode(debut: string, fin: string): number {
     const d = new Date(debut).getTime();
     const f = new Date(fin).getTime();
     if (!(f > d)) {
       return 100;
     }
-    return Math.min(100, Math.max(0, ((Date.now() - d) / (f - d)) * 100));
+    return Math.min(100, Math.max(0, ((this.maintenant - d) / (f - d)) * 100));
   }
 
   partUsage(utilise: number, limite?: number | null): number {
@@ -135,19 +139,6 @@ export class MonAbonnement implements OnInit, OnDestroy {
     this.succes.set(null);
     this.erreur.set(null);
     this.choix.set(true);
-  }
-
-  choisirPreuve(evenement: Event): void {
-    const fichier = (evenement.target as HTMLInputElement).files?.[0] ?? null;
-    if (fichier && fichier.size > 15 * 1024 * 1024) {
-      this.erreur.set('La preuve depasse 15 Mo.');
-      return;
-    }
-    if (fichier && !/\.(pdf|jpe?g|png|webp)$/i.test(fichier.name)) {
-      this.erreur.set('La preuve doit etre un PDF ou une image (JPG, PNG, WEBP).');
-      return;
-    }
-    this.preuve = fichier;
   }
 
   declarer(): void {

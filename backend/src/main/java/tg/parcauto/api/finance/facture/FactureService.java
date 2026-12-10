@@ -213,6 +213,9 @@ public class FactureService {
                 : recette.getMontant());
         facture.ajouterLigne(ligne);
         facture.recalculer();
+        if (encaissee) {
+            facture.ajusterAuTtc(recette.getMontant());
+        }
         facture = repository.save(facture);
 
         recette.setFacture(facture);

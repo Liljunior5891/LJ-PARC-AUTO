@@ -190,7 +190,7 @@ export class Shell {
         { libelle: 'Affectations', route: '/affectations', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
         { libelle: 'Documents', route: '/documents', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
         { libelle: 'Maintenance', route: '/maintenance', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Carte du parc', route: '/gps' }
+        { libelle: 'Carte du parc', route: '/gps', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] }
       ]
     },
     {
@@ -325,6 +325,7 @@ export class Shell {
       // Nova Examen : examens en ligne surveilles.
       id: 'examen', libelle: 'Examen', module: 'EXAMEN',
       entrees: [
+        { libelle: 'Tableau de bord', route: '/examen/tableau-bord' },
         { libelle: 'Examens', route: '/examen/examens' },
         { libelle: 'Bulletins', route: '/examen/bulletins', roles: ['ADMIN', 'PROF'] },
         { libelle: 'Eleves', route: '/examen/eleves', roles: ['ADMIN', 'PROF'] },
@@ -383,7 +384,7 @@ export class Shell {
     {
       id: 'administration', libelle: 'Administration',
       entrees: [
-        { libelle: 'Rapports PDF', route: '/rapports', module: 'GESTION_PARC', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Rapports', route: '/rapports', module: 'GESTION_PARC', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
         { libelle: 'Modules', route: '/modules', roles: ['ADMIN'] },
         // Point de vente + Marketplace : la boutique se regle ici ; ventes et produits en ligne sont dans le point de vente.
         { libelle: 'Ma boutique', route: '/marketplace/boutique', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
@@ -679,6 +680,11 @@ export class Shell {
 
   basculerMenuCompte(): void {
     this.menuCompte.update((ouvert) => !ouvert);
+  }
+
+  ouvrirGuide(): void {
+    this.menuCompte.set(false);
+    void this.router.navigate(['/guide']);
   }
 
   ouvrirCompte(): void {

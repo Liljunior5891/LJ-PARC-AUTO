@@ -92,7 +92,7 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
   },
   EXAMEN: {
     icone: '📝',
-    accueil: '/examen/examens',
+    accueil: '/examen/tableau-bord',
     fonctionnalites: [
       'Plusieurs etablissements, annees scolaires en trimestres ou semestres, filieres, classes et matieres',
       'Profs avec leur domaine et leurs cours, eleves avec matricule et tiers-temps',

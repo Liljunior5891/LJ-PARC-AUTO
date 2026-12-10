@@ -85,6 +85,8 @@ public class SuiviCopiesService {
         // Correcteur aussi surveillant ou prof : il voit les noms, mais pas le numero des copies,
         // qu'il retrouverait dans la liste anonyme de correction.
         boolean masquer = anonymepour(x, pe);
+        // Habilitations : les points et la note ne sont montres qu'a ceux qui peuvent corriger (pas au surveillant seul).
+        boolean notes = perimetre.peutCorriger(pe, x, utilisateurId);
         List<LigneSuivi> lignes = tous.stream().map(e -> {
             Copie c = parEleve.get(e.getId());
             Classe cl = e.getClasseId() == null ? null : classes.get(e.getClasseId());
@@ -97,7 +99,8 @@ public class SuiviCopiesService {
                     c == null ? null : c.getRemiseLe(), c != null && c.isRemiseAuto(), c == null ? null : c.getMotifRemise(),
                     c != null && c.isRemiseTardive(), c == null ? 0 : c.getSorties(),
                     c == null ? 0 : nbIncidents.getOrDefault(c.getId(), 0L),
-                    c == null ? null : c.getPointsAuto(), c != null && c.isACorriger(), c == null ? null : c.getNote(),
+                    c == null || !notes ? null : c.getPointsAuto(), c != null && c.isACorriger(),
+                    c == null || !notes ? null : c.getNote(),
                     c == null ? null : c.getEntreeSalleLe(), c == null || masquer ? null : dernieres.get(c.getId()),
                     c == null ? null : c.getEtatCorrection());
         }).sorted(Comparator.comparing(LigneSuivi::eleve, String.CASE_INSENSITIVE_ORDER)).toList();

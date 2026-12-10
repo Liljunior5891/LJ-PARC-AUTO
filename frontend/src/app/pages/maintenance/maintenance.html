@@ -20,21 +20,30 @@
   <div class="message succes">{{ succes() }}</div>
 }
 
-<section class="grille-indicateurs">
-  <div class="carte indicateur" [class.alerte]="alertesEntretien().length > 0">
-    <span class="libelle">Echeances a traiter</span>
-    <strong class="valeur">{{ alertesEntretien().length }}</strong>
-    <span class="detail">{{ entretiens().length }} intervention(s) ouverte(s)</span>
+<section class="cartes-apercu tete-ecran">
+  <div class="carte-apercu orange" [class.calme]="!alertesEntretien().length">
+    <span class="icone" aria-hidden="true"><app-icone-trait nom="cle" /></span>
+    <span class="textes">
+      <span class="libelle">Echeances a traiter</span>
+      <strong>{{ alertesEntretien().length }}</strong>
+      <small>{{ entretiens().length }} intervention(s) ouverte(s)</small>
+    </span>
   </div>
-  <div class="carte indicateur">
-    <span class="libelle">Pneus a remplacer</span>
-    <strong class="valeur">{{ pneusARemplacer().length }}</strong>
-    <span class="detail">{{ pneus().length }} pneu(s) suivis</span>
+  <div class="carte-apercu violet" [class.calme]="!pneusARemplacer().length">
+    <span class="icone" aria-hidden="true"><app-icone-trait nom="cible" /></span>
+    <span class="textes">
+      <span class="libelle">Pneus a remplacer</span>
+      <strong>{{ pneusARemplacer().length }}</strong>
+      <small>{{ pneus().length }} pneu(s) suivis</small>
+    </span>
   </div>
-  <div class="carte indicateur" [class.alerte]="incidentsOuverts().length > 0">
-    <span class="libelle">Incidents ouverts</span>
-    <strong class="valeur">{{ incidentsOuverts().length }}</strong>
-    <span class="detail">{{ incidents().length }} au total</span>
+  <div class="carte-apercu rouge" [class.calme]="!incidentsOuverts().length">
+    <span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span>
+    <span class="textes">
+      <span class="libelle">Incidents ouverts</span>
+      <strong>{{ incidentsOuverts().length }}</strong>
+      <small>{{ incidents().length }} au total</small>
+    </span>
   </div>
 </section>
 

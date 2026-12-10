@@ -1,7 +1,6 @@
 <div class="entete-page">
   <div>
     <h1>Professeurs</h1>
-    <p class="sous-titre">Chaque professeur se connecte avec son compte et ne voit que ses cours : une matiere dans une classe.</p>
   </div>
   <div class="actions-entete">
     <button class="bouton" type="button" (click)="nouveau()">+ Nouveau professeur</button>
@@ -11,6 +10,24 @@
 @if (erreur()) {
   <div class="message erreur">{{ erreur() }}</div>
 }
+
+<div class="cartes-apercu">
+    <div class="carte-apercu bleu" [class.calme]="!resume().actifs">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="utilisateur" /></span>
+      <span class="textes"><span class="libelle">Professeurs</span><strong>{{ resume().actifs }}</strong>
+      <small>actifs</small></span>
+    </div>
+    <div class="carte-apercu violet" [class.calme]="!resume().cours">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="livre" /></span>
+      <span class="textes"><span class="libelle">Cours</span><strong>{{ resume().cours }}</strong>
+      <small>matiere x classe</small></span>
+    </div>
+    <div class="carte-apercu orange" [class.calme]="!resume().sansCours">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span>
+      <span class="textes"><span class="libelle">Sans cours</span><strong>{{ resume().sansCours }}</strong>
+      <small>ne voient rien</small></span>
+    </div>
+  </div>
 
 <div class="carte barre-filtres">
   <div class="filtres-ligne">
@@ -69,7 +86,7 @@
               <input id="p-tel" name="telephone" maxlength="30" [(ngModel)]="f.telephone" /></div>
             <div class="champ"><label for="p-mdp">Mot de passe provisoire <span class="requis">*</span></label>
               <input id="p-mdp" name="motDePasse" type="text" minlength="8" maxlength="72" [(ngModel)]="f.motDePasse" autocomplete="off" />
-              <small>8 caracteres au moins ; le professeur le change a sa premiere connexion.</small></div>
+              <small>8 caracteres minimum.</small></div>
           </div>
         }
       }

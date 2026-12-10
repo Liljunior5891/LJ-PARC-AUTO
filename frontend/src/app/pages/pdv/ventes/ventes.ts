@@ -16,9 +16,11 @@ import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
 
 /** Historique des ventes, par periode ou par session de caisse : consultation, reimpression et annulation. */
+import { IconeTrait } from '../../../shared/icone-trait';
+
 @Component({
   selector: 'app-ventes-pdv',
-  imports: [FiltrePeriode, SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink],
+  imports: [IconeTrait, FiltrePeriode, SuiteListe, FormsModule, DecimalPipe, DatePipe, Modale, RouterLink],
   templateUrl: './ventes.html',
   styleUrl: './ventes.scss'
 })

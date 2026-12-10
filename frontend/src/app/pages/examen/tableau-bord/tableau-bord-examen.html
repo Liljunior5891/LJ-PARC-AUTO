@@ -1,0 +1,142 @@
+<div class="entete-page">
+  <h1>Tableau de bord</h1>
+  <div class="actions-entete">
+    <app-selecteur-etablissement (change)="changer($event)" />
+    @if (peutCreer) { <a class="bouton" routerLink="/examen/examens/nouveau">+ Nouvel examen</a> }
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (aucun()) { <div class="carte message vide">Aucun etablissement.</div> }
+
+@if (d(); as d) {
+  <div class="cartes-apercu">
+    <a class="carte-apercu bleu" routerLink="/examen/examens" [class.calme]="!d.examensAVenir">
+      <span class="icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+      </span>
+      <span class="textes">
+        <span class="libelle">A venir</span>
+        <strong>{{ d.examensAVenir }}</strong>
+        <small>examen(s) programme(s)</small>
+      </span>
+    </a>
+    <a class="carte-apercu vert" routerLink="/examen/examens" [class.calme]="!d.examensEnCours">
+      <span class="icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+      </span>
+      <span class="textes">
+        <span class="libelle">En cours</span>
+        <strong>{{ d.examensEnCours }}</strong>
+        <small>ouvert(s) maintenant</small>
+      </span>
+    </a>
+    @if (d.corrige) {
+    <a class="carte-apercu orange" routerLink="/examen/examens" [class.calme]="!d.copiesACorriger">
+      <span class="icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>
+      </span>
+      <span class="textes">
+        <span class="libelle">A corriger</span>
+        <strong>{{ d.copiesACorriger }}</strong>
+        <small>copie(s) en attente</small>
+      </span>
+    </a>
+    }
+    @if (d.voitNotes) {
+    <div class="carte-apercu {{ ton(d.moyenne) }}">
+      <span class="icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /><path d="M14 8h4v4" /></svg>
+      </span>
+      <span class="textes">
+        <span class="libelle">Moyenne</span>
+        <strong>{{ d.moyenne == null ? '—' : (d.moyenne | number: '1.0-2') }}<em> /20</em></strong>
+        <small>{{ d.reussite }} % de notes a 10 ou plus</small>
+      </span>
+    </div>
+    }
+  </div>
+
+  <div class="rangee" [class.egale]="d.corrige">
+    <div class="carte panneau">
+      <div class="entete-panneau">
+        <h2 class="titre-icone"><span class="pastille-titre bleu" aria-hidden="true"><app-icone-trait nom="calendrier" /></span>Prochains examens</h2>
+        <a class="lien-tout" routerLink="/examen/examens">Tout voir</a>
+      </div>
+      <ul class="liste-bord">
+        @for (x of d.prochains; track x.id) {
+          <li>
+            <a [routerLink]="['/examen/examens', x.id]">
+              <strong>{{ x.titre }}</strong>
+              <small>{{ x.matiere }} · {{ x.debut | date: 'dd/MM HH:mm' }}</small>
+            </a>
+            <span class="phase {{ x.phase }}">{{ x.phase === 'OUVERT' ? 'En cours · ' + x.copies + ' copie(s)' : 'A venir' }}</span>
+          </li>
+        } @empty { <li class="vide">Rien de programme.</li> }
+      </ul>
+    </div>
+
+    @if (d.corrige) {
+    <div class="carte panneau">
+      <div class="entete-panneau"><h2 class="titre-icone"><span class="pastille-titre orange" aria-hidden="true"><app-icone-trait nom="crayon" /></span>Copies a corriger</h2></div>
+      <ul class="liste-bord">
+        @for (x of d.aCorriger; track x.examenId) {
+          <li>
+            <a [routerLink]="['/examen/examens', x.examenId, 'correction']">
+              <strong>{{ x.titre }}</strong>
+              <small>{{ x.matiere }}</small>
+            </a>
+            <span class="compteur orange">{{ x.copies }}</span>
+          </li>
+        } @empty { <li class="vide">Tout est corrige.</li> }
+      </ul>
+    </div>
+    }
+  </div>
+
+  @if (d.voitNotes) {
+  <div class="rangee large-etroit">
+    <div class="carte panneau">
+      <div class="entete-panneau"><h2 class="titre-icone"><span class="pastille-titre vert" aria-hidden="true"><app-icone-trait nom="barres" /></span>Resultats par classe et matiere</h2></div>
+      @if (d.resultats.length) {
+        <div class="tableau-conteneur">
+          <table class="tableau">
+            <thead><tr><th>Classe</th><th>Matiere</th><th>Moyenne</th><th>Reussite</th><th>Notes</th></tr></thead>
+            <tbody>
+              @for (r of d.resultats; track r.classe + r.matiere) {
+                <tr>
+                  <td><strong>{{ r.classe }}</strong></td>
+                  <td>{{ r.matiere }}</td>
+                  <td><span class="note-ton {{ ton(r.moyenne) }}">{{ r.moyenne | number: '1.0-2' }}</span></td>
+                  <td>
+                    <span class="jauge-reussite"><span [style.width.%]="r.reussite"></span></span>
+                    {{ r.reussite }} %
+                  </td>
+                  <td>{{ r.notes }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="message vide">Aucune note publiee.</p>
+      }
+    </div>
+
+    <div class="carte panneau">
+      <div class="entete-panneau"><h2 class="titre-icone"><span class="pastille-titre rouge" aria-hidden="true"><app-icone-trait nom="alerte" /></span>Eleves en difficulte</h2></div>
+      <ul class="liste-bord">
+        @for (e of d.enDifficulte; track e.id) {
+          <li>
+            <span>
+              <strong>{{ e.nom }}</strong>
+              <small>{{ e.classe }} · {{ e.notes }} note(s)</small>
+            </span>
+            <span class="note-ton rouge">{{ e.moyenne | number: '1.0-2' }}</span>
+          </li>
+        } @empty { <li class="vide">Aucun eleve sous 10.</li> }
+      </ul>
+    </div>
+  </div>
+  }
+}

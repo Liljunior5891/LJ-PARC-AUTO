@@ -18,7 +18,7 @@ import { SelecteurEtablissement } from '../selecteur-etablissement';
   styleUrl: './eleves-examen.scss'
 })
 export class ElevesExamen {
-  private readonly service = inject(ExamenService);
+  readonly service = inject(ExamenService);
   private readonly auth = inject(AuthService);
 
   readonly etablissement = signal<Etablissement | null>(null);
@@ -76,7 +76,7 @@ export class ElevesExamen {
       },
       error: (err) => {
         this.enCours.set(false);
-        this.importResultat.set({ lues: 0, creees: 0, codeEtablissement: '', eleves: [], messages: 0,
+        this.importResultat.set({ lues: 0, creees: 0, codeEtablissement: '', eleves: [], messages: 0, classesCreees: [],
           erreurs: [{ ligne: 0, message: err?.error?.message ?? 'Import impossible.' }] });
       }
     });
@@ -92,7 +92,9 @@ export class ElevesExamen {
 
   imprimerTousAcces(r: ResultatImportEleves): void {
     const x = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const cartes = r.eleves.map((e) => `<div class="carte"><h1>${x(e.nom)}</h1>
+    const etab = this.etablissement();
+    const tete = etab ? `<div class="ecole">${etab.logo ? `<img src="${x(this.service.urlLogo(etab.codePublic))}" alt="">` : ''}${x(etab.nom)}</div>` : '';
+    const cartes = r.eleves.map((e) => `<div class="carte">${tete}<h1>${x(e.nom)}${e.classe ? ' · ' + x(e.classe) : ''}</h1>
       <p>Adresse : <b>${x(this.adresseEspace())}</b></p><p>Code etablissement : <b>${x(r.codeEtablissement)}</b></p>
       <p>Matricule : <b>${x(e.matricule)}</b></p><p>Mot de passe provisoire : <b>${x(e.motDePasse)}</b></p>
       <small>A changer a la premiere connexion.</small></div>`).join('');
@@ -101,10 +103,19 @@ export class ElevesExamen {
   @page { size: A4; margin: 10mm; }
   body { font-family: Arial, sans-serif; display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
   .carte { border: 1px dashed #999; padding: 4mm; break-inside: avoid; }
+  .ecole { display: flex; align-items: center; gap: 2mm; margin-bottom: 2mm; font-size: 8pt; font-weight: bold; color: #0f4c81; }
+  .ecole img { height: 9mm; }
   h1 { margin: 0 0 2mm; font-size: 11pt; } p { margin: 1mm 0; font-size: 9pt; }
   b { font-family: 'Courier New', monospace; } small { color: #555; font-size: 7.5pt; }
 </style></head><body>${cartes}</body></html>`);
   }
+
+  /** Chiffres du haut de page. */
+  readonly resume = computed(() => {
+    const actifs = this.eleves().filter((e) => e.actif);
+    return { actifs: actifs.length, jamais: actifs.filter((e) => e.motDePasseAChanger).length,
+      tiersTemps: actifs.filter((e) => e.tiersTemps).length, sansClasse: actifs.filter((e) => !e.classeId).length };
+  });
 
   readonly filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();

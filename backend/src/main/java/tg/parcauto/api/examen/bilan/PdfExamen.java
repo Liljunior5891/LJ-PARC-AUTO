@@ -149,16 +149,149 @@ public final class PdfExamen {
     }
 
     private static void entete(Document doc, BulletinService.Bulletin b) {
-        doc.add(new Paragraph(b.etablissement(), PolicesPdf.police(13, Font.BOLD, BLEU)));
-        if (b.adresseEtablissement() != null && !b.adresseEtablissement().isBlank()) {
-            doc.add(new Paragraph(b.adresseEtablissement(), PolicesPdf.police(8, Font.NORMAL, GRIS)));
-        }
+        etablissement(doc, b.etablissement(), b.adresseEtablissement(), b.logo());
         Paragraph titre = new Paragraph("Bulletin de notes — " + b.periode(), PolicesPdf.police(17, Font.BOLD, Color.BLACK));
         titre.setSpacingBefore(10);
         doc.add(titre);
         Paragraph sous = new Paragraph("Annee scolaire " + b.annee(), PolicesPdf.police(9, Font.NORMAL, GRIS));
         sous.setSpacingAfter(12);
         doc.add(sous);
+    }
+
+    /** Nom, adresse et logo de l'etablissement en tete d'un document. */
+    private static void etablissement(Document doc, String etablissement, String adresse, byte[] octetsLogo) {
+        Paragraph nom = new Paragraph(etablissement, PolicesPdf.police(13, Font.BOLD, BLEU));
+        if (adresse != null && !adresse.isBlank()) {
+            nom.add(new Phrase("\n" + adresse, PolicesPdf.police(8, Font.NORMAL, GRIS)));
+        }
+        Image logo = null;
+        if (octetsLogo != null) {
+            try {
+                logo = Image.getInstance(octetsLogo);
+                logo.scaleToFit(56, 56);
+            } catch (Exception e) {
+                logo = null; // logo illisible : le bulletin sort sans
+            }
+        }
+        if (logo == null) {
+            doc.add(nom);
+        } else {
+            PdfPTable t = new PdfPTable(new float[]{1, 6});
+            t.setWidthPercentage(100);
+            PdfPCell image = new PdfPCell(logo, false);
+            image.setBorder(Rectangle.NO_BORDER);
+            PdfPCell texte = new PdfPCell(nom);
+            texte.setBorder(Rectangle.NO_BORDER);
+            texte.setVerticalAlignment(Element.ALIGN_MIDDLE);
+            t.addCell(image);
+            t.addCell(texte);
+            doc.add(t);
+        }
+    }
+
+    // ================================================================ copie corrigee
+
+    public record DonneesCopie(String etablissement, String adresse, byte[] logo, String eleve, String matricule,
+                               String classe, tg.parcauto.api.examen.passation.PassationService.Resultat r) {
+    }
+
+    /** Copie corrigee de l'eleve : questions, sa reponse, ses points, le corrige si le prof l'a permis. */
+    public static byte[] copie(DonneesCopie d) {
+        var r = d.r();
+        ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+        Document doc = new Document(PageSize.A4, 40, 40, 36, 36);
+        PdfWriter.getInstance(doc, sortie);
+        doc.open();
+        etablissement(doc, d.etablissement(), d.adresse(), d.logo());
+        Paragraph titre = new Paragraph(r.titre(), PolicesPdf.police(17, Font.BOLD, Color.BLACK));
+        titre.setSpacingBefore(10);
+        doc.add(titre);
+        Paragraph sous = new Paragraph(r.matiere() + " · copie corrigee", PolicesPdf.police(9, Font.NORMAL, GRIS));
+        sous.setSpacingAfter(12);
+        doc.add(sous);
+
+        PdfPTable identite = new PdfPTable(new float[]{1.6f, 1, 1, 1});
+        identite.setWidthPercentage(100);
+        identite.addCell(cadre("Eleve", d.eleve()));
+        identite.addCell(cadre("Matricule", d.matricule()));
+        identite.addCell(cadre("Classe", d.classe()));
+        identite.addCell(indicateur("Note", r.note() == null ? "—" : nombre(r.note()) + " / " + nombre(r.noteSur()), true));
+        identite.setSpacingAfter(14);
+        doc.add(identite);
+
+        for (var q : r.questions()) {
+            PdfPTable bloc = new PdfPTable(new float[]{5, 1});
+            bloc.setWidthPercentage(100);
+            bloc.setKeepTogether(true);
+            bloc.setSpacingAfter(8);
+            PdfPCell enonce = new PdfPCell(new Phrase("Question " + q.numero() + " — " + q.enonce(),
+                    PolicesPdf.police(9.5f, Font.BOLD, Color.BLACK)));
+            enonce.setPadding(6);
+            enonce.setBorderColor(BORDURE);
+            enonce.setBackgroundColor(FOND);
+            PdfPCell points = new PdfPCell(new Phrase(nombre(q.points()) + " / " + nombre(q.pointsMax()),
+                    PolicesPdf.police(9.5f, Font.BOLD, BLEU)));
+            points.setPadding(6);
+            points.setBorderColor(BORDURE);
+            points.setBackgroundColor(FOND);
+            points.setHorizontalAlignment(Element.ALIGN_CENTER);
+            bloc.addCell(enonce);
+            bloc.addCell(points);
+            Phrase corps = new Phrase();
+            rubrique(corps, "Votre reponse", q.votreReponse() == null || q.votreReponse().isBlank() ? "(sans reponse)" : q.votreReponse(), false);
+            rubrique(corps, "Reponse attendue", q.bonneReponse(), true);
+            rubrique(corps, "Commentaire du correcteur", q.commentaire(), true);
+            rubrique(corps, "Explication", q.explication(), true);
+            if (q.images() != null && !q.images().isEmpty()) {
+                PdfPCell vignettes = new PdfPCell(imagesDesChoix(q.images()));
+                vignettes.setColspan(2);
+                vignettes.setPadding(6);
+                vignettes.setBorderColor(BORDURE);
+                bloc.addCell(vignettes);
+            }
+            PdfPCell detail = new PdfPCell(corps);
+            detail.setColspan(2);
+            detail.setPadding(6);
+            detail.setBorderColor(BORDURE);
+            bloc.addCell(detail);
+            doc.add(bloc);
+        }
+        doc.close();
+        return sortie.toByteArray();
+    }
+
+    /** Vignettes des choix en images, legendees A, B... comme dans « Votre reponse ». */
+    private static PdfPTable imagesDesChoix(java.util.List<String> images) {
+        PdfPTable t = new PdfPTable(Math.max(4, images.size()));
+        t.setWidthPercentage(100);
+        for (int i = 0; i < images.size(); i++) {
+            Phrase p = new Phrase();
+            String src = images.get(i);
+            if (src != null) {
+                try {
+                    Image img = Image.getInstance(java.util.Base64.getDecoder().decode(src.substring(src.indexOf(',') + 1)));
+                    img.scaleToFit(80, 60);
+                    p.add(new com.lowagie.text.Chunk(img, 0, 0, true));
+                } catch (Exception e) {
+                    // Image illisible : la lettre suffit.
+                }
+            }
+            p.add(new Phrase("\n" + (char) ('A' + i), PolicesPdf.police(8, Font.BOLD, GRIS)));
+            PdfPCell c = new PdfPCell(p);
+            c.setBorder(Rectangle.NO_BORDER);
+            c.setHorizontalAlignment(Element.ALIGN_CENTER);
+            t.addCell(c);
+        }
+        t.completeRow();
+        return t;
+    }
+
+    private static void rubrique(Phrase p, String libelle, String texte, boolean aLaLigne) {
+        if (texte == null || texte.isBlank()) {
+            return;
+        }
+        p.add(new Phrase((aLaLigne ? "\n" : "") + libelle + " : ", PolicesPdf.police(8.5f, Font.BOLD, GRIS)));
+        p.add(new Phrase(texte, PolicesPdf.police(9, Font.NORMAL, Color.BLACK)));
     }
 
     private static PdfPCell cadre(String libelle, String valeur) {

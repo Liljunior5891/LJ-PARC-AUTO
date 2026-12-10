@@ -19,9 +19,11 @@ import { SaisieNombre } from '../../shared/saisie-nombre';
  * Fournisseurs du parc (garages, stations, assureurs...) : fiche, achats,
  * solde du, dettes ouvertes (depenses a payer) et reglements partiels.
  */
+import { IconeTrait } from '../../shared/icone-trait';
+
 @Component({
   selector: 'app-fournisseurs-parc',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines],
+  imports: [IconeTrait, SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines],
   templateUrl: './fournisseurs-parc.html',
   styleUrl: '../depenses/depenses.scss'
 })

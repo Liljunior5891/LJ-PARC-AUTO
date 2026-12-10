@@ -86,10 +86,10 @@
   <app-modale [titre]="fi.fournisseur.nom" [sousTitre]="(fi.fournisseur.activite || 'Fournisseur') + (fi.fournisseur.telephone ? ' · ' + fi.fournisseur.telephone : '')"
               largeur="960px" (ferme)="fiche.set(null)">
     <section class="cartes-apercu" style="margin-bottom: 1rem">
-      <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Achats valides</span><strong>{{ fi.fournisseur.achats | number: '1.0-0' }}<em> F</em></strong></span></div>
-      <div class="carte-apercu orange"><span class="textes"><span class="libelle">Solde du</span><strong>{{ fi.fournisseur.soldeDu | number: '1.0-0' }}<em> F</em></strong>
+      <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="panier" /></span><span class="textes"><span class="libelle">Achats valides</span><strong>{{ fi.fournisseur.achats | number: '1.0-0' }}<em> F</em></strong></span></div>
+      <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span><span class="textes"><span class="libelle">Solde du</span><strong>{{ fi.fournisseur.soldeDu | number: '1.0-0' }}<em> F</em></strong>
         <small>{{ fi.fournisseur.dettesOuvertes }} dette(s)</small></span></div>
-      <div class="carte-apercu rouge" [class.calme]="!fi.fournisseur.enRetard"><span class="textes"><span class="libelle">En retard</span><strong>{{ fi.fournisseur.enRetard | number: '1.0-0' }}<em> F</em></strong></span></div>
+      <div class="carte-apercu rouge" [class.calme]="!fi.fournisseur.enRetard"><span class="icone" aria-hidden="true"><app-icone-trait nom="horloge" /></span><span class="textes"><span class="libelle">En retard</span><strong>{{ fi.fournisseur.enRetard | number: '1.0-0' }}<em> F</em></strong></span></div>
     </section>
 
     <h2 class="titre-section">Dettes ouvertes</h2>

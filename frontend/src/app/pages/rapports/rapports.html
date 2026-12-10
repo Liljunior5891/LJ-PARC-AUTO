@@ -1,151 +1,100 @@
 <div class="entete-page">
   <div>
     <h1>Rapports</h1>
-    <p class="sous-titre">
-      Chapitre 35 — consultez le rapport a l'ecran, puis telechargez-le en PDF
-    </p>
+    <p class="sous-titre">Choisissez un rapport et une période : il s'affiche ici et s'exporte en Excel ou CSV à l'identique.
+      Le PDF donne l'édition détaillée, prête à imprimer.</p>
   </div>
 </div>
 
-@if (erreur()) {
-  <div class="message erreur">{{ erreur() }}</div>
-}
-@if (succes()) {
-  <div class="message succes">{{ succes() }}</div>
-}
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 
-<div class="atelier-rapports">
-  <!-- Colonne de gauche : le catalogue, une carte par rapport. -->
-  <section class="catalogue">
-    <h2>Choisissez un rapport</h2>
-    <ul class="liste-rapports">
-      @for (rapport of catalogue(); track rapport.valeur) {
-        <li>
-          <button type="button" class="carte-rapport"
-                  [class.choisi]="typeChoisi() === rapport.valeur"
-                  [attr.aria-pressed]="typeChoisi() === rapport.valeur"
-                  (click)="choisir(rapport)">
-            <strong>{{ rapport.libelle }}</strong>
-            <span class="description">{{ rapport.description }}</span>
-            @if (rapport.selectionCamions) {
-              <span class="marque-selection">Selection de vehicules possible</span>
-            }
-          </button>
-        </li>
-      } @empty {
-        <li class="message vide">Chargement du catalogue...</li>
-      }
-    </ul>
-  </section>
+<div class="rapports">
+  <nav class="carte liste-rapports" aria-label="Rapports">
+    <h2>Rapports du parc</h2>
+    @for (r of catalogue(); track r.valeur) {
+      <button type="button" [class.actif]="type === r.valeur" [title]="r.description" (click)="choisir(r.valeur)">{{ r.libelle }}</button>
+    }
+  </nav>
 
-  <!-- Colonne de droite : les parametres, puis l'apercu du document edite. -->
-  <section class="parametres">
-    @if (rapport(); as r) {
-      <div class="carte">
-        <h2>{{ r.libelle }}</h2>
-        <p class="sous-titre">{{ r.description }}</p>
-
-        <h3>Periode</h3>
-        <div class="ligne-periode">
-          <div class="champ">
-            <label for="debut">Du</label>
-            <input id="debut" type="date" [(ngModel)]="debut" (ngModelChange)="marquerPerime()" />
-          </div>
-          <div class="champ">
-            <label for="fin">Au</label>
-            <input id="fin" type="date" [(ngModel)]="fin" (ngModelChange)="marquerPerime()" />
-          </div>
-          <!-- Periode rapide : liste deroulante habillee par Select2 (Select2Service). -->
-          <div class="champ raccourcis">
-            <label for="periode-rapide">Raccourci</label>
-            <select id="periode-rapide" [ngModel]="periodeCourante()" (ngModelChange)="periodeRapide($event)">
-              @for (p of choixPeriodes; track p.valeur) {
-                <option [ngValue]="p.valeur">{{ p.libelle }}</option>
-              }
-            </select>
-          </div>
+  <section class="contenu-rapport">
+    <!-- Sur telephone, la liste devient une liste deroulante -->
+    <div class="choix-mobile">
+      <select [ngModel]="type" (ngModelChange)="choisir($event)" aria-label="Rapport">
+        @for (r of catalogue(); track r.valeur) { <option [value]="r.valeur">{{ r.libelle }}</option> }
+      </select>
+    </div>
+    <div class="carte barre-rapport">
+      <div class="choix-periode">
+        <select [ngModel]="periodeCourante()" (ngModelChange)="periodeRapide($event)" aria-label="Période">
+          @for (p of choixPeriodes; track p.valeur) { <option [ngValue]="p.valeur">{{ p.libelle }}</option> }
+        </select>
+      </div>
+      <div class="dates" [class.invalides]="du > au">
+        <span>Du</span>
+        <input type="date" class="champ-ligne" [max]="au" [(ngModel)]="du" (change)="charger()" aria-label="Date de début" />
+        <span>au</span>
+        <input type="date" class="champ-ligne" [min]="du" [(ngModel)]="au" (change)="charger()" aria-label="Date de fin" />
+      </div>
+      @if (parVehicule()) {
+        <div class="choix-periode">
+          <select [(ngModel)]="camionId" (ngModelChange)="charger()" aria-label="Véhicule">
+            <option [ngValue]="null">Tout le parc</option>
+            @for (c of camions(); track c.id) { <option [ngValue]="c.id">{{ c.immatriculation }} {{ c.marque ?? '' }}</option> }
+          </select>
         </div>
+      }
+      <div class="exports">
+        <button class="bouton secondaire" type="button" [disabled]="!rapport() || !!exportEnCours()" (click)="exporter('xlsx')">{{ exportEnCours() === 'xlsx' ? '...' : '⤓ Excel' }}</button>
+        <button class="bouton secondaire" type="button" [disabled]="!rapport() || !!exportEnCours()" (click)="exporter('pdf')">{{ exportEnCours() === 'pdf' ? '...' : '⤓ PDF' }}</button>
+        <button class="bouton secondaire" type="button" [disabled]="!rapport() || !!exportEnCours()" (click)="exporter('csv')">{{ exportEnCours() === 'csv' ? '...' : '⤓ CSV' }}</button>
+      </div>
+    </div>
 
-        @if (choixCamions()) {
-          <h3>Vehicules</h3>
-          <p class="aide">
-            Sans selection, le rapport porte sur tout le parc. Cochez un ou plusieurs vehicules
-            pour le restreindre.
-          </p>
-          <div class="barre-selection">
-            <input type="search" class="recherche-camion" placeholder="Rechercher un vehicule"
-                   aria-label="Rechercher un vehicule" [(ngModel)]="recherche" />
-            <button class="bouton secondaire petit" type="button" (click)="toutSelectionner()">
-              Tout cocher
-            </button>
-            <button class="bouton secondaire petit" type="button" (click)="toutDeselectionner()">
-              Tout decocher
-            </button>
-            <span class="compteur">{{ selection().length }} selectionne(s)</span>
-          </div>
-          <ul class="liste-camions">
-            @for (camion of camionsFiltres(); track camion.id) {
-              <li>
-                <label [class.coche]="estSelectionne(camion.id)">
-                  <input type="checkbox" [checked]="estSelectionne(camion.id)"
-                         (change)="basculer(camion.id)" />
-                  <span class="immatriculation">{{ camion.immatriculation }}</span>
-                  <span class="modele">{{ camion.marque }} {{ camion.modele }}</span>
-                </label>
-              </li>
-            } @empty {
-              <li class="message vide">Aucun vehicule pour cette recherche.</li>
+    @if (chargement()) {
+      <div class="message vide">Calcul du rapport...</div>
+    } @else if (rapport(); as r) {
+      <div class="titre-rapport">
+        <h2>{{ r.titre }}</h2>
+        <span>{{ r.sousTitre }} · {{ r.lignes.length }} ligne(s)</span>
+      </div>
+      @if (r.indicateurs.length) {
+        <div class="cartes-apercu indicateurs-rapport">
+          @for (i of r.indicateurs; track $index) {
+            <div class="carte-apercu {{ couleurs[$index % couleurs.length] }}">
+              <span class="icone" aria-hidden="true"><app-icone-trait nom="barres" /></span>
+              <span class="textes">
+                <span class="libelle">{{ i.libelle }}</span>
+                <strong>{{ texte(i.valeur, i.format) }}</strong>
+              </span>
+            </div>
+          }
+        </div>
+      }
+      <div class="carte">
+        <div class="tableau-conteneur">
+          <table class="tableau">
+            <thead>
+              <tr>@for (c of r.colonnes; track c.cle) { <th [class.montant]="numerique(c.format)">{{ c.libelle }}</th> }</tr>
+            </thead>
+            <tbody>
+              @for (l of r.lignes; track $index) {
+                <tr>@for (c of r.colonnes; track c.cle) { <td [class.montant]="numerique(c.format)" [class.numerique]="numerique(c.format)">{{ texte(l[c.cle], c.format) }}</td> }</tr>
+              } @empty {
+                <tr><td [attr.colspan]="r.colonnes.length"><div class="message vide">Aucune donnée sur cette période.</div></td></tr>
+              }
+            </tbody>
+            @if (r.lignes.length && (r.totaux | keyvalue).length) {
+              <tfoot>
+                <tr>
+                  @for (c of r.colonnes; track c.cle; let premier = $first) {
+                    <th [class.montant]="numerique(c.format)">{{ premier && r.totaux[c.cle] === undefined ? 'TOTAL' : texte(r.totaux[c.cle], c.format) }}</th>
+                  }
+                </tr>
+              </tfoot>
             }
-          </ul>
-        }
-
-        <div class="actions-rapport">
-          <button class="bouton" type="button" [disabled]="edition()" (click)="previsualiser()">
-            {{ edition() ? 'Edition en cours...'
-               : apercu() ? "Actualiser l'apercu" : "Afficher l'apercu" }}
-          </button>
-          <button class="bouton secondaire info" type="button" [disabled]="edition()"
-                  (click)="telecharger()">
-            Telecharger le PDF
-          </button>
+          </table>
         </div>
       </div>
-
-      <!-- Le document edite, tel qu'il sera enregistre. -->
-      @if (apercu(); as a) {
-        <figure class="carte apercu">
-          <figcaption>
-            <div>
-              <h3>Apercu — {{ a.libelle }}</h3>
-              <p class="sous-titre">{{ a.nomFichier }} · {{ poids(a.taille) }}</p>
-            </div>
-            <div class="actions-apercu">
-              <button class="bouton secondaire petit succes" type="button" (click)="ouvrirDansUnOnglet()">
-                Ouvrir en plein ecran
-              </button>
-              <button class="bouton petit info" type="button" (click)="telecharger()">
-                Telecharger
-              </button>
-            </div>
-          </figcaption>
-
-          @if (apercuPerime()) {
-            <p class="message avertissement">
-              Les parametres ont change depuis cet apercu. Actualisez-le pour voir le rapport
-              correspondant — le telechargement l'actualisera de lui-meme.
-            </p>
-          }
-
-          <iframe class="lecteur-pdf" [src]="a.urlSure"
-                  [title]="'Apercu du rapport ' + a.libelle"></iframe>
-          <p class="aide">
-            Si le document ne s'affiche pas, votre navigateur n'a pas de lecteur PDF integre :
-            utilisez « Ouvrir en plein ecran » ou telechargez le fichier.
-          </p>
-        </figure>
-      }
-    } @else {
-      <div class="message vide">Selectionnez un rapport dans la liste.</div>
     }
   </section>
 </div>

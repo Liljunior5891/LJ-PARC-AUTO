@@ -480,3 +480,43 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+/* Choix en images : une grille de vignettes a cocher. */
+.liste-choix.en-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+
+  .choix {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 0.5rem;
+    text-align: center;
+
+    input {
+      position: absolute;
+      top: 0.5rem;
+      left: 0.5rem;
+      margin: 0;
+    }
+
+    img {
+      width: 100%;
+      height: 130px;
+      object-fit: contain;
+      border-radius: 6px;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    span {
+      font-size: 0.85rem;
+    }
+
+    &.coche {
+      box-shadow: 0 0 0 2px var(--couleur-primaire);
+    }
+  }
+}

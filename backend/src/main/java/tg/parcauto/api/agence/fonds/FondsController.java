@@ -37,7 +37,7 @@ import java.util.List;
 @Tag(name = "Agences - fonds et apports")
 public class FondsController {
 
-    private static final String LECTURE = "hasRole('ADMIN') or @droitsAgence.à('CREDIT_GERER') or @droitsAgence.à('RAPPORTS_COMPLETS')";
+    private static final String LECTURE = "hasRole('ADMIN') or @droitsAgence.a('CREDIT_GERER') or @droitsAgence.a('RAPPORTS_COMPLETS')";
 
     private final FondsService service;
 

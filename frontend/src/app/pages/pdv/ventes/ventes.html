@@ -64,16 +64,35 @@
   </div>
 
   @if (totaux(); as t) {
-    <div class="totaux-ventes">
-      <span><strong>{{ t.nombre }}</strong> vente(s) validee(s)</span>
-      <span>Total <strong>{{ t.total | number: '1.0-0' }} F</strong></span>
-      @if (t.resteDu > 0) {
-        <span class="reste">dont <strong>{{ t.resteDu | number: '1.0-0' }} F</strong> encore dus</span>
-      }
-      @if (filtresActifs()) {
-        <button type="button" class="lien-effacer" (click)="effacerFiltres()">Effacer les filtres</button>
-      }
+    <div class="cartes-apercu resume-depenses" style="margin: 1rem 0 0">
+      <div class="carte-apercu bleu">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="recu" /></span>
+        <span class="textes">
+          <span class="libelle">Ventes validees</span>
+          <strong>{{ t.nombre }}</strong>
+          <small>sur la selection</small>
+        </span>
+      </div>
+      <div class="carte-apercu vert">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+        <span class="textes">
+          <span class="libelle">Total</span>
+          <strong>{{ t.total | number: '1.0-0' }}<em> F</em></strong>
+          <small>montant des ventes</small>
+        </span>
+      </div>
+      <div class="carte-apercu orange" [class.calme]="!t.resteDu">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+        <span class="textes">
+          <span class="libelle">Encore du</span>
+          <strong>{{ t.resteDu | number: '1.0-0' }}<em> F</em></strong>
+          <small>a encaisser aupres des clients</small>
+        </span>
+      </div>
     </div>
+    @if (filtresActifs()) {
+      <button type="button" class="lien-effacer" (click)="effacerFiltres()">Effacer les filtres</button>
+    }
   }
 
   @if (erreur()) {

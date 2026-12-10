@@ -192,7 +192,7 @@ export class AuthService {
       return '/presence/tableau-bord';
     }
     if (module === 'EXAMEN') {
-      return '/examen/examens';
+      return '/examen/tableau-bord';
     }
     if (module === 'GESTION_PARC') {
       // Le chauffeur n'a ni les chiffres ni le parc entier : il arrive a ses missions.
@@ -213,7 +213,7 @@ export class AuthService {
 
   /** Adresses ouvertes a un poste de travail, selon ses profils et le type d'activite. */
   routesPoste(): string[] {
-    const routes = new Set<string>();
+    const routes = new Set<string>(['/guide']);
     const restauration = this.estRestauration();
     if (this.aRole('CAISSIER')) {
       (restauration ? ['/pdv/comptoir', '/pdv/commandes', '/pdv/salle'] : ['/pdv/caisse']).forEach((r) => routes.add(r));

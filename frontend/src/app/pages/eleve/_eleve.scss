@@ -93,3 +93,13 @@
   color: var(--couleur-texte-doux);
   font-size: 0.85rem;
 }
+
+/* Logo de l'etablissement : en couleurs, sur fond clair. */
+.marque img.logo-ecole {
+  height: 48px;
+  max-width: 120px;
+  padding: 0.2rem;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--couleur-bordure);
+}

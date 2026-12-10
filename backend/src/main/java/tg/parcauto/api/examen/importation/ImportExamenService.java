@@ -9,6 +9,7 @@ import org.dhatim.fastexcel.Worksheet;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.multipart.MultipartFile;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.notification.NotificationService;
@@ -55,6 +56,7 @@ public class ImportExamenService {
     private final ExamenService examens;
     private final StructureService structure;
     private final ClasseRepository classes;
+    private final tg.parcauto.api.examen.structure.AnneeScolaireRepository annees;
     private final EleveRepository eleves;
     private final NotificationService notifications;
 
@@ -69,7 +71,7 @@ public class ImportExamenService {
     }
 
     public record ResultatEleves(int lues, int creees, String codeEtablissement, List<EleveImporte> eleves,
-                                 List<ErreurImport> erreurs, int messages) {
+                                 List<ErreurImport> erreurs, int messages, List<String> classesCreees) {
     }
 
     public record ResultatQuestions(int lues, int creees, List<ErreurImport> erreurs) {
@@ -89,6 +91,7 @@ public class ImportExamenService {
         List<PersonnesExamenService.EleveRequete> requetes = new ArrayList<>();
         List<Integer> numeros = new ArrayList<>();
         Set<String> matricules = new HashSet<>();
+        List<String> classesCreees = new ArrayList<>();
         for (LecteurTableau.Ligne l : lignes) {
             try {
                 String nom = l.valeur("nom", "nom_de_famille");
@@ -113,7 +116,21 @@ public class ImportExamenService {
                 if (nomClasse != null) {
                     Classe c = parNom.get(cle(nomClasse));
                     if (c == null) {
-                        throw new BusinessException("Classe « " + nomClasse + " » inconnue : creez-la d'abord (Structure)");
+                        // Classe absente : creee dans l'annee en cours (annulee avec le reste si le fichier a des erreurs).
+                        AnneeScolaire courante = annees.findFirstByEtablissementIdAndCouranteTrue(etablissementId)
+                                .orElseThrow(() -> new BusinessException("Classe « " + nomClasse
+                                        + " » inconnue et aucune annee scolaire en cours pour la creer"));
+                        // Meme nom deja pris par une classe desactivee de l'annee : on ne la recree pas (nom unique).
+                        if (classes.findByEtablissementIdOrderByNomAsc(etablissementId).stream()
+                                .anyMatch(x -> !x.isActif() && x.getAnneeId().equals(courante.getId())
+                                        && cle(x.getNom()).equals(cle(nomClasse)))) {
+                            throw new BusinessException("La classe « " + nomClasse
+                                    + " » est desactivee : reactivez-la dans Etablissements");
+                        }
+                        c = structure.classe(structure.creerClasse(new StructureService.ClasseRequete(etablissementId,
+                                courante.getId(), null, borne(nomClasse, 80), null, true)).id());
+                        parNom.put(cle(nomClasse), c);
+                        classesCreees.add(c.getNom());
                     }
                     classeId = c.getId();
                 }
@@ -137,7 +154,9 @@ public class ImportExamenService {
             if (requetes.isEmpty() && erreurs.isEmpty()) {
                 erreurs.add(new ErreurImport(0, "Aucun eleve dans le fichier"));
             }
-            return new ResultatEleves(lignes.size(), 0, etab.getCodePublic(), List.of(), erreurs, 0);
+            // Tout ou rien : les classes creees pendant la lecture sont annulees.
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return new ResultatEleves(lignes.size(), 0, etab.getCodePublic(), List.of(), erreurs, 0, List.of());
         }
         List<EleveImporte> crees = new ArrayList<>();
         int messages = 0;
@@ -165,7 +184,7 @@ public class ImportExamenService {
                 }
             }
         }
-        return new ResultatEleves(lignes.size(), crees.size(), etab.getCodePublic(), crees, List.of(), messages);
+        return new ResultatEleves(lignes.size(), crees.size(), etab.getCodePublic(), crees, List.of(), messages, classesCreees);
     }
 
     /** Classes de l'etablissement par nom ; a nom egal, celle de l'annee courante l'emporte. */
@@ -339,7 +358,7 @@ public class ImportExamenService {
                         "Telephone", "Email", "Nom du parent", "Telephone du parent", "Tiers temps"},
                 List.of(new String[]{"", "AGBEKO", "Yawa", "F", "12/03/2010", "3e A", "90000001", "", "Kossi Agbeko", "90000002", "non"},
                         new String[]{"E2600123", "DOE", "Komi", "M", "2009-11-25", "3e A", "", "", "", "91000003", "oui"}),
-                "Matricule vide = tire au hasard. Classe = nom exact d'une classe deja creee (sinon la classe choisie a l'import).");
+                "Matricule vide = tire au hasard. Classe : nom de la classe ; creee dans l'annee en cours si elle n'existe pas (vide = classe choisie a l'import).");
     }
 
     public byte[] modeleQuestions() {

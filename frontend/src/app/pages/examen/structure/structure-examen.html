@@ -1,7 +1,6 @@
 <div class="entete-page">
   <div>
     <h1>Etablissements</h1>
-    <p class="sous-titre">Annees scolaires, trimestres ou semestres, filieres, classes et matieres de chaque etablissement.</p>
   </div>
   <div class="actions-entete">
     <app-selecteur-etablissement (change)="changer($event)" />
@@ -25,6 +24,18 @@
     <div>
       <h2>{{ e.nom }} @if (!e.actif) { <span class="phase CLOS">Inactif</span> }</h2>
       <p class="sous-ligne">{{ e.adresse || 'Adresse non renseignee' }}{{ e.telephone ? ' · ' + e.telephone : '' }}</p>
+    </div>
+    <div class="logo-etablissement">
+      @if (e.logo) {
+        <img [src]="service.urlLogo(e.codePublic, versionLogo())" [alt]="'Logo ' + e.nom" />
+      }
+      <div>
+        <label class="bouton secondaire petit">{{ e.logo ? 'Changer le logo' : 'Ajouter un logo' }}
+          <input type="file" accept="image/png,image/jpeg,image/gif" hidden (change)="choisirLogo($event)" />
+        </label>
+        @if (e.logo) { <button class="bouton secondaire petit danger" type="button" (click)="retirerLogo()">Retirer</button> }
+        <small class="sous-ligne">PNG ou JPEG, 512 Ko max.</small>
+      </div>
     </div>
     <div class="code-etablissement">
       <span>Code de connexion des eleves</span>
@@ -78,7 +89,7 @@
           @if (!s.annees.length) { <p class="aide">Creez d'abord une annee scolaire.</p> }
           <div class="tableau-conteneur">
             <table class="tableau">
-              <thead><tr><th>Classe</th><th>Annee</th><th>Filiere</th><th>Eleves</th><th></th></tr></thead>
+              <thead><tr><th>Classe</th><th>Annee</th><th>Filiere</th><th>Eleves</th><th>Coefficients</th><th></th></tr></thead>
               <tbody>
                 @for (c of s.classes; track c.id) {
                   <tr [class.inactif]="!c.actif">
@@ -86,10 +97,15 @@
                     <td>{{ c.annee }}</td>
                     <td>{{ c.filiere || '—' }}</td>
                     <td>{{ c.eleves }}</td>
+                    <td>
+                      <button class="bouton secondaire petit" type="button" (click)="modifierCoefficients(c)" [disabled]="!s.matieres.length">
+                        {{ nbCoefficients(c) ? nbCoefficients(c) + ' propre(s)' : 'Ceux de l\'etablissement' }}
+                      </button>
+                    </td>
                     <td class="actions-ligne"><button class="bouton secondaire petit info" type="button" (click)="modifierClasse(c)">Modifier</button></td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="5"><p class="message vide">Aucune classe.</p></td></tr>
+                  <tr><td colspan="6"><p class="message vide">Aucune classe.</p></td></tr>
                 }
               </tbody>
             </table>
@@ -127,7 +143,7 @@
             <h3>Filieres et departements</h3>
             <button class="bouton petit" type="button" (click)="nouvelleFiliere()">+ Filiere</button>
           </div>
-          <p class="aide">Facultatif : regroupe les classes (Serie C, Licence Gestion, Departement Sciences...).</p>
+          <p class="aide">Facultatif (Serie C, Licence Gestion...).</p>
           @for (x of s.filieres; track x.id) {
             <button class="etiquette-douce bouton-etiquette" type="button" (click)="modifierFiliere(x)">{{ x.nom }}</button>
           } @empty {
@@ -154,7 +170,7 @@
             @if (ed.id !== null) {
               <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Etablissement actif</label>
             } @else {
-              <p class="aide champ-pleine">Un code de connexion est attribue a l'etablissement : les eleves le tapent avec leur matricule.</p>
+              <p class="aide champ-pleine">Un code de connexion eleve sera attribue.</p>
             }
           }
           @case ('annee') {
@@ -171,7 +187,7 @@
               <input id="s-fin" name="fin" type="date" required [(ngModel)]="f.fin" /></div>
             <label class="case"><input type="checkbox" name="courante" [(ngModel)]="f.courante" /> Annee en cours</label>
             @if (ed.id === null) {
-              <p class="aide champ-pleine">Les trimestres (ou semestres) sont crees avec des durees egales ; ajustez leurs dates ensuite.</p>
+              <p class="aide champ-pleine">Periodes egales, dates modifiables ensuite.</p>
             }
           }
           @case ('periode') {
@@ -202,6 +218,14 @@
               </select></div>
             @if (ed.id !== null) {
               <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Classe active</label>
+            }
+          }
+          @case ('coefficients') {
+            <p class="aide champ-pleine">Vide = coefficient de l'etablissement (en gris).</p>
+            @for (m of structure()?.matieres ?? []; track m.id) {
+              <div class="champ"><label [for]="'s-coef-' + m.id">{{ m.nom }}</label>
+                <input [id]="'s-coef-' + m.id" [name]="'coef' + m.id" type="number" min="0.01" max="999.99" step="0.5"
+                       [placeholder]="m.coefficient" [(ngModel)]="coefs[m.id]" /></div>
             }
           }
           @case ('matiere') {

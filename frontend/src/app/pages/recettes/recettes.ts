@@ -23,9 +23,11 @@ import { DemandeLocationEnLigne } from '../../core/models/marketplace';
 import { MarketplaceService } from '../../core/services/marketplace.service';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
 import { FiltrePeriode } from '../../shared/filtre-periode';
+import { IconeTrait } from '../../shared/icone-trait';
+
 @Component({
   selector: 'app-recettes',
-  imports: [FiltrePeriode, SuiteListe, FormsModule, DecimalPipe, FormulaireRecette, Modale],
+  imports: [IconeTrait, FiltrePeriode, SuiteListe, FormsModule, DecimalPipe, FormulaireRecette, Modale],
   templateUrl: './recettes.html'
 })
 export class Recettes implements OnInit {

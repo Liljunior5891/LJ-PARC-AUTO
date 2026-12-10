@@ -634,7 +634,12 @@ export const routes: Routes = [
         path: 'examen',
         canActivate: [moduleGuard('EXAMEN')],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'examens' },
+          { path: '', pathMatch: 'full', redirectTo: 'tableau-bord' },
+          {
+            path: 'tableau-bord',
+            loadComponent: () => import('./pages/examen/tableau-bord/tableau-bord-examen').then((m) => m.TableauBordExamen),
+            title: 'Tableau de bord — Nova'
+          },
           {
             path: 'examens',
             loadComponent: () => import('./pages/examen/examens/examens-liste').then((m) => m.ExamensListe),
@@ -670,7 +675,7 @@ export const routes: Routes = [
           },
           {
             path: 'examens/:id/statistiques',
-            canActivate: [roleGuard('ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR')],
+            canActivate: [roleGuard('ADMIN', 'PROF', 'CORRECTEUR')],
             loadComponent: () => import('./pages/examen/statistiques/statistiques-examen').then((m) => m.StatistiquesExamenPage),
             title: 'Statistiques — Nova'
           },
@@ -844,6 +849,12 @@ export const routes: Routes = [
       },
 
       // --- Socle commun a tous les modules ------------------------------------
+      {
+        // Ouvert depuis le menu de l'avatar ; le contenu suit le profil de l'utilisateur.
+        path: 'guide',
+        loadComponent: () => import('./pages/guide/guide').then((m) => m.Guide),
+        title: "Guide d'utilisation — Nova"
+      },
       {
         path: 'modules',
         loadComponent: () => import('./pages/modules/modules').then((m) => m.Modules),

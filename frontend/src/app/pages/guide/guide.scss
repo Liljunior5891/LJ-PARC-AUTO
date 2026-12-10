@@ -1,0 +1,173 @@
+.modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  button {
+    padding: 8px 16px;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--couleur-texte);
+    font: inherit;
+    cursor: pointer;
+
+    &.actif {
+      border-color: var(--couleur-primaire);
+      background: var(--couleur-primaire);
+      color: #fff;
+    }
+  }
+}
+
+.disposition {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sommaire {
+  position: sticky;
+  top: 16px;
+  padding: 16px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 12px;
+  background: #fff;
+
+  ol {
+    margin: 10px 0 0;
+    padding-left: 22px;
+  }
+
+  li {
+    margin: 6px 0;
+  }
+
+  a {
+    color: var(--couleur-texte);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--couleur-primaire);
+      text-decoration: underline;
+    }
+  }
+}
+
+.contenu {
+  max-width: 980px;
+  line-height: 1.6;
+  color: var(--couleur-texte);
+}
+
+.intro {
+  margin: 0 0 24px;
+  font-size: 1.05rem;
+}
+
+.chapitre {
+  margin-bottom: 40px;
+  scroll-margin-top: 16px;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+  }
+
+  .numero {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--couleur-primaire);
+    color: #fff;
+    font-size: 0.95rem;
+  }
+
+  .resume {
+    margin: 0 0 16px;
+    color: var(--couleur-texte-doux);
+  }
+}
+
+.rubrique {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 12px;
+  background: #fff;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1.08rem;
+  }
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  .etapes {
+    margin: 0 0 12px;
+    padding-left: 24px;
+
+    li {
+      margin: 4px 0;
+    }
+  }
+}
+
+figure {
+  margin: 12px 0 4px;
+
+  img {
+    display: block;
+    max-width: 100%; // une capture de téléphone garde sa taille au lieu d'être étirée
+    height: auto;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+  }
+
+  figcaption {
+    margin-top: 6px;
+    color: var(--couleur-texte-doux);
+    font-size: 0.9rem;
+  }
+}
+
+.conseils {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--couleur-primaire);
+  border-radius: 0 8px 8px 0;
+  background: var(--couleur-primaire-clair);
+
+  ul {
+    margin: 4px 0 0;
+    padding-left: 20px;
+  }
+}
+
+.vide {
+  padding: 24px;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 12px;
+  background: #fff;
+}
+
+@media (max-width: 900px) {
+  .disposition {
+    grid-template-columns: 1fr;
+  }
+
+  .sommaire {
+    position: static;
+  }
+}
+

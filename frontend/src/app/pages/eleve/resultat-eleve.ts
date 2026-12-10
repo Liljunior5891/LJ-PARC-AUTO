@@ -42,6 +42,16 @@ export class ResultatEleve implements OnInit {
     });
   }
 
+  copie(): void {
+    const r = this.resultat();
+    if (r) {
+      this.service.copiePdf(r.copieId).subscribe({
+        next: (b) => telecharger(b, ('copie-' + r.titre + '.pdf').split(' ').join('-')),
+        error: (err) => this.erreur.set(err?.error?.message ?? 'Copie indisponible pour le moment.')
+      });
+    }
+  }
+
   certificat(): void {
     const r = this.resultat();
     if (!r) {

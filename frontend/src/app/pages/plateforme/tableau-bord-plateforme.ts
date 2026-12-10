@@ -42,9 +42,11 @@ interface Ligne {
  * Tableau de bord de l'exploitant : entreprises, revenus d'abonnement, usage de
  * la plateforme, repartitions et echeances a suivre.
  */
+import { IconeTrait } from '../../shared/icone-trait';
+
 @Component({
   selector: 'app-tableau-bord-plateforme',
-  imports: [DatePipe, DecimalPipe, RouterLink, GrapheBarres],
+  imports: [IconeTrait, DatePipe, DecimalPipe, RouterLink, GrapheBarres],
   templateUrl: './tableau-bord-plateforme.html',
   styleUrl: './tableau-bord-plateforme.scss'
 })

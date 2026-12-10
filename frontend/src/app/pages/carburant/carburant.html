@@ -34,32 +34,38 @@
 @if (chargement()) {
   <div class="message vide">Chargement...</div>
 } @else if (synthese(); as s) {
-  <div class="carte" style="margin-bottom: 1rem">
-    <div class="grille-resume">
-      <div>
-        <span class="libelle-resume">Consommation moyenne</span>
-        <strong class="valeur-resume">
-          {{ s.consommationMoyenneL100km ? (s.consommationMoyenneL100km | number) + ' l/100 km' : '—' }}
-        </strong>
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+      <span class="textes">
+        <span class="libelle">Consommation moyenne</span>
+        <strong>{{ s.consommationMoyenneL100km ? (s.consommationMoyenneL100km | number) + ' l/100 km' : '—' }}</strong>
         <small>sur {{ s.distanceCouverte | number }} km couverts</small>
-      </div>
-      <div>
-        <span class="libelle-resume">Cout carburant / km</span>
-        <strong class="valeur-resume">
-          {{ s.coutCarburantParKm ? (s.coutCarburantParKm | number) + ' FCFA' : '—' }}
-        </strong>
+      </span>
+    </div>
+    <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+      <span class="textes">
+        <span class="libelle">Cout carburant / km</span>
+        <strong>{{ s.coutCarburantParKm ? (s.coutCarburantParKm | number) + ' FCFA' : '—' }}</strong>
         <small>prix moyen : {{ s.prixMoyenLitre ? (s.prixMoyenLitre | number) + ' FCFA/l' : '—' }}</small>
-      </div>
-      <div>
-        <span class="libelle-resume">Volume total</span>
-        <strong class="valeur-resume">{{ s.totalLitres | number }} l</strong>
+      </span>
+    </div>
+    <div class="carte-apercu violet">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="blocs" /></span>
+      <span class="textes">
+        <span class="libelle">Volume total</span>
+        <strong>{{ s.totalLitres | number }} l</strong>
         <small>{{ s.nombrePleins }} plein(s) sur la periode</small>
-      </div>
-      <div>
-        <span class="libelle-resume">Depense carburant</span>
-        <strong class="valeur-resume">{{ s.totalMontant | number }} FCFA</strong>
+      </span>
+    </div>
+    <div class="carte-apercu rouge">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="recu" /></span>
+      <span class="textes">
+        <span class="libelle">Depense carburant</span>
+        <strong>{{ s.totalMontant | number }} FCFA</strong>
         <small>{{ s.camionImmatriculation }}</small>
-      </div>
+      </span>
     </div>
   </div>
 

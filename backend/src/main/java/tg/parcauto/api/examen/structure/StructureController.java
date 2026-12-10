@@ -4,18 +4,24 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import tg.parcauto.api.examen.PerimetreExamen;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleRequis;
@@ -64,6 +70,34 @@ public class StructureController {
     public StructureService.EtablissementVue modifierEtablissement(@PathVariable Long id,
                                                                   @Valid @RequestBody StructureService.EtablissementRequete r) {
         return service.modifierEtablissement(id, r);
+    }
+
+    @PostMapping(value = "/etablissements/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Remplace le logo de l'etablissement (espace eleve et bulletins)")
+    public StructureService.EtablissementVue remplacerLogo(@PathVariable Long id, @RequestParam("fichier") MultipartFile fichier) {
+        return service.remplacerLogo(id, fichier);
+    }
+
+    @DeleteMapping("/etablissements/{id}/logo")
+    @PreAuthorize(ADMIN)
+    public StructureService.EtablissementVue supprimerLogo(@PathVariable Long id) {
+        return service.supprimerLogo(id);
+    }
+
+    /** Logo en PNG ; 404 sans logo. */
+    public static ResponseEntity<byte[]> image(java.util.Optional<byte[]> octets) {
+        return octets.map(o -> ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
+                        .cacheControl(CacheControl.noCache()).body(o))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/classes/{id}/coefficients")
+    @PreAuthorize(ADMIN)
+    @Operation(summary = "Coefficients propres a la classe (matiere -> coefficient) ; les autres matieres gardent celui de l'etablissement")
+    public StructureService.ClasseVue modifierCoefficients(@PathVariable Long id,
+                                                           @RequestBody java.util.Map<Long, java.math.BigDecimal> coefficients) {
+        return service.modifierCoefficients(id, coefficients);
     }
 
     @PostMapping("/annees")

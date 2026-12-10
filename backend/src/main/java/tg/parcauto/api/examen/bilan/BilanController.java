@@ -30,9 +30,23 @@ public class BilanController {
     private final StatistiquesService statistiques;
     private final BulletinService bulletins;
     private final PerimetreExamen perimetre;
+    private final TableauDeBordExamenService tableau;
+
+    @GetMapping("/tableau-de-bord")
+    @PreAuthorize("hasAnyRole('ADMIN','PROF','SURVEILLANT','CORRECTEUR')")
+    @Operation(summary = "Tableau de bord : examens proches, copies a corriger, resultats de ses classes")
+    public TableauDeBordExamenService.TableauProf tableauDeBord(@RequestParam Long etablissementId,
+                                                               @AuthenticationPrincipal UtilisateurPrincipal p) {
+        PerimetreExamen.Perimetre pe = perimetre.de(p);
+        if (!pe.tout() && !pe.etablissements().contains(etablissementId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Vous n'enseignez pas dans cet etablissement");
+        }
+        return tableau.prof(etablissementId, pe, p.getId());
+    }
 
     @GetMapping("/examens/{id}/statistiques")
-    @PreAuthorize("hasAnyRole('ADMIN','PROF','SURVEILLANT','CORRECTEUR')")
+    // Le surveillant ne voit pas les notes.
+    @PreAuthorize("hasAnyRole('ADMIN','PROF','CORRECTEUR')")
     @Operation(summary = "Repartition des notes, moyennes par classe et reussite par question")
     public StatistiquesService.Statistiques statistiques(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         return statistiques.statistiques(id, perimetre.de(p), p.getId());

@@ -114,7 +114,7 @@ public class PresenceController {
     // ------------------------------------------------------------- lieux et bornes
 
     @GetMapping("/responsables-possibles")
-    @PreAuthorize(ADMINISTRATION)
+    @PreAuthorize(GESTION) // un responsable lit aussi les noms des responsables de ses lieux
     @Operation(summary = "Gestionnaires de parc et superviseurs d'agence, responsables possibles d'un lieu")
     public List<PresenceService.CompteConvertible> responsablesPossibles() {
         return presence.responsablesPossibles();

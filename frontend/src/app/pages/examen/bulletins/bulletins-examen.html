@@ -1,7 +1,6 @@
 <div class="entete-page">
   <div>
     <h1>Bulletins</h1>
-    <p class="sous-titre">Moyennes par matiere et rang, a partir des notes publiees des devoirs et examens.</p>
   </div>
   <div class="actions-entete">
     <app-selecteur-etablissement (change)="changer($event)" />
@@ -13,13 +12,17 @@
 @if (structure()) {
   <div class="carte barre-filtres">
     <div class="filtres-ligne">
-      <select aria-label="Classe" [(ngModel)]="classeId" (ngModelChange)="changerClasse()">
-        @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}{{ c.annee ? ' (' + c.annee + ')' : '' }}</option> }
-      </select>
-      <select aria-label="Periode" [(ngModel)]="periodeId" (ngModelChange)="charger()">
-        @for (p of periodes(); track p.id) { <option [ngValue]="p.id">{{ p.libelle }}</option> }
-        <option [ngValue]="null">Annee complete</option>
-      </select>
+      <div class="filtre">
+        <select aria-label="Classe" [(ngModel)]="classeId" (ngModelChange)="changerClasse()">
+          @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}{{ c.annee ? ' (' + c.annee + ')' : '' }}</option> }
+        </select>
+      </div>
+      <div class="filtre">
+        <select aria-label="Periode" [(ngModel)]="periodeId" (ngModelChange)="charger()">
+          @for (p of periodes(); track p.id) { <option [ngValue]="p.id">{{ p.libelle }}</option> }
+          <option [ngValue]="null">Annee complete</option>
+        </select>
+      </div>
       @if (bulletin()) { <button class="bouton" type="button" (click)="pdf()">Bulletins PDF de la classe</button> }
     </div>
   </div>
@@ -27,11 +30,27 @@
 }
 
 @if (bulletin(); as b) {
-  <div class="chiffres">
-    <div><strong>{{ b.eleves.length }}</strong><span>eleves</span></div>
-    <div><strong>{{ b.examens }}</strong><span>examens notes</span></div>
-    <div><strong>{{ b.moyenneClasse != null ? (b.moyenneClasse | number: '1.0-2') : '—' }}</strong><span>moyenne de la classe</span></div>
-    <div><strong>{{ b.moyenneMax != null ? (b.moyenneMax | number: '1.0-2') : '—' }}</strong><span>meilleure moyenne</span></div>
+  <div class="cartes-apercu">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span>
+      <span class="textes"><span class="libelle">Eleves</span><strong>{{ b.eleves.length }}</strong>
+      <small>dans la classe</small></span>
+    </div>
+    <div class="carte-apercu violet" [class.calme]="!b.examens">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="document" /></span>
+      <span class="textes"><span class="libelle">Examens notes</span><strong>{{ b.examens }}</strong>
+      <small>sur la periode</small></span>
+    </div>
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+      <span class="textes"><span class="libelle">Moyenne de classe</span><strong>{{ b.moyenneClasse != null ? (b.moyenneClasse | number: '1.0-2') : '—' }}<em> /20</em></strong>
+      <small>toutes matieres</small></span>
+    </div>
+    <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="trophee" /></span>
+      <span class="textes"><span class="libelle">Meilleure moyenne</span><strong>{{ b.moyenneMax != null ? (b.moyenneMax | number: '1.0-2') : '—' }}<em> /20</em></strong>
+      <small>premier de la classe</small></span>
+    </div>
   </div>
 
   <div class="carte">
@@ -71,7 +90,7 @@
           </tfoot>
         </table>
       </div>
-      <p class="aide">Un eleve absent a un examen n'a pas de note pour cet examen : sa moyenne porte sur les autres. « Abs. » = aucune note dans la matiere.</p>
+      <p class="aide">« Abs. » : aucune note dans la matiere.</p>
     }
   </div>
 }

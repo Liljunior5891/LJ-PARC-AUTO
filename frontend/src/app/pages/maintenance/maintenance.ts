@@ -21,10 +21,11 @@ import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { SaisieNombre } from '../../shared/saisie-nombre';
 
 type Onglet = 'entretiens' | 'pneus' | 'incidents';
+import { IconeTrait } from '../../shared/icone-trait';
 
 @Component({
   selector: 'app-maintenance',
-  imports: [SaisieNombre, FormsModule, ReactiveFormsModule, DecimalPipe, DatePipe, Modale, VALIDATION_FORMULAIRE],
+  imports: [IconeTrait, SaisieNombre, FormsModule, ReactiveFormsModule, DecimalPipe, DatePipe, Modale, VALIDATION_FORMULAIRE],
   templateUrl: './maintenance.html',
   styleUrl: './maintenance.scss'
 })

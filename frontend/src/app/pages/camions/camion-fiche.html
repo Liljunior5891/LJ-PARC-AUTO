@@ -203,26 +203,38 @@
         </div>
       </div>
 
-      <div class="grille-resume">
-        <div>
-          <span class="libelle-resume">Compteur actuel</span>
-          <strong class="valeur-resume">{{ o.kilometrageActuel | number }} km</strong>
-          <small>{{ o.immatriculation }}</small>
+      <div class="cartes-apercu tete-ecran">
+        <div class="carte-apercu bleu">
+          <span class="icone" aria-hidden="true"><app-icone-trait nom="camion" /></span>
+          <span class="textes">
+            <span class="libelle">Compteur actuel</span>
+            <strong>{{ o.kilometrageActuel | number }} km</strong>
+            <small>{{ o.immatriculation }}</small>
+          </span>
         </div>
-        <div>
-          <span class="libelle-resume">Distance sur la periode</span>
-          <strong class="valeur-resume">{{ o.distanceSurPeriode | number }} km</strong>
-          <small>du {{ o.debut }} au {{ o.fin }}</small>
+        <div class="carte-apercu vert">
+          <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+          <span class="textes">
+            <span class="libelle">Distance sur la periode</span>
+            <strong>{{ o.distanceSurPeriode | number }} km</strong>
+            <small>du {{ o.debut }} au {{ o.fin }}</small>
+          </span>
         </div>
-        <div>
-          <span class="libelle-resume">Moyenne</span>
-          <strong class="valeur-resume">{{ o.moyenneKmParJour | number }} km/j</strong>
-          <small>sur la periode</small>
+        <div class="carte-apercu violet">
+          <span class="icone" aria-hidden="true"><app-icone-trait nom="barres" /></span>
+          <span class="textes">
+            <span class="libelle">Moyenne</span>
+            <strong>{{ o.moyenneKmParJour | number }} km/j</strong>
+            <small>sur la periode</small>
+          </span>
         </div>
-        <div>
-          <span class="libelle-resume">Releves</span>
-          <strong class="valeur-resume">{{ o.nombreReleves }}</strong>
-          <small>toutes origines confondues</small>
+        <div class="carte-apercu orange">
+          <span class="icone" aria-hidden="true"><app-icone-trait nom="liste" /></span>
+          <span class="textes">
+            <span class="libelle">Releves</span>
+            <strong>{{ o.nombreReleves }}</strong>
+            <small>toutes origines confondues</small>
+          </span>
         </div>
       </div>
 

@@ -48,7 +48,8 @@ export class MissionsListe implements OnInit {
   type: TypeMission | '' = '';
   private readonly suite = new SuiteDePages();
 
-  readonly peutPiloter = this.auth.peutGererParc();
+  /** Le chauffeur demarre et cloture ses propres missions (le serveur verifie qu'elles lui sont confiees). */
+  readonly peutPiloter = this.auth.peutGererParc() || this.auth.aRole('CHAUFFEUR');
   readonly peutGerer = this.auth.peutGererParc();
 
   ngOnInit(): void {

@@ -1,8 +1,5 @@
 <div class="entete-page">
-  <div>
-    <h1>Examens</h1>
-    <p class="sous-titre">Examens, devoirs, entrainements et concours : questions, reglages de surveillance et suivi des copies.</p>
-  </div>
+  <h1>Examens</h1>
   <div class="actions-entete">
     <app-selecteur-etablissement (change)="changer($event)" />
     @if (peutCreer && etablissement()) {
@@ -17,22 +14,34 @@
 
 @if (aucunEtablissement()) {
   <div class="carte vide-module">
-    <p>Aucun etablissement n'est encore cree, ou aucun cours ne vous est confie.</p>
+    <p>Aucun etablissement ou aucun cours confie.</p>
   </div>
 }
 
 @if (etablissement()) {
-  @if (enCours()) {
-    <div class="message info">{{ enCours() }} examen(s) en cours : ouvrez le suivi pour voir les eleves en direct.</div>
-  }
+  <div class="cartes-apercu filtres-phase">
+    @for (c of cartes(); track c.phase) {
+      <button type="button" class="carte-apercu {{ c.couleur }}" [class.calme]="!c.nombre" [class.active]="phase() === c.phase"
+              (click)="phase.set(phase() === c.phase ? '' : c.phase)" [attr.aria-pressed]="phase() === c.phase">
+        <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24">@for (d of c.traces; track $index) { <path [attr.d]="d" /> }</svg></span>
+        <span class="textes">
+          <span class="libelle">{{ c.libelle }}</span>
+          <strong>{{ c.nombre }}</strong>
+          <small>{{ c.detail }}</small>
+        </span>
+      </button>
+    }
+  </div>
   <div class="carte barre-filtres">
     <div class="filtres-ligne">
       <input class="recherche" type="search" placeholder="Titre, matiere, classe, auteur..." aria-label="Recherche"
              [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
-      <select aria-label="Etat" [ngModel]="phase()" (ngModelChange)="phase.set($event)">
-        <option value="">Tous les etats</option>
-        @for (p of phases(); track p) { <option [value]="p">{{ libellesPhase[p] }}</option> }
-      </select>
+      <div class="filtre">
+        <select aria-label="Etat" [ngModel]="phase()" (ngModelChange)="phase.set($event)">
+          <option value="">Tous les etats</option>
+          @for (p of phases(); track p) { <option [value]="p">{{ libellesPhase[p] }}</option> }
+        </select>
+      </div>
     </div>
   </div>
 

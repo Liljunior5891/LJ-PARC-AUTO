@@ -1114,7 +1114,9 @@
   gap: 4px;
 }
 
+/* commande.scss, partage, place ses .badge en absolu sur les cartes produit : ici elles restent dans la ligne. */
 .badge {
+  position: static;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
   font-size: 0.72rem;

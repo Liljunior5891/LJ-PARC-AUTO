@@ -64,6 +64,7 @@ public class PersonnesExamenController {
     }
 
     @GetMapping("/eleves")
+    @PreAuthorize("hasAnyRole('ADMIN','PROF')")
     @Operation(summary = "Eleves d'un etablissement ; le prof ne voit que ceux de ses classes")
     public List<PersonnesExamenService.EleveVue> eleves(@RequestParam Long etablissementId,
                                                   @RequestParam(required = false) Long classeId,

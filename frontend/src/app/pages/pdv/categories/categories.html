@@ -58,7 +58,7 @@
             <td class="cellule-icone">
               <span class="pastille-icone" [style.--teinte]="c.couleur || '#8a94a0'" aria-hidden="true">{{ c.icone || '📦' }}</span>
             </td>
-            <td><span class="etiquette" [style.background]="c.couleur" style="color: #fff">{{ c.nom }}</span></td>
+            <td><span class="etiquette" [style.background]="c.couleur || '#8a94a0'" style="color: #fff">{{ c.nom }}</span></td>
             @if (restauration) { <td>{{ c.posteLibelle }}</td> }
             <td>{{ c.actif ? 'Visible' : 'Masquee' }}</td>
             <td style="white-space: nowrap; text-align: right">

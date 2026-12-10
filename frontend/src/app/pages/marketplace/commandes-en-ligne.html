@@ -9,18 +9,22 @@
 @if (resume(); as r) {
   <section class="cartes-apercu mkt-apercu">
     <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="colis" /></span>
       <span class="textes"><span class="libelle">Nouvelles</span><strong>{{ r.commandesNouvelles }}</strong>
         <small>a confirmer</small></span>
     </div>
     <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
       <span class="textes"><span class="libelle">En cours</span><strong>{{ r.commandesEnCours }}</strong>
         <small>confirmees, pretes ou en livraison</small></span>
     </div>
     <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="cle" /></span>
       <span class="textes"><span class="libelle">Demandes de location</span><strong>{{ r.demandesNouvelles }}</strong>
         <small>en attente de reponse</small></span>
     </div>
     <div class="carte-apercu" [class.rouge]="!r.boutiquePubliee">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="magasin" /></span>
       <span class="textes"><span class="libelle">Boutique</span>
         <strong>{{ r.boutiquePubliee ? 'En ligne' : 'Fermee' }}</strong>
         <small>{{ r.offresPubliees }} offre(s) publiee(s)</small></span>

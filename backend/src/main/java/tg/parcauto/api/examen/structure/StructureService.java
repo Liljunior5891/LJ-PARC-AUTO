@@ -13,11 +13,17 @@ import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.examen.PerimetreExamen;
 import tg.parcauto.api.examen.personne.EleveRepository;
 
+import org.springframework.web.multipart.MultipartFile;
+import tg.parcauto.api.common.ImageSure;
+
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Optional;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +42,10 @@ public class StructureService {
 
     /** Lettres et chiffres sans ambiguite a l'ecrit (ni O/0, ni I/1). */
     private static final String ALPHABET_CODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final long TAILLE_LOGO_MAX = 512 * 1024;
+    /** Plus grand cote du logo garde : assez net pour l'en-tete et le PDF, quelques dizaines de Ko. */
+    private static final int COTE_LOGO = 256;
+    private static final BigDecimal COEF_MAX = new BigDecimal("999.99");
 
     private final EtablissementRepository etablissements;
     private final AnneeScolaireRepository annees;
@@ -44,6 +54,7 @@ public class StructureService {
     private final ClasseRepository classes;
     private final MatiereRepository matieres;
     private final EleveRepository eleves;
+    private final CoefficientClasseRepository coefficientsClasse;
     private final JdbcTemplate jdbc;
     private final SecureRandom hasard = new SecureRandom();
 
@@ -54,7 +65,7 @@ public class StructureService {
     }
 
     public record EtablissementVue(Long id, String nom, String codePublic, String adresse, String telephone,
-                                   boolean actif) {
+                                   boolean actif, boolean logo) {
     }
 
     public record AnneeRequete(@NotNull Long etablissementId, @NotBlank @Size(max = 40) String libelle,
@@ -84,7 +95,8 @@ public class StructureService {
     }
 
     public record ClasseVue(Long id, Long etablissementId, Long anneeId, String annee, Long filiereId, String filiere,
-                            String nom, String niveau, boolean actif, long eleves) {
+                            String nom, String niveau, boolean actif, long eleves,
+                            Map<Long, BigDecimal> coefficients) {
     }
 
     public record MatiereRequete(@NotNull Long etablissementId, @NotBlank @Size(max = 100) String nom,
@@ -154,6 +166,37 @@ public class StructureService {
         return etablissements.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Etablissement", id));
     }
 
+    public EtablissementVue remplacerLogo(Long id, MultipartFile fichier) {
+        if (fichier == null || fichier.isEmpty()) {
+            throw new BusinessException("Aucun fichier de logo n'a ete transmis");
+        }
+        if (fichier.getSize() > TAILLE_LOGO_MAX) {
+            throw new BusinessException("Le logo ne doit pas depasser 512 Ko");
+        }
+        Etablissement e = etablissement(id);
+        // Contenu verifie, reduit a 256 px et re-encode en PNG : un fichier malforme ou une grande photo
+        // ne pese pas sur chaque connexion eleve ni sur les bulletins.
+        try {
+            e.setLogoBase64(Base64.getEncoder().encodeToString(
+                    ImageSure.enPng(ImageSure.reduire(ImageSure.lire(fichier.getBytes(), "Logo"), COTE_LOGO))));
+        } catch (IOException ex) {
+            throw new BusinessException("Lecture du logo impossible");
+        }
+        return vue(e);
+    }
+
+    public EtablissementVue supprimerLogo(Long id) {
+        Etablissement e = etablissement(id);
+        e.setLogoBase64(null);
+        return vue(e);
+    }
+
+    /** Octets PNG du logo, pour l'espace eleve et les PDF. */
+    @Transactional(readOnly = true)
+    public Optional<byte[]> logo(Long etablissementId) {
+        return Optional.ofNullable(etablissement(etablissementId).getLogoBase64()).map(Base64.getDecoder()::decode);
+    }
+
     // ================================================================ annees et periodes
 
     public AnneeVue creerAnnee(AnneeRequete r) {
@@ -212,6 +255,17 @@ public class StructureService {
     public PeriodeVue modifierPeriode(Long id, PeriodeRequete r) {
         Periode p = periodes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Periode", id));
         verifierDates(r.debut(), r.fin());
+        AnneeScolaire a = annee(p.getAnneeId());
+        if (r.debut().isBefore(a.getDebut()) || r.fin().isAfter(a.getFin())) {
+            throw new BusinessException("La periode doit rester dans l'annee scolaire (du " + a.getDebut()
+                    + " au " + a.getFin() + ")");
+        }
+        for (Periode autre : periodes.findByAnneeIdOrderByOrdreAsc(p.getAnneeId())) {
+            if (!autre.getId().equals(id) && !r.debut().isAfter(autre.getFin()) && !r.fin().isBefore(autre.getDebut())) {
+                throw new BusinessException("Ces dates chevauchent « " + autre.getLibelle() + " » (du "
+                        + autre.getDebut() + " au " + autre.getFin() + ")");
+            }
+        }
         p.setLibelle(r.libelle().trim());
         p.setDebut(r.debut());
         p.setFin(r.fin());
@@ -281,6 +335,46 @@ public class StructureService {
 
     public Classe classe(Long id) {
         return classes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Classe", id));
+    }
+
+    /**
+     * Remplace les coefficients propres a la classe : matiere -> coefficient.
+     * Une matiere absente reprend le coefficient de l'etablissement.
+     */
+    public ClasseVue modifierCoefficients(Long classeId, Map<Long, BigDecimal> demandes) {
+        Classe c = classe(classeId);
+        Map<Long, Matiere> connues = matieresParId(demandes.keySet());
+        demandes.forEach((matiereId, coef) -> {
+            Matiere m = connues.get(matiereId);
+            if (m == null || !m.getEtablissementId().equals(c.getEtablissementId())) {
+                throw new BusinessException("Matiere inconnue dans cet etablissement");
+            }
+            if (coef == null || coef.signum() <= 0 || coef.compareTo(COEF_MAX) > 0) {
+                throw new BusinessException("Le coefficient de " + m.getNom() + " doit etre entre 0,01 et 999,99");
+            }
+        });
+        Map<Long, CoefficientClasse> actuels = coefficientsClasse.findByClasseId(classeId).stream()
+                .collect(Collectors.toMap(CoefficientClasse::getMatiereId, Function.identity()));
+        actuels.values().stream().filter(x -> !demandes.containsKey(x.getMatiereId())).forEach(coefficientsClasse::delete);
+        demandes.forEach((matiereId, coef) -> {
+            CoefficientClasse x = actuels.get(matiereId);
+            if (x == null) {
+                x = new CoefficientClasse();
+                x.setClasseId(classeId);
+                x.setMatiereId(matiereId);
+            }
+            x.setCoefficient(coef);
+            coefficientsClasse.save(x);
+        });
+        coefficientsClasse.flush();
+        return vuesClasses(List.of(c)).get(0);
+    }
+
+    /** Coefficients propres a la classe (matiere -> coefficient), sans ceux de l'etablissement. */
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> coefficientsDe(Long classeId) {
+        return coefficientsClasse.findByClasseId(classeId).stream()
+                .collect(Collectors.toMap(CoefficientClasse::getMatiereId, CoefficientClasse::getCoefficient));
     }
 
     public MatiereVue creerMatiere(MatiereRequete r) {
@@ -361,14 +455,15 @@ public class StructureService {
         for (Classe c : liste) {
             vues.add(new ClasseVue(c.getId(), c.getEtablissementId(), c.getAnneeId(), nomsAnnees.get(c.getAnneeId()),
                     c.getFiliereId(), c.getFiliereId() == null ? null : nomsFilieres.get(c.getFiliereId()),
-                    c.getNom(), c.getNiveau(), c.isActif(), eleves.countByClasseIdAndActifTrue(c.getId())));
+                    c.getNom(), c.getNiveau(), c.isActif(), eleves.countByClasseIdAndActifTrue(c.getId()),
+                    coefficientsDe(c.getId())));
         }
         return vues;
     }
 
     private static EtablissementVue vue(Etablissement e) {
         return new EtablissementVue(e.getId(), e.getNom(), e.getCodePublic(), e.getAdresse(), e.getTelephone(),
-                e.isActif());
+                e.isActif(), e.getLogoBase64() != null);
     }
 
     private static MatiereVue vue(Matiere m) {

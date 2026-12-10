@@ -1,6 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
+import { Rapport } from '../models/rapport';
+import { FichierRecu } from './rapport.service';
 import { environment } from '../../../environments/environment';
 import {
   EvolutionMensuelle,
@@ -61,6 +63,27 @@ export class PilotageService {
   }
 
   /** Catalogue des rapports editables en PDF (chapitre 35). */
+  /** Rapport a l'ecran (indicateurs et tableau), sur le modele du point de vente et des agences. */
+  rapportEcran(type: string, debut: string, fin: string, camionId: number | null): Observable<Rapport> {
+    return this.http.get<Rapport>(`${this.base}/rapports-ecran/${type}`, { params: this.paramsEcran(debut, fin, camionId) });
+  }
+
+  /** Export Excel ou CSV du tableau affiche. */
+  exporterRapportEcran(type: string, format: 'xlsx' | 'csv', debut: string, fin: string, camionId: number | null): Observable<FichierRecu> {
+    return this.http.get(`${this.base}/rapports-ecran/${type}/export`, {
+      params: this.paramsEcran(debut, fin, camionId).set('format', format), responseType: 'blob', observe: 'response'
+    }).pipe(map((r) => {
+      const entete = r.headers.get('Content-Disposition') ?? '';
+      const nom = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(entete)?.[1] ?? `rapport.${format}`;
+      return { nom: decodeURIComponent(nom), contenu: r.body ?? new Blob() };
+    }));
+  }
+
+  private paramsEcran(debut: string, fin: string, camionId: number | null): HttpParams {
+    const params = new HttpParams().set('debut', debut).set('fin', fin);
+    return camionId ? params.set('camionId', camionId) : params;
+  }
+
   rapportsPdf(): Observable<RapportPdfDisponible[]> {
     return this.http.get<RapportPdfDisponible[]>(`${this.base}/rapports-pdf`);
   }

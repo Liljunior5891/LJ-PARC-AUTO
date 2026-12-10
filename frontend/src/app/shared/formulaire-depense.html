@@ -159,9 +159,8 @@
       </div>
     }
 
-    <div class="champ">
-      <label for="justificatif">Justificatif (photo ou PDF)</label>
-      <input id="justificatif" type="file" accept="image/*,application/pdf" (change)="choisirFichier($event)" />
+    <div class="champ champ-pleine">
+      <app-piece-jointe libelle="Justificatif (facture, reçu, ticket)" [(fichier)]="fichier" />
     </div>
 
     <!-- Dette : la depense reste a payer au fournisseur, reglee ensuite en une ou plusieurs fois. -->

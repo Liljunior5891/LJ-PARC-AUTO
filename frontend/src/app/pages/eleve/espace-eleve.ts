@@ -3,9 +3,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ExamenEleve, LIBELLES_TYPE_EXAMEN, PeriodeEleve } from '../../core/models/examen';
+import { DecimalPipe } from '@angular/common';
+import { ExamenEleve, LIBELLES_TYPE_EXAMEN, Passation, PeriodeEleve, TableauEleve } from '../../core/models/examen';
 import { telecharger } from '../../core/services/examen.service';
 import { EspaceEleveService } from '../../core/services/espace-eleve.service';
+import { IconeTrait } from '../../shared/icone-trait';
 
 /** Examen ouvert par le code QR de la salle, garde le temps de la connexion. */
 const CLE_ENTREE = 'nova.eleve.entree';
@@ -17,7 +19,7 @@ const CLE_ENTREE = 'nova.eleve.entree';
  */
 @Component({
   selector: 'app-espace-eleve',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, DecimalPipe, IconeTrait],
   templateUrl: './espace-eleve.html',
   styleUrls: ['./_eleve.scss', './espace-eleve.scss']
 })
@@ -38,6 +40,8 @@ export class EspaceEleve implements OnInit {
   mdp = { actuel: '', nouveau: '', confirmation: '' };
   readonly erreurMdp = signal<string | null>(null);
   readonly periodes = signal<PeriodeEleve[]>([]);
+  readonly tableau = signal<TableauEleve | null>(null);
+  readonly maintenant = Date.now();
 
   readonly disponibles = computed(() => this.examens().filter((e) => ['DISPONIBLE', 'EN_COURS', 'VERROUILLEE'].includes(e.etat)));
   readonly aVenir = computed(() => this.examens().filter((e) => e.etat === 'A_VENIR'));
@@ -63,6 +67,7 @@ export class EspaceEleve implements OnInit {
 
   charger(): void {
     this.service.bulletins().subscribe({ next: (p) => this.periodes.set(p.filter((x) => x.notes)), error: () => this.periodes.set([]) });
+    this.service.tableauDeBord().subscribe({ next: (t) => this.tableau.set(t), error: () => this.tableau.set(null) });
     this.service.examens().subscribe({
       next: (l) => {
         this.examens.set(l);
@@ -85,6 +90,7 @@ export class EspaceEleve implements OnInit {
     this.code = '';
     this.codeSalle = '';
     this.erreur.set(null);
+    this.reprise.set(false);
     this.aCommencer.set(e);
   }
 
@@ -141,22 +147,75 @@ export class EspaceEleve implements OnInit {
       return;
     }
     this.enCours.set(true);
-    this.service.commencer(e.id, e.codeRequis ? this.code.trim() : null, e.entreeSalle ? this.codeSalle.replace(/\s/g, '') : null).subscribe({
-      next: (p) => {
-        this.enCours.set(false);
-        this.service.ecrireCopie({
-          passation: p, decalage: new Date(p.maintenant).getTime() - Date.now(),
-          reponses: Object.fromEntries(p.reponses.map((r) => [String(r.questionId), { valeur: r.valeur, reponduLe: r.reponduLe ?? p.maintenant, envoyee: true }])),
-          incidents: [], sorties: p.sorties, position: 0, tempsQuestions: {}, questionsCloses: [], verrouillee: p.statut === 'VERROUILLEE',
-          remise: null, entree: false
-        });
-        this.router.navigate(['/eleve/passation', p.copieId]);
-      },
+    this.service.commencer(e.id, e.codeRequis ? this.code.trim() : null, e.entreeSalle ? this.codeSalle.replace(/\s/g, '') : null, this.reprise()).subscribe({
+      next: (p) => this.entrer(p),
       error: (err) => {
         this.enCours.set(false);
         this.erreur.set(err?.error?.message ?? 'Impossible de commencer.');
       }
     });
+  }
+
+  /** Copie remise mais pas encore corrigee : l'eleve la reprend tant que l'examen est ouvert. */
+  /** Vrai quand la fenetre des codes sert a reprendre une copie remise. */
+  readonly reprise = signal(false);
+
+  modifier(e: ExamenEleve): void {
+    if (this.enCours()) {
+      return;
+    }
+    if (e.codeRequis || e.entreeSalle) {
+      // Les codes du surveillant sont redemandes : une copie ne se reprend qu'en salle.
+      this.ouvrir(e);
+      this.reprise.set(true);
+      return;
+    }
+    this.enCours.set(true);
+    this.erreur.set(null);
+    this.service.commencer(e.id, null, null, true).subscribe({
+      next: (p) => this.entrer(p),
+      error: (err) => {
+        this.enCours.set(false);
+        this.erreur.set(err?.error?.message ?? 'Copie impossible a reprendre.');
+        this.charger();
+      }
+    });
+  }
+
+  private entrer(p: Passation): void {
+    this.enCours.set(false);
+    this.service.ecrireCopie({
+      passation: p, decalage: new Date(p.maintenant).getTime() - Date.now(),
+      reponses: Object.fromEntries(p.reponses.map((r) => [String(r.questionId), { valeur: r.valeur, reponduLe: r.reponduLe ?? p.maintenant, envoyee: true }])),
+      incidents: [], sorties: p.sorties, position: 0, tempsQuestions: {}, questionsCloses: [], verrouillee: p.statut === 'VERROUILLEE',
+      remise: null, entree: false
+    });
+    this.router.navigate(['/eleve/passation', p.copieId]);
+  }
+
+  /** La copie corrigee se telecharge une fois l'examen termine. */
+  copieTelechargeable(e: ExamenEleve): boolean {
+    // Notes publiees = examen termine (exige par le serveur) ; seul l'entrainement a un resultat avant la fin.
+    return e.resultatDisponible && !!e.copieId && (e.type !== 'ENTRAINEMENT' || new Date(e.fin).getTime() < this.maintenant);
+  }
+
+  telechargerCopie(e: ExamenEleve): void {
+    if (e.copieId) {
+      this.service.copiePdf(e.copieId).subscribe({
+        next: (b) => telecharger(b, `copie-${e.titre}.pdf`.replace(/\s+/g, '-')),
+        error: (err) => this.erreur.set(err?.error?.message ?? 'Copie indisponible pour le moment.')
+      });
+    }
+  }
+
+  /** Points de la courbe des notes (sur 20), dans un cadre de 300 x 90. */
+  courbe(t: TableauEleve): string {
+    const n = t.notes.length;
+    return t.notes.map((x, i) => `${n === 1 ? 150 : 10 + (i * 280) / (n - 1)},${85 - (x.sur20 * 80) / 20}`).join(' ');
+  }
+
+  ton(m: number | null | undefined): string {
+    return m == null ? 'calme' : m < 10 ? 'rouge' : m < 12 ? 'orange' : 'vert';
   }
 
   changerMotDePasse(): void {

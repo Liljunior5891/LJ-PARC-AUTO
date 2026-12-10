@@ -93,7 +93,7 @@
             </td>
             <td>
               @if (a.categorieNom) {
-                <span class="etiquette" [style.background]="a.categorieCouleur" style="color: #fff">{{ a.categorieNom }}</span>
+                <span class="etiquette" [style.background]="a.categorieCouleur || '#8a94a0'" style="color: #fff">{{ a.categorieNom }}</span>
               } @else { — }
             </td>
             <td class="numerique">{{ a.prixVente | number: '1.0-0' }} F</td>

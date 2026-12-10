@@ -28,6 +28,7 @@ import tg.parcauto.api.examen.epreuve.TypeExamen;
 import tg.parcauto.api.examen.epreuve.TypeQuestion;
 import tg.parcauto.api.examen.personne.Eleve;
 import tg.parcauto.api.examen.personne.EleveRepository;
+import tg.parcauto.api.examen.structure.Etablissement;
 import tg.parcauto.api.examen.structure.Matiere;
 import tg.parcauto.api.examen.structure.StructureService;
 import tg.parcauto.api.parc.document.StockageFichierService;
@@ -91,6 +92,7 @@ public class PassationService {
     private final PhotoCopieRepository photos;
     private final InscriptionRepository inscriptions;
     private final CertificatRepository certificats;
+    private final tg.parcauto.api.examen.correction.CorrectionRepository corrections;
     private final SecureRandom hasard = new SecureRandom();
 
     // ================================================================ vues et requetes
@@ -103,7 +105,9 @@ public class PassationService {
                               /** Entrainement : numero de l'essai, nouvel essai possible, meilleure note. */
                               int tentative, boolean peutRecommencer, BigDecimal meilleureNote,
                               /** Certificat de reussite a telecharger. */
-                              boolean certificat) {
+                              boolean certificat,
+                              /** Copie remise, pas encore corrigee, examen ouvert : l'eleve peut la reprendre. */
+                              boolean peutModifier) {
     }
 
     public record QuestionEleve(Long id, int numero, TypeQuestion type, String enonce, BigDecimal points,
@@ -121,7 +125,8 @@ public class PassationService {
                             List<QuestionEleve> questions, List<ReponseEnregistree> reponses) {
     }
 
-    public record Commencer(@Size(max = 8) String code, @Size(max = 6) String codeSalle) {
+    /** reprendre : demande explicite de l'eleve (« Modifier ma copie ») pour rouvrir une copie remise. */
+    public record Commencer(@Size(max = 8) String code, @Size(max = 6) String codeSalle, boolean reprendre) {
     }
 
     public record ReponseEnvoi(@NotNull Long questionId, JsonNode valeur, Instant reponduLe) {
@@ -190,12 +195,37 @@ public class PassationService {
                     x.getFin(), x.getDureeMinutes(), dureeEffective(x, e), x.getCodeAcces() != null, etat,
                     c == null ? null : c.getId(), note, x.getNoteSur(), questions.countByExamenId(x.getId()),
                     x.isEntreeQr(), resultat, c == null ? 0 : c.getTentative(), recommencer,
-                    c == null ? null : meilleure(c), c != null && avecCertificat.contains(c.getId())));
+                    c == null ? null : meilleure(c), c != null && avecCertificat.contains(c.getId()),
+                    c != null && modifiable(c, x, maintenant)));
         }
         return vues;
     }
 
     // ================================================================ commencer, reprendre
+
+    /** Code d'acces et code de la salle (QR), exiges pour commencer comme pour reprendre une copie remise. */
+    private void verifierEntree(Examen x, Long eleveId, Commencer demande) {
+        if (x.getCodeAcces() != null) {
+            String cle = "examen-code:" + eleveId;
+            limiteur.verifier(cle, 10, Duration.ofMinutes(10), "Trop de codes faux : patientez quelques minutes");
+            String saisi = demande == null || demande.code() == null ? "" : demande.code().trim().toUpperCase(Locale.ROOT);
+            if (!java.security.MessageDigest.isEqual(saisi.getBytes(), x.getCodeAcces().getBytes())) {
+                limiteur.noter(cle);
+                throw new BusinessException("Code d'acces incorrect : demandez-le a votre surveillant");
+            }
+        }
+        if (x.isEntreeQr()) {
+            // En salle : le code change toutes les 30 s sur l'ecran du surveillant ; il ne se transmet pas a distance.
+            String cle = "examen-salle:" + eleveId;
+            limiteur.verifier(cle, 10, Duration.ofMinutes(10), "Trop de codes faux : patientez quelques minutes");
+            String saisi = demande == null || demande.codeSalle() == null ? "" : demande.codeSalle().trim();
+            if (x.getSecretQr() == null || !codesQr.codeValide(x.getSecretQr(), saisi)) {
+                limiteur.noter(cle);
+                throw new BusinessException("Code de la salle incorrect ou expire : scannez le code affiche par le surveillant");
+            }
+        }
+    }
+
 
     public Passation commencer(Long eleveId, Long examenId, Commencer demande) {
         Eleve e = eleve(eleveId);
@@ -210,6 +240,12 @@ public class PassationService {
         BigDecimal meilleure = null;
         if (existante != null) {
             if (existante.getStatut() != StatutCopie.REMISE) {
+                return passation(existante, x, e);
+            }
+            if (demande != null && demande.reprendre() && modifiable(existante, x, Instant.now())) {
+                // Reprendre une copie remise demande les memes codes qu'au depart : sinon on la modifierait hors de la salle.
+                verifierEntree(x, eleveId, demande);
+                rouvrir(existante);
                 return passation(existante, x, e);
             }
             if (x.getType() != TypeExamen.ENTRAINEMENT) {
@@ -230,25 +266,7 @@ public class PassationService {
         if (maintenant.isBefore(x.getDebut())) {
             throw new BusinessException("Cet examen n'a pas encore commence");
         }
-        if (x.getCodeAcces() != null) {
-            String cle = "examen-code:" + eleveId;
-            limiteur.verifier(cle, 10, Duration.ofMinutes(10), "Trop de codes faux : patientez quelques minutes");
-            String saisi = demande == null || demande.code() == null ? "" : demande.code().trim().toUpperCase(Locale.ROOT);
-            if (!java.security.MessageDigest.isEqual(saisi.getBytes(), x.getCodeAcces().getBytes())) {
-                limiteur.noter(cle);
-                throw new BusinessException("Code d'acces incorrect : demandez-le a votre surveillant");
-            }
-        }
-        if (x.isEntreeQr()) {
-            // En salle : le code change toutes les 30 s sur l'ecran du surveillant ; il ne se transmet pas a distance.
-            String cle = "examen-salle:" + eleveId;
-            limiteur.verifier(cle, 10, Duration.ofMinutes(10), "Trop de codes faux : patientez quelques minutes");
-            String saisi = demande == null || demande.codeSalle() == null ? "" : demande.codeSalle().trim();
-            if (x.getSecretQr() == null || !codesQr.codeValide(x.getSecretQr(), saisi)) {
-                limiteur.noter(cle);
-                throw new BusinessException("Code de la salle incorrect ou expire : scannez le code affiche par le surveillant");
-            }
-        }
+        verifierEntree(x, eleveId, demande);
         List<Question> qs = questions.findByExamenIdOrderByOrdreAsc(examenId);
         if (qs.isEmpty()) {
             throw new BusinessException("Cet examen n'a pas encore de questions");
@@ -290,6 +308,32 @@ public class PassationService {
             throw new BusinessException("Votre copie vient d'etre ouverte : rechargez la page");
         }
         return passation(c, x, e);
+    }
+
+    /**
+     * Une copie remise peut etre reprise tant qu'elle n'est pas corrigee : examen ouvert, temps de l'eleve
+     * non ecoule, remise faite par l'eleve (pas d'office), aucune correction commencee par un correcteur.
+     * La note calculee a la remise (questions automatiques) ne verrouille pas : elle est recalculee a la
+     * nouvelle remise. La reprise se demande explicitement (Commencer.reprendre).
+     */
+    boolean modifiable(Copie c, Examen x, Instant maintenant) {
+        return c.getStatut() == StatutCopie.REMISE && x.getType() != TypeExamen.ENTRAINEMENT
+                && x.getStatut() == StatutExamen.PUBLIE && !x.isNotesPubliees()
+                && maintenant.isBefore(x.getFin()) && maintenant.isBefore(c.getFinPrevue())
+                // Verrouillee des qu'un correcteur a commence ; la note automatique (QCM...) n'est pas une correction.
+                && !c.isRemiseAuto() && corrections.findByCopieIdOrderByTourAsc(c.getId()).isEmpty();
+    }
+
+    private void rouvrir(Copie c) {
+        c.setStatut(StatutCopie.EN_COURS);
+        c.setRemiseLe(null);
+        c.setMotifRemise(null);
+        c.setEtatCorrection(null);
+        c.setNote(null);
+        c.setPointsAuto(null);
+        c.setACorriger(false);
+        noter(c, "srv-reprise-" + System.nanoTime(), "REPRISE", Instant.now(), "Copie reprise par l'eleve avant correction");
+        copies.saveAndFlush(c);
     }
 
     /** Meilleure note de l'eleve sur ses essais (entrainement), copie courante comprise. */
@@ -497,7 +541,13 @@ public class PassationService {
     public void remettreDOffice(Long copieId) {
         Copie c = copies.findById(copieId).orElseThrow();
         if (c.getStatut() != StatutCopie.REMISE) {
-            remettre(c, examens.findById(c.getExamenId()).orElseThrow(), true, "Temps ecoule (remise par le serveur)");
+            Examen x = examens.findById(c.getExamenId()).orElseThrow();
+            // Copie deja remise par l'eleve puis reprise sans etre renvoyee : elle reste une remise volontaire.
+            if (incidents.existsByCopieIdAndType(c.getId(), "REPRISE")) {
+                remettre(c, x, false, "Copie reprise, renvoyee telle quelle a la fin du temps");
+            } else {
+                remettre(c, x, true, "Temps ecoule (remise par le serveur)");
+            }
         }
     }
 
@@ -534,7 +584,7 @@ public class PassationService {
         c.setRemiseLe(Instant.now());
         c.setRemiseAuto(auto);
         c.setMotifRemise(motif);
-        noter(c, "srv-remise", "REMISE", Instant.now(), auto ? motif : "Remise par l'eleve");
+        noter(c, "srv-remise-" + c.getRemiseLe().toEpochMilli(), "REMISE", c.getRemiseLe(), auto ? motif : "Remise par l'eleve");
     }
 
     private void noter(Copie c, String cle, String type, Instant le, String detail) {
@@ -642,13 +692,17 @@ public class PassationService {
     // ================================================================ resultat publie
 
     public record LigneResultat(int numero, TypeQuestion type, String enonce, BigDecimal pointsMax, BigDecimal points,
-                                String commentaire, String votreReponse, String bonneReponse, String explication) {
+                                String commentaire, String votreReponse, String bonneReponse, String explication,
+                                /** Images des choix (A, B...) pour le PDF ; absentes du JSON pour garder l'ecran leger. */
+                                @com.fasterxml.jackson.annotation.JsonIgnore List<String> images) {
     }
 
     public record Resultat(Long copieId, String titre, String matiere, TypeExamen type, BigDecimal note,
                            BigDecimal noteSur, Instant publieesLe, boolean corrigeVisible, BigDecimal moyenne,
                            BigDecimal noteMin, BigDecimal noteMax, int notes, List<LigneResultat> questions,
-                           int tentative, BigDecimal meilleureNote, boolean certificat) {
+                           int tentative, BigDecimal meilleureNote, boolean certificat,
+                           /** Examen termine : la copie corrigee se telecharge en PDF. */
+                           boolean telechargeable) {
     }
 
     /** Copie corrigee, visible par l'eleve une fois les notes publiees ; le corrige seulement si le prof l'a permis. */
@@ -677,7 +731,10 @@ public class PassationService {
                     r == null ? null : RenduReponse.eleve(q.getType(), d,
                             r.getValeur() == null ? null : ContenuQuestion.lire(r.getValeur()), r.getFichierNom()),
                     corrige ? RenduReponse.attendue(q.getType(), d) : null,
-                    corrige ? q.getExplication() : null));
+                    corrige ? q.getExplication() : null,
+                    d.path("choix").findValuesAsText("image").isEmpty() ? List.of()
+                            : java.util.stream.StreamSupport.stream(d.path("choix").spliterator(), false)
+                                    .map(ch -> ch.path("image").asText(null)).toList()));
         }
         List<BigDecimal> notes = copies.findByExamenId(x.getId()).stream().map(Copie::getNote)
                 .filter(Objects::nonNull).toList();
@@ -688,7 +745,28 @@ public class PassationService {
                 notes.stream().min(BigDecimal::compareTo).orElse(null),
                 notes.stream().max(BigDecimal::compareTo).orElse(null), notes.size(), lignes,
                 c.getTentative(), meilleure(c),
-                certificats.findByCopieId(c.getId()).filter(z -> !z.isRevoque()).isPresent());
+                certificats.findByCopieId(c.getId()).filter(z -> !z.isRevoque()).isPresent(), termine(x));
+    }
+
+    /** PDF de la copie corrigee, une fois les notes visibles et l'examen termine. */
+    @Transactional(readOnly = true)
+    public byte[] copiePdf(Long eleveId, Long copieId) {
+        Resultat r = resultat(eleveId, copieId);
+        if (!r.telechargeable()) {
+            throw new BusinessException("Votre copie sera telechargeable a la fin de l'examen");
+        }
+        Copie c = copie(eleveId, copieId);
+        Eleve e = eleve(eleveId);
+        Etablissement etab = structure.etablissement(e.getEtablissementId());
+        String classe = e.getClasseId() == null ? null : structure.classe(e.getClasseId()).getNom();
+        return tg.parcauto.api.examen.bilan.PdfExamen.copie(new tg.parcauto.api.examen.bilan.PdfExamen.DonneesCopie(
+                etab.getNom(), etab.getAdresse(),
+                etab.getLogoBase64() == null ? null : java.util.Base64.getDecoder().decode(etab.getLogoBase64()),
+                e.nomComplet(), e.getMatricule(), classe, r));
+    }
+
+    private static boolean termine(Examen x) {
+        return x.getStatut() == StatutExamen.CLOS || Instant.now().isAfter(x.getFin());
     }
 
     // ================================================================ outils

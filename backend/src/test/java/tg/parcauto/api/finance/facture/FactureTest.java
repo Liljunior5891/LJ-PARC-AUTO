@@ -35,6 +35,20 @@ class FactureTest {
     }
 
     @Test
+    @DisplayName("Facture d'une recette encaissee : le TTC reste exactement le montant recu")
+    void ttcDuMontantRecu() {
+        // 900 000 TTC a 18 % : HT 762 711,86, dont la TVA recalculee donnerait 899 999,99.
+        Facture f = facture("762711.86", "1");
+        assertThat(f.getMontantTtc()).isEqualByComparingTo("899999.99");
+
+        f.ajusterAuTtc(new BigDecimal("900000"));
+
+        assertThat(f.getMontantTtc()).isEqualByComparingTo("900000");
+        assertThat(f.getMontantHt()).isEqualByComparingTo("762711.86");
+        assertThat(f.getMontantTva()).isEqualByComparingTo("137288.14");
+    }
+
+    @Test
     @DisplayName("Le pied de facture est calcule a partir des lignes")
     void calculDuPied() {
         Facture f = facture("1200000", "2");

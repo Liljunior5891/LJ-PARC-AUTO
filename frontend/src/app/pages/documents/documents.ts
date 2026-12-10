@@ -19,10 +19,11 @@ import { OperationService } from '../../core/operation/operation.service';
 import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
 import { SaisieNombre } from '../../shared/saisie-nombre';
+import { PieceJointe } from '../../shared/piece-jointe';
 
 @Component({
   selector: 'app-documents',
-  imports: [SaisieNombre, SuiteListe, FormsModule, ReactiveFormsModule, Modale, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, SuiteListe, FormsModule, ReactiveFormsModule, Modale, VALIDATION_FORMULAIRE, PieceJointe],
   templateUrl: './documents.html'
 })
 export class Documents implements OnInit {
@@ -107,11 +108,6 @@ export class Documents implements OnInit {
     this.formulaireVisible.update((visible) => !visible);
     this.erreur.set(null);
     this.succes.set(null);
-  }
-
-  fichierChoisi(evenement: Event): void {
-    const entree = evenement.target as HTMLInputElement;
-    this.fichier = entree.files?.[0] ?? null;
   }
 
   enregistrer(): void {

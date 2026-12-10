@@ -50,6 +50,7 @@
   <!-- Parc d'entreprises. -->
   <div class="cartes-apercu entreprises">
     <a class="carte-apercu bleu" routerLink="/plateforme/entreprises">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="immeuble" /></span>
       <span class="textes">
         <span class="libelle">Entreprises</span>
         <strong>{{ d.entreprises }}</strong>
@@ -57,6 +58,7 @@
       </span>
     </a>
     <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
       <span class="textes">
         <span class="libelle">Payantes</span>
         <strong>{{ d.payantes }}</strong>
@@ -65,6 +67,7 @@
       <span class="jauge"><i [style.width.%]="part(d.payantes)"></i></span>
     </div>
     <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
       <span class="textes">
         <span class="libelle">En essai</span>
         <strong>{{ d.enEssai }}</strong>
@@ -73,6 +76,7 @@
       <span class="jauge"><i [style.width.%]="part(d.enEssai)"></i></span>
     </div>
     <a class="carte-apercu orange" routerLink="/plateforme/abonnements/echeances" [class.calme]="!(d.aRenouveler + d.enGrace)">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="calendrier" /></span>
       <span class="textes">
         <span class="libelle">A renouveler / en grace</span>
         <strong>{{ d.aRenouveler }} / {{ d.enGrace }}</strong>
@@ -80,6 +84,7 @@
       </span>
     </a>
     <a class="carte-apercu rouge" routerLink="/plateforme/abonnements/echeances" [class.calme]="!d.expirees && !d.suspendues">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="cadenas" /></span>
       <span class="textes">
         <span class="libelle">Lecture seule / suspendues</span>
         <strong>{{ d.expirees }} / {{ d.suspendues }}</strong>
@@ -87,6 +92,7 @@
       </span>
     </a>
     <div class="carte-apercu violet">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span>
       <span class="textes">
         <span class="libelle">Utilisateurs</span>
         <strong>{{ d.utilisateurs }}</strong>

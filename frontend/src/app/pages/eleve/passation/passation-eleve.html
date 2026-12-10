@@ -90,21 +90,28 @@
             <div class="reponse">
               @switch (q.type) {
                 @case ('QCM_UNIQUE') {
-                  @for (ch of q.contenu.choix; track ch.id) {
-                    <label class="choix" [class.coche]="valeur(q) === ch.id">
-                      <input type="radio" [name]="'q' + q.id" [checked]="valeur(q) === ch.id" [disabled]="!active || estClose(q)"
-                             (change)="repondre(q, ch.id)" /> <span>{{ ch.texte }}</span>
-                    </label>
-                  }
+                  <div class="liste-choix" [class.en-images]="enImages(q)">
+                    @for (ch of q.contenu.choix; track ch.id; let i = $index) {
+                      <label class="choix" [class.coche]="valeur(q) === ch.id">
+                        <input type="radio" [name]="'q' + q.id" [checked]="valeur(q) === ch.id" [disabled]="!active || estClose(q)"
+                               (change)="repondre(q, ch.id)" />
+                        @if (ch.image) { <img [src]="ch.image" [alt]="ch.texte || 'Image ' + (ch.lettre ?? lettre(i))" draggable="false" /> }
+                        <span>{{ ch.texte || (ch.image ? 'Image ' + (ch.lettre ?? lettre(i)) : '') }}</span>
+                      </label>
+                    }
+                  </div>
                 }
                 @case ('QCM_MULTIPLE') {
                   <p class="aide">{{ q.contenu.nombreBonnes }} bonne{{ (q.contenu.nombreBonnes ?? 0) > 1 ? 's' : '' }} reponse{{ (q.contenu.nombreBonnes ?? 0) > 1 ? 's' : '' }}</p>
-                  @for (ch of q.contenu.choix; track ch.id) {
-                    <label class="choix" [class.coche]="coche(q, ch.id)">
-                      <input type="checkbox" [checked]="coche(q, ch.id)" [disabled]="!active || estClose(q)" (change)="cocherMultiple(q, ch.id)" />
-                      <span>{{ ch.texte }}</span>
-                    </label>
-                  }
+                  <div class="liste-choix" [class.en-images]="enImages(q)">
+                    @for (ch of q.contenu.choix; track ch.id; let i = $index) {
+                      <label class="choix" [class.coche]="coche(q, ch.id)">
+                        <input type="checkbox" [checked]="coche(q, ch.id)" [disabled]="!active || estClose(q)" (change)="cocherMultiple(q, ch.id)" />
+                        @if (ch.image) { <img [src]="ch.image" [alt]="ch.texte || 'Image ' + (ch.lettre ?? lettre(i))" draggable="false" /> }
+                        <span>{{ ch.texte || (ch.image ? 'Image ' + (ch.lettre ?? lettre(i)) : '') }}</span>
+                      </label>
+                    }
+                  </div>
                 }
                 @case ('VRAI_FAUX') {
                   <div class="vrai-faux">

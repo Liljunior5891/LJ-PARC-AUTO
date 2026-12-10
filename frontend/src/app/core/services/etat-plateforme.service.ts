@@ -109,10 +109,13 @@ export class EtatPlateformeService {
   readonly versionVue = signal<string | null>(lire(CLE_VERSION_VUE));
   private minuterie?: ReturnType<typeof setInterval>;
 
+  /** Vrai quand le serveur sert un autre build que celui de cet onglet (deploiement depuis l'ouverture). */
+  readonly nouveauBuild = signal(false);
+
   /** Une version plus recente que celle chargee demande un rechargement. */
   readonly rechargementPropose = computed(() => {
     const v = this.version();
-    return !!v && v.rechargement && this.versionAuChargement !== undefined && v.numero !== this.versionAuChargement;
+    return this.nouveauBuild() || (!!v && v.rechargement && this.versionAuChargement !== undefined && v.numero !== this.versionAuChargement);
   });
 
   /** Nouveautes pas encore lues par cet utilisateur sur ce navigateur. */
@@ -136,6 +139,7 @@ export class EtatPlateformeService {
   }
 
   actualiser(): void {
+    this.verifierBuild();
     this.http.get<EtatPlateforme>(`${environment.apiUrl}/public/etat-plateforme`).subscribe({
       next: (e) => {
         this.maintenances.set(e.maintenances);
@@ -159,6 +163,26 @@ export class EtatPlateformeService {
       },
       error: () => undefined
     });
+  }
+
+  /**
+   * Compare le script principal de cet onglet a celui de l'index.html servi (jamais en cache) :
+   * un nom d'empreinte different signifie qu'un deploiement a eu lieu depuis l'ouverture.
+   */
+  private verifierBuild(): void {
+    const charge = scriptPrincipal(document.documentElement.innerHTML);
+    if (!charge || this.nouveauBuild()) {
+      return;
+    }
+    fetch('/index.html', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((html) => {
+        const servi = scriptPrincipal(html);
+        if (servi && servi !== charge) {
+          this.nouveauBuild.set(true);
+        }
+      })
+      .catch(() => undefined);
   }
 
   signaler(m: MaintenanceRencontree): void {
@@ -250,4 +274,9 @@ function ecrire(cle: string, valeur: string): void {
   } catch {
     // Stockage indisponible (navigation privee) : les nouveautes se remontreront.
   }
+}
+
+/** Nom du script principal a empreinte (main-XXXXXXXX.js) ; null en developpement, ou il n'en porte pas. */
+export function scriptPrincipal(html: string): string | null {
+  return /src="\/?(main-[A-Z0-9]{8}\.js)"/.exec(html)?.[1] ?? null;
 }

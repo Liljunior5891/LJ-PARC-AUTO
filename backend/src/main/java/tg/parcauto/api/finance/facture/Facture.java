@@ -109,6 +109,15 @@ public class Facture extends BaseEntity {
         this.montantTtc = this.montantHt.add(this.montantTva);
     }
 
+    /**
+     * Facture nee d'un encaissement : le total est le montant recu. Le HT, arrondi au centime,
+     * reste celui des lignes ; la TVA prend l'ecart, sans quoi le total derive d'un centime.
+     */
+    public void ajusterAuTtc(BigDecimal ttc) {
+        this.montantTtc = ttc.setScale(2, RoundingMode.HALF_UP);
+        this.montantTva = this.montantTtc.subtract(this.montantHt);
+    }
+
     public BigDecimal montantPaye() {
         return paiements.stream()
                 .map(Paiement::getMontant)

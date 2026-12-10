@@ -242,7 +242,7 @@ public class PersonnesExamenService {
     public List<EleveVue> eleves(Long etablissementId, Long classeId, PerimetreExamen.Perimetre pe) {
         List<Eleve> liste = eleves.findByEtablissementIdOrderByNomAscPrenomAsc(etablissementId).stream()
                 .filter(e -> classeId == null || classeId.equals(e.getClasseId()))
-                .filter(e -> pe.tout() || (e.getClasseId() != null && pe.classes().contains(e.getClasseId())))
+                .filter(e -> pe.admin() || (e.getClasseId() != null && pe.classes().contains(e.getClasseId())))
                 .toList();
         Map<Long, Classe> classes = structure.classesParId(liste.stream().map(Eleve::getClasseId)
                 .filter(Objects::nonNull).collect(Collectors.toSet()));

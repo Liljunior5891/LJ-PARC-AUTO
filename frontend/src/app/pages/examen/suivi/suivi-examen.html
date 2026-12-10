@@ -2,7 +2,7 @@
   <div>
     <a class="retour" [routerLink]="['/examen/examens', suivi()?.examenId]">← Examen</a>
     <h1>Suivi des copies @if (suivi(); as s) { <span class="phase" [class]="'phase ' + s.phase">{{ libellesPhase[s.phase] }}</span> }</h1>
-    <p class="sous-titre">{{ suivi()?.titre }} · actualise toutes les 10 secondes</p>
+    <p class="sous-titre">{{ suivi()?.titre }} · en direct</p>
   </div>
   <div class="actions-entete">
     @if (suivi()?.entreeQr && peutAgir) {
@@ -18,29 +18,51 @@
 @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 
 @if (suivi(); as s) {
-  <div class="chiffres">
-    <div><strong>{{ s.attendus }}</strong><span>eleves attendus</span></div>
-    <div><strong>{{ s.enCours }}</strong><span>composent</span></div>
-    <div [class.alerte]="s.verrouillees > 0"><strong>{{ s.verrouillees }}</strong><span>copies bloquees</span></div>
-    <div><strong>{{ s.remises }}</strong><span>copies remises</span></div>
-    <div><strong>{{ s.attendus - s.commences }}</strong><span>pas commence</span></div>
+  <div class="cartes-apercu cinq">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span>
+      <span class="textes"><span class="libelle">Attendus</span><strong>{{ s.attendus }}</strong>
+      <small>eleves</small></span>
+    </div>
+    <div class="carte-apercu vert" [class.calme]="!s.enCours">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="crayon" /></span>
+      <span class="textes"><span class="libelle">Composent</span><strong>{{ s.enCours }}</strong>
+      <small>en ce moment</small></span>
+    </div>
+    <div class="carte-apercu rouge" [class.calme]="!s.verrouillees">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="cadenas" /></span>
+      <span class="textes"><span class="libelle">Bloquees</span><strong>{{ s.verrouillees }}</strong>
+      <small>copies</small></span>
+    </div>
+    <div class="carte-apercu violet" [class.calme]="!s.remises">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
+      <span class="textes"><span class="libelle">Remises</span><strong>{{ s.remises }}</strong>
+      <small>copies</small></span>
+    </div>
+    <div class="carte-apercu orange" [class.calme]="s.attendus === s.commences">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
+      <span class="textes"><span class="libelle">Pas commence</span><strong>{{ s.attendus - s.commences }}</strong>
+      <small>eleves</small></span>
+    </div>
   </div>
 
   <div class="carte barre-filtres">
     <div class="filtres-ligne">
       <input class="recherche" type="search" placeholder="Eleve, matricule, classe..." aria-label="Recherche"
              [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
-      <select aria-label="Etat" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
-        <option value="">Tous les etats</option>
-        @for (e of etats(); track e) { <option [value]="e">{{ libellesEtat[e] }}</option> }
-      </select>
+      <div class="filtre">
+        <select aria-label="Etat" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
+          <option value="">Tous les etats</option>
+          @for (e of etats(); track e) { <option [value]="e">{{ libellesEtat[e] }}</option> }
+        </select>
+      </div>
     </div>
   </div>
 
   <div class="carte">
     <div class="tableau-conteneur">
       <table class="tableau">
-        <thead><tr><th>Eleve</th><th>Etat</th><th>Temps</th><th>Sorties</th><th>Points auto</th><th></th></tr></thead>
+        <thead><tr><th>Eleve</th><th>Etat</th><th>Temps</th><th>Sorties</th>@if (peutCorriger) { <th>Points auto</th> }<th></th></tr></thead>
         <tbody>
           @for (l of lignes(); track l.eleveId) {
             <tr [class.ligne-alerte]="l.etat === 'VERROUILLEE'">
@@ -64,7 +86,9 @@
               </td>
               <td [class.alerte-texte]="l.sorties > s.sortiesTolerees">{{ l.sorties }} / {{ s.sortiesTolerees }}
                 @if (l.incidents) { <small class="sous-ligne">{{ l.incidents }} evenement(s)</small> }</td>
-              <td>{{ l.pointsAuto ?? '—' }}@if (l.aCorriger) { <small class="sous-ligne">+ questions a corriger</small> }</td>
+              @if (peutCorriger) {
+                <td>{{ l.pointsAuto ?? '—' }}@if (l.aCorriger) { <small class="sous-ligne">+ questions a corriger</small> }</td>
+              }
               <td class="actions-ligne">
                 @if (l.copieId) {
                   <button class="bouton secondaire petit" type="button" (click)="ouvrirJournal(l)">Journal</button>

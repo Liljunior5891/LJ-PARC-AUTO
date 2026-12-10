@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { OperationService } from '../../../core/operation/operation.service';
 import { CertificatVue, EtatCorrection, LIBELLES_ETAT_CORRECTION, LigneCorrection, ListeCorrection } from '../../../core/models/examen';
 import { ExamenService, telecharger } from '../../../core/services/examen.service';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 type Filtre = '' | 'MOI' | EtatCorrection;
 
@@ -15,7 +16,7 @@ type Filtre = '' | 'MOI' | EtatCorrection;
  */
 @Component({
   selector: 'app-correction-liste',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [IconeTrait, FormsModule, RouterLink, DatePipe, DecimalPipe],
   templateUrl: './correction-liste.html',
   styleUrl: './correction.scss'
 })

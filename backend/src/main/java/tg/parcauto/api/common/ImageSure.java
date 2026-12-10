@@ -61,6 +61,26 @@ public final class ImageSure {
         }
     }
 
+    /** Image ramenee a coteMax pixels sur son plus grand cote (jamais agrandie), transparence gardee. */
+    public static BufferedImage reduire(BufferedImage image, int coteMax) {
+        int cote = Math.max(image.getWidth(), image.getHeight());
+        if (cote <= coteMax) {
+            return image;
+        }
+        int l = Math.max(1, Math.round(image.getWidth() * (float) coteMax / cote));
+        int h = Math.max(1, Math.round(image.getHeight() * (float) coteMax / cote));
+        BufferedImage petite = new BufferedImage(l, h, BufferedImage.TYPE_INT_ARGB);
+        var g = petite.createGraphics();
+        try {
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(image, 0, 0, l, h, null);
+        } finally {
+            g.dispose();
+        }
+        return petite;
+    }
+
     /** Image re-encodee en PNG, sans metadonnees. */
     public static byte[] enPng(BufferedImage image) {
         BufferedImage propre = image;

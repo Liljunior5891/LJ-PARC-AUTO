@@ -254,6 +254,15 @@ export class PassationEleve implements OnInit, OnDestroy {
     this.repondre(q, actuel.includes(id) ? actuel.filter((x) => x !== id) : [...actuel, id]);
   }
 
+  /** Question dont au moins un choix est une image : affichee en grille de vignettes. */
+  enImages(q: QuestionEleve): boolean {
+    return !!q.contenu.choix?.some((c) => !!c.image);
+  }
+
+  lettre(i: number): string {
+    return String.fromCharCode(65 + i);
+  }
+
   coche(q: QuestionEleve, id: string): boolean {
     return ((this.valeur(q) as string[] | null) ?? []).includes(id);
   }

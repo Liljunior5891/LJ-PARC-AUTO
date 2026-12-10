@@ -16,7 +16,8 @@ type Edition =
   | { quoi: 'periode'; id: number }
   | { quoi: 'filiere'; id: number | null }
   | { quoi: 'classe'; id: number | null }
-  | { quoi: 'matiere'; id: number | null };
+  | { quoi: 'matiere'; id: number | null }
+  | { quoi: 'coefficients'; id: number };
 
 /**
  * Structure de l'institution, etablissement par etablissement : annees
@@ -29,7 +30,7 @@ type Edition =
   styleUrl: './structure-examen.scss'
 })
 export class StructureExamen {
-  private readonly service = inject(ExamenService);
+  readonly service = inject(ExamenService);
   private readonly selecteur = viewChild(SelecteurEtablissement);
 
   readonly etablissement = signal<Etablissement | null>(null);
@@ -40,6 +41,10 @@ export class StructureExamen {
   readonly erreurFormulaire = signal<string | null>(null);
   readonly enCours = signal(false);
   readonly edition = signal<Edition | null>(null);
+  /** Change apres un envoi de logo, pour que le navigateur recharge l'image. */
+  readonly versionLogo = signal('');
+  /** Coefficients saisis pour la classe en cours : vide = celui de l'etablissement. */
+  coefs: Record<number, number | null> = {};
 
   /** Champs de la fenetre d'edition, communs a toutes les fiches. */
   f: {
@@ -123,6 +128,47 @@ export class StructureExamen {
     this.ouvrir({ quoi: 'matiere', id: m.id }, { nom: m.nom, code: m.code ?? '', coefficient: m.coefficient, actif: m.actif });
   }
 
+  modifierCoefficients(c: Classe): void {
+    this.coefs = { ...c.coefficients };
+    this.ouvrir({ quoi: 'coefficients', id: c.id }, { nom: c.nom });
+  }
+
+  /** Nombre de matieres dont la classe a son propre coefficient. */
+  nbCoefficients(c: Classe): number {
+    return Object.keys(c.coefficients ?? {}).length;
+  }
+
+  /** Le logo est envoye des sa selection. */
+  choisirLogo(evenement: Event): void {
+    const champ = evenement.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    const e = this.etablissement();
+    champ.value = '';
+    if (!fichier || !e) {
+      return;
+    }
+    this.erreur.set(null);
+    this.service.televerserLogo(e.id, fichier).subscribe({
+      next: (maj) => this.majLogo(maj),
+      error: (err) => this.erreur.set(err?.error?.message ?? 'Envoi du logo impossible.')
+    });
+  }
+
+  retirerLogo(): void {
+    const e = this.etablissement();
+    if (e) {
+      this.service.supprimerLogo(e.id).subscribe({
+        next: (maj) => this.majLogo(maj),
+        error: (err) => this.erreur.set(err?.error?.message ?? 'Retrait du logo impossible.')
+      });
+    }
+  }
+
+  private majLogo(maj: Etablissement): void {
+    this.etablissement.set(maj);
+    this.versionLogo.set(String(Date.now()));
+  }
+
   private ouvrir(e: Edition, valeurs: Partial<StructureExamen['f']> = {}): void {
     this.f = { ...this.vide(), ...valeurs };
     this.erreurFormulaire.set(null);
@@ -132,7 +178,8 @@ export class StructureExamen {
   titreEdition(e: Edition): string {
     const nouveau = 'id' in e && e.id === null;
     const noms: Record<Edition['quoi'], string> = {
-      etablissement: 'etablissement', annee: 'annee scolaire', periode: 'periode', filiere: 'filiere', classe: 'classe', matiere: 'matiere'
+      etablissement: 'etablissement', annee: 'annee scolaire', periode: 'periode', filiere: 'filiere', classe: 'classe', matiere: 'matiere',
+      coefficients: 'coefficients de ' + this.f.nom
     };
     return (nouveau ? 'Nouvel(le) ' : 'Modifier : ') + noms[e.quoi];
   }
@@ -173,6 +220,16 @@ export class StructureExamen {
         appel = this.service.enregistrerMatiere(e.id, { etablissementId: etab!.id, nom: f.nom, code: f.code,
           coefficient: Number(f.coefficient) || 1, actif: f.actif });
         break;
+      case 'coefficients': {
+        const propres: Record<number, number> = {};
+        for (const [id, v] of Object.entries(this.coefs)) {
+          if (v !== null && v !== undefined && String(v) !== '') {
+            propres[Number(id)] = Number(v);
+          }
+        }
+        appel = this.service.modifierCoefficients(e.id, propres);
+        break;
+      }
     }
     this.enCours.set(true);
     appel.subscribe({

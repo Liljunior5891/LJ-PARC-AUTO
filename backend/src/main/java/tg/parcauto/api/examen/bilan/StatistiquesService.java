@@ -79,7 +79,7 @@ public class StatistiquesService {
 
     public Statistiques statistiques(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
         Examen x = examens.examen(examenId);
-        if (!perimetre.voit(pe, x, utilisateurId)) {
+        if (!perimetre.peutCorriger(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Cet examen ne fait pas partie de vos cours");
         }
         List<Copie> remises = copies.findByExamenId(examenId).stream()

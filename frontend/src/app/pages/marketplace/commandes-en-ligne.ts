@@ -15,9 +15,11 @@ const RAFRAICHISSEMENT_MS = 30_000;
  * Commandes passees dans la boutique en ligne : confirmation, preparation,
  * livraison ou retrait, paiement, annulation.
  */
+import { IconeTrait } from '../../shared/icone-trait';
+
 @Component({
   selector: 'app-commandes-en-ligne',
-  imports: [SuiteListe, FormsModule, DecimalPipe, DatePipe, LowerCasePipe, Modale, RouterLink],
+  imports: [IconeTrait, SuiteListe, FormsModule, DecimalPipe, DatePipe, LowerCasePipe, Modale, RouterLink],
   templateUrl: './commandes-en-ligne.html',
   styleUrl: './marketplace.scss'
 })

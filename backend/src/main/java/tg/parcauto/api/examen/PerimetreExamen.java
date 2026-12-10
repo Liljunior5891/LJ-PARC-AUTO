@@ -112,6 +112,11 @@ public class PerimetreExamen {
         return pe.admin() || estAuteurOuEnseignant(pe, e, utilisateurId);
     }
 
+    /** Le prof a cree l'examen ou en enseigne la matiere dans ses classes (sans les droits d'admin, surveillant, correcteur). */
+    public boolean enseigne(Perimetre pe, Examen e, Long utilisateurId) {
+        return estAuteurOuEnseignant(pe, e, utilisateurId);
+    }
+
     private static boolean estAuteurOuEnseignant(Perimetre pe, Examen e, Long utilisateurId) {
         if (pe.profId() == null) {
             return false;

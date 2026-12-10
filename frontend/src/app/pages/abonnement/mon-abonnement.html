@@ -138,8 +138,8 @@
         </select></div>
       <div class="champ"><label for="ma-ref">Reference de la transaction</label>
         <input id="ma-ref" [(ngModel)]="reference" maxlength="100" placeholder="N° de transaction, de bordereau..." /></div>
-      <div class="champ"><label for="ma-preuve">Preuve (capture, recu)</label>
-        <input id="ma-preuve" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" (change)="choisirPreuve($event)" /></div>
+      <div class="champ champ-pleine">
+        <app-piece-jointe libelle="Preuve du paiement (capture, reçu)" [fichier]="preuve" (fichierChange)="preuve = $event" /></div>
       <div class="champ"><label for="ma-note">Note pour la plateforme</label>
         <input id="ma-note" [(ngModel)]="note" maxlength="500" /></div>
     </div>

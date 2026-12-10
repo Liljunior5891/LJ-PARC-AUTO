@@ -30,6 +30,27 @@ class ContenuQuestionTest {
     }
 
     @Test
+    void choixEnImages() throws Exception {
+        java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4, 4, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", png);
+        String image = "data:image/png;base64," + java.util.Base64.getEncoder().encodeToString(png.toByteArray());
+        JsonNode d = valide(TypeQuestion.QCM_MULTIPLE, "{'choix':[{'id':'a','texte':'','image':'" + image
+                + "'},{'id':'b','texte':'Chat','image':'" + image + "'},{'id':'c','texte':'Chien'}],'bonnes':['a','b']}");
+        assertThat(d.get("choix").get(0).get("image").asText()).isEqualTo(image);
+        assertThat(d.get("choix").get(2).has("image")).isFalse();
+        JsonNode eleve = ContenuQuestion.pourEleve(TypeQuestion.QCM_MULTIPLE, d, List.of("c", "a", "b"));
+        assertThat(eleve.get("choix").get(1).get("image").asText()).isEqualTo(image);
+        assertThat(RenduReponse.eleve(TypeQuestion.QCM_MULTIPLE, d, j("['a','c']"), null)).contains("Image A").contains("Chien");
+
+        assertThatThrownBy(() -> valide(TypeQuestion.QCM_UNIQUE, "{'choix':[{'id':'a','texte':''},{'id':'b','texte':'x'}],'bonnes':['a']}"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("vide");
+        assertThatThrownBy(() -> valide(TypeQuestion.QCM_UNIQUE, "{'choix':[{'id':'a','texte':'','image':'data:image/svg+xml;base64,PHN2Zz4='},{'id':'b','texte':'x'}],'bonnes':['a']}"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("PNG ou JPEG");
+        assertThatThrownBy(() -> valide(TypeQuestion.QCM_UNIQUE, "{'choix':[{'id':'a','texte':'','image':'data:image/png;base64,AAAA'},{'id':'b','texte':'x'}],'bonnes':['a']}"))
+                .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
     void qcmUniqueCorrigeEtNeLaissePasVoirLaBonneReponse() throws Exception {
         JsonNode d = valide(TypeQuestion.QCM_UNIQUE,
                 "{'choix':[{'id':'a','texte':'Lome'},{'id':'b','texte':'Kara'}],'bonnes':['a']}");

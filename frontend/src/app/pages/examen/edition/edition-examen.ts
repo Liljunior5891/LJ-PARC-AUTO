@@ -25,6 +25,7 @@ import { ExamenService, telecharger } from '../../../core/services/examen.servic
 import { ResultatImportQuestions } from '../../../core/models/examen';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 /** Question en cours d'edition : tous les champs de tous les types, convertis a l'enregistrement. */
 interface QuestionSaisie {
@@ -34,7 +35,7 @@ interface QuestionSaisie {
   points: number;
   dureeSecondes: number | null;
   explication: string;
-  choix: { id: string; texte: string; bonne: boolean }[];
+  choix: { id: string; texte: string; bonne: boolean; image?: string | null }[];
   partiel: boolean;
   bonneVF: boolean | null;
   acceptees: string;
@@ -56,7 +57,7 @@ interface QuestionSaisie {
  */
 @Component({
   selector: 'app-edition-examen',
-  imports: [SaisieNombre, FormsModule, RouterLink, Modale],
+  imports: [SaisieNombre, FormsModule, RouterLink, Modale, IconeTrait],
   templateUrl: './edition-examen.html',
   styleUrl: './edition-examen.scss'
 })
@@ -344,6 +345,41 @@ export class EditionExamen implements OnInit {
     this.question.set(q);
   }
 
+  /** Image d'un choix : reduite dans le navigateur (420 px, JPEG) pour rester legere chez l'eleve. */
+  choisirImage(c: QuestionSaisie['choix'][number], evt: Event): void {
+    const champ = evt.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (!fichier) {
+      return;
+    }
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      const echelle = Math.min(1, 420 / Math.max(img.width, img.height));
+      const toile = document.createElement('canvas');
+      toile.width = Math.round(img.width * echelle);
+      toile.height = Math.round(img.height * echelle);
+      const ctx = toile.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, toile.width, toile.height);
+      ctx.drawImage(img, 0, 0, toile.width, toile.height);
+      c.image = toile.toDataURL('image/jpeg', 0.82);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      this.erreurQuestion.set('Image illisible : choisissez un PNG ou un JPEG.');
+    };
+    img.src = url;
+  }
+
+  /** Choix en images d'une question, pour les vignettes de la liste. */
+  imagesDe(x: QuestionExamen): { id: string; image: string; lettre: string; bonne: boolean }[] {
+    return (x.donnees.choix ?? []).flatMap((c, i) => c.image
+      ? [{ id: c.id, image: c.image, lettre: String.fromCharCode(65 + i), bonne: (x.donnees.bonnes ?? []).includes(c.id) }] : []);
+  }
+
   ajouterChoix(q: QuestionSaisie): void {
     q.choix.push({ id: this.nouvelId(q.choix.map((c) => c.id)), texte: '', bonne: false });
   }
@@ -391,7 +427,7 @@ export class EditionExamen implements OnInit {
     switch (q.type) {
       case 'QCM_UNIQUE':
       case 'QCM_MULTIPLE':
-        donnees = { choix: q.choix.map(({ id, texte }) => ({ id, texte })), bonnes: q.choix.filter((c) => c.bonne).map((c) => c.id),
+        donnees = { choix: q.choix.map(({ id, texte, image }) => (image ? { id, texte, image } : { id, texte })), bonnes: q.choix.filter((c) => c.bonne).map((c) => c.id),
           partiel: q.partiel };
         break;
       case 'VRAI_FAUX':
@@ -498,7 +534,8 @@ export class EditionExamen implements OnInit {
     switch (x.type) {
       case 'QCM_UNIQUE':
       case 'QCM_MULTIPLE':
-        return (d.choix ?? []).filter((c) => (d.bonnes ?? []).includes(c.id)).map((c) => c.texte).join(' ; ');
+        return (d.choix ?? []).map((c, i) => ({ c, nom: c.texte || 'Image ' + String.fromCharCode(65 + i) }))
+          .filter((x) => (d.bonnes ?? []).includes(x.c.id)).map((x) => x.nom).join(' ; ');
       case 'VRAI_FAUX':
         return d.bonne ? 'Vrai' : 'Faux';
       case 'REPONSE_COURTE':

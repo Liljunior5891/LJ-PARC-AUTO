@@ -22,15 +22,34 @@
 @if (succes()) { <div class="message succes">{{ succes() }}</div> }
 
 @if (liste(); as l) {
-  <div class="chiffres">
-    <div><strong>{{ l.copies.length }}</strong><span>copies remises</span></div>
-    <div [class.alerte]="l.aCorriger > 0"><strong>{{ l.aCorriger }}</strong><span>a corriger</span></div>
+  <div class="cartes-apercu">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="document" /></span>
+      <span class="textes"><span class="libelle">Remises</span><strong>{{ l.copies.length }}</strong>
+      <small>copies</small></span>
+    </div>
+    <div class="carte-apercu orange" [class.calme]="!l.aCorriger">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="crayon" /></span>
+      <span class="textes"><span class="libelle">A corriger</span><strong>{{ l.aCorriger }}</strong>
+      <small>copies</small></span>
+    </div>
     @if (l.doubleCorrection) {
-      <div><strong>{{ l.secondTour }}</strong><span>attendent le 2e correcteur</span></div>
-      <div [class.alerte]="l.arbitrage > 0"><strong>{{ l.arbitrage }}</strong><span>en arbitrage</span></div>
+    <div class="carte-apercu violet" [class.calme]="!l.secondTour">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span>
+      <span class="textes"><span class="libelle">2e correcteur</span><strong>{{ l.secondTour }}</strong>
+      <small>en attente</small></span>
+    </div>
+    <div class="carte-apercu rouge" [class.calme]="!l.arbitrage">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span>
+      <span class="textes"><span class="libelle">Arbitrage</span><strong>{{ l.arbitrage }}</strong>
+      <small>ecart trop grand</small></span>
+    </div>
     }
-    <div><strong>{{ l.corrigees }}</strong><span>corrigees</span></div>
-    @if (l.enCours) { <div><strong>{{ l.enCours }}</strong><span>pas encore remises</span></div> }
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
+      <span class="textes"><span class="libelle">Corrigees</span><strong>{{ l.corrigees }}</strong>
+      <small>{{ l.enCours ? l.enCours + ' pas encore remise(s)' : 'copies' }}</small></span>
+    </div>
   </div>
 
   @if (l.arbitre) {
@@ -61,16 +80,18 @@
     <div class="filtres-ligne">
       <input class="recherche" type="search" [placeholder]="l.anonyme ? 'Numero de copie...' : 'Eleve, matricule, classe...'" aria-label="Recherche"
              [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
-      <select aria-label="Filtre" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
-        <option value="">Toutes les copies</option>
-        <option value="MOI">A corriger par moi</option>
-        <option value="A_CORRIGER">A corriger</option>
-        @if (l.doubleCorrection) {
-          <option value="SECOND_TOUR">Second correcteur</option>
-          <option value="ARBITRAGE">Arbitrage</option>
-        }
-        <option value="CORRIGEE">Corrigees</option>
-      </select>
+      <div class="filtre">
+        <select aria-label="Filtre" [ngModel]="filtre()" (ngModelChange)="filtre.set($event)">
+          <option value="">Toutes les copies</option>
+          <option value="MOI">A corriger par moi</option>
+          <option value="A_CORRIGER">A corriger</option>
+          @if (l.doubleCorrection) {
+            <option value="SECOND_TOUR">Second correcteur</option>
+            <option value="ARBITRAGE">Arbitrage</option>
+          }
+          <option value="CORRIGEE">Corrigees</option>
+        </select>
+      </div>
     </div>
   </div>
 
@@ -113,8 +134,8 @@
 
 @if (certificats().length) {
   <div class="carte">
-    <h2>Certificats de reussite</h2>
-    <p class="sous-titre">Chaque certificat porte un code QR : la page publique /verifier confirme qu'il est authentique.</p>
+    <h2 class="titre-icone"><span class="pastille-titre orange" aria-hidden="true"><app-icone-trait nom="trophee" /></span>Certificats de reussite</h2>
+    <p class="sous-titre">Verifiables par code QR.</p>
     <div class="tableau-conteneur">
       <table class="tableau">
         <thead><tr><th>Eleve</th><th>Note</th><th>Code</th><th>Delivre le</th><th></th></tr></thead>

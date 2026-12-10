@@ -58,7 +58,7 @@ public class SessionEleveService {
     }
 
     public record Profil(Long id, String matricule, String nomComplet, String classe, String etablissement,
-                         String codeEtablissement, boolean motDePasseAChanger, boolean tiersTemps) {
+                         String codeEtablissement, boolean motDePasseAChanger, boolean tiersTemps, boolean logo) {
     }
 
     public record Ouverture(String jeton, Instant expireLe, Profil eleve) {
@@ -127,7 +127,7 @@ public class SessionEleveService {
         Etablissement etab = structure.etablissement(e.getEtablissementId());
         Classe c = e.getClasseId() == null ? null : structure.classe(e.getClasseId());
         return new Profil(e.getId(), e.getMatricule(), e.nomComplet(), c == null ? null : c.getNom(), etab.getNom(),
-                etab.getCodePublic(), e.isMotDePasseAChanger(), e.isTiersTemps());
+                etab.getCodePublic(), e.isMotDePasseAChanger(), e.isTiersTemps(), etab.getLogoBase64() != null);
     }
 
     private Eleve eleve(Long id) {

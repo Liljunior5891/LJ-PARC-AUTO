@@ -22,35 +22,39 @@
 }
 
 @if (mission(); as m) {
-  <div class="carte" style="margin-bottom: 1rem">
-    <div class="grille-resume">
-      <div>
-        <span class="libelle-resume">Distance</span>
-        <strong class="valeur-resume">{{ m.distance ? (m.distance | number) + ' km' : '—' }}</strong>
-        <small>
-          {{ m.kilometrageDepart ? (m.kilometrageDepart | number) : '?' }} →
-          {{ m.kilometrageArrivee ? (m.kilometrageArrivee | number) : '?' }}
-        </small>
+  <div class="carte" style="margin-bottom: 1rem;">
+    <div class="cartes-apercu tete-ecran">
+      <div class="carte-apercu bleu">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="camion" /></span>
+        <span class="textes">
+          <span class="libelle">Distance</span>
+          <strong>{{ m.distance ? (m.distance | number) + ' km' : '—' }}</strong>
+          <small>{{ m.kilometrageDepart ? (m.kilometrageDepart | number) : '?' }} → {{ m.kilometrageArrivee ? (m.kilometrageArrivee | number) : '?' }}</small>
+        </span>
       </div>
-      <div>
-        <span class="libelle-resume">Duree</span>
-        <strong class="valeur-resume">{{ m.dureeHeures !== undefined ? m.dureeHeures + ' h' : '—' }}</strong>
-        <small>
-          {{ m.dateDepart | date: 'dd/MM/yy HH:mm' }} →
-          {{ m.dateArrivee ? (m.dateArrivee | date: 'dd/MM/yy HH:mm') : 'en cours' }}
-        </small>
+      <div class="carte-apercu violet">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="horloge" /></span>
+        <span class="textes">
+          <span class="libelle">Duree</span>
+          <strong>{{ m.dureeHeures !== undefined ? m.dureeHeures + ' h' : '—' }}</strong>
+          <small>{{ m.dateDepart | date: 'dd/MM/yy HH:mm' }} → {{ m.dateArrivee ? (m.dateArrivee | date: 'dd/MM/yy HH:mm') : 'en cours' }}</small>
+        </span>
       </div>
-      <div>
-        <span class="libelle-resume">Recette</span>
-        <strong class="valeur-resume">
-          {{ (m.recetteReelle ?? m.recettePrevue ?? 0) | number }} FCFA
-        </strong>
-        <small>{{ m.recetteReelle ? 'encaissee' : 'prevue' }}</small>
+      <div class="carte-apercu vert">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+        <span class="textes">
+          <span class="libelle">Recette</span>
+          <strong>{{ (m.recetteReelle ?? m.recettePrevue ?? 0) | number }} FCFA</strong>
+          <small>{{ m.recetteReelle ? 'encaissee' : 'prevue' }}</small>
+        </span>
       </div>
-      <div>
-        <span class="libelle-resume">Rattachement</span>
-        <strong class="valeur-resume">{{ m.locationNumero || 'Hors contrat' }}</strong>
-        <small>{{ m.camionImmatriculation }} · {{ m.chauffeurNom || 'sans chauffeur' }}</small>
+      <div class="carte-apercu orange">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="document" /></span>
+        <span class="textes">
+          <span class="libelle">Rattachement</span>
+          <strong>{{ m.locationNumero || 'Hors contrat' }}</strong>
+          <small>{{ m.camionImmatriculation }} · {{ m.chauffeurNom || 'sans chauffeur' }}</small>
+        </span>
       </div>
     </div>
     <p class="note-phase">

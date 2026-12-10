@@ -97,7 +97,12 @@ public final class RenduReponse {
     }
 
     private static String texteChoix(JsonNode choix, String id) {
-        return parId(choix, "texte").getOrDefault(id, "?");
+        Map<String, String> textes = parId(choix, "texte");
+        if (!textes.containsKey(id)) {
+            return "?";
+        }
+        // Choix fait d'une image seule : son rang (A, B, C...) dans l'ordre du prof.
+        return textes.get(id).isBlank() ? "Image " + (char) ('A' + new ArrayList<>(textes.keySet()).indexOf(id)) : textes.get(id);
     }
 
     private static Map<String, String> parId(JsonNode elements, String champ) {

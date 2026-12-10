@@ -1,6 +1,10 @@
-<div class="page-eleve">
+<div class="page-eleve large">
   <div class="marque">
-    <img src="nova-detoure.png" alt="" />
+    @if (service.profil()?.logo) {
+      <img class="logo-ecole" [src]="service.urlLogo(service.profil()!.codeEtablissement)" [alt]="'Logo ' + service.profil()?.etablissement" />
+    } @else {
+      <img src="nova-detoure.png" alt="" />
+    }
     <div>
       <strong>{{ service.profil()?.nomComplet }}</strong>
       <span class="doux bloc">{{ service.profil()?.matricule }}{{ service.profil()?.classe ? ' · ' + service.profil()?.classe : '' }} · {{ service.profil()?.etablissement }}</span>
@@ -22,7 +26,7 @@
   }
 
   @if (service.profil()?.motDePasseAChanger) {
-    <form class="carte-eleve" (ngSubmit)="changerMotDePasse()">
+    <form class="carte-eleve formulaire-etroit" (ngSubmit)="changerMotDePasse()">
       <h2>Choisissez votre mot de passe</h2>
       <p class="doux">Le mot de passe donne par l'etablissement est provisoire. Choisissez-en un que vous seul connaissez.</p>
       @if (erreurMdp()) { <div class="message erreur">{{ erreurMdp() }}</div> }
@@ -35,8 +39,86 @@
       <button class="bouton large" type="submit" [disabled]="mdp.nouveau.length < 6">Enregistrer</button>
     </form>
   } @else {
+    @if (tableau(); as t) {
+      <div class="cartes-apercu bord-eleve">
+        <div class="carte-apercu {{ ton(t.moyenne) }}">
+          <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /><path d="M14 8h4v4" /></svg></span>
+          <span class="textes">
+            <span class="libelle">Ma moyenne</span>
+            <strong>{{ t.moyenne == null ? '—' : (t.moyenne | number: '1.0-2') }}<em> /20</em></strong>
+            <small>classe : {{ t.moyenneClasse == null ? '—' : (t.moyenneClasse | number: '1.0-2') }}</small>
+          </span>
+        </div>
+        <div class="carte-apercu violet" [class.calme]="!t.rang">
+          <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" /><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" /></svg></span>
+          <span class="textes">
+            <span class="libelle">Mon rang</span>
+            <strong>{{ t.rang ?? '—' }}<em> / {{ t.effectif }}</em></strong>
+            <small>sur l'annee</small>
+          </span>
+        </div>
+        <div class="carte-apercu bleu" [class.calme]="!t.examensAVenir">
+          <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg></span>
+          <span class="textes">
+            <span class="libelle">A passer</span>
+            <strong>{{ t.examensAVenir }}</strong>
+            <small>{{ t.prochains[0] ? t.prochains[0].titre : 'rien de prevu' }}</small>
+          </span>
+        </div>
+        <div class="carte-apercu orange" [class.calme]="!t.notes.length">
+          <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></svg></span>
+          <span class="textes">
+            <span class="libelle">Derniere note</span>
+            @if (t.notes.length) {
+              <strong>{{ t.notes[t.notes.length - 1].note | number: '1.0-2' }}<em> / {{ t.notes[t.notes.length - 1].noteSur }}</em></strong>
+              <small>{{ t.notes[t.notes.length - 1].titre }}</small>
+            } @else {
+              <strong>—</strong><small>aucune note publiee</small>
+            }
+          </span>
+        </div>
+      </div>
+
+      @if (t.matieres.length || t.notes.length > 1) {
+        <div class="grille-bord">
+          @if (t.matieres.length) {
+            <div class="carte-eleve">
+              <h2 class="titre-icone"><span class="pastille-titre vert" aria-hidden="true"><app-icone-trait nom="barres" /></span>Mes moyennes</h2>
+              @for (m of t.matieres; track m.matiere) {
+                <div class="barre-matiere">
+                  <span class="nom">{{ m.matiere }} <small>coef {{ m.coefficient }}</small></span>
+                  <span class="piste" [attr.title]="'Classe : ' + (m.moyenneClasse ?? '—')">
+                    <span class="rempli {{ ton(m.moyenne) }}" [style.width.%]="(m.moyenne ?? 0) * 5"></span>
+                    @if (m.moyenneClasse != null) { <span class="repere" [style.left.%]="m.moyenneClasse * 5"></span> }
+                  </span>
+                  <strong>{{ m.moyenne == null ? '—' : (m.moyenne | number: '1.0-2') }}</strong>
+                </div>
+              }
+              <p class="legende"><span class="repere-legende"></span> moyenne de la classe</p>
+            </div>
+          }
+          @if (t.notes.length > 1) {
+            <div class="carte-eleve">
+              <h2 class="titre-icone"><span class="pastille-titre bleu" aria-hidden="true"><app-icone-trait nom="courbe" /></span>Mon evolution</h2>
+              <svg class="courbe" viewBox="0 0 300 95" role="img" aria-label="Evolution de mes notes sur 20">
+                <line x1="10" x2="290" y1="45" y2="45" class="ligne-10" />
+                <polyline [attr.points]="courbe(t)" />
+                @for (x of t.notes; track x.copieId; let i = $index) {
+                  <circle [attr.cx]="t.notes.length === 1 ? 150 : 10 + (i * 280) / (t.notes.length - 1)" [attr.cy]="85 - (x.sur20 * 80) / 20" r="3.5">
+                    <title>{{ x.titre }} : {{ x.sur20 }}/20</title>
+                  </circle>
+                }
+              </svg>
+              <p class="legende">Notes ramenees sur 20 · ligne : 10/20</p>
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <div class="grille-bord">
     <div class="carte-eleve">
-      <div class="titre-liste"><h2>Examens disponibles</h2><button class="bouton secondaire petit" type="button" (click)="charger()">Actualiser</button></div>
+      <div class="titre-liste"><h2 class="titre-icone"><span class="pastille-titre orange" aria-hidden="true"><app-icone-trait nom="document" /></span>Examens disponibles</h2><button class="bouton secondaire petit" type="button" (click)="charger()">Actualiser</button></div>
       @for (e of disponibles(); track e.id) {
         <button class="examen" type="button" (click)="ouvrir(e)">
           <span class="infos">
@@ -53,7 +135,7 @@
 
     @if (aVenir().length) {
       <div class="carte-eleve">
-        <h2>A venir</h2>
+        <h2 class="titre-icone"><span class="pastille-titre calme" aria-hidden="true"><app-icone-trait nom="calendrier" /></span>A venir</h2>
         @for (e of aVenir(); track e.id) {
           <div class="examen passif">
             <span class="infos"><strong>{{ e.titre }}</strong>
@@ -63,9 +145,12 @@
       </div>
     }
 
+    </div>
+
+    <div class="grille-bord">
     @if (passes().length) {
       <div class="carte-eleve">
-        <h2>Examens passes</h2>
+        <h2 class="titre-icone"><span class="pastille-titre violet" aria-hidden="true"><app-icone-trait nom="coche" /></span>Examens passes</h2>
         @for (e of passes(); track e.id) {
           <div class="examen passif">
             <span class="infos"><strong>{{ e.titre }}</strong><small>{{ libellesType[e.type] }} · {{ e.matiere }} · {{ libelleEtat(e) }}</small>
@@ -73,8 +158,14 @@
                 <small>Essai n° {{ e.tentative }}@if (e.meilleureNote != null) { · meilleure note {{ e.meilleureNote }} / {{ e.noteSur }} }</small>
               }</span>
             <span class="note">@if (e.note !== null && e.note !== undefined) { {{ e.note }} / {{ e.noteSur }} } @else if (e.etat === 'REMISE') { <small>{{ e.type === 'ENTRAINEMENT' ? 'Correction en attente' : 'Note pas encore publiee' }}</small> }
+              @if (e.peutModifier) {
+                <button class="bouton petit" type="button" (click)="modifier(e)" [disabled]="enCours()">Modifier ma copie</button>
+              }
               @if (e.resultatDisponible) {
                 <button class="bouton secondaire petit" type="button" (click)="voirResultat(e)">Voir ma copie</button>
+              }
+              @if (copieTelechargeable(e)) {
+                <button class="bouton secondaire petit" type="button" (click)="telechargerCopie(e)">PDF</button>
               }
               @if (e.certificat) {
                 <button class="bouton secondaire petit" type="button" (click)="certificat(e)">Certificat</button>
@@ -89,15 +180,16 @@
 
     @if (periodes().length) {
       <div class="carte-eleve">
-        <h2>Mes bulletins</h2>
+        <h2 class="titre-icone"><span class="pastille-titre bleu" aria-hidden="true"><app-icone-trait nom="diplome" /></span>Mes bulletins</h2>
         @for (p of periodes(); track p.libelle) {
           <div class="examen passif">
-            <span class="infos"><strong>{{ p.libelle }}</strong><small>Moyennes par matiere, rang et appreciations</small></span>
+            <span class="infos"><strong>{{ p.libelle }}</strong><small>Moyennes, rang, appreciations</small></span>
             <span class="note"><button class="bouton secondaire petit" type="button" (click)="bulletin(p)">Telecharger (PDF)</button></span>
           </div>
         }
       </div>
     }
+    </div>
   }
 </div>
 
@@ -125,7 +217,7 @@
       <div class="actions">
         <button class="bouton secondaire" type="button" (click)="aCommencer.set(null)">Annuler</button>
         <button class="bouton" type="submit" [disabled]="enCours() || (e.codeRequis && code.trim().length < 4) || (e.entreeSalle && !codeSalleValide())">
-          {{ enCours() ? 'Ouverture...' : 'Commencer' }}</button>
+          {{ enCours() ? 'Ouverture...' : reprise() ? 'Reprendre ma copie' : 'Commencer' }}</button>
       </div>
     </form>
   </div>

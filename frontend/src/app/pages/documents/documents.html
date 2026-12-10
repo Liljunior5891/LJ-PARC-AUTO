@@ -77,9 +77,8 @@
         <label for="cout">Cout (FCFA)</label>
         <input id="cout" type="number" formControlName="cout" />
       </div>
-      <div class="champ">
-        <label for="fichier">Justificatif (PDF, image)</label>
-        <input id="fichier" type="file" (change)="fichierChoisi($event)" />
+      <div class="champ champ-pleine">
+        <app-piece-jointe libelle="Justificatif (scan du document)" [(fichier)]="fichier" />
       </div>
     </div>
     <div class="champ" style="margin-top: 1rem">

@@ -2,12 +2,14 @@ import { HttpBackend, HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EtatCopie, ExamenEleve, OuvertureSession, Passation, PeriodeEleve, ProfilEleve, ResultatEleve } from '../models/examen';
+import { EtatCopie, ExamenEleve, OuvertureSession, Passation, PeriodeEleve, ProfilEleve, ResultatEleve, TableauEleve } from '../models/examen';
 
 const CLE_JETON = 'nova.eleve.jeton';
 const CLE_PROFIL = 'nova.eleve.profil';
 const CLE_CODE = 'nova.eleve.code';
 const PREFIXE_COPIE = 'nova.eleve.copie.';
+/** Images des choix, gardees a part : ecrites une fois, pas a chaque reponse. */
+const PREFIXE_IMAGES = 'nova.eleve.images.';
 
 /** Reponse gardee sur l'appareil, envoyee des que possible. */
 export interface ReponseLocale {
@@ -71,6 +73,10 @@ export class EspaceEleveService {
 
   // ------------------------------------------------------------ session
 
+  urlLogo(code: string): string {
+    return `${this.base}/etablissements/${encodeURIComponent(code)}/logo`;
+  }
+
   etablissement(code: string): Observable<{ code: string; nom: string }> {
     return this.http.get<{ code: string; nom: string }>(`${this.base}/etablissements/${encodeURIComponent(code.trim())}`);
   }
@@ -125,8 +131,8 @@ export class EspaceEleveService {
     return this.http.get<ExamenEleve[]>(`${this.base}/eleve/examens`, this.entetes());
   }
 
-  commencer(examenId: number, code: string | null, codeSalle: string | null = null): Observable<Passation> {
-    return this.http.post<Passation>(`${this.base}/eleve/examens/${examenId}/commencer`, { code, codeSalle }, this.entetes());
+  commencer(examenId: number, code: string | null, codeSalle: string | null = null, reprendre = false): Observable<Passation> {
+    return this.http.post<Passation>(`${this.base}/eleve/examens/${examenId}/commencer`, { code, codeSalle, reprendre }, this.entetes());
   }
 
   reprendre(copieId: number): Observable<Passation> {
@@ -171,6 +177,14 @@ export class EspaceEleveService {
     return this.http.get(`${this.base}/eleve/bulletins/pdf`, { ...this.entetes(), params, responseType: 'blob' });
   }
 
+  tableauDeBord(): Observable<TableauEleve> {
+    return this.http.get<TableauEleve>(`${this.base}/eleve/tableau-de-bord`, this.entetes());
+  }
+
+  copiePdf(copieId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/eleve/copies/${copieId}/pdf`, { ...this.entetes(), responseType: 'blob' });
+  }
+
   certificatPdf(copieId: number): Observable<Blob> {
     return this.http.get(`${this.base}/eleve/copies/${copieId}/certificat`, { ...this.entetes(), responseType: 'blob' });
   }
@@ -184,22 +198,45 @@ export class EspaceEleveService {
 
   lireCopie(copieId: number): CopieLocale | null {
     try {
-      return JSON.parse(localStorage.getItem(PREFIXE_COPIE + copieId) ?? 'null');
+      const c: CopieLocale | null = JSON.parse(localStorage.getItem(PREFIXE_COPIE + copieId) ?? 'null');
+      const images: Record<string, string> = JSON.parse(localStorage.getItem(PREFIXE_IMAGES + copieId) ?? '{}');
+      // Reprise sans reseau : les images des choix reviennent de l'appareil.
+      c?.passation.questions.forEach((q) => q.contenu.choix?.forEach((ch) => {
+        ch.image ??= images[q.id + ':' + ch.id];
+      }));
+      return c;
     } catch {
       return null;
     }
   }
 
   ecrireCopie(c: CopieLocale): void {
+    const id = c.passation.copieId;
     try {
-      localStorage.setItem(PREFIXE_COPIE + c.passation.copieId, JSON.stringify(c));
+      // La copie est reecrite a chaque reponse : ses images n'y sont pas, elles ont leur propre cle.
+      localStorage.setItem(PREFIXE_COPIE + id,
+        JSON.stringify(c, (cle, v) => (cle === 'image' && typeof v === 'string' ? undefined : v)));
     } catch {
       // Stockage plein : on continue en memoire, l'envoi au serveur reste la sauvegarde principale.
+    }
+    if (localStorage.getItem(PREFIXE_IMAGES + id) === null) {
+      const images: Record<string, string> = {};
+      c.passation.questions.forEach((q) => q.contenu.choix?.forEach((ch) => {
+        if (ch.image) {
+          images[q.id + ':' + ch.id] = ch.image;
+        }
+      }));
+      try {
+        localStorage.setItem(PREFIXE_IMAGES + id, JSON.stringify(images));
+      } catch {
+        // Trop d'images pour l'appareil : elles seront relues au serveur a la reprise (reseau necessaire).
+      }
     }
   }
 
   effacerCopie(copieId: number): void {
     localStorage.removeItem(PREFIXE_COPIE + copieId);
+    localStorage.removeItem(PREFIXE_IMAGES + copieId);
   }
 
   /** Copies commencees sur cet appareil et pas encore remises au serveur. */

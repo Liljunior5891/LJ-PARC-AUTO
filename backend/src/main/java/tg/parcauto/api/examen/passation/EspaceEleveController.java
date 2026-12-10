@@ -42,6 +42,7 @@ public class EspaceEleveController {
     private final tg.parcauto.api.examen.structure.StructureService structure;
     private final tg.parcauto.api.examen.bilan.BulletinService bulletins;
     private final tg.parcauto.api.examen.certificat.CertificatService certificats;
+    private final tg.parcauto.api.examen.bilan.TableauDeBordExamenService tableau;
 
     // ------------------------------------------------------------- connexion
 
@@ -49,7 +50,14 @@ public class EspaceEleveController {
     @Operation(summary = "Verifie le code de l'etablissement et rend son nom")
     public Map<String, Object> etablissement(@PathVariable String code, HttpServletRequest requete) {
         var e = structure.etablissement((Long) requete.getAttribute(ContexteEleveInterceptor.ETABLISSEMENT));
-        return Map.of("code", e.getCodePublic(), "nom", e.getNom());
+        return Map.of("code", e.getCodePublic(), "nom", e.getNom(), "logo", e.getLogoBase64() != null);
+    }
+
+    @GetMapping("/etablissements/{code}/logo")
+    @Operation(summary = "Logo de l'etablissement (PNG), affiche dans l'espace eleve")
+    public org.springframework.http.ResponseEntity<byte[]> logo(@PathVariable String code, HttpServletRequest requete) {
+        return tg.parcauto.api.examen.structure.StructureController.image(
+                structure.logo((Long) requete.getAttribute(ContexteEleveInterceptor.ETABLISSEMENT)));
     }
 
     @PostMapping("/etablissements/{code}/connexion")
@@ -152,6 +160,18 @@ public class EspaceEleveController {
         var b = bulletins.bulletinEleve(id, periodeId);
         return tg.parcauto.api.examen.bilan.BilanController.fichierPdf(
                 tg.parcauto.api.examen.bilan.PdfExamen.bulletins(b, id), "bulletin-" + b.periode());
+    }
+
+    @GetMapping("/eleve/tableau-de-bord")
+    @Operation(summary = "Tableau de bord de l'eleve : ses examens, ses notes, ses moyennes face a la classe")
+    public tg.parcauto.api.examen.bilan.TableauDeBordExamenService.TableauEleve tableauDeBord(HttpServletRequest requete) {
+        return tableau.eleve(eleve(requete));
+    }
+
+    @GetMapping("/eleve/copies/{id}/pdf")
+    @Operation(summary = "Copie corrigee en PDF, une fois l'examen termine et les notes visibles")
+    public ResponseEntity<byte[]> copiePdf(@PathVariable Long id, HttpServletRequest requete) {
+        return tg.parcauto.api.examen.bilan.BilanController.fichierPdf(passation.copiePdf(eleve(requete), id), "copie-" + id);
     }
 
     @GetMapping("/eleve/copies/{id}/certificat")

@@ -75,7 +75,8 @@ public class BulletinService {
     public record Bulletin(Long classeId, String classe, Long periodeId, String periode, String annee,
                            String etablissement, String adresseEtablissement, long examens,
                            List<MatiereBulletin> matieres, List<LigneBulletin> eleves, List<StatMatiere> stats,
-                           BigDecimal moyenneClasse, BigDecimal moyenneMin, BigDecimal moyenneMax) {
+                           BigDecimal moyenneClasse, BigDecimal moyenneMin, BigDecimal moyenneMax,
+                           @com.fasterxml.jackson.annotation.JsonIgnore byte[] logo) {
     }
 
     public record PeriodeEleve(Long id, String libelle, boolean notes) {
@@ -107,9 +108,12 @@ public class BulletinService {
                 .toList();
         Map<Long, Matiere> matieres = structure.matieresParId(retenus.stream().map(Examen::getMatiereId)
                 .collect(Collectors.toSet()));
+        // Le coefficient propre a la classe l'emporte sur celui de l'etablissement.
+        Map<Long, BigDecimal> coefsClasse = structure.coefficientsDe(classeId);
         List<MatiereBulletin> colonnes = matieres.values().stream()
                 .sorted(Comparator.comparing(Matiere::getNom))
-                .map(m -> new MatiereBulletin(m.getId(), m.getNom(), m.getCoefficient())).toList();
+                .map(m -> new MatiereBulletin(m.getId(), m.getNom(),
+                        coefsClasse.getOrDefault(m.getId(), m.getCoefficient()))).toList();
 
         List<Eleve> liste = eleves.findByClasseIdInAndActifTrue(List.of(classeId)).stream()
                 .sorted(Comparator.comparing(Eleve::getNom).thenComparing(e -> Objects.toString(e.getPrenom(), "")))
@@ -170,7 +174,8 @@ public class BulletinService {
         return new Bulletin(classe.getId(), classe.getNom(), periodeId, periode == null ? "Annee complete" : periode.getLibelle(),
                 annee.getLibelle(), etab.getNom(), etab.getAdresse(), retenus.size(), colonnes, lignes, stats,
                 StatistiquesService.moyenne(generales), generales.stream().min(BigDecimal::compareTo).orElse(null),
-                generales.stream().max(BigDecimal::compareTo).orElse(null));
+                generales.stream().max(BigDecimal::compareTo).orElse(null),
+                etab.getLogoBase64() == null ? null : java.util.Base64.getDecoder().decode(etab.getLogoBase64()));
     }
 
     /** Rang par moyenne generale decroissante ; ex aequo au meme rang ; sans moyenne, pas de rang. */

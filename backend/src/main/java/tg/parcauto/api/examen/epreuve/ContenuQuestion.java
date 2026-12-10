@@ -45,6 +45,9 @@ public final class ContenuQuestion {
     private static final Pattern TROU = Pattern.compile("\\[\\[([A-Za-z0-9_-]{1,10})]]");
     private static final int MAX_ELEMENTS = 30;
     private static final int MAX_TEXTE = 2000;
+    /** Image d'un choix en base64 : 200 000 caracteres, environ 150 Ko. */
+    private static final int MAX_IMAGE = 200_000;
+    private static final Pattern IMAGE = Pattern.compile("^data:image/(?:png|jpeg);base64,([A-Za-z0-9+/=]+)$");
 
     private ContenuQuestion() {
     }
@@ -57,7 +60,7 @@ public final class ContenuQuestion {
         JsonNode donnees = d == null || d.isNull() ? F.objectNode() : d;
         switch (type) {
             case QCM_UNIQUE, QCM_MULTIPLE -> {
-                ArrayNode choix = elements(donnees.get("choix"), "texte", "choix", 2);
+                ArrayNode choix = choixAvecImages(donnees.get("choix"));
                 Set<String> ids = ids(choix);
                 ArrayNode bonnes = F.arrayNode();
                 for (JsonNode b : tableau(donnees.get("bonnes"))) {
@@ -388,8 +391,54 @@ public final class ContenuQuestion {
         List<String> ids = ordre == null || ordre.size() != parId.size() || !parId.keySet().containsAll(ordre)
                 ? new ArrayList<>(parId.keySet()) : ordre;
         ArrayNode sortie = F.arrayNode();
-        ids.forEach(id -> sortie.add(F.objectNode().put("id", id).put("texte", parId.get(id).path(champ).asText())));
+        ids.forEach(id -> {
+            ObjectNode o = F.objectNode().put("id", id).put("texte", parId.get(id).path(champ).asText());
+            if (parId.get(id).hasNonNull("image")) {
+                o.put("image", parId.get(id).get("image").asText());
+                // Lettre dans l'ordre du prof : la meme dans l'examen, le resultat et le PDF, meme si les choix sont melanges.
+                o.put("lettre", String.valueOf((char) ('A' + new ArrayList<>(parId.keySet()).indexOf(id))));
+            }
+            sortie.add(o);
+        });
         return sortie;
+    }
+
+    /** Choix d'un QCM : un texte, une image (data URL PNG ou JPEG reduite par le navigateur), ou les deux. */
+    private static ArrayNode choixAvecImages(JsonNode source) {
+        ArrayNode sortie = F.arrayNode();
+        Set<String> vus = new HashSet<>();
+        for (JsonNode e : tableau(source)) {
+            String texte = e.path("texte").asText("").trim();
+            String image = e.path("image").asText("").trim();
+            if (texte.isEmpty() && image.isEmpty()) {
+                throw new BusinessException("Un des choix est vide : saisissez un texte ou ajoutez une image");
+            }
+            ObjectNode o = F.objectNode().put("id", identifiant(e.path("id").asText(""), vus)).put("texte", borne(texte, MAX_TEXTE));
+            if (!image.isEmpty()) {
+                o.put("image", verifierImage(image));
+            }
+            sortie.add(o);
+        }
+        if (sortie.size() < 2 || sortie.size() > MAX_ELEMENTS) {
+            throw new BusinessException("Il faut de 2 a " + MAX_ELEMENTS + " choix");
+        }
+        return sortie;
+    }
+
+    private static String verifierImage(String image) {
+        if (image.length() > MAX_IMAGE) {
+            throw new BusinessException("Image d'un choix trop lourde : 150 Ko au plus");
+        }
+        java.util.regex.Matcher m = IMAGE.matcher(image);
+        if (!m.matches()) {
+            throw new BusinessException("Image d'un choix : PNG ou JPEG attendu");
+        }
+        try {
+            tg.parcauto.api.common.ImageSure.lire(java.util.Base64.getDecoder().decode(m.group(1)), "Image d'un choix");
+        } catch (IllegalArgumentException ex) {
+            throw new BusinessException("Image d'un choix illisible");
+        }
+        return image;
     }
 
     private static ArrayNode elements(JsonNode source, String champ, String nom, int minimum) {

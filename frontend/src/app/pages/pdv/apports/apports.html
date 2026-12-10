@@ -197,9 +197,8 @@
           <input id="reference" name="reference" maxlength="80" [(ngModel)]="s.reference"
                  [placeholder]="s.destination === 'BANQUE' ? 'Bordereau, virement, cheque, transaction' : 'Recu, bon...'" />
         </div>
-        <div class="champ">
-          <label for="piece">Justificatif</label>
-          <input id="piece" name="piece" type="file" accept="image/*,application/pdf" (change)="choisirFichier(s, $event)" />
+        <div class="champ champ-pleine">
+          <app-piece-jointe libelle="Justificatif (bordereau, avis de virement, reçu)" [fichier]="s.fichier" (fichierChange)="s.fichier = $event" />
         </div>
         <div class="champ pleine-largeur">
           <label for="observations">Observations</label>

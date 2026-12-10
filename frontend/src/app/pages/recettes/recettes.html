@@ -99,17 +99,24 @@
     </div>
   </div>
 
-  <div class="grille-resume" style="margin-top: 1.25rem">
-    <div>
-      <span class="libelle-resume">Total encaisse sur la periode</span>
-      <strong class="valeur-resume">{{ totalPeriode() | number }} FCFA</strong>
-      <small>{{ page()?.totalElements ?? 0 }} recette(s)</small>
+  <div class="cartes-apercu resume-depenses" style="margin: 1.25rem 0 0">
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span>
+      <span class="textes">
+        <span class="libelle">Total encaisse sur la periode</span>
+        <strong>{{ totalPeriode() | number }}<em> FCFA</em></strong>
+        <small>{{ page()?.totalElements ?? 0 }} recette(s)</small>
+      </span>
     </div>
-    @for (ligne of repartition(); track ligne.type) {
-      <div>
-        <span class="libelle-resume">{{ ligne.libelle }}</span>
-        <strong class="valeur-resume">{{ ligne.total | number }}</strong>
-        <small>{{ part(ligne) }} % · {{ ligne.nombre }} operation(s)</small>
+    @for (ligne of repartition(); track ligne.type; let i = $index) {
+      <div class="carte-apercu {{ ['bleu', 'violet', 'orange', 'rouge'][i % 4] }}">
+        <span class="icone" aria-hidden="true"><app-icone-trait [nom]="ligne.type === 'LOCATION' ? 'cle' : ligne.type === 'TRANSPORT' ? 'camion' : 'recu'" /></span>
+        <span class="textes">
+          <span class="libelle">{{ ligne.libelle }}</span>
+          <strong>{{ ligne.total | number }}<em> FCFA</em></strong>
+          <small>{{ part(ligne) }} % · {{ ligne.nombre }} operation(s)</small>
+        </span>
+        <span class="jauge"><i [style.width.%]="part(ligne)"></i></span>
       </div>
     }
   </div>

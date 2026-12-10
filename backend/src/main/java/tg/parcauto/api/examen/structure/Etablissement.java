@@ -31,4 +31,8 @@ public class Etablissement extends BaseEntity {
 
     @Column(nullable = false)
     private boolean actif = true;
+
+    /** Logo en PNG re-encode, base64 ; nul sans logo. */
+    @Column(name = "logo_base64", columnDefinition = "text")
+    private String logoBase64;
 }

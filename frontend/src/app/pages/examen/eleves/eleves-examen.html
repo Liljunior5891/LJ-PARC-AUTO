@@ -1,13 +1,13 @@
 <div class="entete-page">
-  <div>
-    <h1>Eleves</h1>
-    <p class="sous-titre">L'eleve se connecte a l'espace eleve avec le code de l'etablissement, son matricule et son mot de passe.</p>
-  </div>
+  <h1>Eleves</h1>
   <div class="actions-entete">
     <app-selecteur-etablissement (change)="changer($event)" />
     @if (admin && etablissement()) {
-      <button class="bouton secondaire" type="button" (click)="ouvrirImport()">Importer (Excel)</button>
-      <button class="bouton" type="button" (click)="nouvel()">+ Nouvel eleve</button>
+      <button class="bouton import" type="button" (click)="ouvrirImport()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5" /><path d="M4 17v3h16v-3" /></svg>
+        Importer depuis Excel
+      </button>
+      <button class="bouton secondaire" type="button" (click)="nouvel()">+ Nouvel eleve</button>
     }
   </div>
 </div>
@@ -17,16 +17,41 @@
 }
 
 @if (etablissement(); as etab) {
+  <div class="cartes-apercu resume-eleves">
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></svg></span>
+      <span class="textes"><span class="libelle">Eleves actifs</span><strong>{{ resume().actifs }}</strong>
+        <small>{{ classes().length }} classe(s)</small></span>
+    </div>
+    <div class="carte-apercu orange" [class.calme]="!resume().jamais">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg></span>
+      <span class="textes"><span class="libelle">Jamais connectes</span><strong>{{ resume().jamais }}</strong>
+        <small>mot de passe provisoire</small></span>
+    </div>
+    <div class="carte-apercu violet" [class.calme]="!resume().tiersTemps">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg></span>
+      <span class="textes"><span class="libelle">Tiers-temps</span><strong>{{ resume().tiersTemps }}</strong>
+        <small>temps en plus</small></span>
+    </div>
+    <div class="carte-apercu rouge" [class.calme]="!resume().sansClasse">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg></span>
+      <span class="textes"><span class="libelle">Sans classe</span><strong>{{ resume().sansClasse }}</strong>
+        <small>ne voient aucun examen</small></span>
+    </div>
+  </div>
+
   <div class="carte barre-filtres">
     <div class="filtres-ligne">
       <input class="recherche" type="search" placeholder="Nom, matricule, telephone, parent..." aria-label="Recherche"
              [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
-      <select aria-label="Classe" [ngModel]="classeFiltre()" (ngModelChange)="classeFiltre.set($event)">
-        <option [ngValue]="null">Toutes les classes</option>
-        @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
-      </select>
-      <label class="case"><input type="checkbox" [checked]="voirInactifs()" (change)="voirInactifs.set(!voirInactifs())" /> Voir les inactifs</label>
-      <span class="sous-ligne">Espace eleve : {{ adresseEspace() }} · code {{ etab.codePublic }}</span>
+      <div class="filtre">
+        <select aria-label="Classe" [ngModel]="classeFiltre()" (ngModelChange)="classeFiltre.set($event)">
+          <option [ngValue]="null">Toutes les classes</option>
+          @for (c of classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+        </select>
+      </div>
+      <label class="case"><input type="checkbox" [checked]="voirInactifs()" (change)="voirInactifs.set(!voirInactifs())" /> Inactifs</label>
+      <span class="sous-ligne">{{ adresseEspace() }} · code <strong>{{ etab.codePublic }}</strong></span>
     </div>
   </div>
 
@@ -53,7 +78,12 @@
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6"><p class="message vide">Aucun eleve.</p></td></tr>
+            <tr><td colspan="6">
+              <div class="vide-module">
+                <p>Aucun eleve.</p>
+                @if (admin) { <button class="bouton" type="button" (click)="ouvrirImport()">Importer depuis Excel</button> }
+              </div>
+            </td></tr>
           }
         </tbody>
       </table>
@@ -97,7 +127,7 @@
       @if (ed !== 'nouvel') {
         <br /><label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Eleve actif</label>
       } @else {
-        <p class="aide">Un mot de passe provisoire sera genere et affiche une seule fois apres l'enregistrement.</p>
+        <p class="aide">Mot de passe provisoire affiche une seule fois.</p>
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
@@ -138,11 +168,12 @@
     @if (importResultat(); as r) {
       @if (r.creees) {
         <div class="message succes">{{ r.creees }} eleve(s) cree(s).
-          @if (r.messages) { {{ r.messages }} message(s) WhatsApp en cours d'envoi. }
-          Les mots de passe ne seront plus affiches : telechargez ou imprimez les acces maintenant.</div>
+          @if (r.classesCreees.length) { Classe(s) creee(s) : {{ r.classesCreees.join(', ') }}. }
+          @if (r.messages) { {{ r.messages }} message(s) WhatsApp envoye(s). }
+          Imprimez les fiches maintenant : les mots de passe ne seront plus affiches.</div>
         <div class="actions-formulaire">
-          <button class="bouton secondaire" type="button" (click)="exporterAcces(r)">Telecharger les acces (Excel/CSV)</button>
-          <button class="bouton secondaire" type="button" (click)="imprimerTousAcces(r)">Imprimer les fiches</button>
+          <button class="bouton secondaire" type="button" (click)="exporterAcces(r)">Telecharger (Excel)</button>
+          <button class="bouton" type="button" (click)="imprimerTousAcces(r)">Imprimer les fiches</button>
         </div>
         <div class="tableau-conteneur">
           <table class="tableau">
@@ -161,10 +192,11 @@
         <button class="bouton secondaire" type="button" (click)="importResultat.set(null)">Reessayer</button>
       }
     } @else {
-      <p>Fichier Excel (.xlsx) ou CSV : une ligne par eleve. Colonnes reconnues : Matricule (vide = tire au hasard), Nom, Prenom, Sexe,
-        Date de naissance, Classe, Telephone, Email, Nom du parent, Telephone du parent, Tiers temps.
-        Tout le fichier est verifie avant la moindre creation.</p>
-      <p><button class="bouton petit secondaire" type="button" (click)="modeleEleves()">Telecharger le modele</button></p>
+      <ol class="etapes-import">
+        <li>Remplissez le <button class="lien" type="button" (click)="modeleEleves()">modele Excel</button> : une ligne par eleve.</li>
+        <li>Les classes absentes sont creees dans l'annee en cours.</li>
+        <li>Imprimez les fiches de connexion a la fin.</li>
+      </ol>
       <div class="grille-formulaire">
         <div class="champ"><label for="imp-fichier">Fichier</label>
           <input id="imp-fichier" type="file" accept=".xlsx,.csv" (change)="choisirFichier($event)" /></div>
@@ -175,7 +207,7 @@
           </select></div>
       </div>
       <label class="case-ligne"><input type="checkbox" [(ngModel)]="importWhatsApp" />
-        Envoyer ses identifiants a chaque eleve (et a son parent) par WhatsApp</label>
+        Envoyer les identifiants par WhatsApp</label>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="importOuvert.set(false)">Annuler</button>
         <button class="bouton" type="button" (click)="importer()" [disabled]="!importFichier || enCours()">{{ enCours() ? 'Import...' : 'Importer' }}</button>

@@ -20,6 +20,7 @@ import { DepenseService, NaturesParCategorie } from '../core/services/depense.se
 import { OptionSelect, SelectRecherche } from './select-recherche';
 import { VALIDATION_FORMULAIRE } from './validation-formulaire';
 import { SaisieNombre } from './saisie-nombre';
+import { PieceJointe } from './piece-jointe';
 
 type TypeDepense = 'VEHICULE' | 'GENERALE';
 
@@ -34,7 +35,7 @@ type TypeDepense = 'VEHICULE' | 'GENERALE';
  */
 @Component({
   selector: 'app-formulaire-depense',
-  imports: [SaisieNombre, ReactiveFormsModule, SelectRecherche, DecimalPipe, VALIDATION_FORMULAIRE],
+  imports: [SaisieNombre, ReactiveFormsModule, SelectRecherche, DecimalPipe, VALIDATION_FORMULAIRE, PieceJointe],
   templateUrl: './formulaire-depense.html',
   styleUrl: './formulaire-recette.scss'
 })
@@ -166,9 +167,6 @@ export class FormulaireDepense implements OnInit {
     }
   }
 
-  choisirFichier(evenement: Event): void {
-    this.fichier = (evenement.target as HTMLInputElement).files?.[0] ?? null;
-  }
 
   /** Le camion determine son chauffeur : celui-ci n'est jamais choisi a la main. */
   private camionChange(camionId: number | null): void {

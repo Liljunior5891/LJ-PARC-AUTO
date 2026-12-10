@@ -28,10 +28,22 @@
 }
 
 @if (liste(); as l) {
-  <div class="chiffres">
-    <div><strong>{{ l.payees }}</strong><span>inscrits (payes)</span></div>
-    <div><strong>{{ l.enAttente }}</strong><span>paiements en attente</span></div>
-    <div><strong>{{ l.encaisse | number: '1.0-0' }}</strong><span>FCFA encaisses</span></div>
+  <div class="cartes-apercu">
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
+      <span class="textes"><span class="libelle">Inscrits</span><strong>{{ l.payees }}</strong>
+      <small>frais payes</small></span>
+    </div>
+    <div class="carte-apercu orange" [class.calme]="!l.enAttente">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
+      <span class="textes"><span class="libelle">En attente</span><strong>{{ l.enAttente }}</strong>
+      <small>paiements</small></span>
+    </div>
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+      <span class="textes"><span class="libelle">Encaisse</span><strong>{{ l.encaisse | number: '1.0-0' }}<em> FCFA</em></strong>
+      <small>via PayGate</small></span>
+    </div>
   </div>
   <div class="carte">
     <div class="tableau-conteneur">

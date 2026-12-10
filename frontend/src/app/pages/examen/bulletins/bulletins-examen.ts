@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { BulletinClasse, Classe, Etablissement, Periode, StructureEtablissement } from '../../../core/models/examen';
 import { ExamenService, telecharger } from '../../../core/services/examen.service';
 import { SelecteurEtablissement } from '../selecteur-etablissement';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 /**
  * Bulletins de notes : moyennes par matiere (notes publiees ramenees sur 20,
@@ -12,7 +13,7 @@ import { SelecteurEtablissement } from '../selecteur-etablissement';
  */
 @Component({
   selector: 'app-bulletins-examen',
-  imports: [FormsModule, DecimalPipe, SelecteurEtablissement],
+  imports: [IconeTrait, FormsModule, DecimalPipe, SelecteurEtablissement],
   templateUrl: './bulletins-examen.html',
   styleUrl: './bulletins-examen.scss'
 })

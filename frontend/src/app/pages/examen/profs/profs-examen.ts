@@ -4,6 +4,7 @@ import { CompteLibre, Cours, Etablissement, Prof, StructureEtablissement } from 
 import { ExamenService } from '../../../core/services/examen.service';
 import { Modale } from '../../../shared/modale';
 import { SelecteurEtablissement } from '../selecteur-etablissement';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 /**
  * Professeurs : compte de connexion (profil Professeur), domaine et cours
@@ -11,7 +12,7 @@ import { SelecteurEtablissement } from '../selecteur-etablissement';
  */
 @Component({
   selector: 'app-profs-examen',
-  imports: [FormsModule, Modale, SelecteurEtablissement],
+  imports: [IconeTrait, FormsModule, Modale, SelecteurEtablissement],
   templateUrl: './profs-examen.html',
   styleUrl: './profs-examen.scss'
 })
@@ -30,6 +31,12 @@ export class ProfsExamen {
   readonly coches = signal<Set<string>>(new Set());
 
   f = { utilisateurId: null as number | null, email: '', nom: '', prenom: '', telephone: '', motDePasse: '', domaine: '', actif: true };
+
+  readonly resume = computed(() => {
+    const actifs = this.profs().filter((p) => p.actif);
+    return { actifs: actifs.length, cours: actifs.reduce((t, p) => t + p.cours.length, 0),
+      sansCours: actifs.filter((p) => !p.cours.length).length };
+  });
 
   readonly filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();

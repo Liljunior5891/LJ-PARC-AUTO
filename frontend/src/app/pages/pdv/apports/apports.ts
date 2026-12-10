@@ -11,6 +11,7 @@ import {
   SyntheseApports
 } from '../../../core/models/apports-pdv';
 import { ApportsPdvService } from '../../../core/services/apports-pdv.service';
+import { PieceJointe } from '../../../shared/piece-jointe';
 import { Modale } from '../../../shared/modale';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
@@ -41,7 +42,7 @@ interface Saisie {
  */
 @Component({
   selector: 'app-apports-pdv',
-  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, LowerCasePipe, FormsModule, Modale, RouterLink],
+  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, LowerCasePipe, FormsModule, Modale, RouterLink, PieceJointe],
   templateUrl: './apports.html',
   styleUrl: './apports.scss'
 })
@@ -124,11 +125,6 @@ export class ApportsPdv implements OnInit {
       return [];
     }
     return (this.formulaire()?.comptesSpeciaux ?? []).filter((c) => c.associes.includes(associe));
-  }
-
-  choisirFichier(s: Saisie, evenement: Event): void {
-    const fichiers = (evenement.target as HTMLInputElement).files;
-    s.fichier = fichiers && fichiers.length ? fichiers[0] : null;
   }
 
   enregistrer(): void {

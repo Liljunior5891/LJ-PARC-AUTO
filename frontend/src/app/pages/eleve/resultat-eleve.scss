@@ -108,3 +108,10 @@
   &.bonne { background: #eef8f1; }
   &.commentaire { background: #fff8e8; }
 }
+
+.telechargements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

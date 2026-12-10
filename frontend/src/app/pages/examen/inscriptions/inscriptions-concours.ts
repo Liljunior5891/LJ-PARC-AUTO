@@ -3,11 +3,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ExamenDetail, ListeInscriptions } from '../../../core/models/examen';
 import { ExamenService } from '../../../core/services/examen.service';
+import { IconeTrait } from '../../../shared/icone-trait';
 
 /** Candidats inscrits en ligne a un concours, et frais encaisses. */
 @Component({
   selector: 'app-inscriptions-concours',
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [IconeTrait, RouterLink, DatePipe, DecimalPipe],
   templateUrl: './inscriptions-concours.html',
   styleUrl: '../_examen-commun.scss'
 })

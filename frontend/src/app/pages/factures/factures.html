@@ -23,28 +23,38 @@
 }
 
 @if (creances(); as c) {
-  <div class="carte" style="margin-bottom: 1rem">
-    <div class="grille-resume">
-      <div>
-        <span class="libelle-resume">Restant du</span>
-        <strong class="valeur-resume">{{ c.montantRestant | number }} FCFA</strong>
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu orange">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+      <span class="textes">
+        <span class="libelle">Restant du</span>
+        <strong>{{ c.montantRestant | number }} FCFA</strong>
         <small>{{ c.nombreFacturesImpayees }} facture(s) non soldee(s)</small>
-      </div>
-      <div>
-        <span class="libelle-resume">Montant facture</span>
-        <strong class="valeur-resume">{{ c.montantFacture | number }}</strong>
+      </span>
+    </div>
+    <div class="carte-apercu bleu">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="recu" /></span>
+      <span class="textes">
+        <span class="libelle">Montant facture</span>
+        <strong>{{ c.montantFacture | number }}</strong>
         <small>sur les factures ouvertes</small>
-      </div>
-      <div>
-        <span class="libelle-resume">Deja encaisse</span>
-        <strong class="valeur-resume">{{ c.montantPaye | number }}</strong>
+      </span>
+    </div>
+    <div class="carte-apercu vert">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
+      <span class="textes">
+        <span class="libelle">Deja encaisse</span>
+        <strong>{{ c.montantPaye | number }}</strong>
         <small>reglements partiels inclus</small>
-      </div>
-      <div>
-        <span class="libelle-resume">En retard</span>
-        <strong class="valeur-resume">{{ c.nombreEnRetard }}</strong>
+      </span>
+    </div>
+    <div class="carte-apercu rouge">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="horloge" /></span>
+      <span class="textes">
+        <span class="libelle">En retard</span>
+        <strong>{{ c.nombreEnRetard }}</strong>
         <small>echeance depassee</small>
-      </div>
+      </span>
     </div>
   </div>
 }
@@ -153,26 +163,38 @@
       </table>
     </div>
 
-    <div class="grille-resume" style="margin-top: 1rem">
-      <div>
-        <span class="libelle-resume">Total HT</span>
-        <strong class="valeur-resume">{{ f.montantHt | number }}</strong>
-        <small>TVA {{ f.tauxTva }} % : {{ f.montantTva | number }}</small>
+    <div class="cartes-apercu tete-ecran" style="margin-top: 1rem">
+      <div class="carte-apercu bleu">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="recu" /></span>
+        <span class="textes">
+          <span class="libelle">Total HT</span>
+          <strong>{{ f.montantHt | number }}</strong>
+          <small>TVA {{ f.tauxTva }} % : {{ f.montantTva | number }}</small>
+        </span>
       </div>
-      <div>
-        <span class="libelle-resume">Total TTC</span>
-        <strong class="valeur-resume">{{ f.montantTtc | number }} FCFA</strong>
-        <small>montant du au client</small>
+      <div class="carte-apercu violet">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="document" /></span>
+        <span class="textes">
+          <span class="libelle">Total TTC</span>
+          <strong>{{ f.montantTtc | number }} FCFA</strong>
+          <small>montant du au client</small>
+        </span>
       </div>
-      <div>
-        <span class="libelle-resume">Deja regle</span>
-        <strong class="valeur-resume">{{ f.montantPaye | number }}</strong>
-        <small>{{ f.paiements.length }} reglement(s)</small>
+      <div class="carte-apercu vert">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
+        <span class="textes">
+          <span class="libelle">Deja regle</span>
+          <strong>{{ f.montantPaye | number }}</strong>
+          <small>{{ f.paiements.length }} reglement(s)</small>
+        </span>
       </div>
-      <div>
-        <span class="libelle-resume">Reste a payer</span>
-        <strong class="valeur-resume">{{ f.resteAPayer | number }}</strong>
-        <small>{{ f.enRetard ? 'echeance depassee' : 'dans les delais' }}</small>
+      <div class="carte-apercu orange" [class.rouge]="f.enRetard">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
+        <span class="textes">
+          <span class="libelle">Reste a payer</span>
+          <strong>{{ f.resteAPayer | number }}</strong>
+          <small>{{ f.enRetard ? 'echeance depassee' : 'dans les delais' }}</small>
+        </span>
       </div>
     </div>
 

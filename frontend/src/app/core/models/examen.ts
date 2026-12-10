@@ -23,17 +23,17 @@ export const LIBELLES_REACTION: Record<ReactionSortie, string> = {
   SOUMETTRE: 'Remettre la copie d\'office'
 };
 
-export const TYPES_QUESTION: { code: TypeQuestion; libelle: string; aide: string }[] = [
-  { code: 'QCM_UNIQUE', libelle: 'Choix unique', aide: 'Une seule bonne reponse parmi plusieurs choix' },
-  { code: 'QCM_MULTIPLE', libelle: 'Choix multiples', aide: 'Plusieurs bonnes reponses a cocher' },
-  { code: 'VRAI_FAUX', libelle: 'Vrai ou faux', aide: 'Une affirmation a juger' },
-  { code: 'REPONSE_COURTE', libelle: 'Reponse courte', aide: 'Un mot ou une expression, compare aux reponses acceptees' },
-  { code: 'NUMERIQUE', libelle: 'Nombre', aide: 'Une valeur, avec une tolerance et une unite' },
-  { code: 'APPARIEMENT', libelle: 'Appariement', aide: 'Relier chaque element a son correspondant' },
-  { code: 'ORDRE', libelle: 'Remettre en ordre', aide: 'Classer des etapes ou des elements' },
-  { code: 'TEXTE_A_TROUS', libelle: 'Texte a trous', aide: 'Completer les trous marques [[1]], [[2]]...' },
-  { code: 'REDACTION', libelle: 'Redaction', aide: 'Reponse libre, corrigee a la main' },
-  { code: 'FICHIER', libelle: 'Fichier a remettre', aide: 'L\'eleve depose un fichier, corrige a la main' }
+export const TYPES_QUESTION: { code: TypeQuestion; libelle: string; aide: string; icone: string }[] = [
+  { code: 'QCM_UNIQUE', libelle: 'Choix unique', aide: 'Une seule bonne reponse parmi plusieurs choix', icone: 'coche' },
+  { code: 'QCM_MULTIPLE', libelle: 'Choix multiples', aide: 'Plusieurs bonnes reponses a cocher', icone: 'liste' },
+  { code: 'VRAI_FAUX', libelle: 'Vrai ou faux', aide: 'Une affirmation a juger', icone: 'cible' },
+  { code: 'REPONSE_COURTE', libelle: 'Reponse courte', aide: 'Un mot ou une expression, compare aux reponses acceptees', icone: 'crayon' },
+  { code: 'NUMERIQUE', libelle: 'Nombre', aide: 'Une valeur, avec une tolerance et une unite', icone: 'barres' },
+  { code: 'APPARIEMENT', libelle: 'Appariement', aide: 'Relier chaque element a son correspondant', icone: 'transfert' },
+  { code: 'ORDRE', libelle: 'Remettre en ordre', aide: 'Classer des etapes ou des elements', icone: 'blocs' },
+  { code: 'TEXTE_A_TROUS', libelle: 'Texte a trous', aide: 'Completer les trous marques [[1]], [[2]]...', icone: 'document' },
+  { code: 'REDACTION', libelle: 'Redaction', aide: 'Reponse libre, corrigee a la main', icone: 'livre' },
+  { code: 'FICHIER', libelle: 'Fichier a remettre', aide: 'L\'eleve depose un fichier, corrige a la main', icone: 'telecharger' }
 ];
 
 export function libelleTypeQuestion(t: TypeQuestion): string {
@@ -49,6 +49,7 @@ export interface Etablissement {
   adresse?: string | null;
   telephone?: string | null;
   actif: boolean;
+  logo: boolean;
 }
 
 export interface Periode {
@@ -87,6 +88,8 @@ export interface Classe {
   niveau?: string | null;
   actif: boolean;
   eleves: number;
+  /** Coefficients propres a la classe (matiere -> coefficient) ; les autres matieres gardent celui de l'etablissement. */
+  coefficients: Record<number, number>;
 }
 
 export interface Matiere {
@@ -212,7 +215,7 @@ export interface ExamenResume {
 
 /** Reglages propres au type de question (voir ContenuQuestion cote serveur). */
 export interface DonneesQuestion {
-  choix?: { id: string; texte: string }[];
+  choix?: { id: string; texte: string; image?: string | null }[];
   bonnes?: string[];
   partiel?: boolean;
   bonne?: boolean;
@@ -407,6 +410,7 @@ export interface ProfilEleve {
   codeEtablissement: string;
   motDePasseAChanger: boolean;
   tiersTemps: boolean;
+  logo: boolean;
 }
 
 export interface OuvertureSession {
@@ -438,11 +442,13 @@ export interface ExamenEleve {
   peutRecommencer: boolean;
   meilleureNote?: number | null;
   certificat: boolean;
+  /** Copie remise mais pas encore corrigee, examen ouvert : l'eleve peut la reprendre. */
+  peutModifier: boolean;
 }
 
 /** Ce que l'eleve voit d'une question : jamais les bonnes reponses. */
 export interface ContenuEleve {
-  choix?: { id: string; texte: string }[];
+  choix?: { id: string; texte: string; image?: string | null; lettre?: string }[];
   nombreBonnes?: number;
   unite?: string;
   gauche?: { id: string; texte: string }[];
@@ -658,6 +664,36 @@ export interface ResultatEleve {
   tentative: number;
   meilleureNote?: number | null;
   certificat: boolean;
+  /** Examen termine : la copie corrigee se telecharge en PDF. */
+  telechargeable: boolean;
+}
+
+// ------------------------------------------------------------------ tableaux de bord
+
+export interface TableauProf {
+  examensAVenir: number;
+  examensEnCours: number;
+  copiesACorriger: number;
+  moyenne?: number | null;
+  reussite: number;
+  prochains: { id: number; titre: string; matiere: string; debut: string; fin: string; phase: string; copies: number }[];
+  aCorriger: { examenId: number; titre: string; matiere: string; copies: number }[];
+  resultats: { classe: string; matiere: string; moyenne?: number | null; reussite: number; notes: number }[];
+  enDifficulte: { id: number; nom: string; matricule: string; classe?: string | null; moyenne: number; notes: number }[];
+  /** Habilitations du profil : notes (admin, prof), copies a corriger (admin, prof, correcteur). */
+  voitNotes: boolean;
+  corrige: boolean;
+}
+
+export interface TableauEleve {
+  moyenne?: number | null;
+  rang?: number | null;
+  effectif: number;
+  moyenneClasse?: number | null;
+  examensAVenir: number;
+  prochains: ExamenEleve[];
+  notes: { copieId: number; titre: string; matiere: string; date: string; note: number; noteSur: number; sur20: number }[];
+  matieres: { matiere: string; coefficient: number; moyenne?: number | null; moyenneClasse?: number | null }[];
 }
 
 // ------------------------------------------------------------------ statistiques
@@ -820,6 +856,7 @@ export interface ResultatImportEleves {
   eleves: EleveImporte[];
   erreurs: ErreurImport[];
   messages: number;
+  classesCreees: string[];
 }
 
 export interface ResultatImportQuestions {

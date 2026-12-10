@@ -38,7 +38,9 @@ const MASQUEES = 'nova.maintenances.masquees';
     @if (etat.rechargementPropose()) {
       <div class="bandeau info" role="status">
         <span class="icone" aria-hidden="true">✨</span>
-        <span class="texte">Une nouvelle version (<strong>{{ etat.version()?.numero }}</strong>) est disponible.
+        <span class="texte">
+          @if (etat.nouveauBuild()) { Nova a été mis à jour. }
+          @else { Une nouvelle version (<strong>{{ etat.version()?.numero }}</strong>) est disponible. }
           Rechargez la page pour en profiter.</span>
         <button type="button" class="bouton petit" (click)="recharger()">Recharger</button>
       </div>

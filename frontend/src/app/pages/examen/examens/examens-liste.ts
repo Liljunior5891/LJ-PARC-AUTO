@@ -31,11 +31,27 @@ export class ExamensListe {
 
   readonly filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();
-    return this.examens().filter((e) => (!this.phase() || e.phase === this.phase())
+    const p = this.phase();
+    return this.examens().filter((e) => (!p || e.phase === p || (p === 'TERMINE' && e.phase === 'CLOS'))
       && (!q || [e.titre, e.matiere, e.auteur, ...e.classes.map((c) => c.nom)].some((v) => v?.toLowerCase().includes(q))));
   });
 
-  readonly enCours = computed(() => this.examens().filter((e) => e.phase === 'OUVERT').length);
+  /** Cartes du haut : un etat par carte ; un clic filtre la liste. */
+  readonly cartes = computed(() => {
+    const l = this.examens();
+    const n = (p: PhaseExamen) => l.filter((e) => e.phase === p).length;
+    const aCorriger = l.reduce((t, e) => t + (e.aCorriger ?? 0), 0);
+    return [
+      { phase: 'BROUILLON' as PhaseExamen, libelle: 'Brouillons', couleur: 'orange', nombre: n('BROUILLON'), detail: 'a publier',
+        traces: ['M4 20h4l10-10-4-4L4 16z', 'M13.5 6.5l4 4'] },
+      { phase: 'A_VENIR' as PhaseExamen, libelle: 'A venir', couleur: 'bleu', nombre: n('A_VENIR'), detail: 'programmes',
+        traces: ['M3.5 7.5a2.5 2.5 0 0 1 2.5-2.5h12a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H6a2.5 2.5 0 0 1-2.5-2.5z', 'M3.5 10h17M8 3v4M16 3v4'] },
+      { phase: 'OUVERT' as PhaseExamen, libelle: 'En cours', couleur: 'vert', nombre: n('OUVERT'), detail: 'suivi en direct',
+        traces: ['M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0', 'M12 7.5V12l3 2'] },
+      { phase: 'TERMINE' as PhaseExamen, libelle: 'Termines', couleur: 'violet', nombre: n('TERMINE') + n('CLOS'),
+        detail: aCorriger ? aCorriger + ' copie(s) a corriger' : 'tout est corrige', traces: ['M5 12l4 4 10-10'] }
+    ];
+  });
 
   changer(e: Etablissement | null): void {
     this.etablissement.set(e);

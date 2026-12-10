@@ -41,9 +41,7 @@ export class LieuxPresence implements OnInit {
 
   ngOnInit(): void {
     this.charger();
-    if (this.gestion) {
-      this.service.responsablesPossibles().subscribe({ next: (r) => this.responsables.set(r) });
-    }
+    this.service.responsablesPossibles().subscribe({ next: (r) => this.responsables.set(r) });
   }
 
   nouveau(): void {

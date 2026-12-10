@@ -33,6 +33,7 @@ public class PilotageController {
     private final PilotageService service;
     private final RapportService rapportService;
     private final RapportPdfService rapportPdfService;
+    private final RapportParcService rapportParcService;
     private final NotificationService notificationService;
     private final EvolutionService evolutionService;
     private final tg.parcauto.api.common.LimiteurRequetes limiteur;
@@ -151,6 +152,46 @@ public class PilotageController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"" + type.nomFichier(debutRetenu, finRetenue) + "\"")
                 .contentType(MediaType.APPLICATION_PDF)
+                .body(contenu);
+    }
+
+    /** Rapport affiche a l'ecran (indicateurs et tableau), comme ceux du point de vente et des agences. */
+    @GetMapping("/rapports-ecran/{type}")
+    @Operation(summary = "Rapport du parc a l'ecran (le mois en cours par defaut)")
+    public tg.parcauto.api.pointdevente.rapport.Rapport rapportEcran(
+            @PathVariable TypeRapportPdf type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin,
+            @RequestParam(required = false) Long camionId) {
+        LocalDate finRetenue = fin == null ? LocalDate.now() : fin;
+        LocalDate debutRetenu = debut == null ? finRetenue.withDayOfMonth(1) : debut;
+        rapportService.verifierPeriode(debutRetenu, finRetenue);
+        // Chaque changement de periode recalcule le rapport : on borne la cadence, comme pour le PDF.
+        limiteur.exiger("rapport-ecran:" + utilisateurCourant(), 30, java.time.Duration.ofMinutes(1),
+                "Trop de rapports a la suite : patientez une minute");
+        return rapportParcService.rapport(type, debutRetenu, finRetenue, camionId);
+    }
+
+    /** Export Excel ou CSV du tableau affiche ; le PDF reste l'edition detaillee de /rapports-pdf. */
+    @GetMapping("/rapports-ecran/{type}/export")
+    @Operation(summary = "Export du rapport a l'ecran en Excel (xlsx) ou CSV")
+    public ResponseEntity<byte[]> exporterEcran(
+            @PathVariable TypeRapportPdf type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin,
+            @RequestParam(required = false) Long camionId,
+            @RequestParam(defaultValue = "xlsx") String format) {
+        var r = rapportEcran(type, debut, fin, camionId);
+        boolean csv = "csv".equalsIgnoreCase(format);
+        java.time.ZoneId fuseau = java.time.ZoneId.of("Africa/Lome");
+        byte[] contenu = csv ? tg.parcauto.api.pointdevente.rapport.ExportRapport.csv(r, fuseau)
+                : tg.parcauto.api.pointdevente.rapport.ExportRapport.excel(r, fuseau);
+        String nom = "parc-" + type.name().toLowerCase().replace('_', '-') + (csv ? ".csv" : ".xlsx");
+        return ResponseEntity.ok()
+                .contentType(csv ? new MediaType("text", "csv", StandardCharsets.UTF_8)
+                        : MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nom + "\"")
+                .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)
                 .body(contenu);
     }
 

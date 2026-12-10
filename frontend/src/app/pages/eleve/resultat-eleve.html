@@ -16,9 +16,14 @@
         <h2>{{ r.titre }}</h2>
         <p class="doux">{{ r.matiere }}@if (r.publieesLe) { · notes publiees le {{ r.publieesLe | date: 'dd/MM/yyyy' }} }
           @if (r.type === 'ENTRAINEMENT') { · entrainement, essai n° {{ r.tentative }}@if (r.meilleureNote != null) { · meilleure note {{ r.meilleureNote | number: '1.0-2' }} / {{ r.noteSur }} } }</p>
-        @if (r.certificat) {
-          <button class="bouton petit" type="button" (click)="certificat()">Telecharger mon certificat</button>
-        }
+        <div class="telechargements">
+          @if (r.telechargeable) {
+            <button class="bouton secondaire petit" type="button" (click)="copie()">Telecharger ma copie</button>
+          }
+          @if (r.certificat) {
+            <button class="bouton petit" type="button" (click)="certificat()">Telecharger mon certificat</button>
+          }
+        </div>
       </div>
       <div class="note-finale">
         @if (r.note != null) { <strong>{{ r.note | number: '1.0-2' }}</strong><span>/ {{ r.noteSur }}</span> } @else { <span>—</span> }

@@ -18,9 +18,11 @@ const LIBELLES: Record<StatutVenteHorsLigne, string> = {
  * regulariser (stock manquant, prix different du catalogue) et les conflits a
  * reprendre sur une caisse ouverte ou a abandonner avec une note.
  */
+import { IconeTrait } from '../../../shared/icone-trait';
+
 @Component({
   selector: 'app-hors-ligne-pdv',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [IconeTrait, DatePipe, DecimalPipe, FormsModule, Modale],
   template: `
     <div class="entete-page">
       <div>
@@ -34,11 +36,11 @@ const LIBELLES: Record<StatutVenteHorsLigne, string> = {
     @if (succes()) { <div class="message succes">{{ succes() }}</div> }
 
     <section class="cartes-apercu indicateurs">
-      <div class="carte-apercu rouge"><span class="textes"><span class="libelle">A traiter</span>
+      <div class="carte-apercu rouge"><span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span><span class="textes"><span class="libelle">A traiter</span>
         <strong>{{ conflits().length }}</strong><small>ventes non enregistrees</small></span></div>
-      <div class="carte-apercu orange"><span class="textes"><span class="libelle">A regulariser</span>
+      <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="crayon" /></span><span class="textes"><span class="libelle">A regulariser</span>
         <strong>{{ aRegulariser() }}</strong><small>stock manquant ou prix different</small></span></div>
-      <div class="carte-apercu vert"><span class="textes"><span class="libelle">Enregistrees</span>
+      <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span><span class="textes"><span class="libelle">Enregistrees</span>
         <strong>{{ enregistrees() }}</strong><small>{{ totalEnregistre() | number: '1.0-0' }} F</small></span></div>
     </section>
 

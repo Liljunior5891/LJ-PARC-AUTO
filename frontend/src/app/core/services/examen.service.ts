@@ -31,6 +31,7 @@ import {
   PhotoCopie,
   SaisieCorrection,
   StatistiquesExamen,
+  TableauProf,
   BulletinClasse,
   CertificatVue,
   ResultatImportEleves,
@@ -78,6 +79,25 @@ export class ExamenService {
     decoupage: Decoupage; courante: boolean }): Observable<AnneeScolaire> {
     return id ? this.http.put<AnneeScolaire>(`${this.base}/annees/${id}`, r)
       : this.http.post<AnneeScolaire>(`${this.base}/annees`, r);
+  }
+
+  televerserLogo(id: number, fichier: File): Observable<Etablissement> {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    return this.http.post<Etablissement>(`${this.base}/etablissements/${id}/logo`, corps);
+  }
+
+  supprimerLogo(id: number): Observable<Etablissement> {
+    return this.http.delete<Etablissement>(`${this.base}/etablissements/${id}/logo`);
+  }
+
+  /** Adresse publique du logo (celle de l'espace eleve) ; `v` contourne le cache apres un changement. */
+  urlLogo(codePublic: string, v = ''): string {
+    return `${environment.apiUrl}/public/examen/etablissements/${codePublic}/logo${v ? '?v=' + v : ''}`;
+  }
+
+  modifierCoefficients(classeId: number, coefficients: Record<number, number>): Observable<Classe> {
+    return this.http.put<Classe>(`${this.base}/classes/${classeId}/coefficients`, coefficients);
   }
 
   modifierPeriode(id: number, r: { libelle: string; debut: string; fin: string }): Observable<Periode> {
@@ -264,6 +284,10 @@ export class ExamenService {
   }
 
   // ------------------------------------------------------------ statistiques et bulletins
+
+  tableauDeBord(etablissementId: number): Observable<TableauProf> {
+    return this.http.get<TableauProf>(`${this.base}/tableau-de-bord`, { params: { etablissementId } });
+  }
 
   statistiques(examenId: number): Observable<StatistiquesExamen> {
     return this.http.get<StatistiquesExamen>(`${this.base}/examens/${examenId}/statistiques`);

@@ -31,16 +31,23 @@ class BulletinServiceTest {
     }
 
     @Test
-    void pdfDuBulletinSeGenere() {
-        BulletinService.Bulletin b = new BulletinService.Bulletin(1L, "3e A", null, "1er trimestre", "2026-2027",
+    void pdfDuBulletinSeGenere() throws Exception {
+        java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(40, 40, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", png);
+        assertThat(new String(PdfExamen.bulletins(bulletin(null), null), 0, 5)).isEqualTo("%PDF-");
+        byte[] avecLogo = PdfExamen.bulletins(bulletin(png.toByteArray()), null);
+        assertThat(new String(avecLogo, 0, 5)).isEqualTo("%PDF-");
+        assertThat(new String(avecLogo, java.nio.charset.StandardCharsets.ISO_8859_1)).contains("/Subtype/Image");
+    }
+
+    private static BulletinService.Bulletin bulletin(byte[] logo) {
+        return new BulletinService.Bulletin(1L, "3e A", null, "1er trimestre", "2026-2027",
                 "Lycee Demo", "Lome", 2,
                 List.of(new BulletinService.MatiereBulletin(10L, "Maths", BigDecimal.valueOf(4))),
                 List.of(new BulletinService.LigneBulletin(5L, "E1", "Yawa Agbeko",
                         List.of(new BulletinService.NoteMatiere(10L, new BigDecimal("14.25"), 2, 2)), new BigDecimal("14.25"), 1)),
                 List.of(new BulletinService.StatMatiere(10L, new BigDecimal("14.25"), new BigDecimal("14.25"), new BigDecimal("14.25"))),
-                new BigDecimal("14.25"), new BigDecimal("14.25"), new BigDecimal("14.25"));
-        byte[] pdf = PdfExamen.bulletins(b, null);
-        assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+                new BigDecimal("14.25"), new BigDecimal("14.25"), new BigDecimal("14.25"), logo);
     }
 
     @Test

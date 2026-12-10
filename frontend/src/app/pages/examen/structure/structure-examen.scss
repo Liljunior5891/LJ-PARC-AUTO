@@ -94,3 +94,21 @@
   font-size: 0.85rem;
   padding: 0.35rem 0.8rem;
 }
+
+.logo-etablissement {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  img {
+    height: 56px;
+    max-width: 120px;
+    object-fit: contain;
+  }
+
+  .sous-ligne {
+    display: block;
+    margin-top: 0.3rem;
+  }
+}
+
