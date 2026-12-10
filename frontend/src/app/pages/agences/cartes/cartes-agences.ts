@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { ApercuTransaction, CompteAgence, ProduitCarte, ServiceFinancier, StockCarte, SuiviCartes, TypeOperation, VenteCarte } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -12,6 +13,7 @@ import { BANQUES_UEMOA } from '../../../shared/banques-uemoa';
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 type Onglet = 'ventes' | 'stock';
 
@@ -23,7 +25,7 @@ type Onglet = 'ventes' | 'stock';
  */
 @Component({
   selector: 'app-cartes-agences',
-  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, OngletsInclines, SuiteListe],
   templateUrl: './cartes-agences.html',
   styleUrl: './cartes-agences.scss'
 })
@@ -166,7 +168,7 @@ export class CartesAgences implements OnInit {
       return;
     }
     if (this.fv.numeros.includes(numero)) {
-      this.erreurModale.set(`La carte ${numero} est deja dans la liste.`);
+      this.erreurModale.set(`La carte ${numero} est déjà dans la liste.`);
       return;
     }
     this.erreurModale.set(null);
@@ -202,7 +204,7 @@ export class CartesAgences implements OnInit {
     this.service.vendreCartes(vente, cle).subscribe({
       next: (v) => {
         this.vente.set(false);
-        this.succes.set(`${v.reference} : ${v.quantite} ${v.produitNom} vendue(s), ${v.montant.toLocaleString('fr-FR')} F encaisses (marge ${v.marge.toLocaleString('fr-FR')} F).`);
+        this.succes.set(`${v.reference} : ${v.quantite} ${v.produitNom} vendue(s), ${v.montant.toLocaleString('fr-FR')} F encaissés (marge ${v.marge.toLocaleString('fr-FR')} F).`);
         this.chargerTout();
       },
       error: (e) => {
@@ -217,8 +219,8 @@ export class CartesAgences implements OnInit {
         this.stock.update((liste) => liste.map((x) => x.produitId === vente.produitId
           ? { ...x, disponible: Math.max(0, x.disponible - vente.numeros.length) } : x));
         this.vente.set(false);
-        this.succes.set(`${reference} : vente gardee hors ligne (${vente.numeros.length} carte(s), `
-          + `${((s?.prixVente ?? 0) * vente.numeros.length).toLocaleString('fr-FR')} F a encaisser). Elle partira au retour du reseau.`);
+        this.succes.set(`${reference} : vente gardée hors ligne (${vente.numeros.length} carte(s), `
+          + `${((s?.prixVente ?? 0) * vente.numeros.length).toLocaleString('fr-FR')} F à encaisser). Elle partira au retour du réseau.`);
       }
     });
   }
@@ -266,11 +268,6 @@ export class CartesAgences implements OnInit {
     }, 300);
   }
 
-  /** Numero de carte exige pour une recharge : au moins ses 4 derniers chiffres. */
-  carteValide(carte: string | null | undefined): boolean {
-    return (carte ?? '').replace(/\D/g, '').length >= 4;
-  }
-
   recharger(): void {
     const s = this.saisieRecharge();
     if (!s) {
@@ -306,9 +303,9 @@ export class CartesAgences implements OnInit {
       next: (s) => {
         this.stock.set(s);
         this.entree.set(false);
-        this.succes.set(`${this.fe.quantite} carte(s) entree(s) en stock${this.fe.compteId ? '' : ' (stock initial, sans paiement)'}.`);
+        this.succes.set(`${this.fe.quantite} carte(s) entrée(s) en stock${this.fe.compteId ? '' : ' (stock initial, sans paiement)'}.`);
       },
-      error: (e) => this.erreurModale.set(this.message(e, 'Entree impossible.'))
+      error: (e) => this.erreurModale.set(this.message(e, 'Entrée impossible.'))
     });
   }
 
@@ -333,7 +330,7 @@ export class CartesAgences implements OnInit {
       next: (r) => {
         this.aAnnuler.set(null);
         this.detail.set(null);
-        this.succes.set(`${r.reference} annulee : ${r.quantite} carte(s) remise(s) en stock.`);
+        this.succes.set(`${r.reference} annulée : ${r.quantite} carte(s) remise(s) en stock.`);
         this.chargerTout();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Annulation impossible.'))

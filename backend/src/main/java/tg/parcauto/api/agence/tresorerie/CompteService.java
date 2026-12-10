@@ -46,7 +46,7 @@ public class CompteService {
                                 Collectors.toCollection(() -> EnumSet.noneOf(TypeOperation.CompteVirtuel.class)))));
 
         List<CompteAgence> existants = comptes.findByAgenceIdOrderByIdAsc(agence.getId());
-        assurer(existants, agence, TypeCompte.CAISSE_GENERALE, null, "Caisse generale");
+        assurer(existants, agence, TypeCompte.CAISSE_GENERALE, null, "Caisse générale");
         assurer(existants, agence, TypeCompte.COMMISSIONS, null, "Commissions");
         besoins.forEach((serviceId, virtuels) -> {
             ServiceFinancier service = parId.get(serviceId);

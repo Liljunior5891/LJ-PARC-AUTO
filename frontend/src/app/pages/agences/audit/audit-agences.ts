@@ -12,15 +12,15 @@ const OBJETS: { code: string; libelle: string }[] = [
   { code: 'TRANSACTION', libelle: 'Transactions' },
   { code: 'MOUVEMENT', libelle: 'Mouvements' },
   { code: 'SESSION_CAISSE', libelle: 'Caisses des caissiers' },
-  { code: 'CLOTURE', libelle: 'Clotures' },
-  { code: 'BAREME', libelle: 'Baremes' },
+  { code: 'CLOTURE', libelle: 'Clôtures' },
+  { code: 'BAREME', libelle: 'Barèmes' },
   { code: 'COMPTE', libelle: 'Comptes' },
   { code: 'ECRITURE', libelle: 'Soldes d\'ouverture' },
   { code: 'SERVICE', libelle: 'Services' },
-  { code: 'TYPE_OPERATION', libelle: 'Operations' },
+  { code: 'TYPE_OPERATION', libelle: 'Opérations' },
   { code: 'AGENCE', libelle: 'Agences' },
   { code: 'DROITS', libelle: 'Droits' },
-  { code: 'REGLAGES', libelle: 'Reglages' }
+  { code: 'REGLAGES', libelle: 'Réglages' }
 ];
 
 /**

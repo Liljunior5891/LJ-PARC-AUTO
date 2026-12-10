@@ -1,19 +1,19 @@
 <div class="entete-page">
   <div>
-    <h1>Soldes et tresorerie</h1>
+    <h1>Soldes et trésorerie</h1>
     <p class="sous-titre">
-      Chaque solde est calcule a partir du registre des mouvements : il ne se saisit pas et ne se modifie pas a la main.
-      @if (etat(); as e) { Journee de caisse du {{ e.journee | date: 'dd/MM/yyyy' }}. }
+      Chaque solde est calculé à partir du registre des mouvements : il ne se saisit pas et ne se modifie pas à la main.
+      @if (etat(); as e) { Journée de caisse du {{ e.journee | date: 'dd/MM/yyyy' }}. }
     </p>
   </div>
   @if (!interdit()) {
     <div class="actions-entete">
       @if (plusieurs()) {
         <div class="choix-agence-entete">
-          <select [ngModel]="agenceId" (ngModelChange)="choisirAgence($event)" aria-label="Agence affichee">
+          <select [ngModel]="agenceId" (ngModelChange)="choisirAgence($event)" aria-label="Agence affichée">
             <option [ngValue]="null">Toutes les agences</option>
             @for (a of service.moi()?.agences ?? []; track a.id) {
-              <option [ngValue]="a.id">{{ a.nom }}{{ a.actif ? '' : ' (fermee)' }}</option>
+              <option [ngValue]="a.id">{{ a.nom }}{{ a.actif ? '' : ' (fermée)' }}</option>
             }
           </select>
         </div>
@@ -21,18 +21,18 @@
       @if (service.peut('PARAMETRAGE')) {
         <!-- Visible aussi sur la vue de toutes les agences : l'agence se choisit alors dans le formulaire. -->
         <button class="bouton secondaire" type="button" (click)="nouveauCompte('PETITE_CAISSE')"
-                title="Especes mises a la disposition d'un caissier pour ses depenses">+ Petite caisse</button>
+                title="Espèces mises à la disposition d'un caissier pour ses dépenses">+ Petite caisse</button>
       }
       @if (agence()) {
         @if (service.peut('SOLDES_INITIAUX') && comptesOuvrables().length) {
-          <button class="bouton" type="button" (click)="ouvrirSaisieOuverture()">Soldes de depart</button>
+          <button class="bouton" type="button" (click)="ouvrirSaisieOuverture()">Soldes de départ</button>
         }
         @if (service.peut('PARAMETRAGE')) {
           <button class="bouton secondaire" type="button" (click)="nouveauCompte()">+ Compte bancaire</button>
         }
         @if (service.peut('SOLDES_INITIAUX')) {
           <button class="bouton secondaire" type="button" (click)="verifier()"
-                  title="Recalcule chaque solde a partir du registre">Verifier les soldes</button>
+                  title="Recalcule chaque solde à partir du registre">Vérifier les soldes</button>
         }
       }
     </div>
@@ -44,7 +44,7 @@
 @if (verification(); as v) {
   @if (v.length) {
     <div class="message erreur">
-      {{ v.length }} ecart(s) entre le solde enregistre et le registre, corrige(s) d'apres le registre et note(s) au journal d'audit :
+      {{ v.length }} écart(s) entre le solde enregistré et le registre, corrigé(s) d'après le registre et noté(s) au journal d'audit :
       @for (x of v; track x.compteId) {
         <span class="ecart">{{ x.libelle }} : {{ x.soldeEnregistre | number: '1.0-0' }} → {{ x.soldeRegistre | number: '1.0-0' }} F</span>
       }
@@ -53,14 +53,14 @@
 }
 
 @if (interdit()) {
-  <div class="carte vide">Votre profil ne donne pas acces aux soldes. Demandez a l'administrateur si vous en avez besoin.</div>
+  <div class="carte vide">Votre profil ne donne pas accès aux soldes. Demandez à l'administrateur si vous en avez besoin.</div>
 } @else if (chargement() && !etat()) {
   <div class="message vide">Chargement des soldes...</div>
 } @else if (etat(); as e) {
   @if (!e.agences.length) {
     <div class="carte vide">
       Aucune agence pour l'instant.
-      @if (service.peut('AGENCES_GERER')) { <a routerLink="/agences/agences">Creez votre premiere agence</a> : sa caisse et ses floats seront crees d'office. }
+      @if (service.peut('AGENCES_GERER')) { <a routerLink="/agences/agences">Créez votre première agence</a> : sa caisse et ses floats seront créés d'office. }
     </div>
   } @else {
     @let t = agence()?.totaux ?? e.totaux;
@@ -68,9 +68,9 @@
       <div class="carte-apercu vert">
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /></svg></span>
         <span class="textes">
-          <span class="libelle">Tresorerie disponible</span>
+          <span class="libelle">Trésorerie disponible</span>
           <strong>{{ t.tresorerie | number: '1.0-0' }}<em> F</em></strong>
-          <small>Cash + virtuel + banque, hors comptes bloques</small>
+          <small>Cash + virtuel + banque, hors comptes bloqués</small>
         </span>
       </div>
       <div class="carte-apercu bleu">
@@ -78,7 +78,7 @@
         <span class="textes">
           <span class="libelle">Cash</span>
           <strong>{{ t.cash | number: '1.0-0' }}<em> F</em></strong>
-          <small>Especes en caisse</small>
+          <small>Espèces en caisse</small>
         </span>
       </div>
       <div class="carte-apercu orange">
@@ -118,14 +118,14 @@
               <th class="montant">Cash</th>
               <th class="montant">Virtuel</th>
               <th class="montant">Banque</th>
-              <th class="montant">Tresorerie</th>
+              <th class="montant">Trésorerie</th>
               <th class="montant">Commissions</th>
             </tr>
           </thead>
           <tbody>
             @for (a of e.agences; track a.id) {
               <tr class="cliquable" (click)="choisirAgence(a.id)" [class.inactive]="!a.actif">
-                <td><strong>{{ a.nom }}</strong> <small class="code">{{ a.code }}</small>@if (!a.actif) { <span class="etiquette">Fermee</span> }</td>
+                <td><strong>{{ a.nom }}</strong> <small class="code">{{ a.code }}</small>@if (!a.actif) { <span class="etiquette">Fermée</span> }</td>
                 <td class="montant numerique">{{ a.totaux.cash | number: '1.0-0' }}</td>
                 <td class="montant numerique">{{ a.totaux.virtuel | number: '1.0-0' }}</td>
                 <td class="montant numerique">{{ a.totaux.banque | number: '1.0-0' }}</td>
@@ -151,8 +151,8 @@
       @let a = agence()!;
       @if (premiereOuverture() && service.peut('SOLDES_INITIAUX')) {
         <div class="message info-ouverture">
-          Premiere utilisation de {{ a.nom }} : saisissez les <button type="button" class="lien" (click)="ouvrirSaisieOuverture()">soldes de depart</button>
-          (especes de la caisse generale et float de chaque service), de preference avant les premieres operations.
+          Première utilisation de {{ a.nom }} : saisissez les <button type="button" class="lien" (click)="ouvrirSaisieOuverture()">soldes de départ</button>
+          (espèces de la caisse générale et float de chaque service), de préférence avant les premières opérations.
         </div>
       }
       <div class="carte">
@@ -162,10 +162,10 @@
             <tr>
               <th>Compte</th>
               <th class="montant">Ouverture</th>
-              <th class="montant">Entrees</th>
+              <th class="montant">Entrées</th>
               <th class="montant">Sorties</th>
               <th class="montant">Solde actuel</th>
-              <th class="montant">Decouvert tolere</th>
+              <th class="montant">Découvert toléré</th>
               <th class="actions"></th>
             </tr>
           </thead>
@@ -185,11 +185,11 @@
                       {{ c.categorie ?? c.typeLibelle }}
                       @if (c.banque) { · {{ c.banque }} }
                       @if (c.numeroCompte) { · {{ c.numeroCompte }} }
-                      @if (c.type === 'PETITE_CAISSE' && c.utilisateurNom) { · affectee a {{ c.utilisateurNom }} }
+                      @if (c.type === 'PETITE_CAISSE' && c.utilisateurNom) { · affectée à {{ c.utilisateurNom }} }
                     </small>
-                    @if (c.bloque) { <span class="etiquette bloque">Bloque</span> }
-                    @if (!c.actif) { <span class="etiquette">Desactive</span> }
-                    @if (!c.serviceActif) { <span class="etiquette">Service desactive</span> }
+                    @if (c.bloque) { <span class="etiquette bloque">Bloqué</span> }
+                    @if (!c.actif) { <span class="etiquette">Désactivé</span> }
+                    @if (!c.serviceActif) { <span class="etiquette">Service désactivé</span> }
                   </td>
                   <td class="montant numerique">{{ c.ouverture | number: '1.0-0' }}</td>
                   <td class="montant numerique positif">{{ c.entrees ? '+' + (c.entrees | number: '1.0-0') : '—' }}</td>
@@ -203,7 +203,7 @@
                          [queryParams]="{ approvisionner: c.id, agence: c.agenceId }" title="Mettre de l'argent dans la petite caisse">Alimenter</a>
                     }
                     @if (service.peut('PARAMETRAGE')) {
-                      <button class="bouton secondaire petit" type="button" (click)="modifierCompte(c)" title="Decouvert, blocage, banque">Regler</button>
+                      <button class="bouton secondaire petit" type="button" (click)="modifierCompte(c)" title="Découvert, blocage, banque">Régler</button>
                     }
                   </td>
                 </tr>
@@ -227,7 +227,7 @@
         <app-filtre-periode [(du)]="filtreDu" [(au)]="filtreAu" (choisi)="filtrerRegistre()" />
       </div>
       <div class="champ reconstitution">
-        <label for="jour">Solde reconstitue a la fin du</label>
+        <label for="jour">Solde reconstitué à la fin du</label>
         <div class="ligne">
           <input id="jour" type="date" [(ngModel)]="jourReconstitue" />
           <button class="bouton secondaire petit" type="button" [disabled]="!jourReconstitue" (click)="reconstituer()">Calculer</button>
@@ -243,17 +243,17 @@
           <thead>
             <tr>
               <th>Date</th>
-              <th>Ecriture</th>
-              <th>Libelle</th>
+              <th>Écriture</th>
+              <th>Libellé</th>
               <th class="montant">Mouvement</th>
-              <th class="montant">Solde apres</th>
+              <th class="montant">Solde après</th>
               <th>Par</th>
             </tr>
           </thead>
           <tbody>
             @for (l of p.content; track l.id) {
               <tr [class.annulation]="l.annulation">
-                <td>{{ l.date | date: 'dd/MM/yyyy HH:mm' }}<small class="sous-ligne">Journee du {{ l.journee | date: 'dd/MM' }}</small></td>
+                <td>{{ l.date | date: 'dd/MM/yyyy HH:mm' }}<small class="sous-ligne">Journée du {{ l.journee | date: 'dd/MM' }}</small></td>
                 <td>{{ l.numero }}<small class="sous-ligne">{{ l.natureLibelle }}</small></td>
                 <td>{{ l.libelle }}@if (l.motif) { <small class="sous-ligne">{{ l.motif }}</small> }</td>
                 <td class="montant numerique" [class.positif]="l.montant > 0" [class.negatif]="l.montant < 0">
@@ -263,7 +263,7 @@
                 <td>{{ l.auteurNom ?? '—' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="6"><div class="message vide">Aucun mouvement{{ filtreDu || filtreAu ? ' sur cette periode' : '' }}.</div></td></tr>
+              <tr><td colspan="6"><div class="message vide">Aucun mouvement{{ filtreDu || filtreAu ? ' sur cette période' : '' }}.</div></td></tr>
             }
           </tbody>
         </table>
@@ -277,13 +277,13 @@
 
 <!-- ================================================== soldes d'ouverture -->
 @if (ouverture() && agence(); as a) {
-  <app-modale [titre]="'Soldes de depart - ' + a.nom" sousTitre="L'argent present sur chaque compte au demarrage de l'activite"
+  <app-modale [titre]="'Soldes de départ - ' + a.nom" sousTitre="L'argent présent sur chaque compte au démarrage de l'activité"
               largeur="860px" [erreur]="erreurModale()" (ferme)="ouverture.set(false)">
-    <form class="form-ouverture" (ngSubmit)="enregistrerOuverture()">
+    <form class="form-ouverture" appValider (valider)="enregistrerOuverture()">
       <ol class="etapes-ouverture">
-        <li><strong>Comptez</strong> les especes de la caisse.</li>
-        <li><strong>Relevez</strong> le solde de chaque float chez l'operateur.</li>
-        <li><strong>Saisissez</strong> les montants ; laissez vide un compte a zero.</li>
+        <li><strong>Comptez</strong> les espèces de la caisse.</li>
+        <li><strong>Relevez</strong> le solde de chaque float chez l'opérateur.</li>
+        <li><strong>Saisissez</strong> les montants ; laissez vide un compte à zéro.</li>
       </ol>
 
       @for (g of groupesOuverture(); track g.code) {
@@ -305,15 +305,15 @@
                     <span class="textes">
                       <strong>{{ c.libelle }}</strong>
                       @if (c.nombreMouvements > 0) {
-                        <small class="deja">Deja {{ c.nombreMouvements }} mouvement(s), solde actuel {{ c.solde | number: '1.0-0' }} F : le montant s'y ajoute</small>
+                        <small class="deja">Déjà {{ c.nombreMouvements }} mouvement(s), solde actuel {{ c.solde | number: '1.0-0' }} F : le montant s'y ajouté</small>
                       } @else if (c.serviceNom) {
                         <small>{{ c.serviceNom }}</small>
                       }
                     </span>
                   </span>
                   <span class="champ-montant saisie-montant">
-                    <input type="number" min="0" step="1" inputmode="numeric" [name]="'m' + c.id" [(ngModel)]="montantsOuverture[c.id]"
-                           placeholder="0" [attr.aria-label]="'Solde de depart de ' + c.libelle" />
+                    <input appMontant min="0" [name]="'m' + c.id" [(ngModel)]="montantsOuverture[c.id]"
+                           placeholder="0" [attr.aria-label]="'Solde de départ de ' + c.libelle" />
                     <span>F</span>
                   </span>
                 </label>
@@ -324,10 +324,10 @@
                     @else { <span class="pastille-compte" aria-hidden="true">{{ c.type === 'CAISSE_GENERALE' ? 'F' : c.type === 'BANQUE' ? 'B' : '%' }}</span> }
                     <span class="textes">
                       <strong>{{ c.libelle }}</strong>
-                      <small>Solde de depart deja saisi ; une correction passe par une regularisation</small>
+                      <small>Solde de départ déjà saisi ; une correction passe par une régularisation</small>
                     </span>
                   </span>
-                  <span class="montant-fixe numerique">{{ c.ouverture | number: '1.0-0' }} F <span class="cadenas" aria-label="Verrouille">&#128274;</span></span>
+                  <span class="montant-fixe numerique">{{ c.ouverture | number: '1.0-0' }} F <span class="cadenas" aria-label="Verrouillé">&#128274;</span></span>
                 </div>
               }
             }
@@ -340,8 +340,8 @@
         <input id="observation" name="observation" maxlength="500" [(ngModel)]="observationOuverture" placeholder="Ex. Inventaire du 07/11 au matin" />
       </div>
 
-      <p class="aide">Chaque compte recoit son solde de depart une seule fois, dans une ecriture datee. Pour garder la trace de qui a apporte
-        cet argent, enregistrez-le plutot comme apport dans Fonds et capitaux.</p>
+      <p class="aide">Chaque compte reçoit son solde de départ une seule fois, dans une écriture datée. Pour garder la trace de qui a apporté
+        cet argent, enregistrez-le plutôt comme apport dans Fonds et capitaux.</p>
 
       <div class="pied-ouverture">
         <div class="total-ouverture">
@@ -359,24 +359,24 @@
 
 <!-- ============================================================= compte -->
 @if (compteEdite(); as edition) {
-  <app-modale [titre]="edition === 'nouveau' ? 'Nouveau compte' : 'Regler ' + edition.libelle" largeur="620px"
+  <app-modale [titre]="edition === 'nouveau' ? 'Nouveau compte' : 'Régler ' + edition.libelle" largeur="620px"
               [erreur]="erreurModale()" (ferme)="compteEdite.set(null)">
-    <form (ngSubmit)="enregistrerCompte()">
+    <form appValider (valider)="enregistrerCompte()">
       @if (edition === 'nouveau') {
         <div class="champ">
           <label for="type">Type de compte</label>
           <select id="type" name="type" [(ngModel)]="formulaireCompte.type">
             <option value="BANQUE">Compte bancaire</option>
             <option value="FONDS_EXPLOITATION">Fonds d'exploitation</option>
-            <option value="PETITE_CAISSE">Petite caisse de depenses</option>
+            <option value="PETITE_CAISSE">Petite caisse de dépenses</option>
           </select>
         </div>
       }
       @if (formulaireCompte.type === 'PETITE_CAISSE') {
         @if (edition === 'nouveau' && !agence()) {
           <div class="champ">
-            <label for="agencePc">Agence <span class="requis">*</span></label>
-            <select id="agencePc" name="agencePc" [ngModel]="agenceFormulaire()" (ngModelChange)="agenceFormulaire.set($event); formulaireCompte.utilisateurId = null">
+            <label for="agencePc">Agence</label>
+            <select id="agencePc" name="agencePc" required [ngModel]="agenceFormulaire()" (ngModelChange)="agenceFormulaire.set($event); formulaireCompte.utilisateurId = null">
               <option [ngValue]="null">—</option>
               @for (a of service.moi()?.agences ?? []; track a.id) { @if (a.actif) { <option [ngValue]="a.id">{{ a.nom }}</option> } }
             </select>
@@ -384,24 +384,24 @@
         }
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="caissier">Caissier <span class="requis">*</span></label>
+            <label for="caissier">Caissier</label>
             <select id="caissier" name="caissier" required [(ngModel)]="formulaireCompte.utilisateurId">
               <option [ngValue]="null">—</option>
               @for (m of caissiersAgence(); track m.id) { <option [ngValue]="m.id">{{ m.nomComplet }}</option> }
             </select>
-            @if (!caissiersAgence().length) { <small class="aide">Aucun caissier rattache a cette agence.</small> }
+            @if (!caissiersAgence().length) { <small class="aide">Aucun caissier rattaché à cette agence.</small> }
           </div>
           <div class="champ">
             <label for="libellePc">Nom</label>
             <input id="libellePc" name="libellePc" maxlength="120" [(ngModel)]="formulaireCompte.libelle" placeholder="Petite caisse de ..." />
           </div>
         </div>
-        <p class="aide">Le caissier ne paie ses depenses que depuis cette caisse. Alimentez-la ensuite par un mouvement
-          (bouton « Alimenter ») depuis la caisse generale ou la banque.</p>
+        <p class="aide">Le caissier ne paie ses dépenses que depuis cette caisse. Alimentez-la ensuite par un mouvement
+          (bouton « Alimenter ») depuis la caisse générale ou la banque.</p>
       } @else if (edition === 'nouveau' || edition.manuel) {
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="libelle">Nom du compte <span class="requis">*</span></label>
+            <label for="libelle">Nom du compte</label>
             <input id="libelle" name="libelle" required maxlength="120" [(ngModel)]="formulaireCompte.libelle" placeholder="Ex. Ecobank courant" />
           </div>
           <div class="champ">
@@ -409,36 +409,34 @@
             <input id="banque" name="banque" maxlength="120" [(ngModel)]="formulaireCompte.banque" />
           </div>
           <div class="champ">
-            <label for="numero">Numero de compte</label>
+            <label for="numero">Numéro de compte</label>
             <input id="numero" name="numero" maxlength="60" [(ngModel)]="formulaireCompte.numeroCompte" />
           </div>
         </div>
       }
       <div class="champ">
-        <label for="decouvert">Solde negatif tolere (F)</label>
-        <input id="decouvert" name="decouvert" type="number" min="0" step="1" [(ngModel)]="formulaireCompte.decouvertAutorise" />
-        <small class="aide">0 : toute operation qui ferait passer le compte sous zero est bloquee.</small>
+        <label for="decouvert">Solde négatif toléré (F)</label>
+        <input id="decouvert" name="decouvert" appMontant min="0" [(ngModel)]="formulaireCompte.decouvertAutorise" />
+        <small class="aide">0 : toute opération qui ferait passer le compte sous zéro est bloquée.</small>
       </div>
       <div class="champ">
         <label for="seuil">Seuil d'alerte (F)</label>
-        <input id="seuil" name="seuil" type="number" min="0" step="1" [(ngModel)]="formulaireCompte.seuilAlerte" placeholder="Pas d'alerte" />
+        <input id="seuil" name="seuil" appMontant min="0" [(ngModel)]="formulaireCompte.seuilAlerte" placeholder="Pas d'alerte" />
         <small class="aide">En dessous de ce solde, une alerte « cash » ou « virtuel insuffisant » s'affiche au tableau de bord.</small>
       </div>
       <label class="case">
         <input type="checkbox" name="bloque" [(ngModel)]="formulaireCompte.bloque" />
-        Compte bloque (exclu de la tresorerie disponible)
+        Compte bloqué (exclu de la trésorerie disponible)
       </label>
       @if (edition !== 'nouveau' && edition.manuel) {
         <label class="case">
           <input type="checkbox" name="actif" [(ngModel)]="formulaireCompte.actif" />
-          Compte actif (un compte se desactive seulement a solde nul)
+          Compte actif (un compte se désactivé seulement à solde nul)
         </label>
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="compteEdite.set(null)">Annuler</button>
-        <button class="bouton" type="submit"
-                [disabled]="formulaireCompte.type === 'PETITE_CAISSE' ? !formulaireCompte.utilisateurId || !agenceFormulaire()
-                            : (edition === 'nouveau' || edition.manuel) && !formulaireCompte.libelle?.trim()">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>

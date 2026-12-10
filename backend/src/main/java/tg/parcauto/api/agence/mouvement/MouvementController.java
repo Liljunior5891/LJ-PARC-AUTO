@@ -50,7 +50,7 @@ public class MouvementController {
 
     @GetMapping
     @PreAuthorize("@droitsAgence.a('MOUVEMENT_SAISIR') or @droitsAgence.a('MOUVEMENT_VALIDER')")
-    @Operation(summary = "Mouvements des agences visibles, du plus recent au plus ancien")
+    @Operation(summary = "Mouvements des agences visibles, du plus récent au plus ancien")
     public Page<MouvementService.MouvementDto> lister(
             @RequestParam(required = false) Long agenceId,
             @RequestParam(required = false) MouvementAgence.Statut statut,
@@ -69,7 +69,7 @@ public class MouvementController {
 
     @GetMapping("/{id}")
     @PreAuthorize("@droitsAgence.a('MOUVEMENT_SAISIR') or @droitsAgence.a('MOUVEMENT_VALIDER')")
-    @Operation(summary = "Detail d'un mouvement")
+    @Operation(summary = "Détail d'un mouvement")
     public MouvementService.MouvementDto detail(@PathVariable Long id) {
         return service.detail(id);
     }
@@ -77,7 +77,7 @@ public class MouvementController {
     @PostMapping
     @PreAuthorize("@droitsAgence.a('MOUVEMENT_SAISIR')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Saisit un mouvement ; au-dela du seuil, ou pour une regularisation, il attend une validation")
+    @Operation(summary = "Saisit un mouvement ; au-delà du seuil, ou pour une régularisation, il attend une validation")
     public MouvementService.MouvementDto creer(@Valid @RequestBody MouvementService.Requete requete,
                                                @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.creer(requete, principal);
@@ -100,7 +100,7 @@ public class MouvementController {
 
     @PostMapping("/{id}/annulation")
     @PreAuthorize("@droitsAgence.a('MOUVEMENT_VALIDER')")
-    @Operation(summary = "Annule un mouvement valide par l'ecriture inverse")
+    @Operation(summary = "Annule un mouvement valide par l'écriture inverse")
     public MouvementService.MouvementDto annuler(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                                  @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.annuler(id, motif.motif(), principal);
@@ -108,14 +108,14 @@ public class MouvementController {
 
     @PostMapping(value = "/{id}/piece", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("@droitsAgence.a('MOUVEMENT_SAISIR') or @droitsAgence.a('MOUVEMENT_VALIDER')")
-    @Operation(summary = "Joint ou remplace la piece justificative (photo ou PDF, 15 Mo au plus)")
+    @Operation(summary = "Joint ou remplace la pièce justificative (photo ou PDF, 15 Mo au plus)")
     public MouvementService.MouvementDto joindre(@PathVariable Long id, @RequestPart("fichier") MultipartFile fichier) {
         return service.joindre(id, fichier);
     }
 
     @GetMapping("/{id}/piece")
     @PreAuthorize("@droitsAgence.a('MOUVEMENT_SAISIR') or @droitsAgence.a('MOUVEMENT_VALIDER')")
-    @Operation(summary = "Telecharge la piece justificative")
+    @Operation(summary = "Télécharge la pièce justificative")
     public ResponseEntity<Resource> piece(@PathVariable Long id) {
         MouvementService.MouvementDto m = service.detail(id);
         Resource fichier = service.piece(id);

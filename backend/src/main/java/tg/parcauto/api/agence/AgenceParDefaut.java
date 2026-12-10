@@ -61,7 +61,7 @@ public class AgenceParDefaut {
             }));
         } catch (RuntimeException e) {
             // L'activation est deja validee : l'administrateur pourra creer l'agence lui-meme.
-            log.warn("Agence par defaut non creee pour l'entreprise {} : {}", entrepriseId, e.getMessage());
+            log.warn("Agence par défaut non créée pour l'entreprise {} : {}", entrepriseId, e.getMessage());
         }
     }
 

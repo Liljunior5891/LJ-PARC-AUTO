@@ -116,10 +116,10 @@ public class SessionCaisseService {
     }
 
     private static String refusCaisseArretee(String caisse, SessionCaisseAgence.Statut statut, String action) {
-        String etat = statut == SessionCaisseAgence.Statut.SOUMISE ? "est comptee et attend la decision du superviseur"
-                : "a ete fermee depuis";
-        return "La caisse de " + caisse + " " + etat + " : " + action + " changerait des comptes deja arretes."
-                + " Corrigez par une operation sur la caisse generale.";
+        String etat = statut == SessionCaisseAgence.Statut.SOUMISE ? "est comptée et attend la décision du superviseur"
+                : "a été fermée depuis";
+        return "La caisse de " + caisse + " " + etat + " : " + action + " changerait des comptes déjà arretes."
+                + " Corrigez par une opération sur la caisse générale.";
     }
 
     public record LigneBillettage(@NotNull Long valeur, @NotNull @PositiveOrZero Integer quantite) {
@@ -217,8 +217,8 @@ public class SessionCaisseService {
         boolean soumise = repository.findFirstByCaissierIdAndStatutIn(caissierId, EnumSet.of(SessionCaisseAgence.Statut.SOUMISE))
                 .filter(s -> s.getAgenceId().equals(agenceId)).isPresent();
         return soumise
-                ? "Votre caisse est comptee et en attente de validation par le superviseur : aucune operation n'est possible"
-                : "Votre caisse n'est pas ouverte dans l'agence " + agenceNom + " : demandez a votre superviseur de l'ouvrir";
+                ? "Votre caisse est comptée et en attente de validation par le superviseur : aucune opération n'est possible"
+                : "Votre caisse n'est pas ouverte dans l'agence " + agenceNom + " : demandez à votre superviseur de l'ouvrir";
     }
 
     @Transactional(readOnly = true)
@@ -242,7 +242,7 @@ public class SessionCaisseService {
     public SessionDto ouvrir(Ouverture o, UtilisateurPrincipal superviseur) {
         Agence agence = perimetre.exiger(o.agenceId());
         if (!agence.isActif()) {
-            throw new BusinessException("L'agence " + agence.getNom() + " est fermee");
+            throw new BusinessException("L'agence " + agence.getNom() + " est fermée");
         }
         Utilisateur caissier = utilisateurs.findByIdAndEntrepriseId(o.caissierId(), ContexteEntreprise.exiger())
                 .orElseThrow(() -> ResourceNotFoundException.of("Utilisateur", o.caissierId()));
@@ -250,11 +250,11 @@ public class SessionCaisseService {
             throw new BusinessException(caissier.nomComplet() + " n'a pas de profil de caisse d'agence actif");
         }
         if (!agence.getUtilisateurIds().contains(caissier.getId())) {
-            throw new BusinessException(caissier.nomComplet() + " n'est pas rattache a l'agence " + agence.getNom());
+            throw new BusinessException(caissier.nomComplet() + " n'est pas rattaché à l'agence " + agence.getNom());
         }
         repository.findFirstByCaissierIdAndStatutIn(caissier.getId(), EN_COURS).ifPresent(s -> {
-            throw new BusinessException("La caisse de " + caissier.nomComplet() + " est deja "
-                    + (s.getStatut() == SessionCaisseAgence.Statut.SOUMISE ? "comptee et en attente de validation" : "ouverte")
+            throw new BusinessException("La caisse de " + caissier.nomComplet() + " est déjà "
+                    + (s.getStatut() == SessionCaisseAgence.Statut.SOUMISE ? "comptée et en attente de validation" : "ouverte")
                     + " (" + s.getNumero() + ")");
         });
         List<LigneBillettage> billettage = parMontant(o.montant()) ? List.of() : exigerBillettage(o.billettage());
@@ -262,7 +262,7 @@ public class SessionCaisseService {
         CompteAgence caisse = comptes.caisseDuCaissier(agence, caissier.getId(), caissier.nomComplet());
         CompteAgence generale = comptes.synchroniser(agence).stream()
                 .filter(c -> c.getType() == TypeCompte.CAISSE_GENERALE).findFirst()
-                .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse generale"));
+                .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse générale"));
 
         SessionCaisseAgence s = new SessionCaisseAgence();
         s.setAgenceId(agence.getId());
@@ -300,8 +300,8 @@ public class SessionCaisseService {
         }
         if (s.getStatut() != SessionCaisseAgence.Statut.OUVERTE) {
             throw new BusinessException(s.getStatut() == SessionCaisseAgence.Statut.SOUMISE
-                    ? "Le comptage de la caisse " + s.getNumero() + " est deja soumis : attendez la validation du superviseur"
-                    : "La caisse " + s.getNumero() + " est deja fermee");
+                    ? "Le comptage de la caisse " + s.getNumero() + " est déjà soumis : attendez la validation du superviseur"
+                    : "La caisse " + s.getNumero() + " est déjà fermée");
         }
         boolean parMontant = parMontant(f.montant());
         if (!parMontant && f.billettage() == null) {
@@ -313,7 +313,7 @@ public class SessionCaisseService {
         long ecart = compte - theorique;
         String justification = f.justification() == null || f.justification().isBlank() ? null : f.justification().trim();
         if (ecart != 0 && justification == null) {
-            throw new BusinessException("Ecart de " + (ecart > 0 ? "+" : "") + RegistreService.francs(ecart)
+            throw new BusinessException("Écart de " + (ecart > 0 ? "+" : "") + RegistreService.francs(ecart)
                     + " entre le tiroir et le montant attendu (" + RegistreService.francs(theorique) + ") : justifiez-le");
         }
         s.setStatut(SessionCaisseAgence.Statut.SOUMISE);
@@ -323,8 +323,8 @@ public class SessionCaisseService {
         s.setJustificationSoumise(justification);
         s.setBillettageSoumis(enJson(billettage));
         audit.tracer(agence.getId(), "SOUMISSION_CAISSE", "SESSION_CAISSE", s.getId(), "Caisse de " + s.getCaissierNom()
-                        + " comptee et soumise (" + s.getNumero() + ") : attendu " + RegistreService.francs(theorique) + ", compte "
-                        + RegistreService.francs(compte) + (ecart != 0 ? ", ecart " + RegistreService.francs(ecart) : ""),
+                        + " comptée et soumise (" + s.getNumero() + ") : attendu " + RegistreService.francs(theorique) + ", compte "
+                        + RegistreService.francs(compte) + (ecart != 0 ? ", écart " + RegistreService.francs(ecart) : ""),
                 theorique, compte);
         return versDto(s);
     }
@@ -350,7 +350,7 @@ public class SessionCaisseService {
         s.setJustificationSoumise(null);
         s.setBillettageSoumis(null);
         audit.tracer(agence.getId(), "REJET_CAISSE", "SESSION_CAISSE", s.getId(), "Comptage de la caisse de " + s.getCaissierNom()
-                + " rejete (" + s.getNumero() + ") : " + r.motif().trim(), montant, null);
+                + " rejeté (" + s.getNumero() + ") : " + r.motif().trim(), montant, null);
         return versDto(s);
     }
 
@@ -370,7 +370,7 @@ public class SessionCaisseService {
                     + " ou l'administrateur la ferme");
         }
         if (s.getStatut() == SessionCaisseAgence.Statut.FERMEE) {
-            throw new BusinessException("La caisse " + s.getNumero() + " est deja fermee");
+            throw new BusinessException("La caisse " + s.getNumero() + " est déjà fermée");
         }
         boolean soumise = s.getStatut() == SessionCaisseAgence.Statut.SOUMISE;
         boolean parMontant = parMontant(f.montant());
@@ -389,15 +389,15 @@ public class SessionCaisseService {
         String saisie = f.justification() == null || f.justification().isBlank() ? null : f.justification().trim();
         String justification = saisie != null ? saisie : soumise ? s.getJustificationSoumise() : null;
         if (ecart != 0 && justification == null) {
-            throw new BusinessException("Ecart de " + (ecart > 0 ? "+" : "") + RegistreService.francs(ecart)
+            throw new BusinessException("Écart de " + (ecart > 0 ? "+" : "") + RegistreService.francs(ecart)
                     + " entre le tiroir et le montant attendu (" + RegistreService.francs(theorique) + ") : justifiez-le");
         }
         CompteAgence generale = comptes.synchroniser(agence).stream()
                 .filter(c -> c.getType() == TypeCompte.CAISSE_GENERALE).findFirst()
-                .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse generale"));
+                .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse générale"));
         if (ecart != 0) {
             registre.enregistrer(new RegistreService.Entete(agence.getId(), NatureEcriture.REGULARISATION,
-                    "Ecart de caisse de " + s.getCaissierNom() + " (" + s.getNumero() + ")", justification, "SESSION_CAISSE", s.getId()),
+                    "Écart de caisse de " + s.getCaissierNom() + " (" + s.getNumero() + ")", justification, "SESSION_CAISSE", s.getId()),
                     List.of(RegistreService.Mouvement.de(caisse.getId(), ecart)));
         }
         if (compte > 0) {
@@ -416,9 +416,9 @@ public class SessionCaisseService {
         s.setJustification(justification);
         s.setBillettageFermeture(enJson(billettage));
         audit.tracer(agence.getId(), "FERMETURE_CAISSE", "SESSION_CAISSE", s.getId(), "Caisse de " + s.getCaissierNom()
-                        + (soumise ? (repris ? " validee sur le comptage du caissier" : " validee apres recomptage") : " fermee")
+                        + (soumise ? (repris ? " validée sur le comptage du caissier" : " validée après recomptage") : " fermée")
                         + " (" + s.getNumero() + ") : attendu " + RegistreService.francs(theorique) + ", compte "
-                        + RegistreService.francs(compte) + (ecart != 0 ? ", ecart " + RegistreService.francs(ecart) : ""),
+                        + RegistreService.francs(compte) + (ecart != 0 ? ", écart " + RegistreService.francs(ecart) : ""),
                 theorique, compte);
         return versDto(s);
     }

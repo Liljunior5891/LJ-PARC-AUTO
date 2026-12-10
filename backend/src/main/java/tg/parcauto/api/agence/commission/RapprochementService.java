@@ -179,12 +179,12 @@ public class RapprochementService {
                     .setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultList();
         }
         if (couvertes.isEmpty()) {
-            throw new BusinessException("Aucune commission en attente a rapprocher pour " + service.getNom());
+            throw new BusinessException("Aucune commission en attente à rapprocher pour " + service.getNom());
         }
         for (TransactionAgence t : couvertes) {
             em.refresh(t);
             if (!t.getAgenceId().equals(agence.getId()) || !t.getServiceId().equals(service.getId())) {
-                throw new BusinessException("La transaction " + t.getReference() + " n'est pas une operation " + service.getNom() + " de cette agence");
+                throw new BusinessException("La transaction " + t.getReference() + " n'est pas une opération " + service.getNom() + " de cette agence");
             }
             if (t.getStatut() != TransactionAgence.Statut.VALIDEE || t.getCommissionStatut() != TransactionAgence.StatutCommission.ACQUISE) {
                 throw new BusinessException("La commission de " + t.getReference() + " n'est plus en attente");
@@ -209,7 +209,7 @@ public class RapprochementService {
         vc = versements.save(vc);
         if (v.montantVerse() > 0) {
             Ecriture e = registre.enregistrer(new RegistreService.Entete(agence.getId(), NatureEcriture.COMMISSION,
-                    vc.getReference() + " - Commissions " + service.getNom() + " (" + couvertes.size() + " operation(s))", null,
+                    vc.getReference() + " - Commissions " + service.getNom() + " (" + couvertes.size() + " opération(s))", null,
                     "VERSEMENT_COMMISSION", vc.getId()),
                     List.of(new RegistreService.Mouvement(compte.getId(), v.montantVerse(), service.getId(), null)));
             vc.setEcritureId(e.getId());
@@ -219,8 +219,8 @@ public class RapprochementService {
             t.setVersementId(vc.getId());
         }
         audit.tracer(agence.getId(), "RAPPROCHEMENT", "VERSEMENT_COMMISSION", vc.getId(), "Versement " + service.getNom() + " "
-                + vc.getReference() + " : attendu " + RegistreService.francs(attendu) + ", verse " + RegistreService.francs(v.montantVerse())
-                + ", ecart " + RegistreService.francs(vc.getEcart()), null, couvertes.stream().map(TransactionAgence::getReference).toList());
+                + vc.getReference() + " : attendu " + RegistreService.francs(attendu) + ", versé " + RegistreService.francs(v.montantVerse())
+                + ", écart " + RegistreService.francs(vc.getEcart()), null, couvertes.stream().map(TransactionAgence::getReference).toList());
         return versDto(vc, contexte());
     }
 
@@ -229,7 +229,7 @@ public class RapprochementService {
         VersementCommission vc = versements.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Versement", id));
         perimetre.exiger(vc.getAgenceId());
         if (vc.getStatut() != VersementCommission.Statut.VALIDE) {
-            throw new BusinessException("Le versement " + vc.getReference() + " est deja annule");
+            throw new BusinessException("Le versement " + vc.getReference() + " est déjà annulé");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -245,7 +245,7 @@ public class RapprochementService {
                 });
         vc.setStatut(VersementCommission.Statut.ANNULE);
         vc.setMotifAnnulation(motif.trim());
-        audit.tracer(vc.getAgenceId(), "ANNULATION", "VERSEMENT_COMMISSION", vc.getId(), "Versement " + vc.getReference() + " annule par "
+        audit.tracer(vc.getAgenceId(), "ANNULATION", "VERSEMENT_COMMISSION", vc.getId(), "Versement " + vc.getReference() + " annulé par "
                 + auteur + " (" + motif.trim() + ") : " + vc.getNombreCommissions() + " commission(s) de nouveau en attente", "VALIDE", "ANNULE");
         return versDto(vc, contexte());
     }

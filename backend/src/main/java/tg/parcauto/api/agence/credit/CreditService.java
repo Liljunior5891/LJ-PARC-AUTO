@@ -104,7 +104,7 @@ public class CreditService {
             throw new BusinessException("Choisissez le compte qui " + (r.type() == CreditAgence.Type.AVANCE ? "verse" : "recoit") + " l'argent");
         }
         if (r.dateEcheance() != null && r.dateDebut() != null && r.dateEcheance().isBefore(r.dateDebut())) {
-            throw new BusinessException("L'echeance precede la date de debut");
+            throw new BusinessException("L'échéance précède la date de début");
         }
         CreditAgence c = new CreditAgence();
         c.setAgenceId(agence.getId());
@@ -127,7 +127,7 @@ public class CreditService {
                     .forEach(e -> c.getEcheances().add(new EcheanceCredit(e.datePrevue(), e.montant())));
             long totalEcheances = c.getEcheances().stream().mapToLong(EcheanceCredit::getMontant).sum();
             if (totalEcheances > r.montant()) {
-                throw new BusinessException("Les echeances (" + RegistreService.francs(totalEcheances) + ") depassent le montant du credit");
+                throw new BusinessException("Les échéances (" + RegistreService.francs(totalEcheances) + ") dépassent le montant du crédit");
             }
         }
         CreditAgence enregistre = repository.save(c);
@@ -148,7 +148,7 @@ public class CreditService {
         CreditAgence c = charger(id);
         Agence agence = perimetre.exiger(c.getAgenceId());
         if (c.getStatut() != CreditAgence.Statut.EN_COURS) {
-            throw new BusinessException("Le credit " + c.getNumero() + " n'est plus en cours");
+            throw new BusinessException("Le crédit " + c.getNumero() + " n'est plus en cours");
         }
         if (!c.isRemboursable()) {
             throw new BusinessException("Cet apport n'est pas remboursable");
@@ -156,13 +156,13 @@ public class CreditService {
         long capital = d.capital();
         long interets = d.interets() == null ? 0 : d.interets();
         if (!c.estDette() && interets > 0) {
-            throw new BusinessException("Une avance accordee se rembourse en capital seulement");
+            throw new BusinessException("Une avance accordée se remboursé en capital seulement");
         }
         if (capital + interets <= 0) {
-            throw new BusinessException("Indiquez le capital ou les interets rembourses");
+            throw new BusinessException("Indiquez le capital ou les intérêts remboursés");
         }
         if (capital > c.getCapitalRestant()) {
-            throw new BusinessException("Le capital rembourse depasse le restant du (" + RegistreService.francs(c.getCapitalRestant()) + ")");
+            throw new BusinessException("Le capital remboursé dépasse le restant dû (" + RegistreService.francs(c.getCapitalRestant()) + ")");
         }
         CompteAgence compte = compte(agence, d.compteId());
         Instant maintenant = Instant.now();
@@ -180,7 +180,7 @@ public class CreditService {
         long sens = c.estDette() ? -1 : 1;
         Ecriture e = registre.enregistrer(new RegistreService.Entete(agence.getId(), NatureEcriture.CREDIT,
                 "Remboursement " + c.getNumero() + " (" + c.getTiersNom() + ") : capital " + RegistreService.francs(capital)
-                        + (interets > 0 ? ", interets " + RegistreService.francs(interets) : ""), null, "REMBOURSEMENT", r.getId()),
+                        + (interets > 0 ? ", intérêts " + RegistreService.francs(interets) : ""), null, "REMBOURSEMENT", r.getId()),
                 List.of(RegistreService.Mouvement.de(compte.getId(), sens * (capital + interets))));
         r.setEcritureId(e.getId());
         c.setCapitalRestant(c.getCapitalRestant() - capital);
@@ -188,7 +188,7 @@ public class CreditService {
             c.setStatut(CreditAgence.Statut.SOLDE);
         }
         audit.tracer(agence.getId(), "REMBOURSEMENT", "CREDIT", c.getId(), "Remboursement de " + c.getNumero() + " : capital "
-                + RegistreService.francs(capital) + ", interets " + RegistreService.francs(interets) + ", reste "
+                + RegistreService.francs(capital) + ", intérêts " + RegistreService.francs(interets) + ", reste "
                 + RegistreService.francs(c.getCapitalRestant()), null, d);
         return versDto(c, contexte());
     }
@@ -199,7 +199,7 @@ public class CreditService {
         CreditAgence c = charger(r.getCreditId());
         perimetre.exiger(c.getAgenceId());
         if (r.getStatut() != RemboursementAgence.Statut.VALIDE) {
-            throw new BusinessException("Ce remboursement est deja annule");
+            throw new BusinessException("Ce remboursement est déjà annulé");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -212,7 +212,7 @@ public class CreditService {
         c.setCapitalRestant(c.getCapitalRestant() + r.getCapital());
         c.setStatut(CreditAgence.Statut.EN_COURS);
         audit.tracer(c.getAgenceId(), "ANNULATION", "REMBOURSEMENT", r.getId(), "Remboursement de " + c.getNumero()
-                + " annule par " + auteur.getNomComplet() + " (" + motif.trim() + ")", "VALIDE", "ANNULE");
+                + " annulé par " + auteur.getNomComplet() + " (" + motif.trim() + ")", "VALIDE", "ANNULE");
         return versDto(c, contexte());
     }
 
@@ -269,16 +269,16 @@ public class CreditService {
     private CompteAgence compte(Agence agence, Long id) {
         CompteAgence c = comptes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Compte", id));
         if (!c.getAgenceId().equals(agence.getId())) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas a l'agence " + agence.getNom());
+            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas à l'agence " + agence.getNom());
         }
         if (!c.isActif()) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " est desactive");
+            throw new BusinessException("Le compte " + c.getLibelle() + " est désactivé");
         }
         return c;
     }
 
     private CreditAgence charger(Long id) {
-        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Credit", id));
+        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Crédit", id));
     }
 
     private static String texte(String s) {

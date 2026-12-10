@@ -68,18 +68,18 @@ public class RapportAgenceService {
     private EntityManager em;
 
     public enum Type {
-        SYNTHESE("Synthese de la periode", "Activite, revenus, depenses et resultat jour par jour (ou mois par mois)", true),
-        TRANSACTIONS("Transactions", "Detail des transactions validees et annulees", false),
-        COMMISSIONS("Commissions", "Commissions par service, reseau et operation", true),
-        DEPENSES("Depenses", "Depenses de la periode par categorie", true),
-        MOUVEMENTS("Mouvements", "Mouvements entre comptes, regularisations et apports de fonds", false),
-        CREDITS("Credits et dettes", "Credits, apports, avances et dettes, restant du", true),
-        STOCKS("Stock de cartes", "Lots de cartes, quantites restantes et valeur au cout reel", false),
-        VENTES_CARTES("Ventes de cartes", "Ventes de cartes : chiffre d'affaires, cout reel, marge", false),
+        SYNTHESE("Synthèse de la période", "Activité, revenus, dépenses et résultat jour par jour (ou mois par mois)", true),
+        TRANSACTIONS("Transactions", "Détail des transactions validées et annulées", false),
+        COMMISSIONS("Commissions", "Commissions par service, réseau et opération", true),
+        DEPENSES("Dépenses", "Dépenses de la période par catégorie", true),
+        MOUVEMENTS("Mouvements", "Mouvements entre comptes, régularisations et apports de fonds", false),
+        CREDITS("Crédits et dettes", "Crédits, apports, avances et dettes, restant dû", true),
+        STOCKS("Stock de cartes", "Lots de cartes, quantités restantes et valeur au coût réel", false),
+        VENTES_CARTES("Ventes de cartes", "Ventes de cartes : chiffre d'affaires, coût réel, marge", false),
         RECHARGES("Recharges de cartes", "Recharges de cartes et commissions", false),
-        RENTABILITE("Rentabilite", "Revenus par service, marge des cartes, charges et resultat", true),
-        ECARTS("Ecarts de caisse", "Ecarts des fermetures de caisse et des clotures", false),
-        APPORTS("Apports de fonds", "Apports des apporteurs et benefice reinvesti, par compte qui les a recus", true);
+        RENTABILITE("Rentabilité", "Revenus par service, marge des cartes, charges et résultat", true),
+        ECARTS("Écarts de caisse", "Écarts des fermetures de caisse et des clôtures", false),
+        APPORTS("Apports de fonds", "Apports des apporteurs et bénéfice réinvesti, par compte qui les à reçus", true);
 
         private final String titre;
         private final String description;
@@ -113,13 +113,13 @@ public class RapportAgenceService {
 
     public Rapport rapport(Type type, Long agenceId, LocalDate du, LocalDate au) {
         if (!autorise(type)) {
-            throw new AccessDeniedException("Votre profil n'a pas acces au rapport " + type.titre);
+            throw new AccessDeniedException("Votre profil n'a pas accès au rapport " + type.titre);
         }
         List<Agence> agences = agenceId != null ? List.of(perimetre.exiger(agenceId)) : perimetre.visibles();
         Map<Long, String> noms = agences.stream().collect(Collectors.toMap(Agence::getId, Agence::getNom));
         Set<Long> ids = noms.isEmpty() ? Set.of(-1L) : noms.keySet();
         String portee = agenceId != null ? agences.get(0).getNom() : (agences.size() == 1 ? agences.get(0).getNom() : "Toutes les agences");
-        String sousTitre = portee + " — du " + du.format(JJ_MM_AAAA) + " au " + au.format(JJ_MM_AAAA) + " — genere le "
+        String sousTitre = portee + " — du " + du.format(JJ_MM_AAAA) + " au " + au.format(JJ_MM_AAAA) + " — génère le "
                 + LocalDateTime.now(JourneeCaisse.FUSEAU).format(GENERE);
         Rapport.Constructeur r = new Rapport.Constructeur(type.name(), type.titre, sousTitre);
         switch (type) {
@@ -181,9 +181,9 @@ public class RapportAgenceService {
         r.colonne("periode", parMois ? "Mois" : "Jour", parMois ? Format.TEXTE : Format.DATE)
                 .colonne("nombre", "Transactions", Format.NOMBRE).colonne("volume", "Volume", Format.MONTANT)
                 .colonne("commissions", "Commissions", Format.MONTANT).colonne("cartes", "Ventes de cartes", Format.MONTANT)
-                .colonne("ca", "Chiffre d'affaires", Format.MONTANT).colonne("cout", "Cout des cartes", Format.MONTANT)
-                .colonne("depenses", "Depenses", Format.MONTANT).colonne("frais", "Frais financiers", Format.MONTANT)
-                .colonne("resultat", "Resultat net", Format.MONTANT);
+                .colonne("ca", "Chiffre d'affaires", Format.MONTANT).colonne("cout", "Coût des cartes", Format.MONTANT)
+                .colonne("depenses", "Dépenses", Format.MONTANT).colonne("frais", "Frais financiers", Format.MONTANT)
+                .colonne("resultat", "Résultat net", Format.MONTANT);
         long[] total = new long[7];
         lignes.forEach((k, l) -> {
             for (int i = 0; i < 7; i++) {
@@ -197,15 +197,15 @@ public class RapportAgenceService {
         r.total("nombre", total[0]).total("volume", total[1]).total("commissions", total[2]).total("cartes", total[3]).total("ca", ca)
                 .total("cout", total[4]).total("depenses", total[5]).total("frais", total[6]).total("resultat", resultat);
         r.indicateur("Chiffre d'affaires", ca, Format.MONTANT).indicateur("Charges", total[4] + total[5] + total[6], Format.MONTANT)
-                .indicateur("Resultat net", resultat, Format.MONTANT).indicateur("Volume (non un revenu)", total[1], Format.MONTANT);
+                .indicateur("Résultat net", resultat, Format.MONTANT).indicateur("Volume (non un revenu)", total[1], Format.MONTANT);
     }
 
     private void transactions(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
         NomsCatalogue c = catalogueNoms();
-        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Reference", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
-                .colonne("service", "Service", Format.TEXTE).colonne("operation", "Operation", Format.TEXTE)
+        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Référence", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+                .colonne("service", "Service", Format.TEXTE).colonne("operation", "Opération", Format.TEXTE)
                 .colonne("montant", "Montant", Format.MONTANT).colonne("commission", "Commission", Format.MONTANT)
-                .colonne("operateur", "Ref. operateur", Format.TEXTE).colonne("client", "Client", Format.TEXTE)
+                .colonne("operateur", "Ref. opérateur", Format.TEXTE).colonne("client", "Client", Format.TEXTE)
                 .colonne("caissier", "Caissier", Format.TEXTE).colonne("statut", "Statut", Format.TEXTE);
         long montant = 0;
         long commissions = 0;
@@ -217,7 +217,7 @@ public class RapportAgenceService {
             r.ligne(t.getDateOperation(), t.getReference(), noms.get(t.getAgenceId()),
                     t.getReseauId() != null ? c.reseaux.get(t.getReseauId()) : c.services.get(t.getServiceId()),
                     c.types.get(t.getTypeOperationId()), t.getMontant(), t.getCommission(), t.getReferenceOperateur(),
-                    joindre(t.getClientNom(), t.getClientTelephone()), t.getCaissierNom(), valide ? "Validee" : "Annulee");
+                    joindre(t.getClientNom(), t.getClientTelephone()), t.getCaissierNom(), valide ? "Validée" : "Annulée");
             if (valide) {
                 nombre++;
                 montant += t.getMontant();
@@ -225,16 +225,16 @@ public class RapportAgenceService {
             }
         }
         r.total("montant", montant).total("commission", commissions);
-        r.indicateur("Transactions validees", nombre, Format.NOMBRE).indicateur("Volume", montant, Format.MONTANT)
+        r.indicateur("Transactions validées", nombre, Format.NOMBRE).indicateur("Volume", montant, Format.MONTANT)
                 .indicateur("Commissions", commissions, Format.MONTANT);
     }
 
     private void commissions(Rapport.Constructeur r, Set<Long> agences, LocalDate du, LocalDate au) {
         NomsCatalogue c = catalogueNoms();
-        r.colonne("service", "Service", Format.TEXTE).colonne("reseau", "Reseau", Format.TEXTE).colonne("operation", "Operation", Format.TEXTE)
+        r.colonne("service", "Service", Format.TEXTE).colonne("reseau", "Réseau", Format.TEXTE).colonne("operation", "Opération", Format.TEXTE)
                 .colonne("nombre", "Nombre", Format.NOMBRE).colonne("volume", "Volume", Format.MONTANT)
                 .colonne("commissions", "Commissions acquises", Format.MONTANT).colonne("attente", "Dont en attente", Format.MONTANT)
-                .colonne("modifiees", "Commissions modifiees", Format.NOMBRE);
+                .colonne("modifiees", "Commissions modifiées", Format.NOMBRE);
         long total = 0;
         long volume = 0;
         long attente = 0;
@@ -253,7 +253,7 @@ public class RapportAgenceService {
             volume += n(l[4]);
         }
         r.total("volume", volume).total("commissions", total).total("attente", attente);
-        r.indicateur("Commissions acquises", total, Format.MONTANT).indicateur("Encaissees", total - attente, Format.MONTANT)
+        r.indicateur("Commissions acquises", total, Format.MONTANT).indicateur("Encaissées", total - attente, Format.MONTANT)
                 .indicateur("En attente de versement", attente, Format.MONTANT).indicateur("Taux moyen", volume == 0 ? 0
                 : java.math.BigDecimal.valueOf(total * 100.0 / volume).setScale(2, java.math.RoundingMode.HALF_UP), Format.POURCENT);
     }
@@ -261,9 +261,9 @@ public class RapportAgenceService {
     private void depenses(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
         Map<Long, String> categories = em.createQuery("select c from CategorieDepenseAgence c", CategorieDepenseAgence.class).getResultList().stream()
                 .collect(Collectors.toMap(CategorieDepenseAgence::getId, CategorieDepenseAgence::getNom));
-        r.colonne("date", "Date", Format.DATE_HEURE).colonne("numero", "Numero", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
-                .colonne("categorie", "Categorie", Format.TEXTE).colonne("libelle", "Libelle", Format.TEXTE)
-                .colonne("beneficiaire", "Beneficiaire", Format.TEXTE).colonne("montant", "Montant", Format.MONTANT);
+        r.colonne("date", "Date", Format.DATE_HEURE).colonne("numero", "Numéro", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+                .colonne("categorie", "Catégorie", Format.TEXTE).colonne("libelle", "Libellé", Format.TEXTE)
+                .colonne("beneficiaire", "Bénéficiaire", Format.TEXTE).colonne("montant", "Montant", Format.MONTANT);
         long total = 0;
         Map<String, Long> parCategorie = new TreeMap<>();
         for (DepenseAgence d : em.createQuery("select d from DepenseAgence d where d.agenceId in :agences and d.statut = :validee"
@@ -283,7 +283,7 @@ public class RapportAgenceService {
 
     private void mouvements(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
         Map<Long, String> comptes = nomsComptes(agences);
-        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Reference", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Référence", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
                 .colonne("type", "Type", Format.TEXTE).colonne("de", "De", Format.TEXTE).colonne("vers", "Vers", Format.TEXTE)
                 .colonne("montant", "Montant", Format.MONTANT).colonne("motif", "Motif", Format.TEXTE).colonne("statut", "Statut", Format.TEXTE)
                 .colonne("valide", "Valide par", Format.TEXTE);
@@ -302,7 +302,7 @@ public class RapportAgenceService {
         for (tg.parcauto.api.agence.fonds.ApportAgence a : apportsPeriode(agences, du, au)) {
             boolean benefice = a.getSource() == tg.parcauto.api.agence.fonds.ApportAgence.Source.BENEFICE;
             lignes.add(new Object[]{a.getDateApport().atTime(12, 0).atZone(JourneeCaisse.FUSEAU).toInstant(), a.getNumero(),
-                    noms.get(a.getAgenceId()), benefice ? "Benefice reinvesti" : "Apport de fonds",
+                    noms.get(a.getAgenceId()), benefice ? "Bénéfice réinvesti" : "Apport de fonds",
                     benefice ? comptes.get(a.getCompteSourceId()) : apporteurs.getOrDefault(a.getApporteurId(), ""),
                     comptes.get(a.getCompteId()), a.getMontant(), a.getObservations(),
                     a.getStatut() == tg.parcauto.api.agence.fonds.ApportAgence.Statut.VALIDE ? "valide" : "annule", a.getAuteurNom()});
@@ -317,8 +317,8 @@ public class RapportAgenceService {
     private void apports(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
         Map<Long, String> comptes = nomsComptes(agences);
         Map<Long, String> apporteurs = nomsApporteurs();
-        r.colonne("date", "Date", Format.DATE).colonne("numero", "Numero", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
-                .colonne("apporteur", "Apporteur", Format.TEXTE).colonne("compte", "Verse sur", Format.TEXTE)
+        r.colonne("date", "Date", Format.DATE).colonne("numero", "Numéro", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+                .colonne("apporteur", "Apporteur", Format.TEXTE).colonne("compte", "Versé sur", Format.TEXTE)
                 .colonne("montant", "Montant", Format.MONTANT).colonne("observations", "Observations", Format.TEXTE)
                 .colonne("statut", "Statut", Format.TEXTE).colonne("auteur", "Saisi par", Format.TEXTE);
         long total = 0;
@@ -326,11 +326,11 @@ public class RapportAgenceService {
         Map<String, Long> parApporteur = new java.util.TreeMap<>();
         for (tg.parcauto.api.agence.fonds.ApportAgence a : apportsPeriode(agences, du, au)) {
             boolean reinvesti = a.getSource() == tg.parcauto.api.agence.fonds.ApportAgence.Source.BENEFICE;
-            String qui = reinvesti ? "Benefice reinvesti (" + comptes.get(a.getCompteSourceId()) + ")"
+            String qui = reinvesti ? "Bénéfice réinvesti (" + comptes.get(a.getCompteSourceId()) + ")"
                     : apporteurs.getOrDefault(a.getApporteurId(), "");
             boolean valide = a.getStatut() == tg.parcauto.api.agence.fonds.ApportAgence.Statut.VALIDE;
             r.ligne(a.getDateApport(), a.getNumero(), noms.get(a.getAgenceId()), qui, comptes.get(a.getCompteId()), a.getMontant(),
-                    valide ? a.getObservations() : joindre(a.getObservations(), "Annule : " + a.getMotifAnnulation()),
+                    valide ? a.getObservations() : joindre(a.getObservations(), "Annulé : " + a.getMotifAnnulation()),
                     valide ? "valide" : "annule", a.getAuteurNom());
             if (valide) {
                 total += a.getMontant();
@@ -342,7 +342,7 @@ public class RapportAgenceService {
             }
         }
         r.total("montant", total).indicateur("Total des apports", total, Format.MONTANT)
-                .indicateur("Dont benefice reinvesti", benefice, Format.MONTANT);
+                .indicateur("Dont bénéfice réinvesti", benefice, Format.MONTANT);
         parApporteur.forEach((qui, montant) -> r.indicateur("Apports de " + qui, montant, Format.MONTANT));
     }
 
@@ -358,10 +358,10 @@ public class RapportAgenceService {
     }
 
     private void credits(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms) {
-        r.colonne("numero", "Numero", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE).colonne("type", "Type", Format.TEXTE)
+        r.colonne("numero", "Numéro", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE).colonne("type", "Type", Format.TEXTE)
                 .colonne("tiers", "Tiers", Format.TEXTE).colonne("debut", "Date", Format.DATE).colonne("initial", "Montant initial", Format.MONTANT)
-                .colonne("rembourse", "Capital rembourse", Format.MONTANT).colonne("interets", "Interets payes", Format.MONTANT)
-                .colonne("restant", "Restant du", Format.MONTANT).colonne("echeance", "Prochaine echeance", Format.DATE)
+                .colonne("rembourse", "Capital remboursé", Format.MONTANT).colonne("interets", "Intérêts payés", Format.MONTANT)
+                .colonne("restant", "Restant dû", Format.MONTANT).colonne("echeance", "Prochaine échéance", Format.DATE)
                 .colonne("statut", "Statut", Format.TEXTE);
         long dettes = 0;
         long creances = 0;
@@ -381,7 +381,7 @@ public class RapportAgenceService {
                 }
             }
         }
-        r.indicateur("Dettes restantes", dettes, Format.MONTANT).indicateur("Avances a recuperer", creances, Format.MONTANT);
+        r.indicateur("Dettes restantes", dettes, Format.MONTANT).indicateur("Avances à récupérer", creances, Format.MONTANT);
     }
 
     private void stocks(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms) {
@@ -389,7 +389,7 @@ public class RapportAgenceService {
                 .collect(Collectors.toMap(ProduitCarte::getId, ProduitCarte::getNom));
         r.colonne("agence", "Agence", Format.TEXTE).colonne("carte", "Carte", Format.TEXTE).colonne("lot", "Lot", Format.TEXTE)
                 .colonne("entree", "Entre le", Format.DATE).colonne("initial", "Entre", Format.NOMBRE).colonne("reste", "Reste", Format.NOMBRE)
-                .colonne("cout", "Cout unitaire", Format.MONTANT).colonne("valeur", "Valeur restante", Format.MONTANT);
+                .colonne("cout", "Coût unitaire", Format.MONTANT).colonne("valeur", "Valeur restante", Format.MONTANT);
         long cartesRestantes = 0;
         long valeur = 0;
         for (var l : em.createQuery("select l from LotCarte l where l.agenceId in :agences order by l.agenceId, l.produitId, l.dateEntree",
@@ -401,15 +401,15 @@ public class RapportAgenceService {
             valeur += v;
         }
         r.total("reste", cartesRestantes).total("valeur", valeur);
-        r.indicateur("Cartes en stock", cartesRestantes, Format.NOMBRE).indicateur("Valeur au cout reel", valeur, Format.MONTANT);
+        r.indicateur("Cartes en stock", cartesRestantes, Format.NOMBRE).indicateur("Valeur au coût réel", valeur, Format.MONTANT);
     }
 
     private void ventesCartes(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
         Map<Long, String> produits = em.createQuery("select p from ProduitCarte p", ProduitCarte.class).getResultList().stream()
                 .collect(Collectors.toMap(ProduitCarte::getId, ProduitCarte::getNom));
-        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Reference", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
-                .colonne("carte", "Carte", Format.TEXTE).colonne("quantite", "Quantite", Format.NOMBRE).colonne("montant", "Montant", Format.MONTANT)
-                .colonne("cout", "Cout reel", Format.MONTANT).colonne("marge", "Marge", Format.MONTANT).colonne("caissier", "Caissier", Format.TEXTE);
+        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Référence", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+                .colonne("carte", "Carte", Format.TEXTE).colonne("quantite", "Quantité", Format.NOMBRE).colonne("montant", "Montant", Format.MONTANT)
+                .colonne("cout", "Coût réel", Format.MONTANT).colonne("marge", "Marge", Format.MONTANT).colonne("caissier", "Caissier", Format.TEXTE);
         long q = 0, montant = 0, cout = 0, marge = 0;
         for (VenteCarte v : em.createQuery("select v from VenteCarte v where v.agenceId in :agences and v.statut = :validee"
                         + " and v.journee between :du and :au order by v.dateVente", VenteCarte.class)
@@ -428,9 +428,9 @@ public class RapportAgenceService {
     }
 
     private void recharges(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
-        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Reference", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
+        r.colonne("date", "Date", Format.DATE_HEURE).colonne("reference", "Référence", Format.TEXTE).colonne("agence", "Agence", Format.TEXTE)
                 .colonne("carte", "Carte", Format.TEXTE).colonne("montant", "Montant", Format.MONTANT).colonne("commission", "Commission", Format.MONTANT)
-                .colonne("operateur", "Ref. operateur", Format.TEXTE).colonne("caissier", "Caissier", Format.TEXTE);
+                .colonne("operateur", "Ref. opérateur", Format.TEXTE).colonne("caissier", "Caissier", Format.TEXTE);
         long montant = 0, commissions = 0, nombre = 0;
         for (TransactionAgence t : em.createQuery("select t from TransactionAgence t where t.agenceId in :agences and t.compteVirtuel = :recharge"
                         + " and t.statut = :validee and t.journee between :du and :au order by t.dateOperation", TransactionAgence.class)
@@ -475,7 +475,7 @@ public class RapportAgenceService {
     private void rentabilite(Rapport.Constructeur r, Set<Long> agences, LocalDate du, LocalDate au) {
         NomsCatalogue c = catalogueNoms();
         r.colonne("poste", "Poste", Format.TEXTE).colonne("nombre", "Nombre", Format.NOMBRE).colonne("volume", "Volume", Format.MONTANT)
-                .colonne("revenu", "Revenu", Format.MONTANT).colonne("charge", "Charge", Format.MONTANT).colonne("resultat", "Resultat", Format.MONTANT);
+                .colonne("revenu", "Revenu", Format.MONTANT).colonne("charge", "Charge", Format.MONTANT).colonne("resultat", "Résultat", Format.MONTANT);
         long revenus = 0;
         long charges = 0;
         List<Object[]> parService = liste("select t.serviceId, count(t), sum(t.montant), sum(t.commission) from TransactionAgence t where t.agenceId in :agences"
@@ -497,18 +497,18 @@ public class RapportAgenceService {
                 .setParameter("agences", agences).setParameter("validee", DepenseAgence.Statut.VALIDEE).setParameter("du", du).setParameter("au", au)
                 .getSingleResult());
         long frais = credits.fraisFinanciers(agences, du, au);
-        r.ligne("Depenses", null, null, 0L, depenses, -depenses);
-        r.ligne("Frais financiers (interets)", null, null, 0L, frais, -frais);
+        r.ligne("Dépenses", null, null, 0L, depenses, -depenses);
+        r.ligne("Frais financiers (intérêts)", null, null, 0L, frais, -frais);
         charges += depenses + frais;
         r.total("revenu", revenus).total("charge", charges).total("resultat", revenus - charges);
         r.indicateur("Chiffre d'affaires", revenus, Format.MONTANT).indicateur("Charges", charges, Format.MONTANT)
-                .indicateur("Resultat net", revenus - charges, Format.MONTANT);
+                .indicateur("Résultat net", revenus - charges, Format.MONTANT);
     }
 
     private void ecarts(Rapport.Constructeur r, Set<Long> agences, Map<Long, String> noms, LocalDate du, LocalDate au) {
         r.colonne("date", "Date", Format.DATE).colonne("agence", "Agence", Format.TEXTE).colonne("origine", "Origine", Format.TEXTE)
-                .colonne("compte", "Caisse ou compte", Format.TEXTE).colonne("attendu", "Attendu", Format.MONTANT).colonne("reel", "Reel", Format.MONTANT)
-                .colonne("ecart", "Ecart", Format.MONTANT).colonne("justification", "Justification", Format.TEXTE);
+                .colonne("compte", "Caisse ou compte", Format.TEXTE).colonne("attendu", "Attendu", Format.MONTANT).colonne("reel", "Réel", Format.MONTANT)
+                .colonne("ecart", "Écart", Format.MONTANT).colonne("justification", "Justification", Format.TEXTE);
         long total = 0;
         for (SessionCaisseAgence s : em.createQuery("select s from SessionCaisseAgence s where s.agenceId in :agences and s.statut = :fermee"
                         + " and s.fermeeLe >= :debut and s.fermeeLe < :fin and s.ecart <> 0 order by s.fermeeLe", SessionCaisseAgence.class)
@@ -523,14 +523,14 @@ public class RapportAgenceService {
                 + " order by c.journee", ClotureAgence.class).setParameter("agences", agences).setParameter("du", du).setParameter("au", au).getResultList()) {
             for (var l : c.getLignes()) {
                 if (l.getEcart() != null && l.getEcart() != 0) {
-                    r.ligne(c.getJournee(), noms.get(c.getAgenceId()), "Cloture (" + c.getStatut().name().toLowerCase() + ")", l.getLibelle(),
+                    r.ligne(c.getJournee(), noms.get(c.getAgenceId()), "Clôture (" + c.getStatut().name().toLowerCase() + ")", l.getLibelle(),
                             l.getSoldeTheorique(), l.getSoldeReel(), l.getEcart(), l.getJustification());
                     total += l.getEcart();
                 }
             }
         }
         r.total("ecart", total);
-        r.indicateur("Ecart cumule", total, Format.MONTANT);
+        r.indicateur("Écart cumulé", total, Format.MONTANT);
     }
 
     // ---------------------------------------------------------------- outils

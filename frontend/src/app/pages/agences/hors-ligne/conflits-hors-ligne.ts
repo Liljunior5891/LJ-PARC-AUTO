@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AgencesHorsLigneService, ConflitHorsLigne } from '../../../core/services/agences-hors-ligne.service';
 import { Modale } from '../../../shared/modale';
 
-const TYPES: Record<string, string> = { TRANSACTION: 'Transaction', VENTE_CARTE: 'Vente de cartes', DEPENSE: 'Depense' };
+const TYPES: Record<string, string> = { TRANSACTION: 'Transaction', VENTE_CARTE: 'Vente de cartes', DEPENSE: 'Dépense' };
 
 /**
  * Operations saisies sans connexion que le serveur a refusees a l'envoi (float
@@ -18,9 +18,9 @@ const TYPES: Record<string, string> = { TRANSACTION: 'Transaction', VENTE_CARTE:
   template: `
     <div class="entete-page">
       <div>
-        <h1>Operations hors ligne a traiter</h1>
-        <p class="sous-titre">Operations saisies par les caissiers sans connexion et refusees a l'envoi. Levez la cause (approvisionner le float,
-          rouvrir la caisse...) puis reprenez-la, ou abandonnez-la si elle a ete reglee autrement.</p>
+        <h1>Opérations hors ligne à traiter</h1>
+        <p class="sous-titre">Opérations saisies par les caissiers sans connexion et refusées à l'envoi. Levez la cause (approvisionner le float,
+          rouvrir la caisse...) puis reprenez-la, ou abandonnez-la si elle a été réglée autrement.</p>
       </div>
       <div class="actions-entete">
         <button type="button" class="bouton secondaire" (click)="charger()">Actualiser</button>
@@ -40,7 +40,7 @@ const TYPES: Record<string, string> = { TRANSACTION: 'Transaction', VENTE_CARTE:
           <h3>{{ c.resume }}</h3>
           <dl>
             <dt>Saisie</dt><dd>{{ c.saisieLe | date: 'dd/MM/yyyy HH:mm' }} par {{ c.auteurNom }}</dd>
-            <dt>Recue</dt><dd>{{ c.recueLe | date: 'dd/MM/yyyy HH:mm' }}</dd>
+            <dt>Reçue</dt><dd>{{ c.recueLe | date: 'dd/MM/yyyy HH:mm' }}</dd>
           </dl>
           <p class="motif">⚠ {{ c.motif }}</p>
           <footer>
@@ -49,14 +49,14 @@ const TYPES: Record<string, string> = { TRANSACTION: 'Transaction', VENTE_CARTE:
           </footer>
         </article>
       } @empty {
-        <div class="carte vide">{{ charge() ? 'Aucun conflit : toutes les operations hors ligne ont ete enregistrees.' : 'Chargement...' }}</div>
+        <div class="carte vide">{{ charge() ? 'Aucun conflit : toutes les opérations hors ligne ont été enregistrées.' : 'Chargement...' }}</div>
       }
     </div>
 
     @if (aAbandonner(); as c) {
       <app-modale [titre]="'Abandonner : ' + c.resume" largeur="520px" [erreur]="erreurModale()" (ferme)="aAbandonner.set(null)">
-        <p class="aide">L'operation ne sera pas enregistree. Notez comment elle a ete reglee (argent rendu au client, refaite par une autre
-          operation...).</p>
+        <p class="aide">L'opération ne sera pas enregistrée. Notez comment elle a été réglée (argent rendu au client, refaite par une autre
+          opération...).</p>
         <div class="champ">
           <label for="note-abandon">Note <span class="requis">*</span></label>
           <input id="note-abandon" maxlength="500" [(ngModel)]="note" />
@@ -117,7 +117,7 @@ export class ConflitsHorsLigne implements OnInit {
     this.succes.set(null);
     this.service.reprendre(c.id).subscribe({
       next: (r) => {
-        this.succes.set(`${c.resume} : enregistree (${r.reference}).`);
+        this.succes.set(`${c.resume} : enregistrée (${r.reference}).`);
         this.charger();
       },
       error: (e) => this.erreur.set(`${c.resume} : ${this.message(e, 'reprise impossible.')}`)
@@ -138,7 +138,7 @@ export class ConflitsHorsLigne implements OnInit {
     this.service.abandonner(c.id, this.note.trim()).subscribe({
       next: () => {
         this.aAbandonner.set(null);
-        this.succes.set(`${c.resume} : abandonnee.`);
+        this.succes.set(`${c.resume} : abandonnée.`);
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Abandon impossible.'))

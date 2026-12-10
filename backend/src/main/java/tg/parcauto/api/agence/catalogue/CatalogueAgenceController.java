@@ -30,13 +30,13 @@ public class CatalogueAgenceController {
     private final CatalogueAgenceService service;
 
     @GetMapping
-    @Operation(summary = "Services, reseaux et types d'operation avec leur regle de mouvement")
+    @Operation(summary = "Services, réseaux et types d'opération avec leur règle de mouvement")
     public List<CatalogueAgenceService.ServiceDto> catalogue() {
         return service.catalogue();
     }
 
     @GetMapping("/categories")
-    @Operation(summary = "Categories de services deja employees")
+    @Operation(summary = "Catégories de services déjà employées")
     public List<String> categories() {
         return service.categories();
     }
@@ -51,7 +51,7 @@ public class CatalogueAgenceController {
 
     @PutMapping("/services/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie, active ou desactive un service")
+    @Operation(summary = "Modifie, active ou désactive un service")
     public CatalogueAgenceService.ServiceDto modifierService(@PathVariable Long id,
                                                        @Valid @RequestBody CatalogueAgenceService.RequeteService r) {
         return service.modifierService(id, r);
@@ -60,14 +60,14 @@ public class CatalogueAgenceController {
     @PostMapping("/reseaux")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajoute un reseau a un service")
+    @Operation(summary = "Ajoute un réseau à un service")
     public CatalogueAgenceService.ServiceDto creerReseau(@Valid @RequestBody CatalogueAgenceService.RequeteReseau r) {
         return service.creerReseau(r);
     }
 
     @PutMapping("/reseaux/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie, active ou desactive un reseau")
+    @Operation(summary = "Modifie, active ou désactive un réseau")
     public CatalogueAgenceService.ServiceDto modifierReseau(@PathVariable Long id,
                                                       @Valid @RequestBody CatalogueAgenceService.RequeteReseau r) {
         return service.modifierReseau(id, r);
@@ -75,7 +75,7 @@ public class CatalogueAgenceController {
 
     @PostMapping("/reseaux/{id}/detacher")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Fait d'un reseau un service a part entiere (son propre float), comme Xpress ou Mixx")
+    @Operation(summary = "Fait d'un réseau un service à part entière (son propre float), comme Xpress ou Mixx")
     public CatalogueAgenceService.ServiceDto detacherReseau(@PathVariable Long id) {
         return service.detacherReseau(id);
     }
@@ -83,14 +83,14 @@ public class CatalogueAgenceController {
     @PostMapping("/types")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajoute un type d'operation et sa regle de mouvement")
+    @Operation(summary = "Ajoute un type d'opération et sa règle de mouvement")
     public CatalogueAgenceService.ServiceDto creerType(@Valid @RequestBody CatalogueAgenceService.RequeteType r) {
         return service.creerType(r);
     }
 
     @PutMapping("/types/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie un type d'operation et sa regle de mouvement")
+    @Operation(summary = "Modifie un type d'opération et sa règle de mouvement")
     public CatalogueAgenceService.ServiceDto modifierType(@PathVariable Long id,
                                                     @Valid @RequestBody CatalogueAgenceService.RequeteType r) {
         return service.modifierType(id, r);

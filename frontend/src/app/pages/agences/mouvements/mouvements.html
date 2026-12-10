@@ -1,8 +1,8 @@
 <div class="entete-page">
   <div>
     <h1>Mouvements entre comptes</h1>
-    <p class="sous-titre">Approvisionnements, versements et retraits bancaires, transferts internes, regularisations. Ils ne creent ni recette
-      ni depense ; au-dela du seuil regle, une autre personne habilitee les valide.</p>
+    <p class="sous-titre">Approvisionnements, versements et retraits bancaires, transferts internes, régularisations. Ils ne créent ni recette
+      ni dépense ; au-delà du seuil réglé, une autre personne habilitée les valide.</p>
   </div>
   @if (service.peut('MOUVEMENT_SAISIR')) {
     <div class="actions-entete">
@@ -34,7 +34,7 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th>Date</th><th>Reference</th><th>Type</th><th>De</th><th>Vers</th><th class="montant">Montant</th><th>Motif</th><th>Statut</th><th></th>
+          <th>Date</th><th>Référence</th><th>Type</th><th>De</th><th>Vers</th><th class="montant">Montant</th><th>Motif</th><th>Statut</th><th></th>
         </tr>
       </thead>
       <tbody>
@@ -46,7 +46,7 @@
             <td>{{ m.compteSource ?? '—' }}</td>
             <td>{{ m.compteDestination ?? '—' }}</td>
             <td class="montant numerique">{{ m.montant | number: '1.0-0' }}</td>
-            <td>{{ m.motif }}@if (m.pieceNom) { <span title="Piece jointe"> 📎</span> }</td>
+            <td>{{ m.motif }}@if (m.pieceNom) { <span title="Pièce jointe"> 📎</span> }</td>
             <td><span class="etiquette" [class]="'etiquette ' + m.statut">{{ statuts[m.statut] }}</span></td>
             <td class="actions" (click)="$event.stopPropagation()">
               @if (m.validable) {
@@ -69,7 +69,7 @@
 
 @if (saisie()) {
   <app-modale titre="Nouveau mouvement" largeur="720px" [erreur]="erreurModale()" (ferme)="saisie.set(false)">
-    <form (ngSubmit)="enregistrer()">
+    <form appValider (valider)="enregistrer()">
       <div class="grille-formulaire">
         @if (agences().length > 1) {
           <div class="champ">
@@ -91,8 +91,8 @@
       @if (f.type === 'REGULARISATION') {
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="compte">Compte a corriger <span class="requis">*</span></label>
-            <select id="compte" name="compte" [(ngModel)]="f.compte">
+            <label for="compte">Compte à corriger</label>
+            <select id="compte" name="compte" required [(ngModel)]="f.compte">
               <option [ngValue]="null">—</option>
               @for (c of comptesActifs(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
             </select>
@@ -108,15 +108,15 @@
       } @else {
         <div class="grille-formulaire">
           <div class="champ">
-            <label for="source">De (compte debite) <span class="requis">*</span></label>
-            <select id="source" name="source" [(ngModel)]="f.source">
+            <label for="source">De (compte débité)</label>
+            <select id="source" name="source" required [(ngModel)]="f.source">
               <option [ngValue]="null">—</option>
               @for (c of comptesActifs(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
             </select>
           </div>
           <div class="champ">
-            <label for="destination">Vers (compte credite) <span class="requis">*</span></label>
-            <select id="destination" name="destination" [(ngModel)]="f.destination">
+            <label for="destination">Vers (compte crédité)</label>
+            <select id="destination" name="destination" required [(ngModel)]="f.destination">
               <option [ngValue]="null">—</option>
               @for (c of comptesActifs(); track c.id) {
                 @if (c.id !== f.source) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
@@ -128,25 +128,24 @@
 
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="montant">Montant (F) <span class="requis">*</span></label>
-          <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
+          <label for="montant">Montant (F)</label>
+          <input id="montant" name="montant" appMontant min="1" required [(ngModel)]="f.montant" />
         </div>
         <div class="champ">
-          <label for="motif">Motif <span class="requis">*</span></label>
-          <input id="motif" name="motif" maxlength="255" [(ngModel)]="f.motif" placeholder="Ex. Achat de float chez l'operateur" />
+          <label for="motif">Motif</label>
+          <input id="motif" name="motif" maxlength="255" required [(ngModel)]="f.motif" placeholder="Ex. Achat de float chez l'opérateur" />
         </div>
         <div class="champ large">
           <label for="justification">Justification</label>
-          <input id="justification" name="justification" maxlength="1000" [(ngModel)]="f.justification" placeholder="Numero de bordereau, explication..." />
+          <input id="justification" name="justification" maxlength="1000" [(ngModel)]="f.justification" placeholder="Numéro de bordereau, explication..." />
         </div>
         <div class="champ large">
-          <app-piece-jointe libelle="Piece justificative (bordereau, recu)" [(fichier)]="fichier" />
+          <app-piece-jointe libelle="Pièce justificative (bordereau, reçu)" [(fichier)]="fichier" />
         </div>
       </div>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="saisie.set(false)">Annuler</button>
-        <button class="bouton" type="submit"
-                [disabled]="!f.montant || !f.motif.trim() || (f.type === 'REGULARISATION' ? !f.compte : (!f.source || !f.destination))">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>
@@ -162,8 +161,8 @@
       <dt>Montant</dt><dd class="numerique"><strong>{{ m.montant | number: '1.0-0' }} F</strong></dd>
       <dt>Motif</dt><dd>{{ m.motif }}</dd>
       @if (m.justification) { <dt>Justification</dt><dd>{{ m.justification }}</dd> }
-      @if (m.pieceNom) { <dt>Piece</dt><dd><button type="button" class="lien" (click)="ouvrirPiece(m)">{{ m.pieceNom }}</button></dd> }
-      @if (m.valideLe) { <dt>{{ m.statut === 'REJETE' ? 'Rejete' : 'Valide' }}</dt><dd>{{ m.valideLe | date: 'dd/MM/yyyy HH:mm' }} par {{ m.valideParNom }}</dd> }
+      @if (m.pieceNom) { <dt>Pièce</dt><dd><button type="button" class="lien" (click)="ouvrirPiece(m)">{{ m.pieceNom }}</button></dd> }
+      @if (m.valideLe) { <dt>{{ m.statut === 'REJETE' ? 'Rejeté' : 'Validé' }}</dt><dd>{{ m.valideLe | date: 'dd/MM/yyyy HH:mm' }} par {{ m.valideParNom }}</dd> }
       @if (m.motifRejet) { <dt>Motif du rejet</dt><dd>{{ m.motifRejet }}</dd> }
       @if (m.motifAnnulation) { <dt>Annulation</dt><dd>{{ m.motifAnnulation }}</dd> }
     </dl>
@@ -182,17 +181,17 @@
 @if (decision(); as d) {
   <app-modale [titre]="(d.action === 'rejet' ? 'Rejeter ' : 'Annuler ') + d.m.reference" largeur="520px" [erreur]="erreurModale()"
               (ferme)="decision.set(null)">
-    <form (ngSubmit)="confirmerDecision()">
+    <form appValider (valider)="confirmerDecision()">
       @if (d.action === 'annulation') {
-        <p class="aide">L'annulation passe l'ecriture inverse : les deux comptes reviennent a leur solde d'avant le mouvement.</p>
+        <p class="aide">L'annulation passe l'écriture inverse : les deux comptes reviennent à leur solde d'avant le mouvement.</p>
       }
       <div class="champ">
-        <label for="motif-decision">Motif <span class="requis">*</span></label>
-        <input id="motif-decision" name="motif" maxlength="500" [(ngModel)]="motifDecision" />
+        <label for="motif-decision">Motif</label>
+        <input id="motif-decision" required name="motif" maxlength="500" [(ngModel)]="motifDecision" />
       </div>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="decision.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motifDecision.trim()">{{ d.action === 'rejet' ? 'Rejeter' : 'Annuler le mouvement' }}</button>
+        <button class="bouton danger" type="submit">{{ d.action === 'rejet' ? 'Rejeter' : 'Annuler le mouvement' }}</button>
       </div>
     </form>
   </app-modale>

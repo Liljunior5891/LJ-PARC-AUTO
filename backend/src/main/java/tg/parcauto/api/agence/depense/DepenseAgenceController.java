@@ -54,7 +54,7 @@ public class DepenseAgenceController {
     }
 
     @GetMapping("/categories")
-    @Operation(summary = "Categories de depense (posees a la premiere lecture)")
+    @Operation(summary = "Catégories de dépense (posées à la première lecture)")
     public List<DepenseAgenceService.CategorieDto> categories() {
         return service.categories();
     }
@@ -62,21 +62,21 @@ public class DepenseAgenceController {
     @PostMapping("/categories")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajoute une categorie")
+    @Operation(summary = "Ajoute une catégorie")
     public DepenseAgenceService.CategorieDto creerCategorie(@Valid @RequestBody DepenseAgenceService.CategorieRequete r) {
         return service.enregistrerCategorie(null, r);
     }
 
     @PutMapping("/categories/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie une categorie")
+    @Operation(summary = "Modifie une catégorie")
     public DepenseAgenceService.CategorieDto modifierCategorie(@PathVariable Long id, @Valid @RequestBody DepenseAgenceService.CategorieRequete r) {
         return service.enregistrerCategorie(id, r);
     }
 
     @GetMapping
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR') or @droitsAgence.a('DEPENSE_ANNULER') or @droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Depenses des agences visibles ; un caissier ne voit que les siennes")
+    @Operation(summary = "Dépenses des agences visibles ; un caissier ne voit que les siennes")
     public Page<DepenseAgenceService.DepenseDto> lister(
             @RequestParam(required = false) Long agenceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -90,7 +90,7 @@ public class DepenseAgenceController {
 
     @GetMapping("/resume")
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR') or @droitsAgence.a('DEPENSE_ANNULER') or @droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Chiffres de la liste filtree : total, repartition par categorie, moyenne, annulees")
+    @Operation(summary = "Chiffres de la liste filtrée : total, répartition par catégorie, moyenne, annulées")
     public DepenseAgenceService.Resume resume(
             @RequestParam(required = false) Long agenceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -103,14 +103,14 @@ public class DepenseAgenceController {
 
     @GetMapping("/synthese")
     @PreAuthorize("@droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Suivi mensuel : total, par categorie, comparaison avec les 5 mois precedents")
+    @Operation(summary = "Suivi mensuel : total, par catégorie, comparaison avec les 5 mois précédents")
     public DepenseAgenceService.Synthese synthese(@RequestParam(required = false) Long agenceId, @RequestParam(required = false) String mois) {
         return service.synthese(agenceId, mois);
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR') or @droitsAgence.a('DEPENSE_ANNULER') or @droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Detail d'une depense")
+    @Operation(summary = "Détail d'une dépense")
     public DepenseAgenceService.DepenseDto detail(@PathVariable Long id) {
         return service.detail(id);
     }
@@ -118,7 +118,7 @@ public class DepenseAgenceController {
     @PostMapping
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Enregistre une depense : le compte choisi (ou la caisse du caissier) est debite")
+    @Operation(summary = "Enregistre une dépense : le compte choisi (ou la caisse du caissier) est débité")
     public DepenseAgenceService.DepenseDto creer(@Valid @RequestBody DepenseAgenceService.Requete r,
                                                  @org.springframework.web.bind.annotation.RequestHeader(
                                                          value = "X-Cle-Operation", required = false) String cle,
@@ -129,7 +129,7 @@ public class DepenseAgenceController {
 
     @GetMapping("/petite-caisse")
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR')")
-    @Operation(summary = "Ma petite caisse de depenses dans l'agence (vide si aucune ne m'est affectee)")
+    @Operation(summary = "Ma petite caisse de dépenses dans l'agence (vide si aucune ne m'est affectée)")
     public DepenseAgenceService.PetiteCaisse petiteCaisse(@RequestParam Long agenceId,
                                                           @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.petiteCaisse(agenceId, principal);
@@ -137,21 +137,21 @@ public class DepenseAgenceController {
 
     @GetMapping("/a-valider")
     @PreAuthorize("@droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Depenses payees par la caisse qui attendent ma validation (visa du superviseur, approbation de l'administrateur)")
+    @Operation(summary = "Dépenses payées par la caisse qui attendent ma validation (visa du superviseur, approbation de l'administrateur)")
     public java.util.List<DepenseAgenceService.DepenseDto> aValider(@RequestParam(required = false) Long agenceId) {
         return service.aValider(agenceId);
     }
 
     @PostMapping("/{id}/validation")
     @PreAuthorize("@droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Vise (superviseur) ou approuve (administrateur) une depense de caisse ; approuvee, elle s'ecrit au registre")
+    @Operation(summary = "Vise (superviseur) ou approuve (administrateur) une dépense de caisse ; approuvée, elle s'écrit au registre")
     public DepenseAgenceService.DepenseDto valider(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.valider(id, principal);
     }
 
     @PostMapping("/{id}/refus")
     @PreAuthorize("@droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Refuse une depense de caisse en attente, avec motif")
+    @Operation(summary = "Refuse une dépense de caisse en attente, avec motif")
     public DepenseAgenceService.DepenseDto refuser(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                                    @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.refuser(id, motif.motif(), principal);
@@ -159,7 +159,7 @@ public class DepenseAgenceController {
 
     @PostMapping("/{id}/annulation")
     @PreAuthorize("@droitsAgence.a('DEPENSE_ANNULER')")
-    @Operation(summary = "Annule une depense par l'ecriture inverse, avec motif")
+    @Operation(summary = "Annule une dépense par l'écriture inverse, avec motif")
     public DepenseAgenceService.DepenseDto annuler(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                                    @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.annuler(id, motif.motif(), principal);
@@ -174,7 +174,7 @@ public class DepenseAgenceController {
 
     @GetMapping("/{id}/justificatif")
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR') or @droitsAgence.a('DEPENSE_ANNULER') or @droitsAgence.a('DEPENSE_VALIDER')")
-    @Operation(summary = "Telecharge le justificatif")
+    @Operation(summary = "Télécharge le justificatif")
     public ResponseEntity<Resource> justificatif(@PathVariable Long id) {
         DepenseAgenceService.DepenseDto d = service.detail(id);
         String nom = d.justificatifNom() == null ? "justificatif-" + d.numero() : d.justificatifNom();
@@ -183,7 +183,7 @@ public class DepenseAgenceController {
 
     @GetMapping("/recurrentes")
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR') or @droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Charges recurrentes de l'agence et si elles sont reglees pour le mois")
+    @Operation(summary = "Charges récurrentes de l'agence et si elles sont réglées pour le mois")
     public List<DepenseAgenceService.RecurrenteDto> recurrentes(@RequestParam Long agenceId, @RequestParam(required = false) String mois) {
         return service.recurrentes(agenceId, mois);
     }
@@ -191,21 +191,21 @@ public class DepenseAgenceController {
     @PostMapping("/recurrentes")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajoute une charge recurrente")
+    @Operation(summary = "Ajoute une charge récurrente")
     public DepenseAgenceService.RecurrenteDto creerRecurrente(@Valid @RequestBody DepenseAgenceService.RecurrenteRequete r) {
         return service.enregistrerRecurrente(null, r);
     }
 
     @PutMapping("/recurrentes/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie une charge recurrente")
+    @Operation(summary = "Modifie une charge récurrente")
     public DepenseAgenceService.RecurrenteDto modifierRecurrente(@PathVariable Long id, @Valid @RequestBody DepenseAgenceService.RecurrenteRequete r) {
         return service.enregistrerRecurrente(id, r);
     }
 
     @PostMapping("/recurrentes/generation")
     @PreAuthorize("@droitsAgence.a('DEPENSE_SAISIR')")
-    @Operation(summary = "Regle les charges recurrentes du mois qui ne le sont pas encore (jamais de doublon)")
+    @Operation(summary = "Règle les charges récurrentes du mois qui ne le sont pas encore (jamais de doublon)")
     public DepenseAgenceService.Generation generer(@Valid @RequestBody DemandeGeneration d,
                                                    @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.generer(d.agenceId(), d.mois(), d.compteId(), principal);

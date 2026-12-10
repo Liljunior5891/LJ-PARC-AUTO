@@ -1,9 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { DroitsAgences, ReglagesAgences } from '../../../core/models/agences';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AgencesService } from '../../../core/services/agences.service';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 /**
  * Reglages communs a toutes les agences (journee de caisse, doublons,
@@ -11,7 +13,7 @@ import { SaisieNombre } from '../../../shared/saisie-nombre';
  */
 @Component({
   selector: 'app-reglages-agences',
-  imports: [SaisieNombre, FormsModule],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, SaisieNombre, FormsModule],
   templateUrl: './reglages-agences.html',
   styleUrl: './reglages-agences.scss'
 })
@@ -40,7 +42,7 @@ export class ReglagesAgencesPage implements OnInit {
   ngOnInit(): void {
     this.service.reglages().subscribe({
       next: (r) => this.reglages.set({ ...r }),
-      error: (e) => this.erreur.set(this.message(e, 'Lecture des reglages impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Lecture des réglages impossible.'))
     });
     if (this.administrateur) {
       this.service.droits().subscribe({ next: (d) => this.appliquerDroits(d) });
@@ -68,7 +70,7 @@ export class ReglagesAgencesPage implements OnInit {
     }).subscribe({
       next: (n) => {
         this.reglages.set({ ...n });
-        this.succes.set('Reglages enregistres.');
+        this.succes.set('Réglages enregistrés.');
       },
       error: (e) => this.erreur.set(this.message(e, 'Enregistrement impossible.'))
     });
@@ -97,7 +99,7 @@ export class ReglagesAgencesPage implements OnInit {
     this.service.enregistrerDroits(profils).subscribe({
       next: (d) => {
         this.appliquerDroits(d);
-        this.succes.set('Droits enregistres : ils s\'appliquent des la prochaine action de chaque utilisateur.');
+        this.succes.set('Droits enregistrés : ils s\'appliquent dès la prochaine action de chaque utilisateur.');
       },
       error: (e) => this.erreur.set(this.message(e, 'Enregistrement impossible.'))
     });

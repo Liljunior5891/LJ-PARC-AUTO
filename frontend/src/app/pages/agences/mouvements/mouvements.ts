@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { ActivatedRoute } from '@angular/router';
 import { CompteAgence, MouvementAgence, StatutMouvement, TypeMouvement } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
@@ -9,23 +10,23 @@ import { Modale } from '../../../shared/modale';
 import { PieceJointe } from '../../../shared/piece-jointe';
 import { OngletsInclines } from '../../../shared/onglets-inclines';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 const TYPES: { code: TypeMouvement; libelle: string; aide: string }[] = [
   { code: 'APPROVISIONNEMENT', libelle: 'Approvisionnement', aide: 'Alimenter un float, le compte de recharge ou une caisse' },
-  { code: 'TRANSFERT_INTERNE', libelle: 'Transfert interne', aide: 'Deplacer de l\'argent entre deux comptes de l\'agence' },
-  { code: 'VERSEMENT_BANCAIRE', libelle: 'Versement bancaire', aide: 'Deposer des especes ou du virtuel a la banque' },
+  { code: 'TRANSFERT_INTERNE', libelle: 'Transfert interne', aide: 'Déplacer de l\'argent entre deux comptes de l\'agence' },
+  { code: 'VERSEMENT_BANCAIRE', libelle: 'Versement bancaire', aide: 'Déposer des espèces ou du virtuel à la banque' },
   { code: 'RETRAIT_BANCAIRE', libelle: 'Retrait bancaire', aide: 'Retirer de l\'argent de la banque' },
-  { code: 'CREDIT_COMMISSION', libelle: 'Credit de commission', aide: 'Sortir ou recevoir des commissions' },
-  { code: 'REGULARISATION', libelle: 'Regularisation', aide: 'Corriger le solde d\'un seul compte (toujours valide par un tiers)' },
-  { code: 'AUTRE', libelle: 'Autre mouvement', aide: 'Tout autre mouvement autorise entre deux comptes' }
+  { code: 'CREDIT_COMMISSION', libelle: 'Crédit de commission', aide: 'Sortir ou recevoir des commissions' },
+  { code: 'REGULARISATION', libelle: 'Régularisation', aide: 'Corriger le solde d\'un seul compte (toujours validé par un tiers)' },
+  { code: 'AUTRE', libelle: 'Autre mouvement', aide: 'Tout autre mouvement autorisé entre deux comptes' }
 ];
 
 const STATUTS: Record<StatutMouvement, string> = {
   EN_ATTENTE: 'En attente',
-  VALIDE: 'Valide',
-  REJETE: 'Rejete',
-  ANNULE: 'Annule'
+  VALIDE: 'Validé',
+  REJETE: 'Rejeté',
+  ANNULE: 'Annulé'
 };
 
 /**
@@ -35,7 +36,7 @@ const STATUTS: Record<StatutMouvement, string> = {
  */
 @Component({
   selector: 'app-mouvements-agences',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
   templateUrl: './mouvements.html',
   styleUrl: './mouvements.scss'
 })
@@ -43,9 +44,9 @@ export class MouvementsAgences implements OnInit {
   readonly ongletsStatut = [
     { id: 'TOUS', libelle: 'Tous', icone: '📋' },
     { id: 'EN_ATTENTE', libelle: 'En attente', icone: '⏳' },
-    { id: 'VALIDE', libelle: 'Valides', icone: '✅' },
-    { id: 'REJETE', libelle: 'Rejetes', icone: '⛔' },
-    { id: 'ANNULE', libelle: 'Annules', icone: '↩' }
+    { id: 'VALIDE', libelle: 'Validés', icone: '✅' },
+    { id: 'REJETE', libelle: 'Rejetés', icone: '⛔' },
+    { id: 'ANNULE', libelle: 'Annulés', icone: '↩' }
   ];
   readonly service = inject(AgencesService);
   private readonly route = inject(ActivatedRoute);
@@ -169,8 +170,8 @@ export class MouvementsAgences implements OnInit {
         const fin = () => {
           this.saisie.set(false);
           this.succes.set(m.statut === 'VALIDE'
-            ? `${m.reference} enregistre : ${m.typeLibelle.toLowerCase()} de ${m.montant.toLocaleString('fr-FR')} F applique aux soldes.`
-            : `${m.reference} en attente de validation par une autre personne habilitee : les soldes ne bougent pas encore.`);
+            ? `${m.reference} enregistré : ${m.typeLibelle.toLowerCase()} de ${m.montant.toLocaleString('fr-FR')} F appliqué aux soldes.`
+            : `${m.reference} en attente de validation par une autre personne habilitée : les soldes ne bougent pas encore.`);
           this.filtrer();
         };
         if (this.fichier) {
@@ -188,7 +189,7 @@ export class MouvementsAgences implements OnInit {
     this.service.validerMouvement(m.id).subscribe({
       next: (r) => {
         this.detail.set(null);
-        this.succes.set(`${r.reference} valide : les soldes sont mis a jour.`);
+        this.succes.set(`${r.reference} validé : les soldes sont mis à jour.`);
         this.filtrer();
       },
       error: (e) => this.erreur.set(this.message(e, 'Validation impossible.'))
@@ -213,7 +214,7 @@ export class MouvementsAgences implements OnInit {
       next: (r) => {
         this.decision.set(null);
         this.detail.set(null);
-        this.succes.set(d.action === 'rejet' ? `${r.reference} rejete.` : `${r.reference} annule : l'ecriture inverse est passee.`);
+        this.succes.set(d.action === 'rejet' ? `${r.reference} rejeté.` : `${r.reference} annulé : l'écriture inverse est passée.`);
         this.filtrer();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Action impossible.'))
@@ -227,7 +228,7 @@ export class MouvementsAgences implements OnInit {
         window.open(url, '_blank');
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       },
-      error: () => this.erreur.set('Lecture de la piece impossible.')
+      error: () => this.erreur.set('Lecture de la pièce impossible.')
     });
   }
 

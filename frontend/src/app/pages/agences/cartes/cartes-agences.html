@@ -1,7 +1,7 @@
 <div class="entete-page">
   <div>
-    <h1>Cartes prepayees</h1>
-    <p class="sous-titre">La vente d'une carte est un chiffre d'affaires (marge = prix − cout reel du lot) ; dans une recharge, seule la
+    <h1>Cartes prépayées</h1>
+    <p class="sous-titre">La vente d'une carte est un chiffre d'affaires (marge = prix − coût réel du lot) ; dans une recharge, seule la
       commission est un revenu.</p>
   </div>
   <div class="actions-entete">
@@ -14,7 +14,7 @@
       </div>
     }
     @if (peutEntrer()) {
-      <button type="button" class="bouton secondaire" (click)="ouvrirEntree()" title="Achat ou stock initial de cartes">📦 Entree en stock</button>
+      <button type="button" class="bouton secondaire" (click)="ouvrirEntree()" title="Achat ou stock initial de cartes">📦 Entrée en stock</button>
     }
     @if (service.peut('TRANSACTION_SAISIR')) {
       <button type="button" class="bouton secondaire" [disabled]="!typeRecharge()" (click)="ouvrirRecharge()">⚡ Recharger une carte</button>
@@ -30,7 +30,7 @@
 <section class="suivi-cartes">
   <div class="carte panneau-cartes stock">
     <h2>Stock
-      @if (peutEntrer()) { <button type="button" class="lien-entree" (click)="ouvrirEntree()">+ Entree</button> }
+      @if (peutEntrer()) { <button type="button" class="lien-entree" (click)="ouvrirEntree()">+ Entrée</button> }
     </h2>
     <div class="cartes-apercu compactes">
       @for (s of stock(); track s.produitId) {
@@ -59,7 +59,7 @@
       <div class="cartes-apercu compactes">
         <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5" /><path d="M2.5 10h19M6 15h4" /></svg></span><span class="textes"><span class="libelle">Cartes vendues</span><strong>{{ s.ventes.cartes }}</strong><small>{{ s.ventes.ventes }} vente(s)</small></span></div>
         <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg></span><span class="textes"><span class="libelle">Chiffre d'affaires</span><strong>{{ s.ventes.chiffreAffaires | number: '1.0-0' }}<em> F</em></strong></span></div>
-        <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8" /></svg></span><span class="textes"><span class="libelle">Cout reel</span><strong>{{ s.ventes.cout | number: '1.0-0' }}<em> F</em></strong></span></div>
+        <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8" /></svg></span><span class="textes"><span class="libelle">Coût réel</span><strong>{{ s.ventes.cout | number: '1.0-0' }}<em> F</em></strong></span></div>
         <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /><path d="M14 8h4v4" /></svg></span><span class="textes"><span class="libelle">Marge brute</span><strong>{{ s.ventes.marge | number: '1.0-0' }}<em> F</em></strong></span></div>
       </div>
     </div>
@@ -67,11 +67,11 @@
     <div class="carte panneau-cartes recharge">
       <h2>Recharge de cartes <small>{{ libellePeriode() }}</small></h2>
       <div class="cartes-apercu compactes">
-        <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg></span><span class="textes"><span class="libelle">Solde initial</span><strong>{{ s.recharge.soldeOuverture | number: '1.0-0' }}<em> F</em></strong><small>electronique, debut de periode</small></span></div>
+        <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg></span><span class="textes"><span class="libelle">Solde initial</span><strong>{{ s.recharge.soldeOuverture | number: '1.0-0' }}<em> F</em></strong><small>électronique, début de période</small></span></div>
         <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v5h16v-5" /><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5" /></svg></span><span class="textes"><span class="libelle">Approvisionnements</span><strong>{{ s.recharge.approvisionnements | number: '1.0-0' }}<em> F</em></strong><small>via « Mouvements »</small></span></div>
         <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z" /></svg></span><span class="textes"><span class="libelle">Recharges</span><strong>{{ s.recharge.montantRecharges | number: '1.0-0' }}<em> F</em></strong><small>{{ s.recharge.nombreRecharges }} recharge(s)</small></span></div>
         <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg></span><span class="textes"><span class="libelle">Solde disponible</span><strong>{{ s.recharge.soldeActuel | number: '1.0-0' }}<em> F</em></strong></span></div>
-        <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /><path d="M14 8h4v4" /></svg></span><span class="textes"><span class="libelle">Commissions</span><strong>{{ s.recharge.commissions | number: '1.0-0' }}<em> F</em></strong><small>creditees au sous-compte</small></span></div>
+        <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /><path d="M14 8h4v4" /></svg></span><span class="textes"><span class="libelle">Commissions</span><strong>{{ s.recharge.commissions | number: '1.0-0' }}<em> F</em></strong><small>créditées au sous-compte</small></span></div>
       </div>
     </div>
   }
@@ -85,7 +85,7 @@
       <div class="carte">
       <div class="tableau-conteneur">
         <table class="tableau">
-          <thead><tr><th>Date</th><th>Reference</th><th>Carte</th><th>Client</th><th class="montant">Qte</th><th class="montant">Montant</th><th class="montant">Cout</th><th class="montant">Marge</th><th>Caissier</th></tr></thead>
+          <thead><tr><th>Date</th><th>Référence</th><th>Carte</th><th>Client</th><th class="montant">Qte</th><th class="montant">Montant</th><th class="montant">Coût</th><th class="montant">Marge</th><th>Caissier</th></tr></thead>
           <tbody>
             @for (v of p.content; track v.id) {
               <tr class="cliquable" [class.annulee]="v.statut === 'ANNULEE'" (click)="detail.set(v)">
@@ -112,15 +112,15 @@
   @case ('stock') {
     @if (peutEntrer()) {
       <div class="actions-formulaire actions-stock">
-        <button class="bouton" type="button" (click)="ouvrirEntree()">+ Entree en stock</button>
+        <button class="bouton" type="button" (click)="ouvrirEntree()">+ Entrée en stock</button>
       </div>
     }
     @for (s of stock(); track s.produitId) {
       <section class="carte produit">
-        <h2>{{ s.nom }} <small>{{ s.disponible }} disponible(s) · valeur au cout reel {{ s.valeurStock | number: '1.0-0' }} F</small></h2>
+        <h2>{{ s.nom }} <small>{{ s.disponible }} disponible(s) · valeur au coût réel {{ s.valeurStock | number: '1.0-0' }} F</small></h2>
         <div class="tableau-conteneur">
         <table class="tableau">
-          <thead><tr><th>Lot</th><th>Entre le</th><th class="montant">Entre</th><th class="montant">Reste</th><th class="montant">Cout unitaire</th><th>Paye par</th><th>Fournisseur</th></tr></thead>
+          <thead><tr><th>Lot</th><th>Entre le</th><th class="montant">Entre</th><th class="montant">Reste</th><th class="montant">Coût unitaire</th><th>Payé par</th><th>Fournisseur</th></tr></thead>
           <tbody>
             @for (l of s.lots; track l.id) {
               <tr [class.epuise]="l.quantiteRestante === 0">
@@ -133,7 +133,7 @@
                 <td>{{ l.fournisseur ?? '' }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="message vide">Aucun lot : faites une entree en stock (stock initial ou achat).</div></td></tr>
+              <tr><td colspan="7"><div class="message vide">Aucun lot : faites une entrée en stock (stock initial ou achat).</div></td></tr>
             }
           </tbody>
         </table>
@@ -145,11 +145,11 @@
 
 @if (vente()) {
   <app-modale titre="Vendre des cartes" largeur="640px" [erreur]="erreurModale()" (ferme)="vente.set(false)">
-    <form (ngSubmit)="vendre()">
+    <form appValider (valider)="vendre()">
       <div class="grille-formulaire">
         <div class="champ">
           <label for="produit">Carte</label>
-          <select id="produit" name="produit" [(ngModel)]="fv.produitId" (ngModelChange)="changerProduitVente()">
+          <select id="produit" name="produit" required [(ngModel)]="fv.produitId" (ngModelChange)="changerProduitVente()">
             @for (s of stock(); track s.produitId) { <option [ngValue]="s.produitId">{{ s.nom }} ({{ s.disponible }} en stock)</option> }
           </select>
         </div>
@@ -162,21 +162,21 @@
           <input id="client-nom" name="clientNom" maxlength="150" [(ngModel)]="fv.clientNom" autocomplete="off" />
         </div>
         <div class="champ">
-          <label for="client-prenom">Prenoms</label>
+          <label for="client-prenom">Prénoms</label>
           <input id="client-prenom" name="clientPrenom" maxlength="150" [(ngModel)]="fv.clientPrenom" autocomplete="off" />
         </div>
         <div class="champ">
-          <label for="tel">Telephone <span class="requis">*</span></label>
+          <label for="tel">Téléphone</label>
           <input id="tel" name="tel" type="tel" maxlength="30" required [(ngModel)]="fv.clientTelephone" autocomplete="off" placeholder="90 00 00 00" />
         </div>
       </div>
 
       <h3 class="titre-groupe">Cartes vendues <span class="compteur-cartes">{{ fv.numeros.length }}</span></h3>
       <div class="champ">
-        <label for="numero-carte">Numero de la carte</label>
+        <label for="numero-carte">Numéro de la carte</label>
         <div class="saisie-numero">
           <input id="numero-carte" #champNumero name="numeroSaisi" maxlength="40" inputmode="numeric" [(ngModel)]="fv.numeroSaisi"
-                 autocomplete="off" placeholder="Saisir ou scanner le numero, puis Entree"
+                 autocomplete="off" placeholder="Saisir ou scanner le numéro, puis Entrée"
                  (keydown.enter)="$event.preventDefault(); ajouterNumero(champNumero)" />
           <button type="button" class="bouton" [disabled]="!fv.numeroSaisi.trim()" (click)="ajouterNumero(champNumero)">
             <span aria-hidden="true">＋</span> Ajouter
@@ -193,12 +193,12 @@
           }
         </ol>
       } @else {
-        <p class="aide">Saisissez le numero de chaque carte remise au client, puis « Ajouter la carte » (ou Entree).</p>
+        <p class="aide">Saisissez le numéro de chaque carte remise au client, puis « Ajouter la carte » (ou Entrée).</p>
       }
 
       @if (stockChoisi(); as s) {
         <div class="total-vente">
-          <span>A encaisser ({{ fv.numeros.length }} × {{ s.prixVente | number: '1.0-0' }} F)</span>
+          <span>À encaisser ({{ fv.numeros.length }} × {{ s.prixVente | number: '1.0-0' }} F)</span>
           <strong class="numerique">{{ fv.numeros.length * s.prixVente | number: '1.0-0' }} F</strong>
         </div>
         @if (fv.numeros.length > s.disponible) {
@@ -208,7 +208,7 @@
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="vente.set(false)">Annuler</button>
         <button class="bouton" type="submit"
-                [disabled]="!fv.produitId || !fv.numeros.length || !fv.clientTelephone.trim() || fv.numeros.length > (stockChoisi()?.disponible ?? 0)">
+                [disabled]="!fv.numeros.length || fv.numeros.length > (stockChoisi()?.disponible ?? 0)">
           Vendre {{ fv.numeros.length || '' }} carte(s)
         </button>
       </div>
@@ -218,22 +218,22 @@
 
 @if (recharge()) {
   <app-modale titre="Recharger une carte" largeur="620px" [erreur]="erreurModale()" (ferme)="recharge.set(false)">
-    <form (ngSubmit)="recharger()">
+    <form appValider (valider)="recharger()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="montant">Montant (F) <span class="requis">*</span></label>
-          <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="fr.montant" (ngModelChange)="recalculer()" />
+          <label for="montant">Montant (F)</label>
+          <input id="montant" name="montant" appMontant min="1" required [(ngModel)]="fr.montant" (ngModelChange)="recalculer()" />
         </div>
         <div class="champ">
-          <label for="carte">Numero de la carte <span class="requis">*</span></label>
-          <input id="carte" name="carte" maxlength="30" inputmode="numeric" required [(ngModel)]="fr.carte" placeholder="Seuls les 4 derniers chiffres sont gardes" />
+          <label for="carte">Numéro de la carte</label>
+          <input id="carte" name="carte" maxlength="30" inputmode="numeric" required pattern="(\D*\d){4,}\D*" [(ngModel)]="fr.carte" placeholder="Seuls les 4 derniers chiffres sont gardés" />
         </div>
         <div class="champ">
-          <label for="ref">Reference operateur</label>
+          <label for="ref">Référence opérateur</label>
           <input id="ref" name="ref" maxlength="80" [(ngModel)]="fr.referenceOperateur" />
         </div>
         <div class="champ">
-          <label for="r-tel">Telephone du client <span class="requis">*</span></label>
+          <label for="r-tel">Téléphone du client</label>
           <input id="r-tel" name="tel" type="tel" maxlength="30" required [(ngModel)]="fr.clientTelephone" placeholder="90 00 00 00" />
         </div>
       </div>
@@ -254,35 +254,34 @@
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="recharge.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!apercu() || !!apercu()?.blocages?.length || !carteValide(fr.carte) || !fr.clientTelephone.trim()"
-                [title]="carteValide(fr.carte) ? '' : 'Saisissez le numero de la carte'">Recharger</button>
+        <button class="bouton" type="submit" [disabled]="!!apercu()?.blocages?.length">Recharger</button>
       </div>
     </form>
   </app-modale>
 }
 
 @if (entree()) {
-  <app-modale titre="Entree en stock" largeur="620px" [erreur]="erreurModale()" (ferme)="entree.set(false)">
-    <form (ngSubmit)="entrer()">
+  <app-modale titre="Entrée en stock" largeur="620px" [erreur]="erreurModale()" (ferme)="entree.set(false)">
+    <form appValider (valider)="entrer()">
       <div class="grille-formulaire">
         <div class="champ">
           <label for="e-produit">Carte</label>
-          <select id="e-produit" name="produit" [(ngModel)]="fe.produitId">
+          <select id="e-produit" name="produit" required [(ngModel)]="fe.produitId">
             @for (p of produits(); track p.id) { <option [ngValue]="p.id">{{ p.nom }}</option> }
           </select>
         </div>
         <div class="champ">
-          <label for="e-qte">Quantite <span class="requis">*</span></label>
-          <input id="e-qte" name="qte" type="number" min="1" step="1" [(ngModel)]="fe.quantite" />
+          <label for="e-qte">Quantité</label>
+          <input id="e-qte" name="qte" type="number" min="1" step="1" required [(ngModel)]="fe.quantite" />
         </div>
         <div class="champ">
-          <label for="e-cout">Cout d'achat unitaire (F) <span class="requis">*</span></label>
-          <input id="e-cout" name="cout" type="number" min="0" step="1" [(ngModel)]="fe.coutUnitaire" placeholder="Ex. 3300" />
+          <label for="e-cout">Coût d'achat unitaire (F)</label>
+          <input id="e-cout" name="cout" appMontant min="0" required [(ngModel)]="fe.coutUnitaire" placeholder="Ex. 3300" />
         </div>
         <div class="champ">
-          <label for="e-compte">Paye depuis</label>
+          <label for="e-compte">Payé depuis</label>
           <select id="e-compte" name="compte" [(ngModel)]="fe.compteId">
-            <option [ngValue]="null">Stock initial (deja paye)</option>
+            <option [ngValue]="null">Stock initial (déjà payé)</option>
             @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
           </select>
         </div>
@@ -305,16 +304,16 @@
           </div>
         }
         <div class="champ">
-          <label for="e-ref">Reference</label>
+          <label for="e-ref">Référence</label>
           <input id="e-ref" name="ref" maxlength="80" [(ngModel)]="fe.reference" />
         </div>
       </div>
       @if (fe.quantite && fe.coutUnitaire != null) {
-        <p class="aide">Valeur du lot : <strong>{{ fe.quantite * fe.coutUnitaire | number: '1.0-0' }} F</strong>{{ fe.compteId ? ', debitee du compte choisi.' : ' (aucun paiement : stock de depart).' }}</p>
+        <p class="aide">Valeur du lot : <strong>{{ fe.quantite * fe.coutUnitaire | number: '1.0-0' }} F</strong>{{ fe.compteId ? ', débitée du compte choisi.' : ' (aucun paiement : stock de départ).' }}</p>
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="entree.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!fe.produitId || !fe.quantite || fe.coutUnitaire == null">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>
@@ -324,8 +323,8 @@
   <app-modale [titre]="v.reference" [sousTitre]="v.quantite + ' ' + v.produitNom" largeur="560px" (ferme)="detail.set(null)">
     <dl class="fiche">
       <dt>Date</dt><dd>{{ v.dateVente | date: 'dd/MM/yyyy HH:mm' }} par {{ v.caissierNom }}</dd>
-      <dt>Encaisse</dt><dd>{{ v.montant | number: '1.0-0' }} F dans {{ v.compteNom }}</dd>
-      <dt>Cout reel</dt><dd>{{ v.coutTotal | number: '1.0-0' }} F (lots les plus anciens d'abord)</dd>
+      <dt>Encaissé</dt><dd>{{ v.montant | number: '1.0-0' }} F dans {{ v.compteNom }}</dd>
+      <dt>Coût réel</dt><dd>{{ v.coutTotal | number: '1.0-0' }} F (lots les plus anciens d'abord)</dd>
       <dt>Marge brute</dt><dd><strong>{{ v.marge | number: '1.0-0' }} F</strong></dd>
       @if (nomClient(v)) { <dt>Client</dt><dd>{{ nomClient(v) }}</dd> }
       @if (v.numeros.length) {
@@ -344,14 +343,14 @@
 
 @if (aAnnuler(); as v) {
   <app-modale [titre]="'Annuler ' + v.reference" largeur="480px" [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
-    <form (ngSubmit)="annuler()">
+    <form appValider (valider)="annuler()">
       <div class="champ">
-        <label for="motif">Motif <span class="requis">*</span></label>
-        <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
+        <label for="motif">Motif</label>
+        <input id="motif" required name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="aAnnuler.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motif.trim()">Annuler la vente</button>
+        <button class="bouton danger" type="submit">Annuler la vente</button>
       </div>
     </form>
   </app-modale>

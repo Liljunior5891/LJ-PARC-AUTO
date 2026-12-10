@@ -32,7 +32,7 @@ import java.util.List;
 public class CreditAgence extends BaseEntity {
 
     public enum Type {
-        EMPRUNT("Credit recu"), APPORT("Apport de fonds"), AVANCE("Avance accordee"), DETTE("Dette");
+        EMPRUNT("Crédit reçu"), APPORT("Apport de fonds"), AVANCE("Avance accordée"), DETTE("Dette");
 
         private final String libelle;
 

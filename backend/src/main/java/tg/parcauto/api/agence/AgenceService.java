@@ -94,7 +94,7 @@ public class AgenceService {
         appliquer(agence, r);
         agence = repository.saveAndFlush(agence);
         comptes.synchroniser(agence);
-        audit.tracer(agence.getId(), "CREATION", "AGENCE", agence.getId(), "Agence " + agence.getNom() + " creee",
+        audit.tracer(agence.getId(), "CREATION", "AGENCE", agence.getId(), "Agence " + agence.getNom() + " créée",
                 null, r);
         return detail(agence.getId());
     }
@@ -111,7 +111,7 @@ public class AgenceService {
         appliquer(agence, r);
         repository.flush();
         comptes.synchroniser(agence);
-        audit.tracer(id, "MODIFICATION", "AGENCE", id, "Agence " + agence.getNom() + " modifiee", avant,
+        audit.tracer(id, "MODIFICATION", "AGENCE", id, "Agence " + agence.getNom() + " modifiée", avant,
                 versDto(agence, Map.of()));
         return detail(id);
     }
@@ -141,10 +141,10 @@ public class AgenceService {
         String code = r.code().trim().toUpperCase(Locale.ROOT);
         String nom = r.nom().trim();
         if (id == null ? repository.existsByCodeIgnoreCase(code) : repository.existsByCodeIgnoreCaseAndIdNot(code, id)) {
-            throw new BusinessException("Une agence porte deja le code " + code);
+            throw new BusinessException("Une agence porte déjà le code " + code);
         }
         if (id == null ? repository.existsByNomIgnoreCase(nom) : repository.existsByNomIgnoreCaseAndIdNot(nom, id)) {
-            throw new BusinessException("Une agence porte deja le nom " + nom);
+            throw new BusinessException("Une agence porte déjà le nom " + nom);
         }
     }
 

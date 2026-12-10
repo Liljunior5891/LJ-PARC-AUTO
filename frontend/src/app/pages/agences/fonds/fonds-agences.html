@@ -1,7 +1,7 @@
 <div class="entete-page">
   <div>
     <h1>Fonds et capitaux</h1>
-    <p class="sous-titre">Fonds alloue a chaque produit, ce qui manque pour atteindre le fonds de roulement, et ce que chacun a apporte.
+    <p class="sous-titre">Fonds alloué à chaque produit, ce qui manque pour atteindre le fonds de roulement, et ce que chacun a apporté.
       Un apport n'est pas un revenu.</p>
   </div>
   <div class="actions-entete">
@@ -28,9 +28,9 @@
     <div class="carte-apercu bleu">
       <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></svg></span>
       <span class="textes">
-        <span class="libelle">Fonds de roulement necessaire</span>
+        <span class="libelle">Fonds de roulement nécessaire</span>
         <strong>{{ s.besoin | number: '1.0-0' }}<em> F</em></strong>
-        <small>Somme des fonds alloues</small>
+        <small>Somme des fonds alloués</small>
       </span>
     </div>
     <div class="carte-apercu violet">
@@ -38,23 +38,23 @@
       <span class="textes">
         <span class="libelle">Disponible</span>
         <strong>{{ s.disponible | number: '1.0-0' }}<em> F</em></strong>
-        <small>Soldes reels de ces produits</small>
+        <small>Soldes réels de ces produits</small>
       </span>
     </div>
     <div class="carte-apercu" [class.rouge]="s.aInjecter > 0" [class.calme]="s.aInjecter === 0">
       <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg></span>
       <span class="textes">
-        <span class="libelle">A injecter</span>
+        <span class="libelle">À injecter</span>
         <strong>{{ s.aInjecter | number: '1.0-0' }}<em> F</em></strong>
-        <small>Total des produits sous leur fond alloue</small>
+        <small>Total des produits sous leur fond alloué</small>
       </span>
     </div>
     <div class="carte-apercu vert">
       <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></svg></span>
       <span class="textes">
-        <span class="libelle">Total apporte</span>
+        <span class="libelle">Total apporté</span>
         <strong>{{ s.totalApports | number: '1.0-0' }}<em> F</em></strong>
-        <small>Apports et benefice reinvesti</small>
+        <small>Apports et bénéfice réinvesti</small>
       </span>
     </div>
   </div>
@@ -70,14 +70,14 @@
         @if (s.agences.length > 1) {
           <div class="titre-bloc">
             <h2>{{ b.agenceNom }}</h2>
-            <span class="resume">Necessaire {{ b.besoin | number: '1.0-0' }} F · disponible {{ b.disponible | number: '1.0-0' }} F
-              @if (b.aInjecter > 0) { · <strong class="manque">{{ b.aInjecter | number: '1.0-0' }} F a injecter</strong> }</span>
+            <span class="resume">Nécessaire {{ b.besoin | number: '1.0-0' }} F · disponible {{ b.disponible | number: '1.0-0' }} F
+              @if (b.aInjecter > 0) { · <strong class="manque">{{ b.aInjecter | number: '1.0-0' }} F à injecter</strong> }</span>
           </div>
         }
         <div class="tableau-conteneur">
           <table class="tableau">
             <thead>
-              <tr><th>Produit</th><th class="montant">Fond alloue</th><th class="montant">Solde reel</th><th class="montant">Ecart</th><th class="jauge-col">Couverture</th><th></th></tr>
+              <tr><th>Produit</th><th class="montant">Fond alloué</th><th class="montant">Solde réel</th><th class="montant">Écart</th><th class="jauge-col">Couverture</th><th></th></tr>
             </thead>
             <tbody>
               @for (l of b.lignes; track l.compteId) {
@@ -85,8 +85,8 @@
                   <td>{{ l.libelle }}</td>
                   <td class="montant">
                     @if (admin()) {
-                      <input class="saisie-fond numerique" type="number" min="0" step="1" placeholder="Aucun"
-                             [attr.aria-label]="'Fond alloue de ' + l.libelle"
+                      <input class="saisie-fond numerique" appMontant min="0" placeholder="Aucun"
+                             [attr.aria-label]="'Fond alloué de ' + l.libelle"
                              [(ngModel)]="saisieFonds[l.compteId]" (keyup.enter)="enregistrerFond(l)" (blur)="enregistrerFond(l)" />
                     } @else {
                       <span class="numerique">{{ l.fondAlloue != null ? (l.fondAlloue | number: '1.0-0') : '—' }}</span>
@@ -117,7 +117,7 @@
             @if (b.lignes.length) {
               <tfoot>
                 <tr>
-                  <th>Total (produits avec un fond alloue)</th>
+                  <th>Total (produits avec un fond alloué)</th>
                   <th class="montant numerique">{{ b.besoin | number: '1.0-0' }}</th>
                   <th class="montant numerique">{{ b.disponible | number: '1.0-0' }}</th>
                   <th class="montant numerique" [class.manque]="b.disponible < b.besoin">{{ (b.disponible - b.besoin) | number: '1.0-0' }}</th>
@@ -128,8 +128,8 @@
           </table>
         </div>
         @if (admin()) {
-          <p class="aide">Saisissez le fond alloue de chaque produit puis validez avec Entree. Laissez vide pour un produit sans objectif :
-            il n'entre pas dans le total. Les especes comptent la caisse generale et les caisses des caissiers.</p>
+          <p class="aide">Saisissez le fond alloué de chaque produit puis validez avec Entrée. Laissez vide pour un produit sans objectif :
+            il n'entre pas dans le total. Les espèces comptent la caisse générale et les caisses des caissiers.</p>
         }
       </div>
     }
@@ -148,10 +148,10 @@
           }
         </ul>
       } @else {
-        <div class="message vide">Aucun apport enregistre.</div>
+        <div class="message vide">Aucun apport enregistré.</div>
       }
-      <p class="aide">Les parts se calculent sur ce qui a ete reellement verse{{ agences().length > 1 && agenceId ? ' a cette agence' : '' }}.
-        Benefice net du mois : <strong>{{ s.resultatMois | number: '1.0-0' }} F</strong>, deja reinvesti ce mois :
+      <p class="aide">Les parts se calculent sur ce qui a été réellement versé{{ agences().length > 1 && agenceId ? ' à cette agence' : '' }}.
+        Bénéfice net du mois : <strong>{{ s.resultatMois | number: '1.0-0' }} F</strong>, déjà réinvesti ce mois :
         <strong>{{ s.reinvestiMois | number: '1.0-0' }} F</strong>.</p>
     </div>
 
@@ -160,9 +160,9 @@
         <table class="tableau">
           <thead>
             <tr>
-              <th>Numero</th><th>Date</th>
+              <th>Numéro</th><th>Date</th>
               @if (!agenceId) { <th>Agence</th> }
-              <th>Origine</th><th>Recu sur</th><th class="montant">Montant</th><th></th>
+              <th>Origine</th><th>Reçu sur</th><th class="montant">Montant</th><th></th>
             </tr>
           </thead>
           <tbody>
@@ -172,7 +172,7 @@
                 <td>{{ a.dateApport | date: 'dd/MM/yyyy' }}</td>
                 @if (!agenceId) { <td>{{ a.agenceNom }}</td> }
                 <td>
-                  {{ a.apporteurNom ?? 'Benefice reinvesti' }}
+                  {{ a.apporteurNom ?? 'Bénéfice réinvesti' }}
                   @if (a.compteSourceNom) { <small class="detail">pris sur {{ a.compteSourceNom }}</small> }
                   @if (a.observations) { <small class="detail">{{ a.observations }}</small> }
                 </td>
@@ -181,7 +181,7 @@
                 <td class="actions">
                   @if (a.statut === 'VALIDE' && admin()) {
                     <button class="bouton secondaire petit" type="button" (click)="demanderAnnulation(a)">Annuler</button>
-                  } @else if (a.statut === 'ANNULE') { <small class="motif">Annule : {{ a.motifAnnulation }}</small> }
+                  } @else if (a.statut === 'ANNULE') { <small class="motif">Annulé : {{ a.motifAnnulation }}</small> }
                 </td>
               </tr>
             } @empty {
@@ -196,29 +196,29 @@
 
 @if (saisie()) {
   <app-modale titre="Nouvel apport" largeur="680px" [erreur]="erreurModale()" (ferme)="saisie.set(false)">
-    <form (ngSubmit)="enregistrer()">
+    <form appValider (valider)="enregistrer()">
       <div class="choix-type">
         <label [class.choisi]="f.source === 'APPORTEUR'"><input type="radio" name="source" value="APPORTEUR" [(ngModel)]="f.source" /> Apport d'un apporteur</label>
-        <label [class.choisi]="f.source === 'BENEFICE'"><input type="radio" name="source" value="BENEFICE" [(ngModel)]="f.source" /> Benefice reinvesti</label>
+        <label [class.choisi]="f.source === 'BENEFICE'"><input type="radio" name="source" value="BENEFICE" [(ngModel)]="f.source" /> Bénéfice réinvesti</label>
       </div>
       <p class="aide">
         @if (f.source === 'APPORTEUR') { De l'argent neuf entre au compte choisi. }
-        @else { Un montant du benefice passe d'un compte de l'agence (les commissions en general) au compte choisi. }
+        @else { Un montant du bénéfice passe d'un compte de l'agence (les commissions en général) au compte choisi. }
       </p>
       <div class="grille-formulaire">
         @if (agences().length > 1) {
           <div class="champ">
-            <label for="a-agence">Agence <span class="requis">*</span></label>
-            <select id="a-agence" name="agence" [(ngModel)]="f.agenceId" (ngModelChange)="chargerComptes()">
+            <label for="a-agence">Agence</label>
+            <select id="a-agence" name="agence" required [(ngModel)]="f.agenceId" (ngModelChange)="chargerComptes()">
               @for (a of agences(); track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
             </select>
           </div>
         }
         @if (f.source === 'APPORTEUR') {
           <div class="champ">
-            <label for="a-apporteur">Apporteur <span class="requis">*</span></label>
+            <label for="a-apporteur">Apporteur</label>
             <div class="avec-lien">
-              <select id="a-apporteur" name="apporteur" [(ngModel)]="f.apporteurId">
+              <select id="a-apporteur" name="apporteur" required [(ngModel)]="f.apporteurId">
                 @for (p of apporteursActifs(); track p.id) { <option [ngValue]="p.id">{{ p.nom }}</option> }
               </select>
               <button type="button" class="lien" (click)="ouvrirApporteurs()">+ Ajouter</button>
@@ -226,8 +226,8 @@
           </div>
         } @else {
           <div class="champ">
-            <label for="a-source">Pris sur <span class="requis">*</span></label>
-            <select id="a-source" name="compteSource" [(ngModel)]="f.compteSourceId">
+            <label for="a-source">Pris sur</label>
+            <select id="a-source" name="compteSource" required [(ngModel)]="f.compteSourceId">
               @for (c of comptes(); track c.id) {
                 @if (c.id !== f.compteId) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
               }
@@ -235,12 +235,12 @@
           </div>
         }
         <div class="champ">
-          <label for="a-montant">Montant (F) <span class="requis">*</span></label>
-          <input id="a-montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
+          <label for="a-montant">Montant (F)</label>
+          <input id="a-montant" name="montant" appMontant min="1" required [(ngModel)]="f.montant" />
         </div>
         <div class="champ">
-          <label for="a-compte">Recu sur <span class="requis">*</span></label>
-          <select id="a-compte" name="compte" [(ngModel)]="f.compteId">
+          <label for="a-compte">Reçu sur</label>
+          <select id="a-compte" name="compte" required [(ngModel)]="f.compteId">
             @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
           </select>
         </div>
@@ -254,12 +254,12 @@
         </div>
       </div>
       @if (f.source === 'BENEFICE' && reperesBenefice(); as r) {
-        <p class="aide">Benefice net du mois pour cette agence : <strong>{{ r.resultat | number: '1.0-0' }} F</strong> ;
-          deja reinvesti ce mois : <strong>{{ r.reinvesti | number: '1.0-0' }} F</strong>.</p>
+        <p class="aide">Bénéfice net du mois pour cette agence : <strong>{{ r.resultat | number: '1.0-0' }} F</strong> ;
+          déjà réinvesti ce mois : <strong>{{ r.reinvesti | number: '1.0-0' }} F</strong>.</p>
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="saisie.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!f.montant || !f.compteId || (f.source === 'APPORTEUR' ? !f.apporteurId : !f.compteSourceId)">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>
@@ -269,11 +269,11 @@
   <app-modale titre="Apporteurs" sousTitre="Personnes qui apportent des fonds aux agences, sans compte dans Nova" largeur="640px"
               [erreur]="erreurModale()" (ferme)="gestionApporteurs.set(false)">
     <table class="tableau compact">
-      <thead><tr><th>Nom</th><th>Telephone</th><th class="montant">Apporte</th><th></th></tr></thead>
+      <thead><tr><th>Nom</th><th>Téléphone</th><th class="montant">Apporté</th><th></th></tr></thead>
       <tbody>
         @for (a of apporteurs(); track a.id) {
           <tr [class.inactif]="!a.actif">
-            <td>{{ a.nom }}{{ a.actif ? '' : ' (desactive)' }}</td>
+            <td>{{ a.nom }}{{ a.actif ? '' : ' (désactivé)' }}</td>
             <td>{{ a.telephone ?? '—' }}</td>
             <td class="montant numerique">{{ a.totalApporte | number: '1.0-0' }}</td>
             <td class="actions">
@@ -281,29 +281,29 @@
               @if (a.totalApporte === 0 && a.actif) {
                 <button class="bouton secondaire petit" type="button" (click)="supprimerApporteur(a)">Supprimer</button>
               } @else {
-                <button class="bouton secondaire petit" type="button" (click)="basculerApporteur(a)">{{ a.actif ? 'Desactiver' : 'Reactiver' }}</button>
+                <button class="bouton secondaire petit" type="button" (click)="basculerApporteur(a)">{{ a.actif ? 'Désactiver' : 'Réactiver' }}</button>
               }
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="4"><div class="message vide">Aucun apporteur. Ajoutez par exemple vous-meme et votre associe.</div></td></tr>
+          <tr><td colspan="4"><div class="message vide">Aucun apporteur. Ajoutez par exemple vous-même et votre associé.</div></td></tr>
         }
       </tbody>
     </table>
-    <form class="ajout-apporteur" (ngSubmit)="enregistrerApporteur()">
+    <form class="ajout-apporteur" appValider (valider)="enregistrerApporteur()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="ap-nom">{{ fa.id ? 'Nom' : 'Nouvel apporteur' }} <span class="requis">*</span></label>
-          <input id="ap-nom" name="nom" maxlength="150" [(ngModel)]="fa.nom" />
+          <label for="ap-nom">{{ fa.id ? 'Nom' : 'Nouvel apporteur' }}</label>
+          <input id="ap-nom" name="nom" maxlength="150" required [(ngModel)]="fa.nom" />
         </div>
         <div class="champ">
-          <label for="ap-tel">Telephone</label>
+          <label for="ap-tel">Téléphone</label>
           <input id="ap-tel" name="tel" maxlength="30" [(ngModel)]="fa.telephone" />
         </div>
       </div>
       <div class="actions-formulaire">
         @if (fa.id) { <button class="bouton secondaire" type="button" (click)="fa = { id: null, nom: '', telephone: '' }">Annuler la modification</button> }
-        <button class="bouton" type="submit" [disabled]="!fa.nom.trim()">{{ fa.id ? 'Enregistrer' : 'Ajouter' }}</button>
+        <button class="bouton" type="submit">{{ fa.id ? 'Enregistrer' : 'Ajouter' }}</button>
       </div>
     </form>
   </app-modale>
@@ -312,15 +312,15 @@
 @if (aAnnuler(); as a) {
   <app-modale [titre]="'Annuler ' + a.numero" [sousTitre]="(a.montant | number: '1.0-0') + ' F vers ' + a.compteNom" largeur="480px"
               [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
-    <form (ngSubmit)="annuler()">
+    <form appValider (valider)="annuler()">
       <div class="champ">
-        <label for="motif">Motif <span class="requis">*</span></label>
-        <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
+        <label for="motif">Motif</label>
+        <input id="motif" required name="motif" maxlength="500" [(ngModel)]="motif" />
       </div>
-      <p class="aide">L'argent ressort du compte qui l'a recu{{ a.compteSourceNom ? ' et retourne sur ' + a.compteSourceNom : '' }}.</p>
+      <p class="aide">L'argent ressort du compte qui l'a reçu{{ a.compteSourceNom ? ' et retourne sur ' + a.compteSourceNom : '' }}.</p>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="aAnnuler.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motif.trim()">Annuler l'apport</button>
+        <button class="bouton danger" type="submit">Annuler l'apport</button>
       </div>
     </form>
   </app-modale>

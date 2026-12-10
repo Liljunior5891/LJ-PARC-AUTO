@@ -1,8 +1,8 @@
 <div class="entete-page">
   <div>
-    <h1>Depenses</h1>
-    <p class="sous-titre">Chaque depense debite un compte de l'agence et compte comme charge dans le resultat net.
-      @if (caissierSeul) { Vous payez vos petites depenses depuis la petite caisse que l'administrateur met a votre disposition. }</p>
+    <h1>Dépenses</h1>
+    <p class="sous-titre">Chaque dépense débite un compte de l'agence et compte comme charge dans le résultat net.
+      @if (caissierSeul) { Vous payez vos petites dépenses depuis la petite caisse que l'administrateur met à votre disposition. }</p>
   </div>
   <div class="actions-entete">
     @if (agences().length > 1) {
@@ -13,7 +13,7 @@
       </div>
     }
     @if (service.peut('DEPENSE_SAISIR')) {
-      <button class="bouton" type="button" (click)="nouvelle()" [disabled]="caissierSeul && petiteCaisseLue() && !petiteCaisse()">+ Nouvelle depense</button>
+      <button class="bouton" type="button" (click)="nouvelle()" [disabled]="caissierSeul && petiteCaisseLue() && !petiteCaisse()">+ Nouvelle dépense</button>
     }
   </div>
 </div>
@@ -21,7 +21,7 @@
 @if (caissierSeul && petiteCaisseLue()) {
   @if (!petiteCaisse()) {
     <div class="message erreur">
-      Aucune petite caisse de depenses ne vous est affectee dans cette agence : demandez a l'administrateur de vous en ouvrir une
+      Aucune petite caisse de dépenses ne vous est affectée dans cette agence : demandez à l'administrateur de vous en ouvrir une
       et de l'alimenter.
     </div>
   }
@@ -38,22 +38,22 @@
     <div class="filtres-ligne">
       <app-filtre-periode [(du)]="filtre.du" [(au)]="filtre.au" (choisi)="charger()" />
       <div class="filtre">
-        <select [(ngModel)]="filtre.categorieId" (ngModelChange)="charger()" aria-label="Categorie">
-          <option [ngValue]="null">Toutes les categories</option>
+        <select [(ngModel)]="filtre.categorieId" (ngModelChange)="charger()" aria-label="Catégorie">
+          <option [ngValue]="null">Toutes les catégories</option>
           @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
         </select>
       </div>
       <div class="filtre">
         <select [(ngModel)]="filtre.statut" (ngModelChange)="charger()" aria-label="Statut">
           <option value="">Tous les statuts</option>
-          <option value="VALIDEE">Validees</option>
+          <option value="VALIDEE">Validées</option>
           <option value="ATTENTE_SUPERVISEUR">Attendent le superviseur</option>
           <option value="ATTENTE_ADMIN">Attendent l'administrateur</option>
-          <option value="REFUSEE">Refusees</option>
-          <option value="ANNULEE">Annulees</option>
+          <option value="REFUSEE">Refusées</option>
+          <option value="ANNULEE">Annulées</option>
         </select>
       </div>
-      <input class="recherche" type="search" [(ngModel)]="filtre.q" (keyup.enter)="charger()" (search)="charger()" placeholder="Numero, libelle, beneficiaire..." aria-label="Recherche" />
+      <input class="recherche" type="search" [(ngModel)]="filtre.q" (keyup.enter)="charger()" (search)="charger()" placeholder="Numéro, libellé, bénéficiaire..." aria-label="Recherche" />
     </div>
 
     <!-- Chiffres de la liste filtree, comme pour les transactions. -->
@@ -66,16 +66,16 @@
             <span class="textes">
               <span class="libelle">Ma petite caisse</span>
               <strong>{{ pc.solde | number: '1.0-0' }}<em> F</em></strong>
-              <small>plafond {{ pc.plafond | number: '1.0-0' }} F par depense</small>
+              <small>plafond {{ pc.plafond | number: '1.0-0' }} F par dépense</small>
             </span>
           </div>
         }
         <div class="carte-apercu orange">
           <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M12 9v6M9.5 11.5L12 9l2.5 2.5" /></svg></span>
           <span class="textes">
-            <span class="libelle">Total des depenses</span>
+            <span class="libelle">Total des dépenses</span>
             <strong>{{ r.total | number: '1.0-0' }}<em> F</em></strong>
-            <small>{{ r.nombre }} depense(s) validee(s)</small>
+            <small>{{ r.nombre }} dépense(s) validée(s)</small>
           </span>
         </div>
         <div class="carte-apercu violet" [class.calme]="!r.parCategorie.length">
@@ -87,16 +87,16 @@
               <small>{{ c.categorie }} · {{ r.total ? ((c.total / r.total) * 100 | number: '1.0-0') : 0 }} % du total</small>
             } @else {
               <strong>—</strong>
-              <small>aucune depense</small>
+              <small>aucune dépense</small>
             }
           </span>
         </div>
         <div class="carte-apercu bleu">
           <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg></span>
           <span class="textes">
-            <span class="libelle">Depense moyenne</span>
+            <span class="libelle">Dépense moyenne</span>
             <strong>{{ r.moyenne | number: '1.0-0' }}<em> F</em></strong>
-            <small>{{ r.parCategorie.length }} categorie(s) concernee(s)</small>
+            <small>{{ r.parCategorie.length }} catégorie(s) concernée(s)</small>
           </span>
         </div>
         <div class="carte-apercu rouge" [class.calme]="!r.sansJustificatif && !r.annulees">
@@ -104,7 +104,7 @@
           <span class="textes">
             <span class="libelle">Sans justificatif</span>
             <strong>{{ r.sansJustificatif }}</strong>
-            <small>{{ r.annulees ? r.annulees + ' annulee(s) : ' + (r.montantAnnule | number: '1.0-0') + ' F' : 'aucune annulation' }}</small>
+            <small>{{ r.annulees ? r.annulees + ' annulée(s) : ' + (r.montantAnnule | number: '1.0-0') + ' F' : 'aucune annulation' }}</small>
           </span>
         </div>
       </div>
@@ -112,7 +112,7 @@
     @if (page(); as p) {
       <div class="tableau-conteneur" style="margin-top: 1rem">
         <table class="tableau">
-          <thead><tr><th>Date</th><th>Numero</th><th>Categorie</th><th>Libelle</th><th>Paye par</th><th class="montant">Montant</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Date</th><th>Numéro</th><th>Catégorie</th><th>Libellé</th><th>Payé par</th><th class="montant">Montant</th><th>Statut</th></tr></thead>
           <tbody>
             @for (d of p.content; track d.id) {
               <tr class="cliquable" [class.annulee]="d.statut === 'ANNULEE' || d.statut === 'REFUSEE'" (click)="detail.set(d)">
@@ -131,7 +131,7 @@
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="message vide">Aucune depense.</div></td></tr>
+              <tr><td colspan="7"><div class="message vide">Aucune dépense.</div></td></tr>
             }
           </tbody>
         </table>
@@ -144,13 +144,13 @@
   @case ('a-valider') {
     <div class="carte">
       <p class="aide-validation">
-        {{ estAdmin ? 'Approuvez : la depense s\'ecrit au registre et le compte est debite.'
-                    : 'Visez ou refusez les depenses de caisse : l\'administrateur les approuve ensuite.' }}
-        Tant qu'elle attend, rien n'est debite.
+        {{ estAdmin ? 'Approuvez : la dépense s\'écrit au registre et le compte est débité.'
+                    : 'Visez ou refusez les dépenses de caisse : l\'administrateur les approuve ensuite.' }}
+        Tant qu'elle attend, rien n'est débité.
       </p>
       <div class="tableau-conteneur">
         <table class="tableau">
-          <thead><tr><th>Saisie</th><th>Numero</th><th>Categorie et libelle</th><th>Caisse</th><th>Etape</th><th class="montant">Montant</th><th></th></tr></thead>
+          <thead><tr><th>Saisie</th><th>Numéro</th><th>Catégorie et libellé</th><th>Caisse</th><th>Étape</th><th class="montant">Montant</th><th></th></tr></thead>
           <tbody>
             @for (d of aValider(); track d.id) {
               <tr>
@@ -159,7 +159,7 @@
                 <td>{{ d.categorieNom }}<br /><small>{{ d.libelle }}</small></td>
                 <td>{{ d.compteNom }}</td>
                 <td><span class="badge attente-validation">{{ libellesStatut[d.statut] }}</span>
-                  @if (d.viseeParNom) { <br /><small>Visee par {{ d.viseeParNom }}</small> }</td>
+                  @if (d.viseeParNom) { <br /><small>Visée par {{ d.viseeParNom }}</small> }</td>
                 <td class="montant numerique"><strong>{{ d.montant | number: '1.0-0' }}</strong></td>
                 <td class="actions-validation">
                   @if (d.validable) {
@@ -172,7 +172,7 @@
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="7"><div class="message vide">Aucune depense en attente de votre validation.</div></td></tr>
+              <tr><td colspan="7"><div class="message vide">Aucune dépense en attente de votre validation.</div></td></tr>
             }
           </tbody>
         </table>
@@ -197,7 +197,7 @@
               <span class="valeur numerique">{{ c.total | number: '1.0-0' }} F</span>
             </div>
           } @empty {
-            <p class="vide">Aucune depense ce mois-ci.</p>
+            <p class="vide">Aucune dépense ce mois-ci.</p>
           }
         </section>
         <section class="carte">
@@ -227,17 +227,17 @@
             </label>
           }
           <button class="bouton" type="button" [disabled]="!totalARegler()" (click)="generer()">
-            Regler les charges du mois ({{ totalARegler() | number: '1.0-0' }} F)
+            Régler les charges du mois ({{ totalARegler() | number: '1.0-0' }} F)
           </button>
         </div>
         @if (service.peut('PARAMETRAGE')) {
-          <button class="bouton secondaire" type="button" (click)="editerCharge('nouvelle')">+ Charge recurrente</button>
+          <button class="bouton secondaire" type="button" (click)="editerCharge('nouvelle')">+ Charge récurrente</button>
         }
       </div>
-      <p class="aide">Une charge deja reglee pour le mois n'est jamais reglee une deuxieme fois.</p>
+      <p class="aide">Une charge déjà réglée pour le mois n'est jamais réglée une deuxième fois.</p>
       <div class="tableau-conteneur">
         <table class="tableau">
-          <thead><tr><th>Charge</th><th>Categorie</th><th>Echeance</th><th class="montant">Montant</th><th>Ce mois</th><th></th></tr></thead>
+          <thead><tr><th>Charge</th><th>Catégorie</th><th>Échéance</th><th class="montant">Montant</th><th>Ce mois</th><th></th></tr></thead>
           <tbody>
             @for (r of recurrentes(); track r.id) {
               <tr [class.inactive]="!r.actif">
@@ -245,11 +245,11 @@
                 <td>{{ r.categorieNom }}</td>
                 <td>le {{ r.jourEcheance }}</td>
                 <td class="montant numerique">{{ r.montant | number: '1.0-0' }}</td>
-                <td>@if (!r.actif) { <span class="etiquette">Desactivee</span> } @else if (r.regleeCeMois) { <span class="etiquette actif">Reglee</span> } @else { <span class="etiquette a-regler">A regler</span> }</td>
+                <td>@if (!r.actif) { <span class="etiquette">Désactivée</span> } @else if (r.regleeCeMois) { <span class="etiquette actif">Réglée</span> } @else { <span class="etiquette a-regler">À régler</span> }</td>
                 <td class="actions">@if (service.peut('PARAMETRAGE')) { <button class="bouton secondaire petit" type="button" (click)="editerCharge(r)">Modifier</button> }</td>
               </tr>
             } @empty {
-              <tr><td colspan="6"><div class="message vide">Aucune charge recurrente : ajoutez le loyer, l'internet, le transport...</div></td></tr>
+              <tr><td colspan="6"><div class="message vide">Aucune charge récurrente : ajoutez le loyer, l'internet, le transport...</div></td></tr>
             }
           </tbody>
         </table>
@@ -259,79 +259,79 @@
 }
 
 @if (saisie()) {
-  <app-modale titre="Nouvelle depense" largeur="680px" [erreur]="erreurModale()" (ferme)="saisie.set(false)">
-    <form (ngSubmit)="enregistrer()">
+  <app-modale titre="Nouvelle dépense" largeur="680px" [erreur]="erreurModale()" (ferme)="saisie.set(false)">
+    <form appValider (valider)="enregistrer()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="categorie">Categorie <span class="requis">*</span></label>
-          <select id="categorie" name="categorie" [(ngModel)]="f.categorieId">
+          <label for="categorie">Catégorie</label>
+          <select id="categorie" name="categorie" required [(ngModel)]="f.categorieId">
             <option [ngValue]="null">—</option>
             @for (c of categories(); track c.id) { @if (c.actif) { <option [ngValue]="c.id">{{ c.nom }}</option> } }
           </select>
         </div>
         <div class="champ">
-          <label for="montant">Montant (F) <span class="requis">*</span></label>
-          <input id="montant" name="montant" type="number" min="1" step="1" [(ngModel)]="f.montant" />
+          <label for="montant">Montant (F)</label>
+          <input id="montant" name="montant" appMontant min="1" required [(ngModel)]="f.montant" />
         </div>
         <div class="champ large">
-          <label for="libelle">Libelle <span class="requis">*</span></label>
-          <input id="libelle" name="libelle" maxlength="255" [(ngModel)]="f.libelle" placeholder="Ex. Facture d'electricite d'octobre" />
+          <label for="libelle">Libellé</label>
+          <input id="libelle" name="libelle" maxlength="255" required [(ngModel)]="f.libelle" placeholder="Ex. Facture d'électricité d'octobre" />
         </div>
         @if (caissierSeul) {
           @if (petiteCaisse(); as pc) {
             <div class="champ">
-              <label>Paye depuis</label>
+              <label>Payé depuis</label>
               <p class="valeur-fixe">{{ pc.libelle }} ({{ pc.solde | number: '1.0-0' }} F, plafond {{ pc.plafond | number: '1.0-0' }} F)</p>
             </div>
           }
         } @else {
           <div class="champ">
-            <label for="compte">Paye depuis <span class="requis">*</span></label>
-            <select id="compte" name="compte" [(ngModel)]="f.compteId">
+            <label for="compte">Payé depuis</label>
+            <select id="compte" name="compte" required [(ngModel)]="f.compteId">
               @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.libelle }} ({{ c.solde | number: '1.0-0' }} F)</option> }
             </select>
           </div>
         }
         <div class="champ">
-          <label for="beneficiaire">Beneficiaire</label>
+          <label for="beneficiaire">Bénéficiaire</label>
           <input id="beneficiaire" name="beneficiaire" maxlength="150" [(ngModel)]="f.beneficiaire" />
         </div>
         <div class="champ">
-          <label for="reference">Reference (facture, recu)</label>
+          <label for="reference">Référence (facture, reçu)</label>
           <input id="reference" name="reference" maxlength="80" [(ngModel)]="f.reference" />
         </div>
         <div class="champ large">
-          <app-piece-jointe libelle="Justificatif (facture, recu)" [(fichier)]="fichier" />
+          <app-piece-jointe libelle="Justificatif (facture, reçu)" [(fichier)]="fichier" />
         </div>
       </div>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="saisie.set(false)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!f.categorieId || !f.libelle.trim() || !f.montant">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>
 }
 
 @if (charge(); as c) {
-  <app-modale [titre]="c === 'nouvelle' ? 'Nouvelle charge recurrente' : 'Modifier ' + c.libelle" largeur="600px" [erreur]="erreurModale()" (ferme)="charge.set(null)">
-    <form (ngSubmit)="enregistrerCharge()">
+  <app-modale [titre]="c === 'nouvelle' ? 'Nouvelle charge récurrente' : 'Modifier ' + c.libelle" largeur="600px" [erreur]="erreurModale()" (ferme)="charge.set(null)">
+    <form appValider (valider)="enregistrerCharge()">
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="c-libelle">Libelle <span class="requis">*</span></label>
-          <input id="c-libelle" name="libelle" maxlength="120" [(ngModel)]="fc.libelle" placeholder="Ex. Loyer" />
+          <label for="c-libelle">Libellé</label>
+          <input id="c-libelle" name="libelle" maxlength="120" required [(ngModel)]="fc.libelle" placeholder="Ex. Loyer" />
         </div>
         <div class="champ">
-          <label for="c-categorie">Categorie <span class="requis">*</span></label>
-          <select id="c-categorie" name="categorie" [(ngModel)]="fc.categorieId">
+          <label for="c-categorie">Catégorie</label>
+          <select id="c-categorie" name="categorie" required [(ngModel)]="fc.categorieId">
             @for (x of categories(); track x.id) { <option [ngValue]="x.id">{{ x.nom }}</option> }
           </select>
         </div>
         <div class="champ">
-          <label for="c-montant">Montant mensuel (F) <span class="requis">*</span></label>
-          <input id="c-montant" name="montant" type="number" min="1" step="1" [(ngModel)]="fc.montant" />
+          <label for="c-montant">Montant mensuel (F)</label>
+          <input id="c-montant" name="montant" appMontant min="1" required [(ngModel)]="fc.montant" />
         </div>
         <div class="champ">
-          <label for="c-jour">Jour d'echeance</label>
+          <label for="c-jour">Jour d'échéance</label>
           <input id="c-jour" name="jour" type="number" min="1" max="28" [(ngModel)]="fc.jourEcheance" />
         </div>
       </div>
@@ -340,7 +340,7 @@
       }
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="charge.set(null)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!fc.libelle.trim() || !fc.montant || !fc.categorieId">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>
@@ -350,11 +350,11 @@
   <app-modale [titre]="d.numero + ' - ' + d.categorieNom" largeur="600px" (ferme)="detail.set(null)">
     <dl class="fiche">
       <dt>Date</dt><dd>{{ d.dateDepense | date: 'dd/MM/yyyy HH:mm' }} par {{ d.auteurNom }}</dd>
-      <dt>Libelle</dt><dd>{{ d.libelle }}</dd>
+      <dt>Libellé</dt><dd>{{ d.libelle }}</dd>
       <dt>Montant</dt><dd class="numerique"><strong>{{ d.montant | number: '1.0-0' }} F</strong></dd>
-      <dt>Paye depuis</dt><dd>{{ d.compteNom }}</dd>
-      @if (d.beneficiaire) { <dt>Beneficiaire</dt><dd>{{ d.beneficiaire }}</dd> }
-      @if (d.reference) { <dt>Reference</dt><dd>{{ d.reference }}</dd> }
+      <dt>Payé depuis</dt><dd>{{ d.compteNom }}</dd>
+      @if (d.beneficiaire) { <dt>Bénéficiaire</dt><dd>{{ d.beneficiaire }}</dd> }
+      @if (d.reference) { <dt>Référence</dt><dd>{{ d.reference }}</dd> }
       @if (d.periode) { <dt>Charge du mois</dt><dd>{{ d.periode }}</dd> }
       @if (d.justificatifNom) { <dt>Justificatif</dt><dd><button type="button" class="lien" (click)="ouvrirJustificatif(d)">{{ d.justificatifNom }}</button></dd> }
       @if (d.statut === 'ANNULEE') { <dt>Annulation</dt><dd>{{ d.annuleeLe | date: 'dd/MM/yyyy HH:mm' }} par {{ d.annuleeParNom }} : {{ d.motifAnnulation }}</dd> }
@@ -364,7 +364,7 @@
       @if (d.statut === 'REFUSEE') { <dt>Refus</dt><dd>{{ d.refuseeLe | date: 'dd/MM/yyyy HH:mm' }} par {{ d.refuseeParNom }} : {{ d.motifRefus }}</dd> }
     </dl>
     @if (enAttente(d)) {
-      <div class="message info">En attente de validation : rien n'est encore debite de {{ d.compteNom }}.</div>
+      <div class="message info">En attente de validation : rien n'est encore débité de {{ d.compteNom }}.</div>
     }
     @if (d.validable) {
       <div class="actions-formulaire">
@@ -374,7 +374,7 @@
     }
     @if (d.annulable) {
       <div class="actions-formulaire">
-        <button class="bouton danger" type="button" (click)="demanderAnnulation(d)">Annuler la depense</button>
+        <button class="bouton danger" type="button" (click)="demanderAnnulation(d)">Annuler la dépense</button>
       </div>
     }
   </app-modale>
@@ -383,15 +383,15 @@
 @if (aRefuser(); as d) {
   <app-modale [titre]="'Refuser ' + d.numero" [sousTitre]="d.libelle + ' · ' + (d.montant | number: '1.0-0') + ' F'" largeur="500px"
               [erreur]="erreurModale()" (ferme)="aRefuser.set(null)">
-    <form (ngSubmit)="refuser()">
-      <div class="message info">Rien n'a ete debite : un refus ne change ni les soldes ni le registre.</div>
+    <form appValider (valider)="refuser()">
+      <div class="message info">Rien n'a été débité : un refus ne change ni les soldes ni le registre.</div>
       <div class="champ">
-        <label for="motif-refus">Motif <span class="requis">*</span></label>
-        <input id="motif-refus" name="motifRefus" maxlength="500" [(ngModel)]="motifRefus" placeholder="Montant trop eleve, piece manquante..." />
+        <label for="motif-refus">Motif</label>
+        <input id="motif-refus" name="motifRefus" maxlength="500" required [(ngModel)]="motifRefus" placeholder="Montant trop élevé, pièce manquante..." />
       </div>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="aRefuser.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motifRefus.trim()">Refuser la depense</button>
+        <button class="bouton danger" type="submit">Refuser la dépense</button>
       </div>
     </form>
   </app-modale>
@@ -399,14 +399,14 @@
 
 @if (aAnnuler(); as d) {
   <app-modale [titre]="'Annuler ' + d.numero" largeur="500px" [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
-    <form (ngSubmit)="annuler()">
+    <form appValider (valider)="annuler()">
       <div class="champ">
-        <label for="motif">Motif <span class="requis">*</span></label>
-        <input id="motif" name="motif" maxlength="500" [(ngModel)]="motif" />
+        <label for="motif">Motif</label>
+        <input id="motif" name="motif" maxlength="500" required [(ngModel)]="motif" />
       </div>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="aAnnuler.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motif.trim()">Annuler la depense</button>
+        <button class="bouton danger" type="submit">Annuler la dépense</button>
       </div>
     </form>
   </app-modale>

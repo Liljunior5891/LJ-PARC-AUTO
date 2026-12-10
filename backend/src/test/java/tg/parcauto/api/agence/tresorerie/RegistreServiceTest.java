@@ -140,7 +140,7 @@ class RegistreServiceTest {
 
         when(ecritures.existsByEcritureAnnuleeId(anyLong())).thenReturn(true);
         assertThatThrownBy(() -> service.contrePasser(40L, "Encore"))
-                .isInstanceOf(BusinessException.class).hasMessageContaining("deja ete annulee");
+                .isInstanceOf(BusinessException.class).hasMessageContaining("déjà été annulée");
     }
 
     @Test

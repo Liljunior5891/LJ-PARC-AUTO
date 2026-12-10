@@ -1,18 +1,20 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { CompteAgence, CreditAgence, RemboursementCredit, TypeCredit } from '../../../core/models/agences';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 type Nature = 'emprunt' | 'dette' | 'avance';
 type OngletType = 'TOUS' | 'DOIT' | 'DETTE' | 'AVANCE';
 
 const TYPES: { code: TypeCredit; libelle: string; aide: string; nature: Nature }[] = [
-  { code: 'EMPRUNT', libelle: 'Credit recu', nature: 'emprunt', aide: 'Un pret recu : l\'argent entre au compte choisi. Ce n\'est pas un revenu.' },
-  { code: 'DETTE', libelle: 'Dette', nature: 'dette', aide: 'Une somme due sans entree d\'argent (achat a credit...). Compte facultatif.' },
-  { code: 'AVANCE', libelle: 'Avance accordee', nature: 'avance', aide: 'Argent prete par l\'agence : il sort du compte et doit revenir.' }
+  { code: 'EMPRUNT', libelle: 'Crédit reçu', nature: 'emprunt', aide: 'Un prêt reçu : l\'argent entre au compte choisi. Ce n\'est pas un revenu.' },
+  { code: 'DETTE', libelle: 'Dette', nature: 'dette', aide: 'Une somme due sans entrée d\'argent (achat à crédit...). Compte facultatif.' },
+  { code: 'AVANCE', libelle: 'Avance accordée', nature: 'avance', aide: 'Argent prête par l\'agence : il sort du compte et doit revenir.' }
 ];
 
 const JOUR = 86_400_000;
@@ -38,7 +40,7 @@ function plusMois(iso: string, mois: number): string {
  */
 @Component({
   selector: 'app-credits-agences',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
   templateUrl: './credits-agences.html',
   styleUrl: './credits-agences.scss'
 })
@@ -46,8 +48,8 @@ export class CreditsAgences implements OnInit {
   readonly service = inject(AgencesService);
   readonly types = TYPES;
   readonly ongletsType: { code: OngletType; libelle: string }[] = [
-    { code: 'TOUS', libelle: 'Tout' }, { code: 'DOIT', libelle: 'Credits recus' },
-    { code: 'DETTE', libelle: 'Dettes' }, { code: 'AVANCE', libelle: 'Avances accordees' }
+    { code: 'TOUS', libelle: 'Tout' }, { code: 'DOIT', libelle: 'Crédits reçus' },
+    { code: 'DETTE', libelle: 'Dettes' }, { code: 'AVANCE', libelle: 'Avances accordées' }
   ];
   readonly statuts = [{ code: 'EN_COURS', libelle: 'En cours' }, { code: 'SOLDE', libelle: 'Soldes' }, { code: '', libelle: 'Tous' }];
 
@@ -132,7 +134,7 @@ export class CreditsAgences implements OnInit {
   charger(): void {
     this.service.credits(this.agenceId, this.filtreStatut || undefined).subscribe({
       next: (c) => this.credits.set(c),
-      error: (e) => this.erreur.set(this.message(e, 'Chargement des credits impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Chargement des crédits impossible.'))
     });
   }
 
@@ -212,11 +214,11 @@ export class CreditsAgences implements OnInit {
     const m = montant.toLocaleString('fr-FR');
     const compte = this.comptes().find((c) => c.id === f.compteId);
     if (!compte) {
-      return f.type === 'DETTE' ? { texte: `La dette de ${m} F est notee, sans mouvement d'argent.`, sortie: false } : null;
+      return f.type === 'DETTE' ? { texte: `La dette de ${m} F est notée, sans mouvement d'argent.`, sortie: false } : null;
     }
     return f.type === 'AVANCE'
-      ? { texte: `${m} F sortent de ${compte.libelle} (solde apres : ${(compte.solde - montant).toLocaleString('fr-FR')} F).`, sortie: true }
-      : { texte: `${m} F entrent sur ${compte.libelle} (solde apres : ${(compte.solde + montant).toLocaleString('fr-FR')} F).`, sortie: false };
+      ? { texte: `${m} F sortent de ${compte.libelle} (solde après : ${(compte.solde - montant).toLocaleString('fr-FR')} F).`, sortie: true }
+      : { texte: `${m} F entrent sur ${compte.libelle} (solde après : ${(compte.solde + montant).toLocaleString('fr-FR')} F).`, sortie: false };
   }
 
   totalEcheancier(): number {
@@ -274,7 +276,7 @@ export class CreditsAgences implements OnInit {
     }).subscribe({
       next: (c) => {
         this.saisie.set(false);
-        this.succes.set(`${c.numero} enregistre : ${c.typeLibelle.toLowerCase()} de ${c.montantInitial.toLocaleString('fr-FR')} F.`);
+        this.succes.set(`${c.numero} enregistré : ${c.typeLibelle.toLowerCase()} de ${c.montantInitial.toLocaleString('fr-FR')} F.`);
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Enregistrement impossible.'))
@@ -300,7 +302,7 @@ export class CreditsAgences implements OnInit {
       next: (r) => {
         this.remboursement.set(null);
         this.fiche.set(this.fiche() ? r : null);
-        this.succes.set(r.statut === 'SOLDE' ? `${r.numero} est solde.` : `Remboursement enregistre : reste ${r.capitalRestant.toLocaleString('fr-FR')} F.`);
+        this.succes.set(r.statut === 'SOLDE' ? `${r.numero} est solde.` : `Remboursement enregistré : reste ${r.capitalRestant.toLocaleString('fr-FR')} F.`);
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Remboursement impossible.'))

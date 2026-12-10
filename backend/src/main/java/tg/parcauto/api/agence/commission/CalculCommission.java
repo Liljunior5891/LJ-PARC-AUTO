@@ -53,7 +53,7 @@ public final class CalculCommission {
                 String detail = taux(b.getTaux()) + " de " + francs(montant);
                 if (b.getMinimum() != null && borne < b.getMinimum()) {
                     borne = b.getMinimum();
-                    detail += ", releve au minimum de " + francs(borne);
+                    detail += ", relevé au minimum de " + francs(borne);
                 }
                 if (b.getMaximum() != null && borne > b.getMaximum()) {
                     borne = b.getMaximum();
@@ -86,8 +86,8 @@ public final class CalculCommission {
     }
 
     static String bornes(TrancheBareme t) {
-        return t.getMontantMax() == null ? "a partir de " + francs(t.getMontantMin())
-                : francs(t.getMontantMin()) + " a " + francs(t.getMontantMax());
+        return t.getMontantMax() == null ? "à partir de " + francs(t.getMontantMin())
+                : francs(t.getMontantMin()) + " à " + francs(t.getMontantMax());
     }
 
     static String taux(BigDecimal taux) {

@@ -80,8 +80,8 @@ export class TableauBordAgencesPage implements OnInit {
   private readonly agenceFiltre = signal<number | null>(null);
 
   /** Sous le titre : l'activite d'une agence, ou la vue de toutes les agences. */
-  readonly portee = computed(() => (this.caissier() ? 'Vos operations, votre caisse et vos depenses'
-    : this.agenceAffichee() ? 'Activite de l\'agence' : 'Vision globale des agences'));
+  readonly portee = computed(() => (this.caissier() ? 'Vos opérations, votre caisse et vos dépenses'
+    : this.agenceAffichee() ? 'Activité de l\'agence' : 'Vision globale des agences'));
 
   /** Lien d'une carte, seulement si le profil a acces a l'ecran vise. */
   lien(permission: string, route: string): string | null {

@@ -33,20 +33,20 @@ public class BaremeController {
     private final BaremeService service;
 
     @GetMapping
-    @Operation(summary = "Baremes en cours et a venir ; historique=true ajoute les versions terminees")
+    @Operation(summary = "Barèmes en cours et à venir ; historique=true ajouté les versions terminées")
     public List<BaremeService.BaremeDto> lister(@RequestParam(required = false) Long serviceId,
                                                 @RequestParam(defaultValue = "false") boolean historique) {
         return service.lister(serviceId, historique);
     }
 
     @GetMapping("/{id}/historique")
-    @Operation(summary = "Versions successives d'un bareme")
+    @Operation(summary = "Versions successives d'un barème")
     public List<BaremeService.BaremeDto> historique(@PathVariable Long id) {
         return service.historique(id);
     }
 
     @GetMapping("/simulation")
-    @Operation(summary = "Commission qu'une operation recevrait, avec le bareme applique")
+    @Operation(summary = "Commission qu'une opération recevrait, avec le barème appliqué")
     public BaremeService.Commission simuler(
             @RequestParam Long serviceId,
             @RequestParam(required = false) Long typeOperationId,
@@ -57,7 +57,7 @@ public class BaremeController {
     }
 
     @GetMapping("/controle")
-    @Operation(summary = "Exemples du cahier des charges compares aux baremes actuels")
+    @Operation(summary = "Exemples du cahier des charges comparés aux barèmes actuels")
     public List<BaremeService.Controle> controle() {
         return service.controle();
     }
@@ -65,21 +65,21 @@ public class BaremeController {
     @PostMapping
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Cree un bareme")
+    @Operation(summary = "Crée un barème")
     public BaremeService.BaremeDto creer(@Valid @RequestBody BaremeService.Requete requete) {
         return service.creer(requete);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie un bareme : nouvelle version a partir de la date d'effet s'il est deja en vigueur")
+    @Operation(summary = "Modifie un barème : nouvelle version à partir de la date d'effet s'il est déjà en vigueur")
     public BaremeService.BaremeDto modifier(@PathVariable Long id, @Valid @RequestBody BaremeService.Requete requete) {
         return service.modifier(id, requete);
     }
 
     @PostMapping("/{id}/fin")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Arrete un bareme a une date (aujourd'hui par defaut)")
+    @Operation(summary = "Arrête un barème à une date (aujourd'hui par défaut)")
     public BaremeService.BaremeDto terminer(@PathVariable Long id,
                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
         return service.terminer(id, dateFin);
@@ -87,7 +87,7 @@ public class BaremeController {
 
     @PostMapping("/exemples")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Charge les baremes d'exemple du cahier des charges (marques « exemple »)")
+    @Operation(summary = "Charge les barèmes d'exemple du cahier des charges (marques « exemple »)")
     public List<BaremeService.BaremeDto> exemples() {
         return service.chargerExemples();
     }

@@ -130,7 +130,7 @@ public class FondsService {
                     .sorted(Comparator.comparingInt((CompteAgence c) -> ordre(c.getType())).thenComparing(CompteAgence::getLibelle))
                     .map(c -> {
                         long solde = c.getSolde() + (c.getType() == TypeCompte.CAISSE_GENERALE ? especesCaissiers : 0);
-                        String libelle = c.getType() == TypeCompte.CAISSE_GENERALE ? "Especes (caisse generale et caisses)" : c.getLibelle();
+                        String libelle = c.getType() == TypeCompte.CAISSE_GENERALE ? "Espèces (caisse générale et caisses)" : c.getLibelle();
                         return new LigneFonds(c.getId(), libelle, c.getType(), c.getFondAlloue(), solde,
                                 c.getFondAlloue() == null ? null : solde - c.getFondAlloue());
                     })
@@ -174,11 +174,11 @@ public class FondsService {
         CompteAgence c = comptes.findById(compteId).orElseThrow(() -> ResourceNotFoundException.of("Compte", compteId));
         Agence agence = perimetre.exiger(c.getAgenceId());
         if (!PRODUITS.contains(c.getType())) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " ne recoit pas de fond alloue");
+            throw new BusinessException("Le compte " + c.getLibelle() + " ne reçoit pas de fond alloué");
         }
         Long avant = c.getFondAlloue();
         c.setFondAlloue(r.fondAlloue());
-        audit.tracer(agence.getId(), "MODIFICATION", "FOND_ALLOUE", c.getId(), "Fond alloue de " + c.getLibelle() + " : "
+        audit.tracer(agence.getId(), "MODIFICATION", "FOND_ALLOUE", c.getId(), "Fond alloué de " + c.getLibelle() + " : "
                 + (avant == null ? "aucun" : RegistreService.francs(avant)) + " -> "
                 + (r.fondAlloue() == null ? "aucun" : RegistreService.francs(r.fondAlloue())), avant, r.fondAlloue());
         return synthese(agence.getId()).agences().get(0).lignes().stream()
@@ -199,12 +199,12 @@ public class FondsService {
     public ApporteurDto creerApporteur(ApporteurRequete r) {
         String nom = r.nom().trim();
         if (apporteurs.existsByNomIgnoreCase(nom)) {
-            throw new BusinessException("Un apporteur s'appelle deja " + nom);
+            throw new BusinessException("Un apporteur s'appelle déjà " + nom);
         }
         Apporteur a = new Apporteur();
         appliquer(a, r);
         a = apporteurs.save(a);
-        audit.tracer(null, "CREATION", "APPORTEUR", a.getId(), "Apporteur " + a.getNom() + " ajoute", null, r);
+        audit.tracer(null, "CREATION", "APPORTEUR", a.getId(), "Apporteur " + a.getNom() + " ajouté", null, r);
         return versDto(a, 0);
     }
 
@@ -212,11 +212,11 @@ public class FondsService {
         Apporteur a = apporteurs.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Apporteur", id));
         String nom = r.nom().trim();
         if (apporteurs.existsByNomIgnoreCaseAndIdNot(nom, id)) {
-            throw new BusinessException("Un apporteur s'appelle deja " + nom);
+            throw new BusinessException("Un apporteur s'appelle déjà " + nom);
         }
         String avant = a.getNom();
         appliquer(a, r);
-        audit.tracer(null, "MODIFICATION", "APPORTEUR", a.getId(), "Apporteur " + avant + " modifie", avant, r);
+        audit.tracer(null, "MODIFICATION", "APPORTEUR", a.getId(), "Apporteur " + avant + " modifié", avant, r);
         long total = valides(perimetre.visibles().stream().map(Agence::getId).collect(Collectors.toSet())).stream()
                 .filter(x -> id.equals(x.getApporteurId())).mapToLong(ApportAgence::getMontant).sum();
         return versDto(a, total);
@@ -226,10 +226,10 @@ public class FondsService {
     public void supprimerApporteur(Long id) {
         Apporteur a = apporteurs.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Apporteur", id));
         if (apports.existsByApporteurId(id)) {
-            throw new BusinessException(a.getNom() + " a deja des apports : desactivez-le plutot que de le supprimer");
+            throw new BusinessException(a.getNom() + " a déjà des apports : désactivez-le plutôt que de le supprimer");
         }
         apporteurs.delete(a);
-        audit.tracer(null, "SUPPRESSION", "APPORTEUR", id, "Apporteur " + a.getNom() + " supprime", a.getNom(), null);
+        audit.tracer(null, "SUPPRESSION", "APPORTEUR", id, "Apporteur " + a.getNom() + " supprimé", a.getNom(), null);
     }
 
     // ------------------------------------------------------------------ apports
@@ -247,7 +247,7 @@ public class FondsService {
         LocalDate aujourdhui = LocalDate.now(JourneeCaisse.FUSEAU);
         LocalDate date = r.dateApport() != null ? r.dateApport() : aujourdhui;
         if (date.isAfter(aujourdhui)) {
-            throw new BusinessException("La date de l'apport ne peut pas etre dans le futur");
+            throw new BusinessException("La date de l'apport ne peut pas être dans le futur");
         }
         ApportAgence a = new ApportAgence();
         a.setAgenceId(agence.getId());
@@ -270,21 +270,21 @@ public class FondsService {
             Apporteur apporteur = apporteurs.findById(r.apporteurId())
                     .orElseThrow(() -> ResourceNotFoundException.of("Apporteur", r.apporteurId()));
             if (!apporteur.isActif()) {
-                throw new BusinessException("L'apporteur " + apporteur.getNom() + " est desactive");
+                throw new BusinessException("L'apporteur " + apporteur.getNom() + " est désactivé");
             }
             a.setApporteurId(apporteur.getId());
             origine = apporteur.getNom();
         } else {
             if (r.compteSourceId() == null) {
-                throw new BusinessException("Choisissez le compte d'ou sort le benefice reinvesti");
+                throw new BusinessException("Choisissez le compte d'ou sort le bénéfice réinvesti");
             }
             CompteAgence source = compte(agence, r.compteSourceId());
             if (source.getId().equals(compte.getId())) {
-                throw new BusinessException("Le compte qui recoit doit etre different du compte d'ou sort le benefice");
+                throw new BusinessException("Le compte qui reçoit doit être différent du compte d'ou sort le bénéfice");
             }
             a.setCompteSourceId(source.getId());
             mouvements.add(RegistreService.Mouvement.de(source.getId(), -r.montant()));
-            origine = "benefice pris sur " + source.getLibelle();
+            origine = "bénéfice pris sur " + source.getLibelle();
         }
         ApportAgence enregistre = apports.save(a);
         Ecriture e = registre.enregistrer(new RegistreService.Entete(agence.getId(), NatureEcriture.APPORT,
@@ -301,7 +301,7 @@ public class FondsService {
         ApportAgence a = apports.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Apport", id));
         perimetre.exiger(a.getAgenceId());
         if (a.getStatut() != ApportAgence.Statut.VALIDE) {
-            throw new BusinessException("L'apport " + a.getNumero() + " est deja annule");
+            throw new BusinessException("L'apport " + a.getNumero() + " est déjà annulé");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -314,7 +314,7 @@ public class FondsService {
         a.setAnnuleParNom(auteur.getNomComplet());
         a.setMotifAnnulation(motif.trim());
         audit.tracer(a.getAgenceId(), "ANNULATION", "APPORT", a.getId(), "Apport " + a.getNumero() + " de "
-                + RegistreService.francs(a.getMontant()) + " annule (" + motif.trim() + ")", "VALIDE", "ANNULE");
+                + RegistreService.francs(a.getMontant()) + " annulé (" + motif.trim() + ")", "VALIDE", "ANNULE");
         return versDto(a, contexte());
     }
 
@@ -332,10 +332,10 @@ public class FondsService {
     private CompteAgence compte(Agence agence, Long id) {
         CompteAgence c = comptes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Compte", id));
         if (!c.getAgenceId().equals(agence.getId())) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas a l'agence " + agence.getNom());
+            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas à l'agence " + agence.getNom());
         }
         if (!c.isActif()) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " est desactive");
+            throw new BusinessException("Le compte " + c.getLibelle() + " est désactivé");
         }
         return c;
     }

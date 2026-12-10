@@ -28,7 +28,7 @@ final class ExemplesCahier {
             new Cas("RAPID_TRANSFER", null, "KORI", 113_602, 271));
 
     static final List<Modele> MODELES = List.of(
-            new Modele("KEAZ", "DEPOT", null, "Keaz Spot - depot (exemple du cahier)", Bareme.Mode.POURCENTAGE,
+            new Modele("KEAZ", "DEPOT", null, "Keaz Spot - dépôt (exemple du cahier)", Bareme.Mode.POURCENTAGE,
                     new BigDecimal("0.25"), List.of()),
             // Le retrait n'est pas lineaire : 0,2 % jusqu'a 1 000 000 F, 0,5 % au-dela (seuil a confirmer).
             new Modele("KEAZ", "RETRAIT", null, "Keaz Spot - retrait (exemple du cahier)", Bareme.Mode.TRANCHES, null,

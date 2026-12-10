@@ -1,10 +1,11 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { ApportAgence, Apporteur, CompteAgence, LigneFonds, SourceApport, SyntheseFonds } from '../../../core/models/agences';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 /**
  * Fonds de roulement et apports de capitaux des agences.
@@ -19,7 +20,7 @@ import { SaisieNombre } from '../../../shared/saisie-nombre';
  */
 @Component({
   selector: 'app-fonds-agences',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, DatePipe, DecimalPipe, FormsModule, Modale],
   templateUrl: './fonds-agences.html',
   styleUrl: './fonds-agences.scss'
 })
@@ -100,11 +101,11 @@ export class FondsAgences implements OnInit {
     const valeur = saisi === null || saisi === undefined || (saisi as unknown) === '' ? null : Math.max(0, Math.round(saisi));
     this.service.fixerFond(l.compteId, valeur).subscribe({
       next: () => {
-        this.succes.set(`Fond alloue de ${l.libelle} : ${valeur === null ? 'retire' : valeur.toLocaleString('fr-FR') + ' F'}.`);
+        this.succes.set(`Fond alloué de ${l.libelle} : ${valeur === null ? 'retire' : valeur.toLocaleString('fr-FR') + ' F'}.`);
         this.erreur.set(null);
         this.charger();
       },
-      error: (e) => this.erreur.set(this.message(e, 'Enregistrement du fond alloue impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Enregistrement du fond alloué impossible.'))
     });
   }
 
@@ -154,7 +155,7 @@ export class FondsAgences implements OnInit {
       return;
     }
     if (f.source === 'BENEFICE' && !f.compteSourceId) {
-      this.erreurModale.set('Choisissez le compte d\'ou sort le benefice.');
+      this.erreurModale.set('Choisissez le compte d\'ou sort le bénéfice.');
       return;
     }
     this.service.enregistrerApport({
@@ -165,8 +166,8 @@ export class FondsAgences implements OnInit {
     }).subscribe({
       next: (a) => {
         this.saisie.set(false);
-        this.succes.set(`${a.numero} enregistre : ${a.montant.toLocaleString('fr-FR')} F vers ${a.compteNom}`
-          + (a.apporteurNom ? ` (${a.apporteurNom}).` : ' (benefice reinvesti).'));
+        this.succes.set(`${a.numero} enregistré : ${a.montant.toLocaleString('fr-FR')} F vers ${a.compteNom}`
+          + (a.apporteurNom ? ` (${a.apporteurNom}).` : ' (bénéfice réinvesti).'));
         this.charger();
         this.chargerApporteurs();
       },
@@ -188,7 +189,7 @@ export class FondsAgences implements OnInit {
     this.service.annulerApport(a.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
-        this.succes.set(`${r.numero} annule.`);
+        this.succes.set(`${r.numero} annulé.`);
         this.charger();
         this.chargerApporteurs();
       },

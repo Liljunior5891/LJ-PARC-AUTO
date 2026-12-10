@@ -94,9 +94,9 @@ public class CarteService {
 
     /** Une vente = un client et les numeros des cartes qu'il achete ; la quantite est le nombre de numeros. */
     public record Vente(@NotNull Long agenceId, @NotNull Long produitId,
-                        @NotEmpty(message = "ajoutez au moins un numero de carte") @Size(max = 200) List<@NotBlank @Size(max = 40) String> numeros,
+                        @NotEmpty(message = "ajoutez au moins un numéro de carte") @Size(max = 200) List<@NotBlank @Size(max = 40) String> numeros,
                         @Size(max = 150) String clientNom, @Size(max = 150) String clientPrenom,
-                        @NotBlank(message = "le telephone du client est obligatoire") @Size(max = 30) String clientTelephone) {
+                        @NotBlank(message = "le téléphone du client est obligatoire") @Size(max = 30) String clientTelephone) {
     }
 
     public record VenteDto(Long id, String reference, Long agenceId, String agenceNom, Long produitId, String produitNom,
@@ -134,7 +134,7 @@ public class CarteService {
     public ProduitDto enregistrerProduit(Long id, ProduitRequete r) {
         String nom = r.nom().trim();
         if (id == null ? produits.existsByNomIgnoreCase(nom) : produits.existsByNomIgnoreCaseAndIdNot(nom, id)) {
-            throw new BusinessException("La carte " + nom + " existe deja");
+            throw new BusinessException("La carte " + nom + " existe déjà");
         }
         ProduitCarte p = id == null ? new ProduitCarte() : produit(id);
         ProduitDto avant = id == null ? null : versDto(p);
@@ -207,12 +207,12 @@ public class CarteService {
         }
         if (compte != null && total > 0) {
             Ecriture ecriture = registre.enregistrer(new RegistreService.Entete(agence.getId(), NatureEcriture.CARTE,
-                    "Achat " + l.getNumero() + " : " + e.quantite() + " " + p.getNom() + " a " + RegistreService.francs(e.coutUnitaire()),
+                    "Achat " + l.getNumero() + " : " + e.quantite() + " " + p.getNom() + " à " + RegistreService.francs(e.coutUnitaire()),
                     null, "LOT_CARTE", l.getId()), List.of(RegistreService.Mouvement.de(compte.getId(), -total)));
             l.setEcritureId(ecriture.getId());
         }
         audit.tracer(agence.getId(), compte == null ? "STOCK_INITIAL" : "ACHAT", "LOT_CARTE", l.getId(), e.quantite() + " " + p.getNom()
-                + " entres en stock (" + l.getNumero() + ") a " + RegistreService.francs(e.coutUnitaire()) + " piece", null, e);
+                + " entrés en stock (" + l.getNumero() + ") à " + RegistreService.francs(e.coutUnitaire()) + " pièce", null, e);
         return stock(agence.getId());
     }
 
@@ -225,7 +225,7 @@ public class CarteService {
     public VenteDto vendre(Vente v, UtilisateurPrincipal caissier) {
         Agence agence = perimetre.exiger(v.agenceId());
         if (!agence.isActif()) {
-            throw new BusinessException("L'agence " + agence.getNom() + " est fermee");
+            throw new BusinessException("L'agence " + agence.getNom() + " est fermée");
         }
         ProduitCarte p = produit(v.produitId());
         if (!p.isActif()) {
@@ -244,7 +244,7 @@ public class CarteService {
             throw new BusinessException(sessions.motifSansCaisse(agence.getId(), agence.getNom(), caissier.getId()));
         } else {
             caisse = compteService.synchroniser(agence).stream().filter(c -> c.getType() == TypeCompte.CAISSE_GENERALE).findFirst()
-                    .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse generale"));
+                    .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse générale"));
         }
 
         List<LotCarte> disponibles = lots.disponiblesVerrouilles(agence.getId(), p.getId());
@@ -254,7 +254,7 @@ public class CarteService {
         int stock = disponibles.stream().mapToInt(LotCarte::getQuantiteRestante).sum();
         if (stock < quantite) {
             throw new BusinessException("Stock insuffisant de " + p.getNom() + " : " + stock + " carte(s) disponible(s) pour "
-                    + quantite + " demandee(s)");
+                    + quantite + " demandée(s)");
         }
         VenteCarte vente = new VenteCarte();
         vente.getNumeros().addAll(numeros);
@@ -303,7 +303,7 @@ public class CarteService {
         VenteCarte v = ventes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Vente de cartes", id));
         perimetre.exiger(v.getAgenceId());
         if (v.getStatut() != VenteCarte.Statut.VALIDEE) {
-            throw new BusinessException("La vente " + v.getReference() + " est deja annulee");
+            throw new BusinessException("La vente " + v.getReference() + " est déjà annulée");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -322,7 +322,7 @@ public class CarteService {
         v.setAnnuleeLe(Instant.now());
         v.setAnnuleeParNom(auteur.getNomComplet());
         v.setMotifAnnulation(motif.trim());
-        audit.tracer(v.getAgenceId(), "ANNULATION", "VENTE_CARTE", v.getId(), "Vente " + v.getReference() + " annulee (" + motif.trim()
+        audit.tracer(v.getAgenceId(), "ANNULATION", "VENTE_CARTE", v.getId(), "Vente " + v.getReference() + " annulée (" + motif.trim()
                 + "), " + v.getQuantite() + " carte(s) remise(s) en stock", "VALIDEE", "ANNULEE");
         return versDto(v, contexte());
     }
@@ -403,7 +403,7 @@ public class CarteService {
                         .mapToInt(LotCarte::getQuantiteRestante).sum();
                 boolean dejaVendue = tous.stream().anyMatch(l -> l.getAgenceId().equals(agence) && l.getProduitId().equals(p.getId()));
                 if (dejaVendue && dispo <= p.getSeuilAlerte()) {
-                    alertes.add(p.getNom() + " a " + noms.getOrDefault(agence, "?") + " : " + dispo + " en stock (seuil " + p.getSeuilAlerte() + ")");
+                    alertes.add(p.getNom() + " à " + noms.getOrDefault(agence, "?") + " : " + dispo + " en stock (seuil " + p.getSeuilAlerte() + ")");
                 }
             }
         }
@@ -421,7 +421,7 @@ public class CarteService {
         Set<String> vus = new java.util.HashSet<>();
         for (String n : numeros) {
             if (n.isEmpty()) {
-                throw new BusinessException("Un numero de carte est vide");
+                throw new BusinessException("Un numéro de carte est vide");
             }
             if (!vus.add(n)) {
                 throw new BusinessException("La carte " + n + " est saisie deux fois");
@@ -433,7 +433,7 @@ public class CarteService {
                         """, String.class)
                 .setParameter("numeros", numeros).getResultList();
         if (!dejaVendues.isEmpty()) {
-            throw new BusinessException("Carte(s) deja vendue(s) : " + String.join(", ", new java.util.TreeSet<>(dejaVendues)));
+            throw new BusinessException("Carte(s) déjà vendue(s) : " + String.join(", ", new java.util.TreeSet<>(dejaVendues)));
         }
         return numeros;
     }

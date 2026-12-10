@@ -8,10 +8,10 @@ package tg.parcauto.api.agence.tresorerie;
  */
 public enum TypeCompte {
 
-    CAISSE_GENERALE("Caisse generale", Famille.CASH, false),
+    CAISSE_GENERALE("Caisse générale", Famille.CASH, false),
     CAISSE_CAISSIER("Caisse de caissier", Famille.CASH, false),
     /** Especes mises par l'administrateur a la disposition d'un caissier, pour ses seules depenses. */
-    PETITE_CAISSE("Petite caisse de depenses", Famille.CASH, true),
+    PETITE_CAISSE("Petite caisse de dépenses", Famille.CASH, true),
     FLOAT("Float", Famille.VIRTUEL, false),
     RECHARGE("Compte de recharge", Famille.VIRTUEL, false),
     COMMISSIONS("Commissions", Famille.COMMISSIONS, false),

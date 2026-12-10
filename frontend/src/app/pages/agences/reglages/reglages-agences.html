@@ -1,7 +1,7 @@
 <div class="entete-page">
   <div>
-    <h1>Reglages et droits</h1>
-    <p class="sous-titre">Regles communes a toutes vos agences et droits de chaque profil. Chaque changement est note au journal d'audit.</p>
+    <h1>Réglages et droits</h1>
+    <p class="sous-titre">Règles communes à toutes vos agences et droits de chaque profil. Chaque changement est noté au journal d'audit.</p>
   </div>
 </div>
 
@@ -10,37 +10,52 @@
 
 <div class="cote-a-cote" [class.seul]="!(administrateur && droits())">
 @if (reglages(); as r) {
-  <form class="carte bloc" (ngSubmit)="enregistrerReglages()">
-    <h2>Regles des agences</h2>
+  <form class="carte bloc" appValider (valider)="enregistrerReglages()">
+    <h2>Règles des agences</h2>
     <div class="grille-formulaire">
       <div class="champ">
-        <label for="bascule">Debut de la journee de caisse</label>
+        <label for="bascule">Début de la journée de caisse</label>
         <select id="bascule" name="bascule" [(ngModel)]="r.heureBascule">
           @for (h of heures; track h) { <option [ngValue]="h">{{ libelleHeure(h) }}</option> }
         </select>
-        <small class="aide">Une operation faite avant cette heure compte pour la veille (agence ouverte tard le soir).</small>
+        <small class="aide">Une opération faite avant cette heure compte pour la veille (agence ouverte tard le soir).</small>
       </div>
       <div class="champ">
-        <label for="doublon">Delai de detection des doublons (minutes)</label>
+        <label for="doublon">Délai de détection des doublons (minutes)</label>
         <input id="doublon" name="doublon" type="number" min="0" max="1440" step="1" [(ngModel)]="r.delaiDoublonMinutes" />
-        <small class="aide">Meme service, operation, montant et client dans ce delai : confirmation demandee.</small>
+        <small class="aide">Même service, opération, montant et client dans ce délai : confirmation demandée.</small>
       </div>
       <div class="champ">
         <label for="max">Montant maximal d'une transaction (F)</label>
-        <input id="max" name="max" type="number" min="1" step="1" [(ngModel)]="r.montantMaxTransaction" />
+        <input id="max" name="max" appMontant min="1" [(ngModel)]="r.montantMaxTransaction" />
       </div>
       <div class="champ">
-        <label for="seuil">Validation d'un mouvement par un superviseur au-dela de (F)</label>
-        <input id="seuil" name="seuil" type="number" min="0" step="1" [(ngModel)]="r.seuilValidationMouvement" />
+        <label for="seuil">Validation d'un mouvement par un superviseur au-delà de (F)</label>
+        <input id="seuil" name="seuil" appMontant min="0" [(ngModel)]="r.seuilValidationMouvement" />
       </div>
       <div class="champ">
-        <label for="plafond">Plafond de depense d'un caissier (F)</label>
-        <input id="plafond" name="plafond" type="number" min="0" step="1" [(ngModel)]="r.plafondDepenseCaissier" />
+        <label for="plafond">Plafond de dépense d'un caissier (F)</label>
+        <input id="plafond" name="plafond" appMontant min="0" [(ngModel)]="r.plafondDepenseCaissier" />
       </div>
       <div class="champ">
-        <label for="minutes-verrou">Verrouiller l'ecran du caissier apres (minutes sans geste)</label>
+        <label for="minutes-verrou">Verrouiller l'écran du caissier après (minutes sans geste)</label>
         <input id="minutes-verrou" name="minutesVerrou" type="number" min="1" max="120" step="1" [(ngModel)]="r.minutesVerrouCaisse" />
-        <small class="aide">Le caissier reprend avec son code PIN. De 1 a 120 minutes, 5 par defaut.</small>
+        <small class="aide">Le caissier reprend avec son code PIN. De 1 à 120 minutes, 5 par défaut.</small>
+      </div>
+      <div style="grid-column: 1 / -1">
+        <fieldset class="choix-comptage">
+          <legend>Ouverture et fermeture des caisses</legend>
+          <label [class.choisi]="r.comptageParBillettage !== false">
+            <input type="radio" name="comptageParBillettage" [checked]="r.comptageParBillettage !== false" (change)="r.comptageParBillettage = true" />
+            <span><strong>Par billettage</strong>
+              <small>On compte le nombre de billets et de pièces de chaque valeur : le total se calcule seul.</small></span>
+          </label>
+          <label [class.choisi]="r.comptageParBillettage === false">
+            <input type="radio" name="comptageParBillettage" [checked]="r.comptageParBillettage === false" (change)="r.comptageParBillettage = false" />
+            <span><strong>Montant total</strong>
+              <small>On saisit seulement le montant compte, sans le détail des coupures.</small></span>
+          </label>
+        </fieldset>
       </div>
       <div style="grid-column: 1 / -1">
         <fieldset class="choix-comptage">
@@ -59,24 +74,24 @@
       </div>
       <div class="champ" style="grid-column: 1 / -1">
         <label class="case"><input type="checkbox" name="validationDepenses" [(ngModel)]="r.validationDepensesCaisse" />
-          Valider les depenses payees par la caisse (superviseur, puis administrateur)</label>
-        <small class="aide">Une depense payee par la caisse generale ou la caisse d'un caissier attend le visa du superviseur
-          (une saisie du superviseur vaut son visa), puis l'approbation de l'administrateur. Tant qu'elle attend, rien n'est ecrit
-          au registre : soldes, cloture et rapports ne bougent pas. Approuvee apres la fermeture de la caisse du caissier,
-          elle sort de la caisse generale.</small>
+          Valider les dépenses payées par la caisse (superviseur, puis administrateur)</label>
+        <small class="aide">Une dépense payée par la caisse générale ou la caisse d'un caissier attend le visa du superviseur
+          (une saisie du superviseur vaut son visa), puis l'approbation de l'administrateur. Tant qu'elle attend, rien n'est écrit
+          au registre : soldes, clôture et rapports ne bougent pas. Approuvée après la fermeture de la caisse du caissier,
+          elle sort de la caisse générale.</small>
       </div>
       <div class="champ">
-        <label for="echeance">Alerte avant l'echeance d'un credit (jours)</label>
+        <label for="echeance">Alerte avant l'échéance d'un crédit (jours)</label>
         <input id="echeance" name="echeance" type="number" min="0" max="90" step="1" [(ngModel)]="r.joursAlerteEcheance" />
-        <small class="aide">Les seuils de cash et de virtuel se reglent compte par compte, dans « Soldes et tresorerie ».</small>
+        <small class="aide">Les seuils de cash et de virtuel se règlent compte par compte, dans « Soldes et trésorerie ».</small>
       </div>
       <div class="champ">
-        <label for="alerte-commission">Alerte si une commission n'est pas versee apres (jours)</label>
+        <label for="alerte-commission">Alerte si une commission n'est pas versée après (jours)</label>
         <input id="alerte-commission" name="alerteCommission" type="number" min="0" max="365" step="1" [(ngModel)]="r.joursAlerteCommission" />
       </div>
     </div>
     <div class="actions-formulaire">
-      <button class="bouton" type="submit">Enregistrer les reglages</button>
+      <button class="bouton" type="submit">Enregistrer les réglages</button>
     </div>
   </form>
 }
@@ -84,8 +99,8 @@
 @if (administrateur && droits(); as d) {
   <section class="carte bloc">
     <h2>Droits des profils</h2>
-    <p class="aide">L'administrateur a tous les droits. Cochez ce que peuvent faire le superviseur et le caissier ;
-      le controle est fait par le serveur, pas seulement a l'ecran.</p>
+    <p class="aide">L'administrateur à tous les droits. Cochez ce que peuvent faire le superviseur et le caissier ;
+      le contrôle est fait par le serveur, pas seulement à l'écran.</p>
     <div class="tableau-conteneur">
       <table class="tableau droits">
         <thead>
@@ -107,7 +122,7 @@
                            [attr.aria-label]="perm.libelle + ' - ' + p.libelle" />
                   </td>
                 }
-                <td class="profil"><input type="checkbox" checked disabled aria-label="Toujours accorde a l'administrateur" /></td>
+                <td class="profil"><input type="checkbox" checked disabled aria-label="Toujours accordé à l'administrateur" /></td>
               </tr>
             }
           </tbody>

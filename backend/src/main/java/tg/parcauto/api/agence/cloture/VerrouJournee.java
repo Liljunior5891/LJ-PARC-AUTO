@@ -29,8 +29,8 @@ public class VerrouJournee {
     /** Refuse l'action si la journee est cloturee pour l'agence. */
     public void exigerOuverte(Long agenceId, LocalDate journee, String action) {
         if (verrouillee(agenceId, journee)) {
-            throw new BusinessException("La journee du " + journee.format(JJ_MM_AAAA) + " est cloturee : " + action
-                    + " impossible sans reouverture autorisee de la cloture");
+            throw new BusinessException("La journée du " + journee.format(JJ_MM_AAAA) + " est clôturée : " + action
+                    + " impossible sans réouverture autorisée de la clôture");
         }
     }
 }

@@ -93,10 +93,10 @@ public class HorsLigneService {
             return action.get();
         }
         if (cle.length() > 64) {
-            throw new BusinessException("Cle d'operation trop longue");
+            throw new BusinessException("Clé d'opération trop longue");
         }
         repository.findByCle(cle).ifPresent(o -> {
-            throw new BusinessException("Operation deja recue" + (o.getReference() == null ? "" : " : " + o.getReference()));
+            throw new BusinessException("Opération déjà reçue" + (o.getReference() == null ? "" : " : " + o.getReference()));
         });
         T resultat = action.get();
         OperationHorsLigne o = trace(new OperationEnvoyee(cle, type, Instant.now(), "Envoi en ligne", json.valueToTree(saisie)),
@@ -116,19 +116,19 @@ public class HorsLigneService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<Resultat> synchroniser(List<OperationEnvoyee> operations, UtilisateurPrincipal auteur) {
         if (operations.size() > OPERATIONS_MAX) {
-            throw new BusinessException("Envoyez au plus " + OPERATIONS_MAX + " operations a la fois");
+            throw new BusinessException("Envoyez au plus " + OPERATIONS_MAX + " opérations à la fois");
         }
         limiteur.exiger("agences-hors-ligne:" + auteur.getId(), 30, java.time.Duration.ofMinutes(1),
-                "Trop de synchronisations a la suite : patientez une minute");
+                "Trop de synchronisations à la suite : patientez une minute");
         // Rejet simple, sans conflit ni trace immuable : saisie trop lourde, ou agence absente
         // ou hors du perimetre de l'emetteur.
         for (OperationEnvoyee op : operations) {
             if (op.donnees().toString().length() > DONNEES_MAX) {
-                throw new BusinessException("Operation " + op.cle() + " trop volumineuse");
+                throw new BusinessException("Opération " + op.cle() + " trop volumineuse");
             }
             JsonNode agence = op.donnees().get("agenceId");
             if (agence == null || !agence.canConvertToLong()) {
-                throw new BusinessException("Operation " + op.cle() + " sans agence");
+                throw new BusinessException("Opération " + op.cle() + " sans agence");
             }
             perimetre.exiger(agence.asLong());
         }
@@ -155,7 +155,7 @@ public class HorsLigneService {
                 r = tx.execute(s -> {
                     OperationHorsLigne o = repository.save(trace(op, auteur, OperationHorsLigne.Statut.CONFLIT, motif));
                     audit.tracer(o.getAgenceId(), "CONFLIT_HORS_LIGNE", "OPERATION_HORS_LIGNE", o.getId(),
-                            "Operation hors ligne refusee (" + o.getResume() + ", saisie le " + HEURE.format(o.getSaisieLe())
+                            "Opération hors ligne refusée (" + o.getResume() + ", saisie le " + HEURE.format(o.getSaisieLe())
                                     + " par " + o.getAuteurNom() + ") : " + motif, null, null);
                     return resultat(o);
                 });
@@ -205,7 +205,7 @@ public class HorsLigneService {
     private <T> T valider(T saisie) {
         Set<ConstraintViolation<T>> erreurs = validateur.validate(saisie);
         if (!erreurs.isEmpty()) {
-            throw new BusinessException("Saisie incomplete : " + erreurs.stream()
+            throw new BusinessException("Saisie incomplète : " + erreurs.stream()
                     .map(v -> v.getPropertyPath() + " " + v.getMessage()).collect(Collectors.joining(", ")));
         }
         return saisie;
@@ -240,7 +240,7 @@ public class HorsLigneService {
         StringBuilder r = new StringBuilder(switch (type) {
             case TRANSACTION -> "Transaction";
             case VENTE_CARTE -> "Vente de cartes";
-            case DEPENSE -> "Depense";
+            case DEPENSE -> "Dépense";
         });
         ajouter(r, "montant", d.path("montant"), " F");
         ajouter(r, "commission", d.path("commission"), " F");
@@ -265,10 +265,10 @@ public class HorsLigneService {
 
     private Resultat resultat(OperationHorsLigne o) {
         String message = switch (o.getStatut()) {
-            case ENREGISTREE -> "Enregistree";
+            case ENREGISTREE -> "Enregistrée";
             case CONFLIT -> o.getMotif();
             case REPRISE -> "Reprise par " + o.getTraiteeParNom();
-            case ABANDONNEE -> "Abandonnee par " + o.getTraiteeParNom() + " : " + o.getNoteTraitement();
+            case ABANDONNEE -> "Abandonnée par " + o.getTraiteeParNom() + " : " + o.getNoteTraitement();
         };
         return new Resultat(o.getCle(), o.getStatut(), o.getReference(), message);
     }
@@ -320,7 +320,7 @@ public class HorsLigneService {
         o.setStatut(OperationHorsLigne.Statut.REPRISE);
         o.setTraiteeParNom(superviseur.getNomComplet());
         o.setTraiteeLe(Instant.now());
-        audit.tracer(o.getAgenceId(), "REPRISE_HORS_LIGNE", "OPERATION_HORS_LIGNE", o.getId(), "Operation hors ligne reprise ("
+        audit.tracer(o.getAgenceId(), "REPRISE_HORS_LIGNE", "OPERATION_HORS_LIGNE", o.getId(), "Opération hors ligne reprise ("
                 + o.getResume() + ") : " + o.getReference(), "CONFLIT", "REPRISE");
         return versDto(o, perimetre.visibles());
     }
@@ -333,18 +333,18 @@ public class HorsLigneService {
         o.setTraiteeParNom(superviseur.getNomComplet());
         o.setTraiteeLe(Instant.now());
         o.setNoteTraitement(a.note().trim());
-        audit.tracer(o.getAgenceId(), "ABANDON_HORS_LIGNE", "OPERATION_HORS_LIGNE", o.getId(), "Operation hors ligne abandonnee ("
+        audit.tracer(o.getAgenceId(), "ABANDON_HORS_LIGNE", "OPERATION_HORS_LIGNE", o.getId(), "Opération hors ligne abandonnée ("
                 + o.getResume() + ") : " + a.note().trim(), "CONFLIT", "ABANDONNEE");
         return versDto(o, perimetre.visibles());
     }
 
     private OperationHorsLigne conflit(Long id) {
-        OperationHorsLigne o = repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Operation hors ligne", id));
+        OperationHorsLigne o = repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Opération hors ligne", id));
         if (o.getAgenceId() != null) {
             perimetre.exiger(o.getAgenceId());
         }
         if (o.getStatut() != OperationHorsLigne.Statut.CONFLIT) {
-            throw new BusinessException("Ce conflit est deja traite");
+            throw new BusinessException("Ce conflit est déjà traité");
         }
         return o;
     }

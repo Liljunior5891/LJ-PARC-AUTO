@@ -43,14 +43,14 @@ public class RapprochementController {
 
     @GetMapping("/attentes")
     @PreAuthorize("@droitsAgence.a('COMMISSION_RAPPROCHER') or @droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Par operateur : commissions en attente de versement (nombre, montant, plus ancienne)")
+    @Operation(summary = "Par opérateur : commissions en attente de versement (nombre, montant, plus ancienne)")
     public List<RapprochementService.AttenteOperateur> attentes(@RequestParam(required = false) Long agenceId) {
         return service.attentes(agenceId);
     }
 
     @GetMapping("/commissions")
     @PreAuthorize("@droitsAgence.a('COMMISSION_RAPPROCHER')")
-    @Operation(summary = "Commissions en attente d'un operateur dans une agence, des plus anciennes aux plus recentes")
+    @Operation(summary = "Commissions en attente d'un opérateur dans une agence, des plus anciennes aux plus récentes")
     public Page<RapprochementService.CommissionAttente> enAttente(
             @RequestParam Long agenceId, @RequestParam Long serviceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -61,7 +61,7 @@ public class RapprochementController {
 
     @GetMapping("/versements")
     @PreAuthorize("@droitsAgence.a('COMMISSION_RAPPROCHER') or @droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Versements des operateurs, du plus recent au plus ancien")
+    @Operation(summary = "Versements des opérateurs, du plus récent au plus ancien")
     public Page<RapprochementService.VersementDto> versements(@RequestParam(required = false) Long agenceId,
                                                               @RequestParam(required = false) Long serviceId,
                                                               @PageableDefault(size = 30) Pageable pageable) {
@@ -71,7 +71,7 @@ public class RapprochementController {
     @PostMapping("/versements")
     @PreAuthorize("@droitsAgence.a('COMMISSION_RAPPROCHER')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Enregistre un versement d'operateur et les commissions qu'il couvre (choisies ou toutes celles de la periode)")
+    @Operation(summary = "Enregistre un versement d'opérateur et les commissions qu'il couvre (choisies ou toutes celles de la période)")
     public RapprochementService.VersementDto enregistrer(@Valid @RequestBody RapprochementService.Versement v,
                                                          @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.enregistrer(v, principal.getNomComplet());

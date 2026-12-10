@@ -114,7 +114,7 @@ public class MouvementService {
         m.setJustification(r.justification() == null || r.justification().isBlank() ? null : r.justification().trim());
         if (r.type() == MouvementAgence.Type.REGULARISATION) {
             if (r.compteId() == null || r.sens() == null) {
-                throw new BusinessException("Choisissez le compte a regulariser et le sens de la correction");
+                throw new BusinessException("Choisissez le compte à régulariser et le sens de la correction");
             }
             CompteAgence c = compte(agence, r.compteId());
             if (r.sens() == Sens.AUGMENTER) {
@@ -124,10 +124,10 @@ public class MouvementService {
             }
         } else {
             if (r.compteSourceId() == null || r.compteDestinationId() == null) {
-                throw new BusinessException("Choisissez le compte de depart et le compte d'arrivee");
+                throw new BusinessException("Choisissez le compte de départ et le compte d'arrivée");
             }
             if (r.compteSourceId().equals(r.compteDestinationId())) {
-                throw new BusinessException("Le compte de depart et le compte d'arrivee doivent etre differents");
+                throw new BusinessException("Le compte de départ et le compte d'arrivée doivent être différents");
             }
             CompteAgence source = compte(agence, r.compteSourceId());
             CompteAgence destination = compte(agence, r.compteDestinationId());
@@ -176,7 +176,7 @@ public class MouvementService {
         m.setValideLe(Instant.now());
         m.setValideParId(validateur.getId());
         m.setValideParNom(validateur.getNomComplet());
-        audit.tracer(m.getAgenceId(), "REJET", "MOUVEMENT", m.getId(), "Mouvement " + m.getReference() + " rejete (" + motif.trim() + ")",
+        audit.tracer(m.getAgenceId(), "REJET", "MOUVEMENT", m.getId(), "Mouvement " + m.getReference() + " rejeté (" + motif.trim() + ")",
                 "EN_ATTENTE", "REJETE");
         return versDto(m, contexte());
     }
@@ -186,7 +186,7 @@ public class MouvementService {
         MouvementAgence m = charger(id);
         perimetre.exiger(m.getAgenceId());
         if (m.getStatut() != MouvementAgence.Statut.VALIDE) {
-            throw new BusinessException("Seul un mouvement valide s'annule (celui-ci est " + m.getStatut().name().toLowerCase().replace('_', ' ') + ")");
+            throw new BusinessException("Seul un mouvement valide s'annulé (celui-ci est " + m.getStatut().name().toLowerCase().replace('_', ' ') + ")");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -199,7 +199,7 @@ public class MouvementService {
         m.setStatut(MouvementAgence.Statut.ANNULE);
         m.setAnnulationEcritureId(inverse.getId());
         m.setMotifAnnulation(motif.trim());
-        audit.tracer(m.getAgenceId(), "ANNULATION", "MOUVEMENT", m.getId(), "Mouvement " + m.getReference() + " annule ("
+        audit.tracer(m.getAgenceId(), "ANNULATION", "MOUVEMENT", m.getId(), "Mouvement " + m.getReference() + " annulé ("
                 + motif.trim() + ") par " + auteur.getNomComplet(), "VALIDE", "ANNULE");
         return versDto(m, contexte());
     }
@@ -213,11 +213,11 @@ public class MouvementService {
             throw new BusinessException("Choisissez un fichier");
         }
         if (fichier.getSize() > 15L * 1024 * 1024) {
-            throw new BusinessException("La piece justificative depasse 15 Mo");
+            throw new BusinessException("La pièce justificative dépasse 15 Mo");
         }
         // Une piece deja jointe a un mouvement valide, rejete ou annule ne se remplace plus.
         if (m.getPieceChemin() != null && m.getStatut() != MouvementAgence.Statut.EN_ATTENTE) {
-            throw new BusinessException("La piece du mouvement " + m.getReference() + " a servi a sa validation :"
+            throw new BusinessException("La pièce du mouvement " + m.getReference() + " a servi à sa validation :"
                     + " elle ne se remplace plus");
         }
         String ancien = m.getPieceChemin();
@@ -225,8 +225,8 @@ public class MouvementService {
         m.setPieceNom(fichier.getOriginalFilename() == null ? "piece" : fichier.getOriginalFilename());
         m.setPieceType(fichier.getContentType());
         // L'ancienne piece reste sur le disque ; le remplacement est trace.
-        audit.tracer(m.getAgenceId(), "PIECE", "MOUVEMENT", m.getId(), "Piece du mouvement " + m.getReference()
-                + (ancien == null ? " jointe" : " remplacee") + " : " + m.getPieceNom(), null, null);
+        audit.tracer(m.getAgenceId(), "PIECE", "MOUVEMENT", m.getId(), "Pièce du mouvement " + m.getReference()
+                + (ancien == null ? " jointe" : " remplacée") + " : " + m.getPieceNom(), null, null);
         return versDto(m, contexte());
     }
 
@@ -235,7 +235,7 @@ public class MouvementService {
         MouvementAgence m = charger(id);
         perimetre.exiger(m.getAgenceId());
         if (m.getPieceChemin() == null) {
-            throw new ResourceNotFoundException("Aucune piece pour le mouvement " + m.getReference());
+            throw new ResourceNotFoundException("Aucune pièce pour le mouvement " + m.getReference());
         }
         return stockage.charger(m.getPieceChemin());
     }
@@ -321,7 +321,7 @@ public class MouvementService {
             }
             case CREDIT_COMMISSION -> {
                 if (source.getType() != TypeCompte.COMMISSIONS && destination.getType() != TypeCompte.COMMISSIONS) {
-                    throw new BusinessException("Un credit de commission part du compte des commissions ou y arrive");
+                    throw new BusinessException("Un crédit de commission part du compte des commissions ou y arrive");
                 }
             }
             case APPROVISIONNEMENT -> {
@@ -337,10 +337,10 @@ public class MouvementService {
     private CompteAgence compte(Agence agence, Long id) {
         CompteAgence c = comptes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Compte", id));
         if (!c.getAgenceId().equals(agence.getId())) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas a l'agence " + agence.getNom());
+            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas à l'agence " + agence.getNom());
         }
         if (!c.isActif()) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " est desactive");
+            throw new BusinessException("Le compte " + c.getLibelle() + " est désactivé");
         }
         return c;
     }

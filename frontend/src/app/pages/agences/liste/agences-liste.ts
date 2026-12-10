@@ -1,6 +1,7 @@
 import { RouterLink } from '@angular/router';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { Agence, RequeteAgence } from '../../../core/models/agences';
 import { MembrePersonnel } from '../../../core/models/pdv';
 import { AgencesService } from '../../../core/services/agences.service';
@@ -13,7 +14,7 @@ import { Modale } from '../../../shared/modale';
  */
 @Component({
   selector: 'app-agences-liste',
-  imports: [FormsModule, Modale, RouterLink],
+  imports: [...VALIDATION_FORMULAIRE, FormsModule, Modale, RouterLink],
   templateUrl: './agences-liste.html',
   styleUrl: './agences-liste.scss'
 })
@@ -110,8 +111,8 @@ export class AgencesListe implements OnInit {
       next: (a) => {
         this.edition.set(null);
         this.succes.set(edition === 'nouvelle'
-          ? `Agence ${a.nom} creee : sa caisse generale, ses floats et son compte de commissions sont prets.`
-          : `Agence ${a.nom} enregistree.`);
+          ? `Agence ${a.nom} créée : sa caisse générale, ses floats et son compte de commissions sont prêts.`
+          : `Agence ${a.nom} enregistrée.`);
         this.charger();
         this.service.chargerMoi().subscribe();
       },

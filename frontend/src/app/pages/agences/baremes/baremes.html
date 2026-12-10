@@ -1,13 +1,13 @@
 <div class="entete-page">
   <div>
-    <h1>Baremes de commission</h1>
-    <p class="sous-titre">Choisissez un service : ses baremes s'affichent a droite et le testeur montre la commission d'une operation.
-      Une operation deja validee garde toujours sa commission.</p>
+    <h1>Barèmes de commission</h1>
+    <p class="sous-titre">Choisissez un service : ses barèmes s'affichent à droite et le testeur montre la commission d'une opération.
+      Une opération déjà validée garde toujours sa commission.</p>
   </div>
   <div class="actions-entete">
-    <button class="bouton secondaire" type="button" (click)="basculerHistorique()">{{ historique ? 'Masquer les baremes termines' : 'Voir les baremes termines' }}</button>
+    <button class="bouton secondaire" type="button" (click)="basculerHistorique()">{{ historique ? 'Masquer les barèmes terminés' : 'Voir les barèmes terminés' }}</button>
     @if (modifiable()) {
-      <button class="bouton" type="button" (click)="nouveau(serviceActif()?.id)">+ Nouveau bareme</button>
+      <button class="bouton" type="button" (click)="nouveau(serviceActif()?.id)">+ Nouveau barème</button>
     }
   </div>
 </div>
@@ -15,12 +15,12 @@
 @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 @if (succes()) { <div class="message succes">{{ succes() }}</div> }
 @if (exemplesPresents()) {
-  <div class="message attention">Des baremes d'exemple sont en vigueur : ils reproduisent les chiffres du cahier des charges et doivent
-    etre remplaces par les baremes reels de vos operateurs.</div>
+  <div class="message attention">Des barèmes d'exemple sont en vigueur : ils reproduisent les chiffres du cahier des charges et doivent
+    être remplacés par les barèmes réels de vos opérateurs.</div>
 }
 
 @if (chargement()) {
-  <div class="message vide">Chargement des baremes...</div>
+  <div class="message vide">Chargement des barèmes...</div>
 } @else {
   <div class="page-baremes">
     <!-- ======================================================= services -->
@@ -33,9 +33,9 @@
           <span class="textes">
             <strong>{{ g.service.nom }}</strong>
             @if (actifs) {
-              <small class="couvert">{{ actifs }} bareme(s) en vigueur</small>
+              <small class="couvert">{{ actifs }} barème(s) en vigueur</small>
             } @else {
-              <small class="non-couvert">Aucun bareme : commission 0 F</small>
+              <small class="non-couvert">Aucun barème : commission 0 F</small>
             }
           </span>
         </button>
@@ -50,10 +50,10 @@
             <app-logo-service [nom]="s.nom" [logo]="s.logo" [taille]="52" />
             <div>
               <h2>{{ s.nom }}</h2>
-              <small>{{ s.categorie }} · {{ s.commissionDifferee ? 'commission versee plus tard par l\'operateur' : 'commission creditee aussitot' }}</small>
+              <small>{{ s.categorie }} · {{ s.commissionDifferee ? 'commission versée plus tard par l\'opérateur' : 'commission créditée aussitôt' }}</small>
             </div>
             @if (modifiable() && s.actif) {
-              <button class="bouton" type="button" (click)="nouveau(s.id)">+ Bareme pour {{ s.nom }}</button>
+              <button class="bouton" type="button" (click)="nouveau(s.id)">+ Barème pour {{ s.nom }}</button>
             }
           </div>
 
@@ -61,7 +61,7 @@
           <div class="testeur">
             <span class="titre-testeur">Tester</span>
             <div class="choix-testeur">
-              <select [(ngModel)]="simType" (ngModelChange)="simuler()" aria-label="Operation a tester">
+              <select [(ngModel)]="simType" (ngModelChange)="simuler()" aria-label="Opération à tester">
                 @for (t of s.types; track t.id) {
                   @if (t.actif) { <option [ngValue]="t.id">{{ libelleType(s, t) }}</option> }
                 }
@@ -69,8 +69,8 @@
             </div>
             @if (s.reseaux.length) {
               <div class="choix-testeur">
-                <select [(ngModel)]="simReseau" (ngModelChange)="simuler()" aria-label="Reseau a tester">
-                  <option [ngValue]="null">Sans reseau</option>
+                <select [(ngModel)]="simReseau" (ngModelChange)="simuler()" aria-label="Réseau à tester">
+                  <option [ngValue]="null">Sans réseau</option>
                   @for (r of s.reseaux; track r.id) {
                     @if (r.actif) {
                       @let o = opt(r.nom, r.logo);
@@ -81,20 +81,20 @@
               </div>
             }
             <div class="montant-testeur">
-              <input type="number" min="1" step="1" inputmode="numeric" [(ngModel)]="simMontant" (ngModelChange)="simuler()" aria-label="Montant a tester" />
+              <input appMontant min="1" [(ngModel)]="simMontant" (ngModelChange)="simuler()" aria-label="Montant à tester" />
               <span>F</span>
             </div>
             <span class="fleche" aria-hidden="true">→</span>
             <div class="resultat-testeur" [class.sans]="simulation() && !simulation()!.baremeId">
               @if (simulation(); as r) {
                 <strong>{{ r.commission | number: '1.0-0' }} F</strong>
-                <small>{{ r.baremeLibelle ? r.baremeLibelle + ' · ' : 'aucun bareme · ' }}{{ r.detail }}</small>
+                <small>{{ r.baremeLibelle ? r.baremeLibelle + ' · ' : 'aucun barème · ' }}{{ r.detail }}</small>
               } @else {
                 <small>Saisissez un montant.</small>
               }
             </div>
           </div>
-          <p class="aide regle">Le bareme le plus precis l'emporte : reseau et operation, puis operation, puis reseau, puis tout le service.</p>
+          <p class="aide regle">Le barème le plus précis l'emporte : réseau et opération, puis opération, puis réseau, puis tout le service.</p>
         </div>
 
         @let liste = baremesDe(s.id);
@@ -114,7 +114,7 @@
                   @case ('FIXE') {
                     <div class="calcul">
                       <strong>{{ b.valeurFixe | number: '1.0-0' }} F</strong>
-                      <span>par operation, quel que soit le montant</span>
+                      <span>par opération, quel que soit le montant</span>
                     </div>
                   }
                   @case ('POURCENTAGE') {
@@ -141,7 +141,7 @@
 
                 <p class="periode">
                   Depuis le {{ b.dateDebut | date: 'dd/MM/yyyy' }}{{ b.dateFin ? ' jusqu\'au ' + (b.dateFin | date: 'dd/MM/yyyy') : ', sans fin' }}
-                  · creditee sur {{ b.compteCredit === 'FLOAT' ? 'le float du service' : 'les commissions' }}
+                  · créditée sur {{ b.compteCredit === 'FLOAT' ? 'le float du service' : 'les commissions' }}
                 </p>
 
                 @if ((modifiable() && (b.statut === 'EN_COURS' || b.statut === 'A_VENIR')) || b.precedentId || historique) {
@@ -153,7 +153,7 @@
                       </button>
                       <button type="button" class="action rouge" (click)="demanderFin(b)">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
-                        <span>Arreter</span>
+                        <span>Arrêter</span>
                       </button>
                     }
                     @if (b.precedentId || historique) {
@@ -170,9 +170,9 @@
         } @else {
           <div class="carte vide-service">
             <app-logo-service [nom]="s.nom" [logo]="s.logo" [taille]="44" />
-            <p><strong>Aucun bareme pour {{ s.nom }}.</strong> Ses operations auront une commission de 0 F.</p>
+            <p><strong>Aucun barème pour {{ s.nom }}.</strong> Ses opérations auront une commission de 0 F.</p>
             @if (modifiable() && s.actif) {
-              <button class="bouton" type="button" (click)="nouveau(s.id)">+ Creer son premier bareme</button>
+              <button class="bouton" type="button" (click)="nouveau(s.id)">+ Créer son premier barème</button>
             }
           </div>
         }
@@ -187,13 +187,13 @@
         <small>{{ controleJustes() }} / {{ controle().length }} commission(s) conforme(s)</small>
         @if (modifiable()) {
           <button class="bouton secondaire petit" type="button" (click)="$event.preventDefault(); chargerExemples()"
-                  title="Baremes qui reproduisent les exemples du cahier des charges">Charger les exemples</button>
+                  title="Barèmes qui reproduisent les exemples du cahier des charges">Charger les exemples</button>
         }
       </summary>
       <div class="tableau-conteneur">
         <table class="tableau">
           <thead>
-            <tr><th>Service</th><th>Operation</th><th class="montant">Montant</th><th class="montant">Attendue</th><th class="montant">Calculee</th><th>Bareme applique</th></tr>
+            <tr><th>Service</th><th>Opération</th><th class="montant">Montant</th><th class="montant">Attendue</th><th class="montant">Calculée</th><th>Barème appliqué</th></tr>
           </thead>
           <tbody>
             @for (c of controle(); track $index) {
@@ -203,7 +203,7 @@
                 <td class="montant numerique">{{ c.montant | number: '1.0-0' }}</td>
                 <td class="montant numerique">{{ c.attendue | number: '1.0-0' }}</td>
                 <td class="montant numerique">
-                  @if (c.calculee == null) { <span class="aucun">aucun bareme</span> }
+                  @if (c.calculee == null) { <span class="aucun">aucun barème</span> }
                   @else { <span [class.juste]="c.calculee === c.attendue" [class.faux]="c.calculee !== c.attendue">{{ c.calculee | number: '1.0-0' }} {{ c.calculee === c.attendue ? '✓' : '≠' }}</span> }
                 </td>
                 <td><small>{{ c.bareme ?? '—' }}</small></td>
@@ -218,19 +218,19 @@
 
 <!-- ============================================================ formulaire -->
 @if (edition(); as e) {
-  <app-modale [titre]="e === 'nouveau' ? 'Nouveau bareme' : 'Modifier ' + e.libelle" largeur="820px"
+  <app-modale [titre]="e === 'nouveau' ? 'Nouveau barème' : 'Modifier ' + e.libelle" largeur="820px"
               [erreur]="erreurModale()" (ferme)="edition.set(null)">
-    <form (ngSubmit)="enregistrer()">
+    <form appValider (valider)="enregistrer()">
       @if (e !== 'nouveau') {
         @if (nouvelleVersion(e)) {
-          <p class="message attention">Ce bareme est en vigueur depuis le {{ e.dateDebut | date: 'dd/MM/yyyy' }} : vos changements formeront une
-            nouvelle version a partir de la date d'effet, et l'ancienne s'arretera la veille. Les operations deja faites gardent leur commission.</p>
+          <p class="message attention">Ce barème est en vigueur depuis le {{ e.dateDebut | date: 'dd/MM/yyyy' }} : vos changements formeront une
+            nouvelle version à partir de la date d'effet, et l'ancienne s'arrêtera la veille. Les opérations déjà faites gardent leur commission.</p>
         }
       }
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="service">Service <span class="requis">*</span></label>
-          <select id="service" name="service" [(ngModel)]="f.serviceId" (ngModelChange)="changerService()" [disabled]="e !== 'nouveau'">
+          <label for="service">Service</label>
+          <select id="service" name="service" required [(ngModel)]="f.serviceId" (ngModelChange)="changerService()" [disabled]="e !== 'nouveau'">
             @for (s of catalogue(); track s.id) {
               @if (s.actif) {
                 @let o = opt(s.nom, s.logo);
@@ -241,17 +241,17 @@
         </div>
         @if (serviceDe(f.serviceId); as s) {
           <div class="champ">
-            <label for="type">Operation</label>
+            <label for="type">Opération</label>
             <select id="type" name="type" [(ngModel)]="f.typeOperationId" (ngModelChange)="changerType()" [disabled]="e !== 'nouveau'">
-              <option [ngValue]="null">Toutes les operations</option>
+              <option [ngValue]="null">Toutes les opérations</option>
               @for (t of s.types; track t.id) { <option [ngValue]="t.id">{{ libelleType(s, t) }}</option> }
             </select>
           </div>
           @if (s.reseaux.length) {
             <div class="champ">
-              <label for="reseau">Reseau</label>
+              <label for="reseau">Réseau</label>
               <select id="reseau" name="reseau" [(ngModel)]="f.reseauId" (ngModelChange)="proposerLibelle()" [disabled]="e !== 'nouveau'">
-                <option [ngValue]="null">Tous les reseaux</option>
+                <option [ngValue]="null">Tous les réseaux</option>
                 @for (r of s.reseaux; track r.id) {
                   @let o = opt(r.nom, r.logo);
                   <option [ngValue]="r.id" [attr.data-couleur]="o.couleur" [attr.data-logo]="o.logo" [attr.data-monogramme]="o.monogramme">{{ r.nom }}</option>
@@ -261,7 +261,7 @@
           }
         }
         <div class="champ">
-          <label for="libelle">Nom du bareme <span class="requis">*</span></label>
+          <label for="libelle">Nom du barème</label>
           <input id="libelle" name="libelle" required maxlength="120" [(ngModel)]="f.libelle" />
         </div>
       </div>
@@ -270,7 +270,7 @@
         <button type="button" role="radio" [attr.aria-checked]="f.mode === 'FIXE'" [class.choisi]="f.mode === 'FIXE'" (click)="changerMode('FIXE')">
           <strong>500 F</strong>
           <span>Montant fixe</span>
-          <small>la meme commission pour chaque operation</small>
+          <small>la même commission pour chaque opération</small>
         </button>
         <button type="button" role="radio" [attr.aria-checked]="f.mode === 'POURCENTAGE'" [class.choisi]="f.mode === 'POURCENTAGE'" (click)="changerMode('POURCENTAGE')">
           <strong>1,5 %</strong>
@@ -280,30 +280,30 @@
         <button type="button" role="radio" [attr.aria-checked]="f.mode === 'TRANCHES'" [class.choisi]="f.mode === 'TRANCHES'" (click)="changerMode('TRANCHES')">
           <strong>0 → 50 000</strong>
           <span>Par tranche</span>
-          <small>une commission differente selon le montant</small>
+          <small>une commission différente selon le montant</small>
         </button>
       </div>
 
       @switch (f.mode) {
         @case ('FIXE') {
           <div class="champ etroit">
-            <label for="fixe">Commission par operation (F) <span class="requis">*</span></label>
-            <input id="fixe" name="fixe" type="number" min="0" step="1" [(ngModel)]="f.valeurFixe" />
+            <label for="fixe">Commission par opération (F)</label>
+            <input id="fixe" name="fixe" appMontant min="0" required [(ngModel)]="f.valeurFixe" />
           </div>
         }
         @case ('POURCENTAGE') {
           <div class="grille-formulaire">
             <div class="champ">
-              <label for="taux">Pourcentage (%) <span class="requis">*</span></label>
-              <input id="taux" name="taux" type="number" min="0" max="100" step="0.0001" [(ngModel)]="f.taux" placeholder="Ex. 0,25" />
+              <label for="taux">Pourcentage (%)</label>
+              <input id="taux" name="taux" type="number" min="0" max="100" step="0.0001" required [(ngModel)]="f.taux" placeholder="Ex. 0,25" />
             </div>
             <div class="champ">
               <label for="minimum">Minimum (F)</label>
-              <input id="minimum" name="minimum" type="number" min="0" step="1" [(ngModel)]="f.minimum" />
+              <input id="minimum" name="minimum" appMontant min="0" [(ngModel)]="f.minimum" />
             </div>
             <div class="champ">
               <label for="maximum">Maximum (F)</label>
-              <input id="maximum" name="maximum" type="number" min="0" step="1" [(ngModel)]="f.maximum" />
+              <input id="maximum" name="maximum" appMontant min="0" [(ngModel)]="f.maximum" />
             </div>
           </div>
         }
@@ -313,8 +313,8 @@
             <tbody>
               @for (t of f.tranches; track $index; let i = $index) {
                 <tr>
-                  <td><input type="number" min="0" step="1" [name]="'min' + i" [(ngModel)]="t.montantMin" /></td>
-                  <td><input type="number" min="0" step="1" [name]="'max' + i" [(ngModel)]="t.montantMax" placeholder="sans limite" /></td>
+                  <td><input appMontant min="0" [name]="'min' + i" [(ngModel)]="t.montantMin" /></td>
+                  <td><input appMontant min="0" [name]="'max' + i" [(ngModel)]="t.montantMax" placeholder="sans limite" /></td>
                   <td>
                     <select [name]="'mode' + i" [(ngModel)]="t.mode">
                       <option value="POURCENTAGE">Pourcentage</option>
@@ -323,7 +323,7 @@
                   </td>
                   <td>
                     @if (t.mode === 'FIXE') {
-                      <input type="number" min="0" step="1" [name]="'fixe' + i" [(ngModel)]="t.valeurFixe" placeholder="F" />
+                      <input appMontant min="0" [name]="'fixe' + i" [(ngModel)]="t.valeurFixe" placeholder="F" />
                     } @else {
                       <input type="number" min="0" max="100" step="0.0001" [name]="'taux' + i" [(ngModel)]="t.taux" placeholder="%" />
                     }
@@ -338,13 +338,13 @@
             </tbody>
           </table>
           <button type="button" class="ajout" (click)="ajouterTranche()">+ Tranche</button>
-          <p class="aide">Laissez « jusqu'a » vide pour la derniere tranche. Un montant hors de toutes les tranches n'a pas de commission.</p>
+          <p class="aide">Laissez « jusqu'a » vide pour la dernière tranche. Un montant hors de toutes les tranches n'a pas de commission.</p>
         }
       }
 
       <div class="grille-formulaire">
         <div class="champ">
-          <label for="compte">Commission creditee sur</label>
+          <label for="compte">Commission créditée sur</label>
           <select id="compte" name="compte" [(ngModel)]="f.compteCredit">
             <option value="COMMISSIONS">Sous-compte des commissions</option>
             <option value="FLOAT">Float du service</option>
@@ -352,7 +352,7 @@
         </div>
         @if (e === 'nouveau' || !nouvelleVersion(e)) {
           <div class="champ">
-            <label for="debut">Valable a partir du</label>
+            <label for="debut">Valable à partir du</label>
             <input id="debut" name="debut" type="date" [(ngModel)]="f.dateDebut" />
           </div>
         } @else {
@@ -368,14 +368,14 @@
       </div>
 
       <div class="apercu">
-        <label for="test">Essai : pour une operation de</label>
-        <input id="test" name="test" type="number" min="1" step="1" [(ngModel)]="montantTest" />
+        <label for="test">Essai : pour une opération de</label>
+        <input id="test" name="test" appMontant min="1" [(ngModel)]="montantTest" [ngModelOptions]="{ standalone: true }" />
         <span>F, la commission est de <strong>{{ apercu() }}</strong></span>
       </div>
 
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="!f.serviceId || !f.libelle.trim()">Enregistrer</button>
+        <button class="bouton" type="submit">Enregistrer</button>
       </div>
     </form>
   </app-modale>
@@ -385,7 +385,7 @@
   <app-modale [titre]="'Versions - ' + (v[0]?.libelle ?? '')" largeur="760px" (ferme)="versions.set(null)">
     <div class="tableau-conteneur">
       <table class="tableau">
-        <thead><tr><th>Periode</th><th>Calcul</th><th>Credite sur</th><th>Etat</th></tr></thead>
+        <thead><tr><th>Période</th><th>Calcul</th><th>Crédité sur</th><th>État</th></tr></thead>
         <tbody>
           @for (b of v; track b.id) {
             <tr>
@@ -402,17 +402,17 @@
 }
 
 @if (aTerminer(); as b) {
-  <app-modale [titre]="'Arreter ' + b.libelle" largeur="520px" [erreur]="erreurModale()" (ferme)="aTerminer.set(null)">
+  <app-modale [titre]="'Arrêter ' + b.libelle" largeur="520px" [erreur]="erreurModale()" (ferme)="aTerminer.set(null)">
     <form (ngSubmit)="terminer()">
       <div class="champ">
         <label for="date-fin">Dernier jour d'application</label>
         <input id="date-fin" name="dateFin" type="date" [(ngModel)]="dateFinTerminer" />
       </div>
-      <p class="aide">Apres cette date, les operations de cette portee prendront le bareme moins precis qui reste (ou 0 F s'il n'y en a pas).
-        Un bareme qui n'a pas encore commence est simplement desactive.</p>
+      <p class="aide">Après cette date, les opérations de cette portée prendront le barème moins précis qui reste (ou 0 F s'il n'y en a pas).
+        Un barème qui n'a pas encore commencé est simplement désactivé.</p>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="aTerminer.set(null)">Annuler</button>
-        <button class="bouton danger" type="submit">Arreter le bareme</button>
+        <button class="bouton danger" type="submit">Arrêter le barème</button>
       </div>
     </form>
   </app-modale>

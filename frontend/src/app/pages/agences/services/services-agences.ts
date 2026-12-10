@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { CompteVirtuel, NatureOperation, ReseauFinancier, ServiceFinancier, TypeOperation } from '../../../core/models/agences';
 import { AgencesService } from '../../../core/services/agences.service';
 import { LogoService } from '../../../shared/logo-service';
@@ -35,7 +36,7 @@ interface ModeleOperation {
 
 @Component({
   selector: 'app-services-agences',
-  imports: [FormsModule, NgTemplateOutlet, LogoService, Modale],
+  imports: [...VALIDATION_FORMULAIRE, FormsModule, NgTemplateOutlet, LogoService, Modale],
   templateUrl: './services-agences.html',
   styleUrl: './services-agences.scss'
 })
@@ -157,7 +158,7 @@ export class ServicesAgences implements OnInit {
   /** Sans compte electronique, le virtuel ne bouge pas ; avec, il doit bouger. */
   /** Modeles proposes a la creation : ils remplissent la regle, qui reste modifiable. */
   readonly modeles: ModeleOperation[] = [
-    { libelle: 'Depot', effetCash: 1, compteVirtuel: 'FLOAT', effetVirtuel: -1, nature: 'TRANSIT' },
+    { libelle: 'Dépôt', effetCash: 1, compteVirtuel: 'FLOAT', effetVirtuel: -1, nature: 'TRANSIT' },
     { libelle: 'Retrait', effetCash: -1, compteVirtuel: 'FLOAT', effetVirtuel: 1, nature: 'TRANSIT' },
     { libelle: 'Vente de carte', effetCash: 1, compteVirtuel: 'RECHARGE', effetVirtuel: -1, nature: 'VENTE_CARTE' }
   ];
@@ -179,7 +180,7 @@ export class ServicesAgences implements OnInit {
 
   /** Montant de l'apercu pour 100 000 F, selon le sens. */
   montantExemple(effet: number): string {
-    return effet > 0 ? '+100 000 F' : effet < 0 ? '−100 000 F' : 'Inchange';
+    return effet > 0 ? '+100 000 F' : effet < 0 ? '−100 000 F' : 'Inchangé';
   }
 
   changerCompte(compte: CompteVirtuel): void {
@@ -196,9 +197,9 @@ export class ServicesAgences implements OnInit {
       case 'service':
         return e.id ? 'Modifier le service' : 'Nouveau service';
       case 'reseau':
-        return (e.id ? 'Modifier un reseau de ' : 'Nouveau reseau pour ') + e.service.nom;
+        return (e.id ? 'Modifier un réseau de ' : 'Nouveau réseau pour ') + e.service.nom;
       case 'type':
-        return (e.id ? 'Modifier une operation de ' : 'Nouvelle operation pour ')
+        return (e.id ? 'Modifier une opération de ' : 'Nouvelle opération pour ')
           + (e.reseau ? `${e.reseau.nom} (${e.service.nom})` : e.service.nom);
     }
   }
@@ -232,7 +233,7 @@ export class ServicesAgences implements OnInit {
     appel.subscribe({
       next: (s) => {
         this.edition.set(null);
-        this.succes.set(`${s.nom} enregistre.`);
+        this.succes.set(`${s.nom} enregistré.`);
         this.charger();
       },
       error: (err) => this.erreurFormulaire.set(this.message(err, 'Enregistrement impossible.'))
@@ -264,10 +265,10 @@ export class ServicesAgences implements OnInit {
     this.agencesService.detacherReseau(d.reseau.id).subscribe({
       next: (nouveau) => {
         this.aDetacher.set(null);
-        this.succes.set(`${nouveau.nom} est maintenant un service a part, avec son propre float.`);
+        this.succes.set(`${nouveau.nom} est maintenant un service à part, avec son propre float.`);
         this.charger();
       },
-      error: (e) => this.erreurFormulaire.set(this.message(e, 'Operation impossible.'))
+      error: (e) => this.erreurFormulaire.set(this.message(e, 'Opération impossible.'))
     });
   }
 

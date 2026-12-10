@@ -38,7 +38,7 @@ public class CreditController {
 
     @GetMapping
     @PreAuthorize("@droitsAgence.a('CREDIT_GERER') or @droitsAgence.a('RAPPORTS_COMPLETS')")
-    @Operation(summary = "Credits et dettes des agences visibles")
+    @Operation(summary = "Crédits et dettes des agences visibles")
     public List<CreditService.CreditDto> lister(@RequestParam(required = false) Long agenceId,
                                                 @RequestParam(required = false) CreditAgence.Statut statut) {
         return service.lister(agenceId, statut);
@@ -46,7 +46,7 @@ public class CreditController {
 
     @GetMapping("/{id}")
     @PreAuthorize("@droitsAgence.a('CREDIT_GERER') or @droitsAgence.a('RAPPORTS_COMPLETS')")
-    @Operation(summary = "Un credit, son echeancier et ses remboursements")
+    @Operation(summary = "Un crédit, son échéancier et ses remboursements")
     public CreditService.CreditDto detail(@PathVariable Long id) {
         return service.detail(id);
     }
@@ -54,14 +54,14 @@ public class CreditController {
     @PostMapping
     @PreAuthorize("@droitsAgence.a('CREDIT_GERER')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Enregistre un credit recu, un apport, une avance accordee ou une dette")
+    @Operation(summary = "Enregistre un crédit reçu, un apport, une avance accordée ou une dette")
     public CreditService.CreditDto creer(@Valid @RequestBody CreditService.Requete r, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.creer(r, principal);
     }
 
     @PostMapping("/{id}/remboursements")
     @PreAuthorize("@droitsAgence.a('CREDIT_GERER')")
-    @Operation(summary = "Enregistre un remboursement : capital et interets distingues")
+    @Operation(summary = "Enregistre un remboursement : capital et intérêts distingués")
     public CreditService.CreditDto rembourser(@PathVariable Long id, @Valid @RequestBody CreditService.DemandeRemboursement d,
                                               @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.rembourser(id, d, principal);
@@ -69,7 +69,7 @@ public class CreditController {
 
     @PostMapping("/remboursements/{id}/annulation")
     @PreAuthorize("@droitsAgence.a('CREDIT_GERER')")
-    @Operation(summary = "Annule un remboursement par l'ecriture inverse")
+    @Operation(summary = "Annule un remboursement par l'écriture inverse")
     public CreditService.CreditDto annulerRemboursement(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                                         @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.annulerRemboursement(id, motif.motif(), principal);

@@ -45,7 +45,7 @@ public class CarteController {
     }
 
     @GetMapping("/produits")
-    @Operation(summary = "Cartes vendues et leur prix (la Carte Xpress est posee a la premiere lecture)")
+    @Operation(summary = "Cartes vendues et leur prix (la Carte Xpress est posée à la première lecture)")
     public List<CarteService.ProduitDto> produits() {
         return service.produits();
     }
@@ -66,7 +66,7 @@ public class CarteController {
     }
 
     @GetMapping("/stock")
-    @Operation(summary = "Stock de l'agence par carte : disponible, valeur au cout reel, lots, alerte")
+    @Operation(summary = "Stock de l'agence par carte : disponible, valeur au coût réel, lots, alerte")
     public List<CarteService.StockProduit> stock(@RequestParam Long agenceId) {
         return service.stock(agenceId);
     }
@@ -74,7 +74,7 @@ public class CarteController {
     @PostMapping("/lots")
     @PreAuthorize("@droitsAgence.a('CARTE_STOCK') and hasAnyRole('ADMIN', 'SUPERVISEUR_AGENCE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Entree d'un lot : achat paye depuis un compte, ou stock initial sans compte")
+    @Operation(summary = "Entrée d'un lot : achat payé depuis un compte, ou stock initial sans compte")
     public List<CarteService.StockProduit> entrer(@Valid @RequestBody CarteService.Entree e,
                                                   @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.entrer(e, principal);
@@ -83,7 +83,7 @@ public class CarteController {
     @PostMapping("/ventes")
     @PreAuthorize("@droitsAgence.a('TRANSACTION_SAISIR')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Vend des cartes : lots les plus anciens d'abord, prix encaisse en caisse")
+    @Operation(summary = "Vend des cartes : lots les plus anciens d'abord, prix encaissé en caisse")
     public CarteService.VenteDto vendre(@Valid @RequestBody CarteService.Vente v,
                                         @org.springframework.web.bind.annotation.RequestHeader(
                                                 value = "X-Cle-Operation", required = false) String cle,
@@ -109,7 +109,7 @@ public class CarteController {
     @GetMapping("/suivi")
     // Chiffre d'affaires, marge et solde de recharge : comme les soldes, pas pour le caissier.
     @org.springframework.security.access.prepost.PreAuthorize("@droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Ventes de la periode (chiffre d'affaires, cout, marge) et suivi du compte de recharge")
+    @Operation(summary = "Ventes de la période (chiffre d'affaires, coût, marge) et suivi du compte de recharge")
     public CarteService.Suivi suivi(@RequestParam(required = false) Long agenceId,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {

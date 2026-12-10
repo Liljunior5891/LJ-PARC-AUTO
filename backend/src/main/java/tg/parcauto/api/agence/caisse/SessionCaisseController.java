@@ -35,7 +35,7 @@ public class SessionCaisseController {
 
     @GetMapping
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Caissiers de l'agence, etat de leur caisse et solde de la caisse generale")
+    @Operation(summary = "Caissiers de l'agence, état de leur caisse et solde de la caisse générale")
     public SessionCaisseService.EtatAgence etat(@RequestParam Long agenceId) {
         return service.etat(agenceId);
     }
@@ -57,7 +57,7 @@ public class SessionCaisseController {
 
     @GetMapping("/sessions/{id}")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Detail d'une session de caisse")
+    @Operation(summary = "Détail d'une session de caisse")
     public SessionCaisseService.SessionDto detail(@PathVariable Long id) {
         return service.detail(id);
     }
@@ -65,7 +65,7 @@ public class SessionCaisseController {
     @PostMapping("/sessions")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ouvre la caisse d'un caissier : fond compte par coupure, pris sur la caisse generale")
+    @Operation(summary = "Ouvre la caisse d'un caissier : fond compte par coupure, pris sur la caisse générale")
     public SessionCaisseService.SessionDto ouvrir(@Valid @RequestBody SessionCaisseService.Ouverture ouverture,
                                                   @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.ouvrir(ouverture, principal);
@@ -89,7 +89,7 @@ public class SessionCaisseController {
 
     @PostMapping("/sessions/{id}/fermeture")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Valide (caisse soumise) ou ferme la caisse : comptage, ecart justifie, remise a la caisse generale")
+    @Operation(summary = "Valide (caisse soumise) ou ferme la caisse : comptage, écart justifié, remise à la caisse générale")
     public SessionCaisseService.SessionDto fermer(@PathVariable Long id,
                                                   @Valid @RequestBody SessionCaisseService.Fermeture fermeture,
                                                   @AuthenticationPrincipal UtilisateurPrincipal principal) {

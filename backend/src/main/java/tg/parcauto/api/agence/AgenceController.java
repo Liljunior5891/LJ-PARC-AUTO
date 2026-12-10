@@ -33,13 +33,13 @@ public class AgenceController {
     private final ReglageAgenceService reglages;
 
     @GetMapping("/moi")
-    @Operation(summary = "Droits de l'utilisateur connecte et agences qu'il voit")
+    @Operation(summary = "Droits de l'utilisateur connecté et agences qu'il voit")
     public ReglageAgenceService.Moi moi() {
         return reglages.moi();
     }
 
     @GetMapping
-    @Operation(summary = "Agences visibles : toutes pour l'administrateur, celles ou l'on est rattache sinon")
+    @Operation(summary = "Agences visibles : toutes pour l'administrateur, celles ou l'on est rattaché sinon")
     public List<AgenceService.Reponse> lister() {
         return service.lister();
     }
@@ -52,7 +52,7 @@ public class AgenceController {
 
     @GetMapping("/personnel")
     @PreAuthorize("@droitsAgence.a('AGENCES_GERER')")
-    @Operation(summary = "Superviseurs et caissiers d'agence de l'entreprise, a rattacher aux agences")
+    @Operation(summary = "Superviseurs et caissiers d'agence de l'entreprise, à rattacher aux agences")
     public List<PersonnelService.Membre> personnel() {
         return service.personnelAgence();
     }
@@ -60,7 +60,7 @@ public class AgenceController {
     @PostMapping
     @PreAuthorize("@droitsAgence.a('AGENCES_GERER')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Cree une agence ; ses comptes (caisse, floats, commissions) sont crees d'office")
+    @Operation(summary = "Crée une agence ; ses comptes (caisse, floats, commissions) sont créés d'office")
     public AgenceService.Reponse creer(@Valid @RequestBody AgenceService.Requete requete) {
         return service.creer(requete);
     }
@@ -75,14 +75,14 @@ public class AgenceController {
     // ------------------------------------------------------------- reglages
 
     @GetMapping("/reglages")
-    @Operation(summary = "Reglages communs aux agences (journee, doublons, plafonds)")
+    @Operation(summary = "Réglages communs aux agences (journée, doublons, plafonds)")
     public ReglageAgenceService.Reglages lireReglages() {
         return reglages.lire();
     }
 
     @PutMapping("/reglages")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Enregistre les reglages communs aux agences")
+    @Operation(summary = "Enregistre les réglages communs aux agences")
     public ReglageAgenceService.Reglages enregistrerReglages(@Valid @RequestBody ReglageAgenceService.Reglages r) {
         return reglages.enregistrer(r);
     }

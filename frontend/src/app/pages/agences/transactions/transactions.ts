@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { FiltresTransactions, ResumeTransactions, ServiceFinancier, Transaction } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
 import { AgencesService } from '../../../core/services/agences.service';
@@ -12,7 +13,7 @@ import { FormulaireTransaction } from './formulaire-transaction';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 /**
  * Historique des transactions avec recherche et filtres (periode, service,
@@ -21,7 +22,7 @@ import { SaisieNombre } from '../../../shared/saisie-nombre';
  */
 @Component({
   selector: 'app-transactions-agences',
-  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, FormulaireTransaction, LogoService, MaCaisseAgence, Modale, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, FormulaireTransaction, LogoService, MaCaisseAgence, Modale, SuiteListe],
   templateUrl: './transactions.html',
   styleUrl: './transactions.scss'
 })
@@ -93,7 +94,7 @@ export class TransactionsAgences implements OnInit {
 
   /** Transaction validee dans la fenetre : message et liste a jour. */
   transactionEnregistree(t: Transaction): void {
-    this.succes.set(`${t.reference} validee : ${t.typeLibelle} ${t.reseauNom ?? t.serviceNom} de ${t.montant.toLocaleString('fr-FR')} F, `
+    this.succes.set(`${t.reference} validée : ${t.typeLibelle} ${t.reseauNom ?? t.serviceNom} de ${t.montant.toLocaleString('fr-FR')} F, `
       + `commission ${t.commission.toLocaleString('fr-FR')} F.`);
     this.filtrer();
   }
@@ -119,7 +120,7 @@ export class TransactionsAgences implements OnInit {
       next: (r) => {
         this.aAnnuler.set(null);
         this.detail.set(null);
-        this.succes.set(`${r.reference} annulee : l'ecriture inverse a ete passee au registre.`);
+        this.succes.set(`${r.reference} annulée : l'écriture inverse a été passée au registre.`);
         this.filtrer();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Annulation impossible.'))

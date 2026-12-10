@@ -1,6 +1,7 @@
 import { DecimalPipe, DatePipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
   ApercuTransaction,
@@ -14,9 +15,9 @@ import { AgencesService } from '../../../core/services/agences.service';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { Modale } from '../../../shared/modale';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
-const PIECES = ['CNI', 'Passeport', 'Permis de conduire', 'Carte consulaire', 'Carte d\'electeur', 'Autre'];
+const PIECES = ['CNI', 'Passeport', 'Permis de conduire', 'Carte consulaire', 'Carte d\'électeur', 'Autre'];
 
 /**
  * Saisie d'une transaction dans une fenetre : agence, service (liste Select2),
@@ -29,7 +30,7 @@ const PIECES = ['CNI', 'Passeport', 'Permis de conduire', 'Carte consulaire', 'C
  */
 @Component({
   selector: 'app-formulaire-transaction',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
   templateUrl: './formulaire-transaction.html',
   styleUrl: './formulaire-transaction.scss'
 })
@@ -251,7 +252,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
     if (!t || !montant) {
       return [];
     }
-    const effets = [{ compte: this.maCaisse() ? 'Ma caisse' : 'Caisse generale', variation: t.effetCash * montant }];
+    const effets = [{ compte: this.maCaisse() ? 'Ma caisse' : 'Caisse générale', variation: t.effetCash * montant }];
     if (t.compteVirtuel !== 'AUCUN' && t.effetVirtuel) {
       effets.push({ compte: (t.compteVirtuel === 'FLOAT' ? 'Float ' : 'Recharge ') + (this.serviceChoisi()?.nom ?? ''),
         variation: t.effetVirtuel * montant });
@@ -295,21 +296,25 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
     return !!a && this.commission != null && this.commission !== a.commissionProposee;
   }
 
+  /**
+   * Etat de la transaction (apercu, blocages, doublon). Les champs a remplir
+   * (telephone, numero de carte, motif d'une commission modifiee) sont verifies
+   * par le formulaire, qui dit lesquels manquent.
+   */
   peutValider(): boolean {
-    // Le telephone du client est obligatoire sur chaque transaction.
-    if (!this.clientTelephone.trim()) {
-      return false;
-    }
-    // Une recharge exige le numero de la carte (au moins ses 4 derniers chiffres).
-    if (this.estRecharge() && this.carte.replace(/\D/g, '').length < 4) {
-      return false;
-    }
     if (this.sansReseau()) {
       return !this.envoi() && !!this.saisie();
     }
     const a = this.apercu();
-    return !!a && !this.envoi() && !a.blocages.length && (!a.doublon || this.confirmerDoublon)
-      && (!this.commissionModifiee() || !!this.motifCommission.trim());
+    return !!a && !this.envoi() && !a.blocages.length && (!a.doublon || this.confirmerDoublon);
+  }
+
+  /** Bouton qui a envoye le formulaire : « Valider et continuer » garde la fenetre ouverte. */
+  continuer = false;
+
+  /** Methode et non `continuer = false` dans le gabarit : un gestionnaire qui renvoie false annule l'envoi du formulaire. */
+  garderOuverte(oui: boolean): void {
+    this.continuer = oui;
   }
 
   /** Valide la transaction ; « continuer » garde la fenetre ouverte pour la suivante. */
@@ -346,7 +351,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
           this.mettreEnFile(saisie, continuer, cle);
           return;
         }
-        this.erreur.set(this.message(e, 'Transaction refusee.'));
+        this.erreur.set(this.message(e, 'Transaction refusée.'));
         this.demanderApercu();
       }
     });

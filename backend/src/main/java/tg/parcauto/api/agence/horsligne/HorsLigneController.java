@@ -29,7 +29,7 @@ public class HorsLigneController {
 
     @PostMapping("/synchronisation")
     @PreAuthorize("@droitsAgence.a('TRANSACTION_SAISIR') or @droitsAgence.a('DEPENSE_SAISIR')")
-    @Operation(summary = "Envoie les operations saisies sans connexion ; une operation refusee devient un conflit")
+    @Operation(summary = "Envoie les opérations saisies sans connexion ; une opération refusée devient un conflit")
     public List<HorsLigneService.Resultat> synchroniser(@Valid @RequestBody
                                                        @jakarta.validation.constraints.Size(max = 200)
                                                        List<HorsLigneService.@Valid OperationEnvoyee> operations,
@@ -39,28 +39,28 @@ public class HorsLigneController {
 
     @GetMapping("/conflits")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Operations hors ligne refusees, a reprendre ou abandonner")
+    @Operation(summary = "Opérations hors ligne refusées, à reprendre ou abandonner")
     public List<HorsLigneService.ConflitDto> conflits() {
         return service.conflits();
     }
 
     @GetMapping("/conflits/nombre")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Nombre de conflits a traiter")
+    @Operation(summary = "Nombre de conflits à traiter")
     public Map<String, Long> nombre() {
         return Map.of("nombre", service.nombreConflits());
     }
 
     @PostMapping("/conflits/{id}/reprise")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Rejoue l'operation une fois la cause levee")
+    @Operation(summary = "Rejoue l'opération une fois la cause levée")
     public HorsLigneService.ConflitDto reprendre(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.reprendre(id, principal);
     }
 
     @PostMapping("/conflits/{id}/abandon")
     @PreAuthorize("@droitsAgence.a('CAISSE_GERER')")
-    @Operation(summary = "Regle le conflit hors du logiciel, avec une note")
+    @Operation(summary = "Règle le conflit hors du logiciel, avec une note")
     public HorsLigneService.ConflitDto abandonner(@PathVariable Long id, @Valid @RequestBody HorsLigneService.Abandon abandon,
                                                   @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.abandonner(id, abandon, principal);

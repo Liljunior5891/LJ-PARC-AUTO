@@ -18,7 +18,7 @@ final class CatalogueParDefaut {
     record Service(String code, String nom, String categorie, List<String[]> reseaux, List<Type> types) {
     }
 
-    private static final Type DEPOT = new Type("DEPOT", "Depot", 1, -1, CompteVirtuel.FLOAT, Nature.TRANSIT);
+    private static final Type DEPOT = new Type("DEPOT", "Dépôt", 1, -1, CompteVirtuel.FLOAT, Nature.TRANSIT);
     private static final Type RETRAIT = new Type("RETRAIT", "Retrait", -1, 1, CompteVirtuel.FLOAT, Nature.TRANSIT);
     private static final Type ENVOI = new Type("ENVOI", "Envoi", 1, -1, CompteVirtuel.FLOAT, Nature.TRANSIT);
     private static final Type PAIEMENT = new Type("PAIEMENT", "Paiement de transfert", -1, 1, CompteVirtuel.FLOAT,
@@ -35,7 +35,7 @@ final class CatalogueParDefaut {
                     List.of(new String[]{"WESTERN_UNION", "Western Union"}, new String[]{"MONEYGRAM", "MoneyGram"},
                             new String[]{"RIA", "Ria"}, new String[]{"KORI", "KORI"}),
                     List.of(ENVOI, PAIEMENT)),
-            new Service("CARTES_XPRESS", "Cartes prepayees Xpress", "Cartes prepayees", List.of(),
+            new Service("CARTES_XPRESS", "Cartes prépayées Xpress", "Cartes prépayées", List.of(),
                     List.of(new Type("VENTE_CARTE", "Vente de carte", 1, 0, CompteVirtuel.AUCUN, Nature.VENTE_CARTE),
                             new Type("RECHARGE_CARTE", "Recharge de carte", 1, -1, CompteVirtuel.RECHARGE,
                                     Nature.TRANSIT))));

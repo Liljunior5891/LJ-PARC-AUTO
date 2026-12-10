@@ -188,11 +188,11 @@ public class SoldeService {
         for (SoldeOuverture s : retenus) {
             CompteAgence compte = verrouilles.get(s.compteId());
             if (compte == null || !compte.getAgenceId().equals(agence.getId())) {
-                throw new BusinessException("Le compte " + s.compteId() + " n'appartient pas a l'agence " + agence.getNom());
+                throw new BusinessException("Le compte " + s.compteId() + " n'appartient pas à l'agence " + agence.getNom());
             }
             if (lignes.existsByCompteIdAndEcritureNature(compte.getId(), NatureEcriture.OUVERTURE)) {
                 throw new BusinessException("Le compte " + compte.getLibelle()
-                        + " a deja son solde d'ouverture : il ne se corrige plus que par une regularisation");
+                        + " a déjà son solde d'ouverture : il ne se corrige plus que par une régularisation");
             }
             mouvements.add(RegistreService.Mouvement.de(compte.getId(), s.montant()));
         }
@@ -235,8 +235,8 @@ public class SoldeService {
             }
         }
         audit.tracer(agence.getId(), "VERIFICATION", "AGENCE", agence.getId(),
-                "Verification des soldes de " + agence.getNom() + " : "
-                        + resultats.stream().filter(v -> v.ecart() != 0).count() + " ecart(s)", null, null);
+                "Vérification des soldes de " + agence.getNom() + " : "
+                        + resultats.stream().filter(v -> v.ecart() != 0).count() + " écart(s)", null, null);
         return resultats;
     }
 
@@ -249,7 +249,7 @@ public class SoldeService {
     public CompteDto creerCompte(Long agenceId, RequeteCompte r) {
         Agence agence = perimetre.exiger(agenceId);
         if (r.type() == null || !r.type().isManuel()) {
-            throw new BusinessException("Seuls les comptes bancaires, les fonds d'exploitation et les petites caisses de depenses se creent a la main");
+            throw new BusinessException("Seuls les comptes bancaires, les fonds d'exploitation et les petites caisses de dépenses se créent à la main");
         }
         CompteAgence c = new CompteAgence();
         c.setAgenceId(agence.getId());
@@ -264,7 +264,7 @@ public class SoldeService {
         }
         appliquer(c, r);
         c = comptes.save(c);
-        audit.tracer(agence.getId(), "CREATION", "COMPTE", c.getId(), "Compte " + c.getLibelle() + " cree", null, r);
+        audit.tracer(agence.getId(), "CREATION", "COMPTE", c.getId(), "Compte " + c.getLibelle() + " créé", null, r);
         return versDto(c, null, null, nom(c.getUtilisateurId()));
     }
 
@@ -274,11 +274,11 @@ public class SoldeService {
         CompteDto avant = versDto(c, null, null, nom(c.getUtilisateurId()));
         if (Boolean.FALSE.equals(r.actif()) && c.isActif()) {
             if (!c.getType().isManuel()) {
-                throw new BusinessException("Le compte " + c.getLibelle() + " est cree par le systeme et ne se desactive pas");
+                throw new BusinessException("Le compte " + c.getLibelle() + " est créé par le système et ne se désactivé pas");
             }
             if (c.getSolde() != 0) {
-                throw new BusinessException("Le compte " + c.getLibelle() + " a un solde de "
-                        + RegistreService.francs(c.getSolde()) + " : videz-le avant de le desactiver");
+                throw new BusinessException("Le compte " + c.getLibelle() + " à un solde de "
+                        + RegistreService.francs(c.getSolde()) + " : videz-le avant de le désactiver");
             }
         }
         if (c.getType() == TypeCompte.PETITE_CAISSE && r.utilisateurId() != null && !r.utilisateurId().equals(c.getUtilisateurId())) {
@@ -290,7 +290,7 @@ public class SoldeService {
         }
         appliquer(c, r);
         CompteDto apres = versDto(c, null, null, nom(c.getUtilisateurId()));
-        audit.tracer(c.getAgenceId(), "MODIFICATION", "COMPTE", c.getId(), "Compte " + c.getLibelle() + " modifie",
+        audit.tracer(c.getAgenceId(), "MODIFICATION", "COMPTE", c.getId(), "Compte " + c.getLibelle() + " modifié",
                 avant, apres);
         return apres;
     }
@@ -319,10 +319,10 @@ public class SoldeService {
     /** Affecte une petite caisse a un caissier de l'agence : une seule petite caisse active par caissier. */
     private void affecter(CompteAgence c, Agence agence, Long utilisateurId) {
         if (utilisateurId == null) {
-            throw new BusinessException("Choisissez le caissier a qui la petite caisse est affectee");
+            throw new BusinessException("Choisissez le caissier à qui la petite caisse est affectée");
         }
         if (!agence.getUtilisateurIds().contains(utilisateurId)) {
-            throw new BusinessException("Ce caissier n'est pas rattache a l'agence " + agence.getNom());
+            throw new BusinessException("Ce caissier n'est pas rattaché à l'agence " + agence.getNom());
         }
         unique(c, utilisateurId);
         c.setUtilisateurId(utilisateurId);
@@ -333,7 +333,7 @@ public class SoldeService {
                 .anyMatch(x -> x.getType() == TypeCompte.PETITE_CAISSE && x.isActif() && utilisateurId.equals(x.getUtilisateurId())
                         && !x.getId().equals(c.getId()));
         if (deja) {
-            throw new BusinessException(nom(utilisateurId) + " a deja une petite caisse de depenses active dans cette agence");
+            throw new BusinessException(nom(utilisateurId) + " a déjà une petite caisse de dépenses active dans cette agence");
         }
     }
 

@@ -103,7 +103,7 @@ public class ClotureService {
         List<CompteAControler> aControler = comptesAControler(agence, jour);
         List<String> ouvertes = sessions.findByAgenceIdAndStatutIn(agence.getId(), tg.parcauto.api.agence.caisse.SessionCaisseService.EN_COURS)
                 .stream().map(s -> s.getCaissierNom() + " (" + s.getNumero()
-                        + (s.getStatut() == SessionCaisseAgence.Statut.SOUMISE ? ", comptage a valider" : "") + ")").toList();
+                        + (s.getStatut() == SessionCaisseAgence.Statut.SOUMISE ? ", comptage à valider" : "") + ")").toList();
         ClotureDto existante = repository.findByAgenceIdAndJournee(agence.getId(), jour).map(c -> versDto(c, agence.getNom())).orElse(null);
         return new Preparation(agence.getId(), agence.getNom(), jour, courante, ecritures.countByAgenceIdAndJournee(agence.getId(), jour),
                 aControler, ouvertes, existante);
@@ -129,14 +129,14 @@ public class ClotureService {
         Agence agence = perimetre.exiger(s.agenceId());
         LocalDate courante = registre.journee(Instant.now());
         if (s.journee().isAfter(courante)) {
-            throw new BusinessException("La journee du " + s.journee().format(JJ_MM_AAAA) + " n'a pas encore commence");
+            throw new BusinessException("La journée du " + s.journee().format(JJ_MM_AAAA) + " n'a pas encore commencé");
         }
         ClotureAgence c = repository.findByAgenceIdAndJournee(agence.getId(), s.journee()).orElseGet(ClotureAgence::new);
         if (c.getStatut() == ClotureAgence.Statut.SOUMISE) {
-            throw new BusinessException("La cloture du " + s.journee().format(JJ_MM_AAAA) + " est deja soumise : elle attend sa validation");
+            throw new BusinessException("La clôture du " + s.journee().format(JJ_MM_AAAA) + " est déjà soumise : elle attend sa validation");
         }
         if (c.getStatut() == ClotureAgence.Statut.VALIDEE) {
-            throw new BusinessException("La journee du " + s.journee().format(JJ_MM_AAAA) + " est deja cloturee");
+            throw new BusinessException("La journée du " + s.journee().format(JJ_MM_AAAA) + " est déjà clôturée");
         }
         // Seules comptent les caisses ouvertes pendant cette journee ou avant : celles du lendemain n'y ont rien.
         List<SessionCaisseAgence> ouvertes = sessions.findByAgenceIdAndStatutIn(agence.getId(),
@@ -153,13 +153,13 @@ public class ClotureService {
             LigneSaisie saisie = saisies.get(compte.compteId());
             Long reel = saisie == null ? null : saisie.soldeReel();
             if (reel == null && compte.obligatoire()) {
-                throw new BusinessException("Indiquez le solde reel de " + compte.libelle());
+                throw new BusinessException("Indiquez le solde réel de " + compte.libelle());
             }
             Long ecart = reel == null ? null : reel - compte.soldeTheorique();
             String justification = saisie == null || saisie.justification() == null || saisie.justification().isBlank()
                     ? null : saisie.justification().trim();
             if (ecart != null && ecart != 0 && justification == null) {
-                throw new BusinessException("Justifiez l'ecart de " + RegistreService.francs(ecart) + " sur " + compte.libelle());
+                throw new BusinessException("Justifiez l'écart de " + RegistreService.francs(ecart) + " sur " + compte.libelle());
             }
             lignesCloture.add(new LigneCloture(compte.compteId(), compte.libelle(), compte.famille(), compte.soldeTheorique(),
                     reel, ecart, justification));
@@ -179,8 +179,8 @@ public class ClotureService {
         c.getLignes().addAll(lignesCloture);
         c = repository.save(c);
         ClotureDto dto = versDto(c, agence.getNom());
-        audit.tracer(agence.getId(), "SOUMISSION_CLOTURE", "CLOTURE", c.getId(), "Cloture du " + s.journee().format(JJ_MM_AAAA)
-                + " de " + agence.getNom() + " soumise (ecart total " + RegistreService.francs(dto.ecartTotal()) + ")", null, dto.lignes());
+        audit.tracer(agence.getId(), "SOUMISSION_CLOTURE", "CLOTURE", c.getId(), "Clôture du " + s.journee().format(JJ_MM_AAAA)
+                + " de " + agence.getNom() + " soumise (écart total " + RegistreService.francs(dto.ecartTotal()) + ")", null, dto.lignes());
         return dto;
     }
 
@@ -191,25 +191,25 @@ public class ClotureService {
         ClotureAgence c = charger(id);
         Agence agence = perimetre.exiger(c.getAgenceId());
         if (c.getStatut() != ClotureAgence.Statut.SOUMISE) {
-            throw new BusinessException("Seule une cloture soumise se valide");
+            throw new BusinessException("Seule une clôture soumise se valide");
         }
         if (Objects.equals(c.getSoumiseParId(), validateur.getId()) && !DroitsAgence.estAdministrateur()) {
-            throw new AccessDeniedException("La cloture se valide par une autre personne que celle qui l'a soumise");
+            throw new AccessDeniedException("La clôture se valide par une autre personne que celle qui l'a soumise");
         }
         for (LigneCloture l : c.getLignes()) {
             long actuel = lignes.soldeAu(l.getCompteId(), c.getJournee());
             if (actuel != l.getSoldeTheorique()) {
-                throw new BusinessException("Des operations ont eu lieu depuis la soumission (" + l.getLibelle() + " : "
+                throw new BusinessException("Des opérations ont eu lieu depuis la soumission (" + l.getLibelle() + " : "
                         + RegistreService.francs(l.getSoldeTheorique()) + " soumis, " + RegistreService.francs(actuel)
-                        + " maintenant) : rejetez la cloture pour qu'elle soit refaite");
+                        + " maintenant) : rejetez la clôture pour qu'elle soit refaite");
             }
         }
         c.setStatut(ClotureAgence.Statut.VALIDEE);
         c.setValideeLe(Instant.now());
         c.setValideeParId(validateur.getId());
         c.setValideeParNom(validateur.getNomComplet());
-        audit.tracer(agence.getId(), "VALIDATION_CLOTURE", "CLOTURE", c.getId(), "Cloture du " + c.getJournee().format(JJ_MM_AAAA)
-                + " de " + agence.getNom() + " validee : journee verrouillee", "SOUMISE", "VALIDEE");
+        audit.tracer(agence.getId(), "VALIDATION_CLOTURE", "CLOTURE", c.getId(), "Clôture du " + c.getJournee().format(JJ_MM_AAAA)
+                + " de " + agence.getNom() + " validée : journée verrouillée", "SOUMISE", "VALIDEE");
         return versDto(c, agence.getNom());
     }
 
@@ -217,7 +217,7 @@ public class ClotureService {
         ClotureAgence c = charger(id);
         Agence agence = perimetre.exiger(c.getAgenceId());
         if (c.getStatut() != ClotureAgence.Statut.SOUMISE) {
-            throw new BusinessException("Seule une cloture soumise se rejette");
+            throw new BusinessException("Seule une clôture soumise se rejette");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif du rejet est obligatoire");
@@ -227,29 +227,29 @@ public class ClotureService {
         c.setValideeLe(Instant.now());
         c.setValideeParId(validateur.getId());
         c.setValideeParNom(validateur.getNomComplet());
-        audit.tracer(agence.getId(), "REJET_CLOTURE", "CLOTURE", c.getId(), "Cloture du " + c.getJournee().format(JJ_MM_AAAA)
-                + " rejetee (" + motif.trim() + ")", "SOUMISE", "REJETEE");
+        audit.tracer(agence.getId(), "REJET_CLOTURE", "CLOTURE", c.getId(), "Clôture du " + c.getJournee().format(JJ_MM_AAAA)
+                + " rejetée (" + motif.trim() + ")", "SOUMISE", "REJETEE");
         return versDto(c, agence.getNom());
     }
 
     /** Autorisation explicite de l'administrateur : la journee recoit de nouveau des ecritures. */
     public ClotureDto rouvrir(Long id, String motif, UtilisateurPrincipal admin) {
         if (!DroitsAgence.estAdministrateur()) {
-            throw new AccessDeniedException("Seul l'administrateur rouvre une journee cloturee");
+            throw new AccessDeniedException("Seul l'administrateur rouvre une journée clôturée");
         }
         ClotureAgence c = charger(id);
         Agence agence = perimetre.exiger(c.getAgenceId());
         if (c.getStatut() != ClotureAgence.Statut.VALIDEE) {
-            throw new BusinessException("Seule une journee cloturee se rouvre");
+            throw new BusinessException("Seule une journée clôturée se rouvre");
         }
         if (motif == null || motif.isBlank()) {
-            throw new BusinessException("Le motif de la reouverture est obligatoire");
+            throw new BusinessException("Le motif de la réouverture est obligatoire");
         }
         c.setStatut(ClotureAgence.Statut.ROUVERTE);
         c.setRouverteLe(Instant.now());
         c.setRouverteParNom(admin.getNomComplet());
         c.setMotifReouverture(motif.trim());
-        audit.tracer(agence.getId(), "REOUVERTURE_CLOTURE", "CLOTURE", c.getId(), "Journee du " + c.getJournee().format(JJ_MM_AAAA)
+        audit.tracer(agence.getId(), "REOUVERTURE_CLOTURE", "CLOTURE", c.getId(), "Journée du " + c.getJournee().format(JJ_MM_AAAA)
                 + " de " + agence.getNom() + " rouverte (" + motif.trim() + ")", "VALIDEE", "ROUVERTE");
         return versDto(c, agence.getNom());
     }
@@ -280,7 +280,7 @@ public class ClotureService {
             LocalDate jour = (LocalDate) r[1];
             ClotureAgence c = clotures.get(agence + "|" + jour);
             if (c == null || c.getStatut() != ClotureAgence.Statut.VALIDEE) {
-                resultat.add(new AFaire(agence, noms.get(agence), jour, c == null ? "A FAIRE" : c.getStatut().name()));
+                resultat.add(new AFaire(agence, noms.get(agence), jour, c == null ? "À FAIRE" : c.getStatut().name()));
             }
         }
         resultat.sort(Comparator.comparing(AFaire::journee).thenComparing(AFaire::agenceNom));
@@ -293,7 +293,7 @@ public class ClotureService {
     }
 
     private ClotureAgence charger(Long id) {
-        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Cloture", id));
+        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Clôture", id));
     }
 
     private static ClotureDto versDto(ClotureAgence c, String agenceNom) {

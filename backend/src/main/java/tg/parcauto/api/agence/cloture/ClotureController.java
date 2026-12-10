@@ -41,7 +41,7 @@ public class ClotureController {
 
     @GetMapping("/preparation")
     @PreAuthorize("@droitsAgence.a('CLOTURE_SOUMETTRE') or @droitsAgence.a('CLOTURE_VALIDER')")
-    @Operation(summary = "Comptes a controler et soldes theoriques de la journee, cloture existante")
+    @Operation(summary = "Comptes à contrôler et soldes théoriques de la journée, clôture existante")
     public ClotureService.Preparation preparer(@RequestParam Long agenceId,
                                                @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate journee) {
         return service.preparer(agenceId, journee);
@@ -49,21 +49,21 @@ public class ClotureController {
 
     @GetMapping
     @PreAuthorize("@droitsAgence.a('CLOTURE_SOUMETTRE') or @droitsAgence.a('CLOTURE_VALIDER')")
-    @Operation(summary = "Clotures des agences visibles, de la plus recente a la plus ancienne")
+    @Operation(summary = "Clôtures des agences visibles, de la plus récente à la plus ancienne")
     public Page<ClotureService.ClotureDto> lister(@RequestParam(required = false) Long agenceId,
                                                   @PageableDefault(size = 30) Pageable pageable) {
         return service.lister(agenceId, pageable);
     }
 
     @GetMapping("/a-faire")
-    @Operation(summary = "Journees avec activite pas encore cloturees (60 derniers jours)")
+    @Operation(summary = "Journées avec activité pas encore clôturées (60 derniers jours)")
     public List<ClotureService.AFaire> aFaire(@RequestParam(required = false) Long agenceId) {
         return service.aFaire(agenceId);
     }
 
     @PostMapping
     @PreAuthorize("@droitsAgence.a('CLOTURE_SOUMETTRE')")
-    @Operation(summary = "Soumet la cloture : soldes reels et justification des ecarts")
+    @Operation(summary = "Soumet la clôture : soldes réels et justification des écarts")
     public ClotureService.ClotureDto soumettre(@Valid @RequestBody ClotureService.Soumission soumission,
                                                @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.soumettre(soumission, principal);
@@ -71,14 +71,14 @@ public class ClotureController {
 
     @PostMapping("/{id}/validation")
     @PreAuthorize("@droitsAgence.a('CLOTURE_VALIDER')")
-    @Operation(summary = "Valide la cloture et verrouille la journee")
+    @Operation(summary = "Valide la clôture et verrouillé la journée")
     public ClotureService.ClotureDto valider(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.valider(id, principal);
     }
 
     @PostMapping("/{id}/rejet")
     @PreAuthorize("@droitsAgence.a('CLOTURE_VALIDER')")
-    @Operation(summary = "Rejette la cloture soumise, avec motif")
+    @Operation(summary = "Rejette la clôture soumise, avec motif")
     public ClotureService.ClotureDto rejeter(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                              @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.rejeter(id, motif.motif(), principal);
@@ -86,7 +86,7 @@ public class ClotureController {
 
     @PostMapping("/{id}/reouverture")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Rouvre une journee cloturee (administrateur, motif trace)")
+    @Operation(summary = "Rouvre une journée clôturée (administrateur, motif tracé)")
     public ClotureService.ClotureDto rouvrir(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                              @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.rouvrir(id, motif.motif(), principal);

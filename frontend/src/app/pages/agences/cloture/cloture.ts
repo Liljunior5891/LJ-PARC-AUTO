@@ -1,13 +1,14 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Cloture, ClotureAFaire, FamilleCompte, PreparationCloture } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 const FAMILLES: Record<FamilleCompte, string> = {
   CASH: 'Cash',
@@ -18,11 +19,11 @@ const FAMILLES: Record<FamilleCompte, string> = {
 };
 
 const STATUTS: Record<string, string> = {
-  SOUMISE: 'Soumise, a valider',
-  VALIDEE: 'Validee : journee verrouillee',
-  REJETEE: 'Rejetee : a refaire',
-  ROUVERTE: 'Rouverte : a refaire',
-  'A FAIRE': 'A faire'
+  SOUMISE: 'Soumise, à valider',
+  VALIDEE: 'Validée : journée verrouillée',
+  REJETEE: 'Rejetée : à refaire',
+  ROUVERTE: 'Rouverte : à refaire',
+  'À FAIRE': 'À faire'
 };
 
 /**
@@ -33,7 +34,7 @@ const STATUTS: Record<string, string> = {
  */
 @Component({
   selector: 'app-cloture-agence',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, Modale, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, DatePipe, DecimalPipe, FormsModule, Modale, SuiteListe],
   templateUrl: './cloture.html',
   styleUrl: './cloture.scss'
 })
@@ -99,7 +100,7 @@ export class ClotureAgencePage implements OnInit {
           }
         });
       },
-      error: (e) => this.erreur.set(this.message(e, 'Preparation de la cloture impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Préparation de la clôture impossible.'))
     });
     this.service.cloturesAFaire(this.agenceId).subscribe({ next: (a) => this.aFaire.set(a) });
     this.historique.set(null);
@@ -163,7 +164,7 @@ export class ClotureAgencePage implements OnInit {
     }));
     this.service.soumettreCloture(p.agenceId, p.journee, lignes, this.observations.trim() || undefined).subscribe({
       next: (c) => {
-        this.succes.set(`Cloture du ${new Date(c.journee).toLocaleDateString('fr-FR')} soumise : un superviseur ou l'administrateur doit la valider.`);
+        this.succes.set(`Clôture du ${new Date(c.journee).toLocaleDateString('fr-FR')} soumise : un superviseur ou l'administrateur doit la valider.`);
         this.charger(c.journee);
       },
       error: (e) => this.erreur.set(this.message(e, 'Soumission impossible.'))
@@ -173,7 +174,7 @@ export class ClotureAgencePage implements OnInit {
   valider(c: Cloture): void {
     this.service.validerCloture(c.id).subscribe({
       next: (r) => {
-        this.succes.set(`Journee du ${new Date(r.journee).toLocaleDateString('fr-FR')} cloturee et verrouillee.`);
+        this.succes.set(`Journée du ${new Date(r.journee).toLocaleDateString('fr-FR')} clôturée et verrouillée.`);
         this.charger(r.journee);
       },
       error: (e) => this.erreur.set(this.message(e, 'Validation impossible.'))
@@ -196,8 +197,8 @@ export class ClotureAgencePage implements OnInit {
     appel.subscribe({
       next: (r) => {
         this.decision.set(null);
-        this.succes.set(d.action === 'rejet' ? 'Cloture rejetee : elle est a refaire.'
-          : `Journee du ${new Date(r.journee).toLocaleDateString('fr-FR')} rouverte : les saisies sont de nouveau possibles, la cloture est a refaire.`);
+        this.succes.set(d.action === 'rejet' ? 'Clôture rejetée : elle est à refaire.'
+          : `Journée du ${new Date(r.journee).toLocaleDateString('fr-FR')} rouverte : les saisies sont de nouveau possibles, la clôture est à refaire.`);
         this.charger(r.journee);
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Action impossible.'))

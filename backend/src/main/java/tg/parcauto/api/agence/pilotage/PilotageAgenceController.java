@@ -53,7 +53,7 @@ public class PilotageAgenceController {
 
     @GetMapping("/tableau-bord")
     @PreAuthorize("@droitsAgence.a('TABLEAU_BORD') or @droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Tresorerie, activite, revenus et repartitions sur une periode de journees de caisse")
+    @Operation(summary = "Trésorerie, activité, revenus et répartitions sur une période de journées de caisse")
     public TableauBordAgenceService.TableauBord tableauBord(
             @RequestParam(required = false) Long agenceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -67,7 +67,7 @@ public class PilotageAgenceController {
     @GetMapping("/audit")
     @PreAuthorize("@droitsAgence.a('AUDIT_CONSULTER')")
     @Transactional(readOnly = true)
-    @Operation(summary = "Journal d'audit : agences visibles et parametrage commun, du plus recent au plus ancien")
+    @Operation(summary = "Journal d'audit : agences visibles et paramétrage commun, du plus récent au plus ancien")
     public Page<LigneAudit> audit(
             @RequestParam(required = false) Long agenceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,

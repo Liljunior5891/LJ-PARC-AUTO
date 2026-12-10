@@ -37,14 +37,14 @@ public class SoldeController {
 
     @GetMapping("/soldes")
     @PreAuthorize("@droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Soldes et tresorerie d'une agence, ou de toutes les agences visibles")
+    @Operation(summary = "Soldes et trésorerie d'une agence, ou de toutes les agences visibles")
     public SoldeService.Etat soldes(@RequestParam(required = false) Long agenceId) {
         return service.etat(agenceId);
     }
 
     @GetMapping("/comptes/{id}/registre")
     @PreAuthorize("@droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Registre des mouvements d'un compte, du plus recent au plus ancien")
+    @Operation(summary = "Registre des mouvements d'un compte, du plus récent au plus ancien")
     public Page<SoldeService.LigneDto> registre(
             @PathVariable Long id,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -55,7 +55,7 @@ public class SoldeController {
 
     @GetMapping("/comptes/{id}/solde-au")
     @PreAuthorize("@droitsAgence.a('SOLDES_CONSULTER')")
-    @Operation(summary = "Solde d'un compte a la fin d'une journee, reconstitue a partir du registre")
+    @Operation(summary = "Solde d'un compte à la fin d'une journée, reconstitué à partir du registre")
     public SoldeService.SoldeAuJour soldeAu(@PathVariable Long id,
                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate jour) {
         return service.soldeAu(id, jour);
@@ -63,14 +63,14 @@ public class SoldeController {
 
     @PostMapping("/{id:\\d+}/ouverture")
     @PreAuthorize("@droitsAgence.a('SOLDES_INITIAUX')")
-    @Operation(summary = "Soldes d'ouverture des comptes de l'agence, en une ecriture horodatee")
+    @Operation(summary = "Soldes d'ouverture des comptes de l'agence, en une écriture horodatee")
     public SoldeService.Etat ouvrir(@PathVariable Long id, @Valid @RequestBody SoldeService.Ouverture ouverture) {
         return service.ouvrir(id, ouverture);
     }
 
     @PostMapping("/{id:\\d+}/verification")
     @PreAuthorize("@droitsAgence.a('SOLDES_INITIAUX')")
-    @Operation(summary = "Recalcule chaque solde a partir du registre et corrige un ecart")
+    @Operation(summary = "Recalcule chaque solde à partir du registre et corrige un écart")
     public List<SoldeService.Verification> verifier(@PathVariable Long id) {
         return service.verifier(id);
     }
@@ -78,14 +78,14 @@ public class SoldeController {
     @PostMapping("/{id:\\d+}/comptes")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Ajoute un compte bancaire ou un fonds d'exploitation a l'agence")
+    @Operation(summary = "Ajoute un compte bancaire ou un fonds d'exploitation à l'agence")
     public SoldeService.CompteDto creerCompte(@PathVariable Long id, @Valid @RequestBody SoldeService.RequeteCompte r) {
         return service.creerCompte(id, r);
     }
 
     @PutMapping("/comptes/{id}")
     @PreAuthorize("@droitsAgence.a('PARAMETRAGE')")
-    @Operation(summary = "Modifie un compte : decouvert tolere, blocage, banque")
+    @Operation(summary = "Modifie un compte : découvert toléré, blocage, banque")
     public SoldeService.CompteDto modifierCompte(@PathVariable Long id, @Valid @RequestBody SoldeService.RequeteCompte r) {
         return service.modifierCompte(id, r);
     }

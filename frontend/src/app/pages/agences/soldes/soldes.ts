@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { RouterLink } from '@angular/router';
 import { Agence, CompteAgence, EtatSoldes, FamilleCompte, LigneRegistre, RequeteCompte, SoldesAgence, TypeCompte, VerificationSolde, ServiceFinancier } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
@@ -10,17 +11,17 @@ import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 /** Comptes sans solde d'ouverture : ils sont alimentes depuis la caisse generale. */
 const SANS_OUVERTURE: TypeCompte[] = ['CAISSE_CAISSIER', 'PETITE_CAISSE'];
 
 const GROUPES_OUVERTURE: { code: string; titre: string; aide: string; types: TypeCompte[] }[] = [
-  { code: 'especes', titre: 'Especes', aide: 'Billets et pieces comptes dans la caisse de l’agence', types: ['CAISSE_GENERALE'] },
-  { code: 'floats', titre: 'Floats des services', aide: 'Solde releve chez chaque operateur (application, USSD ou releve)', types: ['FLOAT'] },
+  { code: 'especes', titre: 'Espèces', aide: 'Billets et pièces comptes dans la caisse de l’agence', types: ['CAISSE_GENERALE'] },
+  { code: 'floats', titre: 'Floats des services', aide: 'Solde relevé chez chaque opérateur (application, USSD ou relevé)', types: ['FLOAT'] },
   { code: 'recharges', titre: 'Comptes de recharge', aide: 'Solde disponible pour recharger les cartes', types: ['RECHARGE'] },
-  { code: 'banque', titre: 'Banque', aide: 'Solde du releve bancaire', types: ['BANQUE'] },
-  { code: 'autres', titre: 'Autres comptes', aide: 'Commissions deja acquises et fonds d’exploitation', types: ['COMMISSIONS', 'FONDS_EXPLOITATION'] }
+  { code: 'banque', titre: 'Banque', aide: 'Solde du relevé bancaire', types: ['BANQUE'] },
+  { code: 'autres', titre: 'Autres comptes', aide: 'Commissions déjà acquises et fonds d’exploitation', types: ['COMMISSIONS', 'FONDS_EXPLOITATION'] }
 ];
 
 const FAMILLES: Record<FamilleCompte, string> = {
@@ -39,7 +40,7 @@ const FAMILLES: Record<FamilleCompte, string> = {
  */
 @Component({
   selector: 'app-soldes-agences',
-  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, RouterLink, LogoService, Modale, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, RouterLink, LogoService, Modale, SuiteListe],
   templateUrl: './soldes.html',
   styleUrl: './soldes.scss'
 })
@@ -257,7 +258,7 @@ export class SoldesAgences implements OnInit {
       next: (e) => {
         this.etat.set(e);
         this.ouverture.set(false);
-        this.succes.set(`Soldes d'ouverture enregistres pour ${agence.nom} : ${this.totalOuvertureTexte(soldes)}.`);
+        this.succes.set(`Soldes d'ouverture enregistrés pour ${agence.nom} : ${this.totalOuvertureTexte(soldes)}.`);
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Enregistrement impossible.'))
     });
@@ -309,7 +310,7 @@ export class SoldesAgences implements OnInit {
     appel.subscribe({
       next: (c) => {
         this.compteEdite.set(null);
-        this.succes.set(`Compte ${c.libelle} enregistre.`);
+        this.succes.set(`Compte ${c.libelle} enregistré.`);
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Enregistrement impossible.'))
@@ -338,7 +339,7 @@ export class SoldesAgences implements OnInit {
         }
         this.charger();
       },
-      error: (e) => this.erreur.set(this.message(e, 'Verification impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Vérification impossible.'))
     });
   }
 

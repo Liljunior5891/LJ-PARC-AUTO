@@ -27,7 +27,7 @@ import java.time.LocalDate;
 public class ApportAgence extends BaseEntity {
 
     public enum Source {
-        APPORTEUR("Apport"), BENEFICE("Benefice reinvesti");
+        APPORTEUR("Apport"), BENEFICE("Bénéfice réinvesti");
 
         private final String libelle;
 

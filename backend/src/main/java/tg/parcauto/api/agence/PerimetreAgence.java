@@ -36,7 +36,7 @@ public class PerimetreAgence {
     public Agence exiger(Long agenceId) {
         Agence agence = agences.findById(agenceId).orElseThrow(() -> ResourceNotFoundException.of("Agence", agenceId));
         if (!DroitsAgence.estAdministrateur() && !agence.getUtilisateurIds().contains(utilisateurId())) {
-            throw new AccessDeniedException("Vous n'etes pas rattache a l'agence " + agence.getNom());
+            throw new AccessDeniedException("Vous n'êtes pas rattaché à l'agence " + agence.getNom());
         }
         return agence;
     }

@@ -37,7 +37,7 @@ import java.util.List;
 @Tag(name = "Agences - fonds et apports")
 public class FondsController {
 
-    private static final String LECTURE = "hasRole('ADMIN') or @droitsAgence.a('CREDIT_GERER') or @droitsAgence.a('RAPPORTS_COMPLETS')";
+    private static final String LECTURE = "hasRole('ADMIN') or @droitsAgence.à('CREDIT_GERER') or @droitsAgence.à('RAPPORTS_COMPLETS')";
 
     private final FondsService service;
 
@@ -46,21 +46,21 @@ public class FondsController {
 
     @GetMapping
     @PreAuthorize(LECTURE)
-    @Operation(summary = "Fonds alloues, soldes reels, manques a injecter et parts des apporteurs")
+    @Operation(summary = "Fonds alloués, soldes réels, manques à injecter et parts des apporteurs")
     public FondsService.Synthese synthese(@RequestParam(required = false) Long agenceId) {
         return service.synthese(agenceId);
     }
 
     @PutMapping("/comptes/{compteId}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Fixe ou retire le fond alloue d'un produit de l'agence")
+    @Operation(summary = "Fixe ou retire le fond alloué d'un produit de l'agence")
     public FondsService.LigneFonds fixerFond(@PathVariable Long compteId, @Valid @RequestBody FondsService.FondRequete r) {
         return service.fixerFond(compteId, r);
     }
 
     @GetMapping("/apporteurs")
     @PreAuthorize(LECTURE)
-    @Operation(summary = "Apporteurs et ce que chacun a verse")
+    @Operation(summary = "Apporteurs et ce que chacun a versé")
     public List<FondsService.ApporteurDto> apporteurs() {
         return service.apporteurs();
     }
@@ -75,7 +75,7 @@ public class FondsController {
 
     @PutMapping("/apporteurs/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Modifie, desactive ou reactive un apporteur")
+    @Operation(summary = "Modifie, désactivé ou reactive un apporteur")
     public FondsService.ApporteurDto modifierApporteur(@PathVariable Long id, @Valid @RequestBody FondsService.ApporteurRequete r) {
         return service.modifierApporteur(id, r);
     }
@@ -83,7 +83,7 @@ public class FondsController {
     @DeleteMapping("/apporteurs/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Supprime un apporteur qui n'a encore rien verse")
+    @Operation(summary = "Supprime un apporteur qui n'a encore rien versé")
     public void supprimerApporteur(@PathVariable Long id) {
         service.supprimerApporteur(id);
     }
@@ -98,7 +98,7 @@ public class FondsController {
     @PostMapping("/apports")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Enregistre un apport d'un apporteur ou un benefice reinvesti")
+    @Operation(summary = "Enregistre un apport d'un apporteur ou un bénéfice réinvesti")
     public FondsService.ApportDto enregistrer(@Valid @RequestBody FondsService.ApportRequete r,
                                               @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.enregistrer(r, principal);
@@ -106,7 +106,7 @@ public class FondsController {
 
     @PostMapping("/apports/{id}/annulation")
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Annule un apport par l'ecriture inverse")
+    @Operation(summary = "Annule un apport par l'écriture inverse")
     public FondsService.ApportDto annuler(@PathVariable Long id, @Valid @RequestBody Motif motif,
                                           @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.annuler(id, motif.motif(), principal);

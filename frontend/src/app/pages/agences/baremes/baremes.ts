@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import {
   Bareme,
   CommissionCalculee,
@@ -16,6 +17,7 @@ import { AgencesService } from '../../../core/services/agences.service';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 interface FormulaireBareme {
   serviceId: number | null;
@@ -36,9 +38,9 @@ interface FormulaireBareme {
 
 const STATUTS: Record<StatutBareme, string> = {
   EN_COURS: 'En vigueur',
-  A_VENIR: 'A venir',
-  TERMINE: 'Termine',
-  DESACTIVE: 'Desactive'
+  A_VENIR: 'À venir',
+  TERMINE: 'Terminé',
+  DESACTIVE: 'Désactivé'
 };
 
 /** Date du jour a Lome (UTC+0), au format des champs date. */
@@ -55,7 +57,7 @@ function aujourdhui(): string {
  */
 @Component({
   selector: 'app-baremes-agences',
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, SaisieNombre, DatePipe, DecimalPipe, FormsModule, LogoService, Modale],
   templateUrl: './baremes.html',
   styleUrl: './baremes.scss'
 })
@@ -148,7 +150,7 @@ export class BaremesAgences implements OnInit {
       },
       error: (e) => {
         this.chargement.set(false);
-        this.erreur.set(this.message(e, 'Chargement des baremes impossible.'));
+        this.erreur.set(this.message(e, 'Chargement des barèmes impossible.'));
       }
     });
     this.service.controleBaremes().subscribe({ next: (c) => this.controle.set(c) });
@@ -248,7 +250,7 @@ export class BaremesAgences implements OnInit {
     const derniere = this.f.tranches[this.f.tranches.length - 1];
     const debut = derniere?.montantMax != null ? derniere.montantMax + 1 : null;
     if (derniere && derniere.montantMax == null) {
-      this.erreurModale.set('Fermez d\'abord la derniere tranche (montant « jusqu\'a ») avant d\'en ajouter une.');
+      this.erreurModale.set('Fermez d\'abord la dernière tranche (montant « jusqu\'a ») avant d\'en ajouter une.');
       return;
     }
     this.erreurModale.set(null);
@@ -318,8 +320,8 @@ export class BaremesAgences implements OnInit {
       next: (b) => {
         this.edition.set(null);
         this.succes.set(e !== 'nouveau' && b.id !== e.id
-          ? `Nouvelle version de « ${b.libelle} » a partir du ${new Date(b.dateDebut).toLocaleDateString('fr-FR')} ; l'ancienne reste dans l'historique.`
-          : `Bareme « ${b.libelle} » enregistre (${b.resume}).`);
+          ? `Nouvelle version de « ${b.libelle} » à partir du ${new Date(b.dateDebut).toLocaleDateString('fr-FR')} ; l'ancienne reste dans l'historique.`
+          : `Barème « ${b.libelle} » enregistré (${b.resume}).`);
         this.charger();
         this.simuler();
       },
@@ -349,12 +351,12 @@ export class BaremesAgences implements OnInit {
     this.service.terminerBareme(b.id, this.dateFinTerminer || undefined).subscribe({
       next: (r) => {
         this.aTerminer.set(null);
-        this.succes.set(r.actif ? `« ${r.libelle} » s'arrete le ${new Date(r.dateFin!).toLocaleDateString('fr-FR')}.`
-          : `« ${r.libelle} » est desactive.`);
+        this.succes.set(r.actif ? `« ${r.libelle} » s'arrête le ${new Date(r.dateFin!).toLocaleDateString('fr-FR')}.`
+          : `« ${r.libelle} » est désactivé.`);
         this.charger();
         this.simuler();
       },
-      error: (e) => this.erreurModale.set(this.message(e, 'Arret impossible.'))
+      error: (e) => this.erreurModale.set(this.message(e, 'Arrêt impossible.'))
     });
   }
 
@@ -363,8 +365,8 @@ export class BaremesAgences implements OnInit {
     this.service.chargerExemplesBaremes().subscribe({
       next: (crees) => {
         this.succes.set(crees.length
-          ? `${crees.length} bareme(s) d'exemple charge(s). Ils reproduisent les exemples du cahier : remplacez-les par vos baremes reels.`
-          : 'Les exemples sont deja couverts par vos baremes : rien n\'a ete ajoute.');
+          ? `${crees.length} barème(s) d'exemple chargé(s). Ils reproduisent les exemples du cahier : remplacez-les par vos barèmes réels.`
+          : 'Les exemples sont déjà couverts par vos barèmes : rien n\'a été ajouté.');
         this.charger();
         this.simuler();
       },

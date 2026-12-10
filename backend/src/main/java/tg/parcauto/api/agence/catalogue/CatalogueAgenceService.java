@@ -109,7 +109,7 @@ public class CatalogueAgenceService {
         initialisation.assurer();
         String nom = r.nom().trim();
         if (services.existsByNomIgnoreCase(nom)) {
-            throw new BusinessException("Un service porte deja le nom " + nom);
+            throw new BusinessException("Un service porte déjà le nom " + nom);
         }
         ServiceFinancier s = new ServiceFinancier();
         s.setCode(codeLibre(nom, services::existsByCodeIgnoreCase));
@@ -118,7 +118,7 @@ public class CatalogueAgenceService {
             s.setOrdre(services.findAll().stream().mapToInt(ServiceFinancier::getOrdre).max().orElse(0) + 10);
         }
         s = services.save(s);
-        audit.tracer(null, "CREATION", "SERVICE", s.getId(), "Service " + s.getNom() + " cree", null, sansDetail(trouver(s.getId())));
+        audit.tracer(null, "CREATION", "SERVICE", s.getId(), "Service " + s.getNom() + " créé", null, sansDetail(trouver(s.getId())));
         return trouver(s.getId());
     }
 
@@ -126,14 +126,14 @@ public class CatalogueAgenceService {
         ServiceFinancier s = services.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Service", id));
         String nom = r.nom().trim();
         if (services.existsByNomIgnoreCaseAndIdNot(nom, id)) {
-            throw new BusinessException("Un service porte deja le nom " + nom);
+            throw new BusinessException("Un service porte déjà le nom " + nom);
         }
         ServiceDto avant = trouver(id);
         appliquer(s, r);
         services.flush();
         comptes.synchroniserTout();
         ServiceDto apres = trouver(id);
-        audit.tracer(null, "MODIFICATION", "SERVICE", id, "Service " + s.getNom() + " modifie", sansDetail(avant),
+        audit.tracer(null, "MODIFICATION", "SERVICE", id, "Service " + s.getNom() + " modifié", sansDetail(avant),
                 sansDetail(apres));
         return apres;
     }
@@ -163,7 +163,7 @@ public class CatalogueAgenceService {
         String nom = r.nom().trim();
         if (reseaux.findAllByOrderByOrdreAscNomAsc().stream()
                 .anyMatch(x -> x.getService().getId().equals(s.getId()) && x.getNom().equalsIgnoreCase(nom))) {
-            throw new BusinessException("Le reseau " + nom + " existe deja pour " + s.getNom());
+            throw new BusinessException("Le réseau " + nom + " existe déjà pour " + s.getNom());
         }
         Reseau reseau = new Reseau();
         reseau.setService(s);
@@ -178,19 +178,19 @@ public class CatalogueAgenceService {
             reseau.setLogo(r.logo());
         }
         reseau = reseaux.save(reseau);
-        audit.tracer(null, "CREATION", "RESEAU", reseau.getId(), "Reseau " + nom + " ajoute a " + s.getNom(), null, sansLogo(versDto(reseau)));
+        audit.tracer(null, "CREATION", "RESEAU", reseau.getId(), "Réseau " + nom + " ajouté à " + s.getNom(), null, sansLogo(versDto(reseau)));
         return trouver(s.getId());
     }
 
     public ServiceDto modifierReseau(Long id, RequeteReseau r) {
-        Reseau reseau = reseaux.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Reseau", id));
+        Reseau reseau = reseaux.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Réseau", id));
         ReseauDto avant = sansLogo(versDto(reseau));
         String nom = r.nom().trim();
         boolean doublon = reseaux.findAllByOrderByOrdreAscNomAsc().stream()
                 .anyMatch(x -> !x.getId().equals(id) && x.getService().getId().equals(reseau.getService().getId())
                         && x.getNom().equalsIgnoreCase(nom));
         if (doublon) {
-            throw new BusinessException("Le reseau " + nom + " existe deja pour " + reseau.getService().getNom());
+            throw new BusinessException("Le réseau " + nom + " existe déjà pour " + reseau.getService().getNom());
         }
         reseau.setNom(nom);
         if (r.ordre() != null) {
@@ -202,7 +202,7 @@ public class CatalogueAgenceService {
         if (r.logo() != null) {
             reseau.setLogo(r.logo().isBlank() ? null : r.logo());
         }
-        audit.tracer(null, "MODIFICATION", "RESEAU", id, "Reseau " + nom + " modifie", avant, sansLogo(versDto(reseau)));
+        audit.tracer(null, "MODIFICATION", "RESEAU", id, "Réseau " + nom + " modifié", avant, sansLogo(versDto(reseau)));
         return trouver(reseau.getService().getId());
     }
 
@@ -215,14 +215,14 @@ public class CatalogueAgenceService {
      * d'origine est desactive quand il n'a plus aucun reseau actif.
      */
     public ServiceDto detacherReseau(Long id) {
-        Reseau reseau = reseaux.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Reseau", id));
+        Reseau reseau = reseaux.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Réseau", id));
         ServiceFinancier origine = reseau.getService();
         if (!reseau.isActif()) {
-            throw new BusinessException("Le reseau " + reseau.getNom() + " est desactive : reactivez-le avant d'en faire un service");
+            throw new BusinessException("Le réseau " + reseau.getNom() + " est désactivé : réactivez-le avant d'en faire un service");
         }
         String nom = reseau.getNom();
         if (services.existsByNomIgnoreCase(nom)) {
-            throw new BusinessException("Un service porte deja le nom " + nom);
+            throw new BusinessException("Un service porte déjà le nom " + nom);
         }
         ServiceFinancier s = new ServiceFinancier();
         s.setCode(codeLibre(reseau.getCode(), services::existsByCodeIgnoreCase));
@@ -292,9 +292,9 @@ public class CatalogueAgenceService {
         }
         services.flush();
         comptes.synchroniserTout();
-        audit.tracer(null, "CREATION", "SERVICE", s.getId(), "Reseau " + nom + " de " + origine.getNom()
-                + " devenu un service a part (" + typesCopies.size() + " operation(s), " + baremesCopies + " bareme(s) recopies)"
-                + (origineVide ? " ; " + origine.getNom() + " desactive" : ""), sansLogo(versDto(reseau)), sansDetail(trouver(s.getId())));
+        audit.tracer(null, "CREATION", "SERVICE", s.getId(), "Réseau " + nom + " de " + origine.getNom()
+                + " devenu un service à part (" + typesCopies.size() + " opération(s), " + baremesCopies + " barème(s) recopiés)"
+                + (origineVide ? " ; " + origine.getNom() + " désactivé" : ""), sansLogo(versDto(reseau)), sansDetail(trouver(s.getId())));
         return trouver(s.getId());
     }
 
@@ -319,13 +319,13 @@ public class CatalogueAgenceService {
         types.flush();
         comptes.synchroniserTout();
         audit.tracer(null, "CREATION", "TYPE_OPERATION", type.getId(),
-                "Operation " + libelle + " ajoutee a " + (reseau != null ? reseau.getNom() + " (" + s.getNom() + ")" : s.getNom())
+                "Opération " + libelle + " ajoutée à " + (reseau != null ? reseau.getNom() + " (" + s.getNom() + ")" : s.getNom())
                         + " : " + regle(type), null, r);
         return trouver(s.getId());
     }
 
     public ServiceDto modifierType(Long id, RequeteType r) {
-        TypeOperation type = types.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Type d'operation", id));
+        TypeOperation type = types.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Type d'opération", id));
         ServiceFinancier s = type.getService();
         TypeDto avant = versDto(type, s);
         verifierLibelleType(s.getId(), type.getReseau(), r.libelle().trim(), id);
@@ -334,7 +334,7 @@ public class CatalogueAgenceService {
         comptes.synchroniserTout();
         TypeDto apres = versDto(type, s);
         audit.tracer(null, "MODIFICATION", "TYPE_OPERATION", id,
-                "Operation " + type.getLibelle() + " (" + s.getNom() + ") modifiee : " + regle(type), avant, apres);
+                "Opération " + type.getLibelle() + " (" + s.getNom() + ") modifiée : " + regle(type), avant, apres);
         return trouver(s.getId());
     }
 
@@ -343,9 +343,9 @@ public class CatalogueAgenceService {
         if (reseauId == null) {
             return null;
         }
-        Reseau reseau = reseaux.findById(reseauId).orElseThrow(() -> ResourceNotFoundException.of("Reseau", reseauId));
+        Reseau reseau = reseaux.findById(reseauId).orElseThrow(() -> ResourceNotFoundException.of("Réseau", reseauId));
         if (!reseau.getService().getId().equals(s.getId())) {
-            throw new BusinessException("Le reseau " + reseau.getNom() + " n'appartient pas au service " + s.getNom());
+            throw new BusinessException("Le réseau " + reseau.getNom() + " n'appartient pas au service " + s.getNom());
         }
         return reseau;
     }
@@ -363,8 +363,8 @@ public class CatalogueAgenceService {
                 .anyMatch(x -> reseauId == null || x.getReseau() == null || x.getReseau().getId().equals(reseauId));
         if (doublon) {
             throw new BusinessException(reseau == null
-                    ? "L'operation " + libelle + " existe deja pour ce service ou l'un de ses reseaux"
-                    : "L'operation " + libelle + " existe deja pour " + reseau.getNom() + " ou pour tout le service");
+                    ? "L'opération " + libelle + " existe déjà pour ce service ou l'un de ses réseaux"
+                    : "L'opération " + libelle + " existe déjà pour " + reseau.getNom() + " ou pour tout le service");
         }
     }
 
@@ -373,11 +373,11 @@ public class CatalogueAgenceService {
         int virtuel = r.effetVirtuel();
         if ((compte == TypeOperation.CompteVirtuel.AUCUN) != (virtuel == 0)) {
             throw new BusinessException(compte == TypeOperation.CompteVirtuel.AUCUN
-                    ? "Sans compte electronique, le virtuel ne peut pas bouger"
-                    : "Choisissez si le compte electronique augmente ou diminue");
+                    ? "Sans compte électronique, le virtuel ne peut pas bouger"
+                    : "Choisissez si le compte électronique augmente ou diminue");
         }
         if (r.effetCash() == 0 && virtuel == 0) {
-            throw new BusinessException("L'operation doit faire bouger au moins le cash ou le virtuel");
+            throw new BusinessException("L'opération doit faire bouger au moins le cash ou le virtuel");
         }
         t.setLibelle(r.libelle().trim());
         t.setEffetCash(r.effetCash());

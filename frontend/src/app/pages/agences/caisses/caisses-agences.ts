@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { CaissierAgence, EtatCaisses, SessionCaisseAgence } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
 import { AgencesService } from '../../../core/services/agences.service';
@@ -16,7 +17,7 @@ import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-lis
  */
 @Component({
   selector: 'app-caisses-agences',
-  imports: [DatePipe, DecimalPipe, FormsModule, Modale, SaisieBillettage, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, DatePipe, DecimalPipe, FormsModule, Modale, SaisieBillettage, SuiteListe],
   templateUrl: './caisses-agences.html',
   styleUrls: ['../../pdv/caisses/caisses.scss', './caisses-agences.scss']
 })
@@ -135,8 +136,8 @@ export class CaissesAgences implements OnInit {
       next: (r) => {
         this.aFermer.set(null);
         const ecart = r.ecart ?? 0;
-        this.succes.set(`Caisse de ${r.caissierNom} ${s.statut === 'SOUMISE' ? 'validee' : 'fermee'} : ${(r.montantCompte ?? 0).toLocaleString('fr-FR')} F remis a la caisse generale`
-          + (ecart ? `, ecart de ${ecart > 0 ? '+' : ''}${ecart.toLocaleString('fr-FR')} F.` : ', sans ecart.'));
+        this.succes.set(`Caisse de ${r.caissierNom} ${s.statut === 'SOUMISE' ? 'validee' : 'fermee'} : ${(r.montantCompte ?? 0).toLocaleString('fr-FR')} F remis à la caisse générale`
+          + (ecart ? `, écart de ${ecart > 0 ? '+' : ''}${ecart.toLocaleString('fr-FR')} F.` : ', sans écart.'));
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Fermeture impossible.'))
@@ -158,7 +159,7 @@ export class CaissesAgences implements OnInit {
     this.service.rejeterCaisse(s.id, this.motifRejet.trim()).subscribe({
       next: (r) => {
         this.aRejeter.set(null);
-        this.succes.set(`Comptage de ${r.caissierNom} rejete : sa caisse est rouverte pour qu'il recompte.`);
+        this.succes.set(`Comptage de ${r.caissierNom} rejeté : sa caisse est rouverte pour qu'il recompte.`);
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Rejet impossible.'))

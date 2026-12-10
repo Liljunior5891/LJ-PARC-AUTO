@@ -5,14 +5,14 @@
   </div>
   <div class="commandes-bord">
     <div class="choix-periode">
-      <select [(ngModel)]="periode" (ngModelChange)="changerPeriode()" aria-label="Periode observee">
+      <select [(ngModel)]="periode" (ngModelChange)="changerPeriode()" aria-label="Période observée">
         @for (p of periodes; track p.valeur) { <option [value]="p.valeur">{{ p.libelle }}</option> }
       </select>
     </div>
     @if (periode === 'PERSONNALISEE') {
       <div class="dates-periode" [class.invalides]="du > au">
         <span>Du</span>
-        <input type="date" [max]="au" [(ngModel)]="du" (change)="charger()" aria-label="Date de debut" />
+        <input type="date" [max]="au" [(ngModel)]="du" (change)="charger()" aria-label="Date de début" />
         <span>au</span>
         <input type="date" [min]="du" [(ngModel)]="au" (change)="charger()" aria-label="Date de fin" />
       </div>
@@ -45,8 +45,8 @@
     </div>
     @if (serviceChoisi()?.reseaux?.length) {
       <div class="filtre">
-        <select [(ngModel)]="reseauId" (ngModelChange)="charger()" aria-label="Reseau">
-          <option [ngValue]="null">Tous les reseaux</option>
+        <select [(ngModel)]="reseauId" (ngModelChange)="charger()" aria-label="Réseau">
+          <option [ngValue]="null">Tous les réseaux</option>
           @for (r of serviceChoisi()!.reseaux; track r.id) {
             @let o = opt(r.nom, r.logo);
             <option [ngValue]="r.id" [attr.data-couleur]="o.couleur" [attr.data-logo]="o.logo" [attr.data-monogramme]="o.monogramme">{{ r.nom }}</option>
@@ -121,9 +121,9 @@
   <!-- Trois cartes de tete : ce dont l'agence dispose, ce qu'elle gagne, ce qu'il lui reste. -->
   <section class="cartes-tete">
     <a class="carte-tete vert" [routerLink]="lien('SOLDES_CONSULTER', '/agences/soldes')">
-      <span class="titre">{{ caissier() ? 'Ma caisse' : 'Tresorerie disponible' }}</span>
+      <span class="titre">{{ caissier() ? 'Ma caisse' : 'Trésorerie disponible' }}</span>
       <strong>{{ grosMontant(d.tresorerie.tresorerie) }}<small>FCFA</small></strong>
-      <span class="detail">{{ caissier() ? 'especes dans votre caisse, en ce moment' : 'cash + virtuel + banque, en ce moment' }}</span>
+      <span class="detail">{{ caissier() ? 'espèces dans votre caisse, en ce moment' : 'cash + virtuel + banque, en ce moment' }}</span>
       <ng-container [ngTemplateOutlet]="illustrationBillets" />
     </a>
     <a class="carte-tete olive" routerLink="/agences/transactions">
@@ -137,14 +137,14 @@
       <a class="carte-tete violet" routerLink="/agences/depenses">
         <span class="titre">Ma petite caisse</span>
         <strong>{{ grosMontant(d.petiteCaisse) }}<small>FCFA</small></strong>
-        <span class="detail">disponible pour vos depenses</span>
+        <span class="detail">disponible pour vos dépenses</span>
         <ng-container [ngTemplateOutlet]="illustrationPieces" />
       </a>
     } @else {
       <a class="carte-tete violet" [routerLink]="lien('SOLDES_CONSULTER', '/agences/rapports')">
-        <span class="titre">Resultat net</span>
+        <span class="titre">Résultat net</span>
         <strong>{{ grosMontant(d.resultatNet) }}<small>FCFA</small></strong>
-        <span class="detail">CA − cout des cartes − depenses − frais financiers</span>
+        <span class="detail">CA − coût des cartes − dépenses − frais financiers</span>
         <ng-container [ngTemplateOutlet]="illustrationPieces" />
       </a>
     }
@@ -167,9 +167,9 @@
         <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M12 9v6M9.5 11.5L12 9l2.5 2.5" /></svg>
       </span>
       <span class="textes">
-        <span class="libelle">{{ caissier() ? 'Mes depenses' : 'Depenses' }}</span>
+        <span class="libelle">{{ caissier() ? 'Mes dépenses' : 'Dépenses' }}</span>
         <strong>{{ d.depenses | number: '1.0-0' }}<em> F</em></strong>
-        <small>{{ caissier() ? 'payees depuis votre petite caisse' : 'frais financiers ' + (d.fraisFinanciers | number: '1.0-0') + ' F' }}</small>
+        <small>{{ caissier() ? 'payées depuis votre petite caisse' : 'frais financiers ' + (d.fraisFinanciers | number: '1.0-0') + ' F' }}</small>
       </span>
     </a>
     @if (caissier()) {
@@ -188,9 +188,9 @@
           <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
         </span>
         <span class="textes">
-          <span class="libelle">Clotures a faire</span>
+          <span class="libelle">Clôtures à faire</span>
           <strong>{{ d.cloturesAFaire }}</strong>
-          <small>{{ d.cloturesAFaire ? 'journee(s) a cloturer' : 'tout est cloture' }}</small>
+          <small>{{ d.cloturesAFaire ? 'journée(s) à clôturer' : 'tout est clôturé' }}</small>
         </span>
       </a>
     } @else {
@@ -201,7 +201,7 @@
       <span class="textes">
         <span class="libelle">Commissions en attente</span>
         <strong>{{ d.commissionsEnAttente | number: '1.0-0' }}<em> F</em></strong>
-        <small>encaissees sur la periode : {{ d.commissionsEncaissees | number: '1.0-0' }} F</small>
+        <small>encaissées sur la période : {{ d.commissionsEncaissees | number: '1.0-0' }} F</small>
       </span>
     </a>
     <a class="carte-apercu {{ d.dettes > 0 ? 'rouge' : 'vert' }}" [routerLink]="lien('CREDIT_GERER', '/agences/credits')">
@@ -211,7 +211,7 @@
       <span class="textes">
         <span class="libelle">Dettes restantes</span>
         <strong>{{ d.dettes | number: '1.0-0' }}<em> F</em></strong>
-        <small>{{ d.creances ? 'avances a recuperer : ' + (d.creances | number: '1.0-0') + ' F' : 'aucune avance a recuperer' }}</small>
+        <small>{{ d.creances ? 'avances à récupérer : ' + (d.creances | number: '1.0-0') + ' F' : 'aucune avance à récupérer' }}</small>
       </span>
     </a>
     }
@@ -222,7 +222,7 @@
   <ng-template #pTresorerie>
     <div class="carte panneau">
       <div class="entete-panneau">
-        <h2>Tresorerie maintenant</h2>
+        <h2>Trésorerie maintenant</h2>
         @if (service.peut('SOLDES_CONSULTER')) { <a class="lien-tout" routerLink="/agences/soldes">Voir les soldes</a> }
       </div>
       <!-- Cash, virtuel et banque en barre continue, comme l'etat du parc. -->
@@ -249,7 +249,7 @@
           <span class="textes">
             <span class="libelle">Cash</span>
             <strong>{{ d.tresorerie.cash | number: '1.0-0' }}<em> F</em></strong>
-            <small>especes en caisse et au coffre</small>
+            <small>espèces en caisse et au coffre</small>
           </span>
           <span class="jauge"><i [style.width.%]="part(d.tresorerie.cash, d.tresorerie.tresorerie)"></i></span>
         </a>
@@ -260,7 +260,7 @@
           <span class="textes">
             <span class="libelle">Virtuel</span>
             <strong>{{ d.tresorerie.virtuel | number: '1.0-0' }}<em> F</em></strong>
-            <small>float des operateurs</small>
+            <small>float des opérateurs</small>
           </span>
           <span class="jauge"><i [style.width.%]="part(d.tresorerie.virtuel, d.tresorerie.tresorerie)"></i></span>
         </a>
@@ -280,9 +280,9 @@
             <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
           </span>
           <span class="textes">
-            <span class="libelle">Clotures a faire</span>
+            <span class="libelle">Clôtures à faire</span>
             <strong>{{ d.cloturesAFaire }}</strong>
-            <small>{{ d.mouvementsEnAttente ? d.mouvementsEnAttente + ' mouvement(s) a valider' : 'aucun mouvement en attente' }}</small>
+            <small>{{ d.mouvementsEnAttente ? d.mouvementsEnAttente + ' mouvement(s) à valider' : 'aucun mouvement en attente' }}</small>
           </span>
         </a>
       </div>
@@ -338,7 +338,7 @@
         <p class="sous-titre">{{ libellePeriode() }}</p>
       </figcaption>
       <div class="donut">
-        <svg viewBox="0 0 160 160" role="img" aria-label="Repartition des commissions par service">
+        <svg viewBox="0 0 160 160" role="img" aria-label="Répartition des commissions par service">
           <circle cx="80" cy="80" r="60" fill="none" stroke="#eef2f0" stroke-width="22" />
           @for (arc of arcsDonut(); track arc.libelle) {
             <circle cx="80" cy="80" r="60" fill="none" [attr.stroke]="arc.couleur" stroke-width="22"
@@ -362,7 +362,7 @@
             <strong>{{ arc.pourcent }} %</strong>
           </li>
         } @empty {
-          <li class="message vide">Aucune transaction sur cette periode.</li>
+          <li class="message vide">Aucune transaction sur cette période.</li>
         }
       </ul>
     </figure>
@@ -371,8 +371,8 @@
     <div class="carte panneau">
       <div class="entete-panneau">
         <div>
-          <h2>Activite par caissier</h2>
-          <p class="sous-titre">Transactions et commissions de la periode</p>
+          <h2>Activité par caissier</h2>
+          <p class="sous-titre">Transactions et commissions de la période</p>
         </div>
         <a class="lien-tout" routerLink="/agences/transactions">Tout voir</a>
       </div>
@@ -394,7 +394,7 @@
             <span class="montant">{{ c.commissions | number: '1.0-0' }}</span>
           </a>
         } @empty {
-          <p class="message vide">Aucune transaction sur cette periode.</p>
+          <p class="message vide">Aucune transaction sur cette période.</p>
         }
       </div>
     </div>
@@ -441,11 +441,11 @@
   <ng-template #pTresorerieJour>
     <figure class="carte panneau">
       <figcaption>
-        <h2>{{ caissier() ? 'Ma caisse en fin de journee' : 'Tresorerie disponible en fin de journee' }}</h2>
+        <h2>{{ caissier() ? 'Ma caisse en fin de journée' : 'Trésorerie disponible en fin de journée' }}</h2>
         <p class="sous-titre">{{ libellePeriode() }}, en FCFA</p>
       </figcaption>
       <div class="zone">
-        <svg class="courbes" [attr.viewBox]="'0 0 ' + L + ' ' + H" role="img" aria-label="Evolution de la tresorerie"
+        <svg class="courbes" [attr.viewBox]="'0 0 ' + L + ' ' + H" role="img" aria-label="Évolution de la trésorerie"
              (mousemove)="survoler($event, 'tresorerie')" (mouseleave)="survolTresorerie.set(null)">
           @for (g of graduations(echelleTresorerie().max, echelleTresorerie().min); track g.y) {
             <line class="grille" [attr.x1]="M.gauche" [attr.x2]="L - M.droite" [attr.y1]="g.y" [attr.y2]="g.y" />
@@ -470,7 +470,7 @@
           @let s = d.tresorerieParJour[survolTresorerie()!];
           <div class="infobulle" [style.left.%]="pourcent(pointsTresorerie()[survolTresorerie()!].x)">
             <strong>{{ s.jour | date: 'EEEE dd/MM' }}</strong>
-            <span>Tresorerie <b>{{ s.solde | number: '1.0-0' }} F</b></span>
+            <span>Trésorerie <b>{{ s.solde | number: '1.0-0' }} F</b></span>
           </div>
         }
       </div>
@@ -479,7 +479,7 @@
   <ng-template #pReseaux>
     <figure class="carte panneau">
       <figcaption>
-        <h2>Activite par reseau</h2>
+        <h2>Activité par réseau</h2>
         <p class="sous-titre">{{ caissier() ? 'Volume, en FCFA' : 'Volume et commissions, en FCFA' }}</p>
       </figcaption>
       <ul class="legende-graphique">
@@ -488,7 +488,7 @@
       </ul>
       <div class="colonnes-camions">
         @for (r of d.parReseau; track r.id) {
-          <span class="camion" [attr.title]="r.nom + ' — ' + r.nombre + ' operation(s), volume ' + r.volume + (caissier() ? '' : ', commissions ' + r.commissions)">
+          <span class="camion" [attr.title]="r.nom + ' — ' + r.nombre + ' opération(s), volume ' + r.volume + (caissier() ? '' : ', commissions ' + r.commissions)">
             <span class="paire-barres">
               <span class="barre" [style.height.%]="part(r.volume, maximumReseaux())" [style.background]="couleurVolume"></span>
               @if (!caissier()) {
@@ -500,7 +500,7 @@
             <span class="valeur-colonne">{{ r.nombre }} op.</span>
           </span>
         } @empty {
-          <p class="message vide">Aucune operation sur un reseau (Western Union, MoneyGram...).</p>
+          <p class="message vide">Aucune opération sur un réseau (Western Union, MoneyGram...).</p>
         }
       </div>
     </figure>
@@ -508,8 +508,8 @@
   <ng-template #pRentabilite>
     <figure class="carte panneau">
       <figcaption>
-        <h2>Rentabilite par service</h2>
-        <p class="sous-titre">Commissions de la periode</p>
+        <h2>Rentabilité par service</h2>
+        <p class="sous-titre">Commissions de la période</p>
       </figcaption>
       <ul class="liste-services">
         @for (s of d.parService; track s.id; let i = $index) {
@@ -520,7 +520,7 @@
             <small>{{ s.nombre }} op. · {{ abrege(s.volume) }} F</small>
           </li>
         } @empty {
-          <li class="message vide">Aucune transaction sur la periode.</li>
+          <li class="message vide">Aucune transaction sur la période.</li>
         }
       </ul>
     </figure>

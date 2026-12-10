@@ -6,11 +6,11 @@ public enum NatureEcriture {
     OUVERTURE("Solde d'ouverture"),
     TRANSACTION("Transaction"),
     MOUVEMENT("Mouvement entre comptes"),
-    REGULARISATION("Regularisation"),
+    REGULARISATION("Régularisation"),
     ANNULATION("Annulation"),
-    DEPENSE("Depense"),
-    CREDIT("Credit ou dette"),
-    CARTE("Cartes prepayees"),
+    DEPENSE("Dépense"),
+    CREDIT("Crédit ou dette"),
+    CARTE("Cartes prépayées"),
     COMMISSION("Versement de commissions"),
     APPORT("Apport de fonds");
 

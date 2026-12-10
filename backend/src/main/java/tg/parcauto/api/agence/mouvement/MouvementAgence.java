@@ -28,8 +28,8 @@ public class MouvementAgence extends BaseEntity {
         TRANSFERT_INTERNE("Transfert interne"),
         VERSEMENT_BANCAIRE("Versement bancaire"),
         RETRAIT_BANCAIRE("Retrait bancaire"),
-        CREDIT_COMMISSION("Credit de commission"),
-        REGULARISATION("Regularisation"),
+        CREDIT_COMMISSION("Crédit de commission"),
+        REGULARISATION("Régularisation"),
         AUTRE("Autre mouvement");
 
         private final String libelle;

@@ -84,12 +84,12 @@ public class RegistreService {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
         }
         Ecriture origine = ecritures.findById(ecritureId)
-                .orElseThrow(() -> ResourceNotFoundException.of("Ecriture", ecritureId));
+                .orElseThrow(() -> ResourceNotFoundException.of("Écriture", ecritureId));
         if (origine.getNature() == NatureEcriture.ANNULATION) {
-            throw new BusinessException("L'ecriture " + origine.getNumero() + " est deja une annulation");
+            throw new BusinessException("L'écriture " + origine.getNumero() + " est déjà une annulation");
         }
         if (ecritures.existsByEcritureAnnuleeId(ecritureId)) {
-            throw new BusinessException("L'ecriture " + origine.getNumero() + " a deja ete annulee");
+            throw new BusinessException("L'écriture " + origine.getNumero() + " a déjà été annulée");
         }
         List<Mouvement> inverses = lignes.findByEcritureIdOrderByIdAsc(ecritureId).stream()
                 .map(l -> new Mouvement(l.getCompteId(), -l.getMontant(), l.getServiceId(), l.getReseauId()))
@@ -143,7 +143,7 @@ public class RegistreService {
         }
         List<Mouvement> mouvements = regroupes.values().stream().filter(m -> m.montant() != 0).toList();
         if (mouvements.isEmpty()) {
-            throw new BusinessException("L'operation ne fait bouger aucun compte");
+            throw new BusinessException("L'opération ne fait bouger aucun compte");
         }
 
         List<Long> ids = mouvements.stream().map(Mouvement::compteId).distinct().toList();
@@ -155,10 +155,10 @@ public class RegistreService {
                 throw ResourceNotFoundException.of("Compte", id);
             }
             if (!compte.getAgenceId().equals(entete.agenceId())) {
-                throw new BusinessException("Le compte " + compte.getLibelle() + " n'appartient pas a cette agence");
+                throw new BusinessException("Le compte " + compte.getLibelle() + " n'appartient pas à cette agence");
             }
             if (!compte.isActif() && entete.nature() != NatureEcriture.ANNULATION) {
-                throw new BusinessException("Le compte " + compte.getLibelle() + " est desactive");
+                throw new BusinessException("Le compte " + compte.getLibelle() + " est désactivé");
             }
         }
         // Controle des soldes sur le total par compte, apres regroupement.
@@ -176,7 +176,7 @@ public class RegistreService {
 
         Instant maintenant = Instant.now();
         LocalDate jour = journee(maintenant);
-        verrou.exigerOuverte(entete.agenceId(), jour, "aucune ecriture");
+        verrou.exigerOuverte(entete.agenceId(), jour, "aucune écriture");
         Ecriture ecriture = new Ecriture();
         ecriture.setAgenceId(entete.agenceId());
         ecriture.setNumero(numerotation.prochainNumero("ECR"));

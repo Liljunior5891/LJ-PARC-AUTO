@@ -1,37 +1,37 @@
-<app-modale titre="Nouvelle transaction" sousTitre="Service, operation, montant : le resume montre l'effet sur la caisse et le virtuel avant validation"
+<app-modale titre="Nouvelle transaction" sousTitre="Service, opération, montant : le résumé montre l'effet sur la caisse et le virtuel avant validation"
             largeur="1000px" [erreur]="erreur()" (ferme)="ferme.emit()">
   @if (sansReseau() || !horsLigne.enLigne()) {
     <div class="bandeau-hors-ligne">
-      <strong>📴 Hors ligne</strong> : la transaction sera gardee sur cet appareil et envoyee des le retour du reseau.
-      La commission et les soldes seront verifies a l'envoi.
+      <strong>📴 Hors ligne</strong> : la transaction sera gardée sur cet appareil et envoyée dès le retour du réseau.
+      La commission et les soldes seront vérifiés à l'envoi.
     </div>
   }
   @if (derniereHorsLigne(); as h) {
-    <div class="message attention"><strong>{{ h }}</strong> enregistree hors ligne, en attente d'envoi.</div>
+    <div class="message attention"><strong>{{ h }}</strong> enregistrée hors ligne, en attente d'envoi.</div>
   }
   @if (derniere(); as t) {
     <div class="message succes">
-      <strong>{{ t.reference }} validee</strong> · {{ t.typeLibelle }} {{ t.reseauNom ?? t.serviceNom }} de
+      <strong>{{ t.reference }} validée</strong> · {{ t.typeLibelle }} {{ t.reseauNom ?? t.serviceNom }} de
       {{ t.montant | number: '1.0-0' }} F · commission {{ t.commission | number: '1.0-0' }} F
     </div>
   }
   @if (caisseLue() && agences().length) {
     @if (maCaisse(); as c) {
       <div class="bandeau-caisse ouverte">
-        <span>Votre caisse <strong>{{ c.numero }}</strong>, ouverte a {{ c.ouverteLe | date: 'HH:mm' }} par {{ c.ouverteParNom }}</span>
+        <span>Votre caisse <strong>{{ c.numero }}</strong>, ouverte à {{ c.ouverteLe | date: 'HH:mm' }} par {{ c.ouverteParNom }}</span>
         <span>En caisse : <strong class="numerique">{{ c.soldeCaisse | number: '1.0-0' }} F</strong></span>
       </div>
     } @else if (caissierSeul) {
-      <div class="bandeau-caisse fermee">Votre caisse n'est pas ouverte dans cette agence : demandez a votre superviseur de l'ouvrir avec votre fond.</div>
+      <div class="bandeau-caisse fermee">Votre caisse n'est pas ouverte dans cette agence : demandez à votre superviseur de l'ouvrir avec votre fond.</div>
     } @else {
-      <div class="bandeau-caisse">Vous n'avez pas de caisse ouverte : l'operation passe par la caisse generale de l'agence.</div>
+      <div class="bandeau-caisse">Vous n'avez pas de caisse ouverte : l'opération passe par la caisse générale de l'agence.</div>
     }
   }
 
   @if (!agences().length && service.moi()) {
-    <div class="message vide">Vous n'etes rattache a aucune agence ouverte : demandez a l'administrateur de vous y affecter.</div>
+    <div class="message vide">Vous n'êtes rattaché à aucune agence ouverte : demandez à l'administrateur de vous y affecter.</div>
   } @else {
-    <form class="colonnes-transaction" (ngSubmit)="valider(false)">
+    <form class="colonnes-transaction" appValider (valider)="valider(continuer)">
       <!-- ======================================================== saisie -->
       <div class="saisie">
         @if (agences().length > 1) {
@@ -65,7 +65,7 @@
             }
           </div>
           @if (!parCategorie().length && catalogue().length) {
-            <small class="aide">Aucun service actif : l'administrateur les regle dans « Services et commissions ».</small>
+            <small class="aide">Aucun service actif : l'administrateur les règle dans « Services et commissions ».</small>
           }
         </section>
 
@@ -73,8 +73,8 @@
           <!-- Reseau (services qui en regroupent plusieurs) -->
           @if (reseauxActifs().length > 1) {
             <section class="etape" [class.faite]="!!reseauId">
-              <h3 class="titre-etape"><span class="numero">•</span> Reseau</h3>
-              <div class="puces-choix" role="radiogroup" aria-label="Reseau">
+              <h3 class="titre-etape"><span class="numero">•</span> Réseau</h3>
+              <div class="puces-choix" role="radiogroup" aria-label="Réseau">
                 @for (r of reseauxActifs(); track r.id) {
                   <button type="button" class="puce-choix" role="radio" [attr.aria-checked]="reseauId === r.id"
                           [class.choisi]="reseauId === r.id" (click)="choisirReseau(r.id)">
@@ -87,18 +87,18 @@
 
           <!-- 2. Operation -->
           <section class="etape" [class.faite]="!!typeId">
-            <h3 class="titre-etape"><span class="numero">2</span> Operation</h3>
-            <div class="tuiles-operations" role="radiogroup" aria-label="Operation">
+            <h3 class="titre-etape"><span class="numero">2</span> Opération</h3>
+            <div class="tuiles-operations" role="radiogroup" aria-label="Opération">
               @for (t of typesProposes(s); track t.id) {
                 <button type="button" class="tuile-operation" role="radio" [attr.aria-checked]="typeId === t.id"
                         [class.choisi]="typeId === t.id" [class.entree]="t.effetCash > 0" [class.sortie]="t.effetCash < 0"
                         (click)="choisirType(t.id)">
                   <span class="fleche" aria-hidden="true">{{ t.effetCash > 0 ? '↓' : t.effetCash < 0 ? '↑' : '⇄' }}</span>
                   <span class="libelle">{{ t.libelle }}</span>
-                  <small>{{ t.effetCash > 0 ? 'Le client remet l\'argent' : t.effetCash < 0 ? 'Vous remettez l\'argent' : 'Sans especes' }}</small>
+                  <small>{{ t.effetCash > 0 ? 'Le client remet l\'argent' : t.effetCash < 0 ? 'Vous remettez l\'argent' : 'Sans espèces' }}</small>
                 </button>
               } @empty {
-                <p class="aide">{{ reseauxActifs().length > 1 && !reseauId ? 'Choisissez d\'abord le reseau.' : 'Aucune operation pour ce service.' }}</p>
+                <p class="aide">{{ reseauxActifs().length > 1 && !reseauId ? 'Choisissez d\'abord le réseau.' : 'Aucune opération pour ce service.' }}</p>
               }
             </div>
           </section>
@@ -108,7 +108,7 @@
         <section class="etape" [class.faite]="!!montant">
           <h3 class="titre-etape"><span class="numero">3</span> Montant</h3>
           <label class="saisie-montant" for="tx-montant">
-            <input id="tx-montant" name="montant" type="number" min="1" step="1" inputmode="numeric"
+            <input id="tx-montant" name="montant" appMontant min="1"
                    [(ngModel)]="montant" (ngModelChange)="changerMontant()" placeholder="0" autocomplete="off" />
             <span class="devise">F CFA</span>
           </label>
@@ -122,11 +122,11 @@
         <!-- 4. Client -->
         <section class="etape">
           <h3 class="titre-etape"><span class="numero">4</span> Client
-            <small>{{ estTransfert() ? 'telephone obligatoire, piece d\'identite conseillee pour un transfert' : 'telephone obligatoire' }}</small>
+            <small>{{ estTransfert() ? 'téléphone obligatoire, pièce d\'identité conseillée pour un transfert' : 'téléphone obligatoire' }}</small>
           </h3>
           <div class="grille-formulaire">
             <div class="champ client">
-              <label for="tx-tel">Telephone <span class="requis">*</span></label>
+              <label for="tx-tel">Téléphone</label>
               <input id="tx-tel" name="tel" type="tel" maxlength="30" required [(ngModel)]="clientTelephone"
                      (ngModelChange)="chercherClient($event); recalculer()" autocomplete="off" placeholder="90 00 00 00" />
               @if (suggestions().length) {
@@ -142,27 +142,27 @@
               <input id="tx-nom" name="nom" maxlength="150" [(ngModel)]="clientNom" (ngModelChange)="chercherClient($event)" autocomplete="off" />
             </div>
             <div class="champ">
-              <label for="tx-ref">Reference operateur</label>
-              <input id="tx-ref" name="ref" maxlength="80" [(ngModel)]="referenceOperateur" placeholder="Code recu" />
+              <label for="tx-ref">Référence opérateur</label>
+              <input id="tx-ref" name="ref" maxlength="80" [(ngModel)]="referenceOperateur" placeholder="Code reçu" />
             </div>
             @if (estTransfert() || detailsOuverts) {
               <div class="champ">
-                <label for="tx-piece">Piece</label>
+                <label for="tx-piece">Pièce</label>
                 <select id="tx-piece" name="piece" [(ngModel)]="clientTypePiece">
                   <option value="">—</option>
                   @for (p of pieces; track p) { <option [value]="p">{{ p }}</option> }
                 </select>
               </div>
               <div class="champ">
-                <label for="tx-numero-piece">Numero de piece</label>
+                <label for="tx-numero-piece">Numéro de pièce</label>
                 <input id="tx-numero-piece" name="numeroPiece" maxlength="60" [(ngModel)]="clientNumeroPiece" />
               </div>
             }
             @if (estRecharge()) {
               <div class="champ">
-                <label for="tx-carte">Numero de la carte <span class="requis">*</span></label>
-                <input id="tx-carte" name="carte" maxlength="30" inputmode="numeric" required [(ngModel)]="carte"
-                       placeholder="4 derniers chiffres gardes" />
+                <label for="tx-carte">Numéro de la carte</label>
+                <input id="tx-carte" name="carte" maxlength="30" inputmode="numeric" required pattern="(\D*\d){4,}\D*" [(ngModel)]="carte"
+                       placeholder="4 derniers chiffres gardés" />
               </div>
             }
             @if (detailsOuverts) {
@@ -173,7 +173,7 @@
             }
           </div>
           @if (!detailsOuverts) {
-            <button type="button" class="lien" (click)="detailsOuverts = true">+ Piece d'identite et observations</button>
+            <button type="button" class="lien" (click)="detailsOuverts = true">+ Pièce d'identité et observations</button>
           }
         </section>
       </div>
@@ -182,14 +182,14 @@
       <aside class="ticket">
         <div class="ticket-corps">
           <div class="ticket-entete">
-            <span>RESUME</span>
+            <span>RÉSUMÉ</span>
             @if (clientNom || clientTelephone) { <span class="puce-client">{{ clientNom || clientTelephone }}</span> }
           </div>
           @if (serviceChoisi()) {
             <div class="ticket-operation">
               <app-logo-service [nom]="nomReseau() ?? serviceChoisi()?.nom" [logo]="logoChoisi()" [taille]="38" />
               <div>
-                <strong>{{ typeChoisi()?.libelle ?? 'Operation ?' }}</strong>
+                <strong>{{ typeChoisi()?.libelle ?? 'Opération ?' }}</strong>
                 <span>{{ nomReseau() ?? serviceChoisi()?.nom }}</span>
               </div>
             </div>
@@ -207,7 +207,7 @@
               <span>Commission</span>
               @if (a.commissionModifiable) {
                 <span class="saisie-commission">
-                  <input type="number" min="0" step="1" name="commission" [ngModel]="commission ?? a.commissionProposee"
+                  <input appMontant min="0" name="commission" [ngModel]="commission ?? a.commissionProposee"
                          (ngModelChange)="commission = $event; recalculer()" aria-label="Commission" />
                   <span>F</span>
                 </span>
@@ -216,12 +216,12 @@
               }
             </div>
             <small class="detail">{{ a.baremeLibelle ? a.baremeLibelle + ' · ' : '' }}{{ a.detailCommission }}</small>
-            @if (a.commissionDifferee && a.commission > 0) { <small class="detail">Commission a recevoir de l'operateur (rapprochement).</small> }
-            @if (a.baremeExemple) { <small class="exemple">Bareme d'exemple : a remplacer par le bareme reel.</small> }
+            @if (a.commissionDifferee && a.commission > 0) { <small class="detail">Commission à recevoir de l'opérateur (rapprochement).</small> }
+            @if (a.baremeExemple) { <small class="exemple">Barème d'exemple : à remplacer par le barème réel.</small> }
             @if (commissionModifiee()) {
               <div class="champ">
-                <label for="tx-motif">Motif ({{ a.commissionProposee | number: '1.0-0' }} F proposes) <span class="requis">*</span></label>
-                <input id="tx-motif" name="motif" maxlength="255" [(ngModel)]="motifCommission" />
+                <label for="tx-motif">Motif ({{ a.commissionProposee | number: '1.0-0' }} F proposés)</label>
+                <input id="tx-motif" name="motif" maxlength="255" required [(ngModel)]="motifCommission" />
               </div>
             }
 
@@ -247,7 +247,7 @@
           } @else if (sansReseau() && effetsLocaux().length) {
             <div class="ticket-ligne">
               <span>Commission</span>
-              <strong class="numerique">a l'envoi</strong>
+              <strong class="numerique">à l'envoi</strong>
             </div>
             <div class="ticket-pointilles" aria-hidden="true"></div>
             @for (e of effetsLocaux(); track e.compte) {
@@ -259,16 +259,16 @@
               </div>
             }
           } @else if (!erreurApercu()) {
-            <p class="aide">Choisissez le service, l'operation{{ reseauxActifs().length > 1 ? ', le reseau' : '' }} et le montant : la commission
+            <p class="aide">Choisissez le service, l'opération{{ reseauxActifs().length > 1 ? ', le réseau' : '' }} et le montant : la commission
               et l'effet sur votre caisse s'affichent ici.</p>
           }
         </div>
 
-        <button class="bouton succes valider" type="submit" [disabled]="!peutValider()">
+        <button class="bouton succes valider" type="submit" [disabled]="!peutValider()" (click)="garderOuverte(false)">
           {{ envoi() ? 'Validation...' : (sansReseau() ? 'Garder hors ligne ' : 'Valider ') + ((montant || 0) | number: '1.0-0') + ' F' }} <span aria-hidden="true">✓</span>
         </button>
-        <button class="bouton secondaire" type="button" [disabled]="!peutValider()" (click)="valider(true)"
-                title="Valide et garde la fenetre ouverte pour la transaction suivante">Valider et continuer</button>
+        <button class="bouton secondaire" type="submit" [disabled]="!peutValider()" (click)="garderOuverte(true)"
+                title="Valide et garde la fenêtre ouverte pour la transaction suivante">Valider et continuer</button>
         <button class="bouton secondaire annuler" type="button" (click)="ferme.emit()">Fermer</button>
       </aside>
     </form>

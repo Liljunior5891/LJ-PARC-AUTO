@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ActivatedRoute } from '@angular/router';
 import {
@@ -17,6 +18,7 @@ import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 type Onglet = 'liste' | 'a-valider' | 'suivi' | 'recurrentes';
 
@@ -31,7 +33,7 @@ function moisCourant(): string {
  */
 @Component({
   selector: 'app-depenses-agences',
-  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, Modale, PieceJointe, OngletsInclines, SuiteListe],
   templateUrl: './depenses-agences.html',
   styleUrl: './depenses-agences.scss'
 })
@@ -46,11 +48,11 @@ export class DepensesAgences implements OnInit {
 
   onglet: Onglet = 'liste';
   readonly onglets = computed(() => [
-    { id: 'liste', libelle: 'Depenses', icone: '🧾' },
+    { id: 'liste', libelle: 'Dépenses', icone: '🧾' },
     ...(this.service.peut('DEPENSE_VALIDER')
-      ? [{ id: 'a-valider', libelle: 'A valider' + (this.aValider().length ? ' (' + this.aValider().length + ')' : ''), icone: '⏳' }] : []),
+      ? [{ id: 'a-valider', libelle: 'À valider' + (this.aValider().length ? ' (' + this.aValider().length + ')' : ''), icone: '⏳' }] : []),
     ...(this.service.peut('SOLDES_CONSULTER') ? [{ id: 'suivi', libelle: 'Suivi mensuel', icone: '📊' }] : []),
-    ...(this.caissierSeul ? [] : [{ id: 'recurrentes', libelle: 'Charges recurrentes', icone: '🔁' }])
+    ...(this.caissierSeul ? [] : [{ id: 'recurrentes', libelle: 'Charges récurrentes', icone: '🔁' }])
   ]);
   /** Petite caisse du caissier dans l'agence choisie ; null : aucune ne lui est affectee. */
   readonly petiteCaisse = signal<PetiteCaisseAgence | null>(null);
@@ -138,7 +140,7 @@ export class DepensesAgences implements OnInit {
   chargerListe(): void {
     this.service.depenses({ agenceId: this.agenceId, ...this.filtre }, this.suite.numero()).subscribe({
       next: (p) => this.page.set(cumulerPage(this.page(), p)),
-      error: (e) => this.erreur.set(this.message(e, 'Chargement des depenses impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Chargement des dépenses impossible.'))
     });
   }
 
@@ -148,7 +150,7 @@ export class DepensesAgences implements OnInit {
     }
     this.service.depensesAValider(this.agenceId).subscribe({
       next: (l) => this.aValider.set(l),
-      error: (e) => this.erreur.set(this.message(e, 'Chargement des depenses a valider impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Chargement des dépenses à valider impossible.'))
     });
   }
 
@@ -165,8 +167,8 @@ export class DepensesAgences implements OnInit {
         this.envoiValidation.set(null);
         this.detail.set(null);
         this.succes.set(r.statut === 'VALIDEE'
-          ? `${r.numero} approuvee : ${r.montant.toLocaleString('fr-FR')} F debites de ${r.compteNom ?? 'la caisse'}.`
-          : `${r.numero} visee : elle attend l'approbation de l'administrateur.`);
+          ? `${r.numero} approuvée : ${r.montant.toLocaleString('fr-FR')} F débités de ${r.compteNom ?? 'la caisse'}.`
+          : `${r.numero} visée : elle attend l'approbation de l'administrateur.`);
         this.charger();
         this.chargerAValider();
       },
@@ -192,7 +194,7 @@ export class DepensesAgences implements OnInit {
       next: (r) => {
         this.aRefuser.set(null);
         this.detail.set(null);
-        this.succes.set(`${r.numero} refusee : rien n'a ete debite.`);
+        this.succes.set(`${r.numero} refusée : rien n'a été débité.`);
         this.charger();
         this.chargerAValider();
       },
@@ -269,9 +271,9 @@ export class DepensesAgences implements OnInit {
         const fin = () => {
           this.saisie.set(false);
           this.succes.set(this.enAttente(d)
-            ? `${d.numero} de ${d.montant.toLocaleString('fr-FR')} F envoyee pour validation (${this.libellesStatut[d.statut].toLowerCase()}) : `
-              + `rien n'est debite de ${d.compteNom ?? 'la caisse'} avant l'approbation de l'administrateur.`
-            : `${d.numero} enregistree : ${d.montant.toLocaleString('fr-FR')} F debites de ${d.compteNom ?? 'la caisse'}.`);
+            ? `${d.numero} de ${d.montant.toLocaleString('fr-FR')} F envoyée pour validation (${this.libellesStatut[d.statut].toLowerCase()}) : `
+              + `rien n'est débité de ${d.compteNom ?? 'la caisse'} avant l'approbation de l'administrateur.`
+            : `${d.numero} enregistrée : ${d.montant.toLocaleString('fr-FR')} F débités de ${d.compteNom ?? 'la caisse'}.`);
           this.chargerAValider();
           this.chargerComptes();
           this.charger();
@@ -289,10 +291,10 @@ export class DepensesAgences implements OnInit {
         }
         // Sans connexion : la depense part dans la file (le justificatif se joindra ensuite, en ligne).
         const reference = this.horsLigne.ajouter('DEPENSE', depense,
-          `Depense ${depense.libelle} ${depense.montant.toLocaleString('fr-FR')} F`, cle);
+          `Dépense ${depense.libelle} ${depense.montant.toLocaleString('fr-FR')} F`, cle);
         this.saisie.set(false);
-        this.succes.set(`${reference} : depense gardee hors ligne (${depense.montant.toLocaleString('fr-FR')} F). `
-          + `Elle partira au retour du reseau${this.fichier ? ' ; joignez le justificatif une fois en ligne' : ''}.`);
+        this.succes.set(`${reference} : dépense gardée hors ligne (${depense.montant.toLocaleString('fr-FR')} F). `
+          + `Elle partira au retour du réseau${this.fichier ? ' ; joignez le justificatif une fois en ligne' : ''}.`);
       }
     });
   }
@@ -312,7 +314,7 @@ export class DepensesAgences implements OnInit {
       next: (r) => {
         this.aAnnuler.set(null);
         this.detail.set(null);
-        this.succes.set(`${r.numero} annulee : le montant revient sur ${r.compteNom}.`);
+        this.succes.set(`${r.numero} annulée : le montant revient sur ${r.compteNom}.`);
         this.charger();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Annulation impossible.'))
@@ -369,11 +371,11 @@ export class DepensesAgences implements OnInit {
       next: (g) => {
         const total = g.creees.reduce((s, d) => s + d.montant, 0);
         this.succes.set(g.creees.length
-          ? `${g.creees.length} charge(s) reglee(s) pour ${total.toLocaleString('fr-FR')} F` + (g.dejaReglees.length ? ` ; deja reglees : ${g.dejaReglees.join(', ')}.` : '.')
-          : 'Toutes les charges du mois sont deja reglees : rien n\'a ete ajoute (pas de doublon).');
+          ? `${g.creees.length} charge(s) réglée(s) pour ${total.toLocaleString('fr-FR')} F` + (g.dejaReglees.length ? ` ; déjà réglées : ${g.dejaReglees.join(', ')}.` : '.')
+          : 'Toutes les charges du mois sont déjà réglées : rien n\'a été ajouté (pas de doublon).');
         this.charger();
       },
-      error: (e) => this.erreur.set(this.message(e, 'Generation impossible.'))
+      error: (e) => this.erreur.set(this.message(e, 'Génération impossible.'))
     });
   }
 

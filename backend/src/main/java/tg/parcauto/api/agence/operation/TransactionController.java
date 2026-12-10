@@ -44,7 +44,7 @@ public class TransactionController {
 
     @PostMapping("/apercu")
     @PreAuthorize("@droitsAgence.a('TRANSACTION_SAISIR')")
-    @Operation(summary = "Effet de la transaction sur les comptes, commission proposee et doublon, sans rien enregistrer")
+    @Operation(summary = "Effet de la transaction sur les comptes, commission proposée et doublon, sans rien enregistrer")
     public TransactionService.Apercu apercu(@Valid @RequestBody TransactionService.Saisie saisie) {
         return service.apercu(saisie);
     }
@@ -52,7 +52,7 @@ public class TransactionController {
     @PostMapping
     @PreAuthorize("@droitsAgence.a('TRANSACTION_SAISIR')")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Valide une transaction : ecriture au registre (cash, virtuel, commission)")
+    @Operation(summary = "Valide une transaction : écriture au registre (cash, virtuel, commission)")
     public TransactionService.TransactionDto enregistrer(@Valid @RequestBody TransactionService.Saisie saisie,
                                                          @org.springframework.web.bind.annotation.RequestHeader(
                                                                  value = "X-Cle-Operation", required = false) String cle,
@@ -67,7 +67,7 @@ public class TransactionController {
 
     @PostMapping("/{id}/annulation")
     @PreAuthorize("@droitsAgence.a('TRANSACTION_ANNULER')")
-    @Operation(summary = "Annule une transaction validee par l'ecriture inverse, avec motif")
+    @Operation(summary = "Annule une transaction validée par l'écriture inverse, avec motif")
     public TransactionService.TransactionDto annuler(@PathVariable Long id, @Valid @RequestBody Annulation annulation,
                                                      @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.annuler(id, annulation.motif(), principal);
@@ -93,7 +93,7 @@ public class TransactionController {
     }
 
     @GetMapping("/resume")
-    @Operation(summary = "Nombre, volume et commissions des transactions validees qui repondent aux filtres")
+    @Operation(summary = "Nombre, volume et commissions des transactions validées qui répondent aux filtres")
     public TransactionService.Resume resume(
             @RequestParam(required = false) Long agenceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -111,14 +111,14 @@ public class TransactionController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Detail d'une transaction")
+    @Operation(summary = "Détail d'une transaction")
     public TransactionService.TransactionDto detail(@PathVariable Long id) {
         return service.detail(id);
     }
 
     @GetMapping("/clients")
     @PreAuthorize("@droitsAgence.a('TRANSACTION_SAISIR')")
-    @Operation(summary = "Fiches clients dont le telephone ou le nom contient le texte")
+    @Operation(summary = "Fiches clients dont le téléphone ou le nom contient le texte")
     public List<TransactionService.ClientDto> clients(@RequestParam String q) {
         return service.clients(q);
     }

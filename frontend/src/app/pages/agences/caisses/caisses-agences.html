@@ -1,8 +1,8 @@
 <div class="entete-page">
   <div>
     <h1>Caisses des caissiers</h1>
-    <p class="sous-titre">Ouvrez la caisse de chaque caissier avec son fond, pris sur la caisse generale. Le caissier compte son tiroir et
-      soumet sa fermeture ; vous validez (l'argent revient a la caisse generale) ou rejetez pour qu'il recompte.</p>
+    <p class="sous-titre">Ouvrez la caisse de chaque caissier avec son fond, pris sur la caisse générale. Le caissier compte son tiroir et
+      soumet sa fermeture ; vous validez (l'argent revient à la caisse générale) ou rejetez pour qu'il recompte.</p>
   </div>
   @if (agences().length > 1) {
     <div class="choix-agence-entete">
@@ -21,7 +21,7 @@
     <div class="carte-apercu bleu">
       <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /></svg></span>
       <span class="textes">
-        <span class="libelle">Caisse generale de {{ e.agenceNom }}</span>
+        <span class="libelle">Caisse générale de {{ e.agenceNom }}</span>
         <strong>{{ e.caisseGenerale | number: '1.0-0' }}<em> F</em></strong>
         <small>Les fonds de caisse en sortent, les remises y reviennent</small>
       </span>
@@ -41,14 +41,14 @@
         </header>
         @if (c.session; as s) {
           @if (s.statut === 'SOUMISE') {
-            <span class="etat a-valider">⏳ Comptage soumis le {{ s.soumiseLe | date: 'dd/MM HH:mm' }} : a valider</span>
+            <span class="etat a-valider">⏳ Comptage soumis le {{ s.soumiseLe | date: 'dd/MM HH:mm' }} : à valider</span>
           } @else {
             <span class="etat ouverte">● Ouverte depuis {{ s.ouverteLe | date: 'dd/MM HH:mm' }} par {{ s.ouverteParNom }}</span>
           }
           <dl class="chiffres">
             <dt>Fond</dt><dd>{{ s.fondInitial | number: '1.0-0' }}</dd>
-            <dt>Encaisse</dt><dd class="plus">+{{ s.encaisse | number: '1.0-0' }}</dd>
-            <dt>Decaisse</dt><dd class="moins">−{{ s.decaisse | number: '1.0-0' }}</dd>
+            <dt>Encaissé</dt><dd class="plus">+{{ s.encaisse | number: '1.0-0' }}</dd>
+            <dt>Décaissé</dt><dd class="moins">−{{ s.decaisse | number: '1.0-0' }}</dd>
             @if (s.autresMouvements) { <dt>Autres mouvements</dt><dd>{{ s.autresMouvements > 0 ? '+' : '' }}{{ s.autresMouvements | number: '1.0-0' }}</dd> }
             <dt class="total">En caisse</dt><dd class="total">{{ s.soldeCaisse | number: '1.0-0' }} F</dd>
           </dl>
@@ -57,7 +57,7 @@
             <div class="comptage-soumis" [class.juste]="!s.ecartSoumis">
               Compte par le caissier : <strong>{{ s.montantSoumis | number: '1.0-0' }} F</strong>
               @if (s.ecartSoumis) {
-                · ecart <strong>{{ s.ecartSoumis > 0 ? '+' : '' }}{{ s.ecartSoumis | number: '1.0-0' }} F</strong>
+                · écart <strong>{{ s.ecartSoumis > 0 ? '+' : '' }}{{ s.ecartSoumis | number: '1.0-0' }} F</strong>
                 @if (s.justificationSoumise) { <br /><em>« {{ s.justificationSoumise }} »</em> }
               } @else { · caisse juste }
             </div>
@@ -66,7 +66,7 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                 <span>Rejeter</span>
               </button>
-              <button type="button" class="action vert" (click)="demanderFermeture(s)" title="Verifier le tiroir et valider la remise">
+              <button type="button" class="action vert" (click)="demanderFermeture(s)" title="Vérifier le tiroir et valider la remise">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
                 <span>Valider</span>
               </button>
@@ -82,9 +82,9 @@
         } @else if (c.ailleurs) {
           <span class="etat">{{ c.ailleurs }}</span>
         } @else {
-          <span class="etat fermee">Fermee : aucune transaction possible pour ce caissier</span>
+          <span class="etat fermee">Fermée : aucune transaction possible pour ce caissier</span>
           <footer class="actions-caisse actions-carte">
-            <button type="button" class="action vert" [disabled]="!c.actif" (click)="demanderOuverture(c)" title="Ouvrir la caisse (fond pris sur la caisse generale)">
+            <button type="button" class="action vert" [disabled]="!c.actif" (click)="demanderOuverture(c)" title="Ouvrir la caisse (fond pris sur la caisse générale)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2" /><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7" /></svg>
               <span>Ouvrir la caisse</span>
             </button>
@@ -92,7 +92,7 @@
         }
       </article>
     } @empty {
-      <div class="carte vide">Aucun caissier rattache a cette agence : rattachez-les depuis l'ecran Agences.</div>
+      <div class="carte vide">Aucun caissier rattaché à cette agence : rattachez-les depuis l'écran Agences.</div>
     }
   </div>
 
@@ -103,8 +103,8 @@
         <table class="tableau">
           <thead>
             <tr>
-              <th>Numero</th><th>Caissier</th><th>Ouverture</th><th>Fermeture</th>
-              <th class="montant">Fond</th><th class="montant">Attendu</th><th class="montant">Compte</th><th class="montant">Ecart</th>
+              <th>Numéro</th><th>Caissier</th><th>Ouverture</th><th>Fermeture</th>
+              <th class="montant">Fond</th><th class="montant">Attendu</th><th class="montant">Compte</th><th class="montant">Écart</th>
             </tr>
           </thead>
           <tbody>
@@ -113,7 +113,7 @@
                 <td>{{ s.numero }}</td>
                 <td>{{ s.caissierNom }}</td>
                 <td>{{ s.ouverteLe | date: 'dd/MM HH:mm' }}</td>
-                <td>{{ s.fermeeLe ? (s.fermeeLe | date: 'dd/MM HH:mm') : s.statut === 'SOUMISE' ? 'a valider' : 'ouverte' }}</td>
+                <td>{{ s.fermeeLe ? (s.fermeeLe | date: 'dd/MM HH:mm') : s.statut === 'SOUMISE' ? 'à valider' : 'ouverte' }}</td>
                 <td class="montant numerique">{{ s.fondInitial | number: '1.0-0' }}</td>
                 <td class="montant numerique">{{ (s.montantTheorique ?? s.soldeCaisse) | number: '1.0-0' }}</td>
                 <td class="montant numerique">{{ s.montantCompte != null ? (s.montantCompte | number: '1.0-0') : '—' }}</td>
@@ -134,7 +134,7 @@
 
 @if (aOuvrir(); as c) {
   <app-modale [titre]="'Ouvrir la caisse de ' + c.nomComplet" largeur="720px" [erreur]="erreurModale()" (ferme)="aOuvrir.set(null)">
-    <p class="aide">Comptez le fond remis au caissier : il sort de la caisse generale ({{ etat()?.caisseGenerale | number: '1.0-0' }} F disponibles)
+    <p class="aide">Comptez le fond remis au caissier : il sort de la caisse générale ({{ etat()?.caisseGenerale | number: '1.0-0' }} F disponibles)
       et entre dans sa caisse. Un fond nul est possible.</p>
     <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
     <div class="actions-formulaire">
@@ -148,33 +148,35 @@
   <app-modale [titre]="(s.statut === 'SOUMISE' ? 'Valider la caisse de ' : 'Fermer la caisse de ') + s.caissierNom" [sousTitre]="s.numero"
               largeur="760px" [erreur]="erreurModale()" (ferme)="aFermer.set(null)">
     @if (s.statut === 'SOUMISE') {
-      <p class="aide">Comptage du caissier repris ci-dessous ({{ s.montantSoumis | number: '1.0-0' }} F) : verifiez le tiroir et corrigez
-        {{ parBillettage() ? 'les quantites' : 'le montant' }} si besoin avant de valider.</p>
+      <p class="aide">Comptage du caissier repris ci-dessous ({{ s.montantSoumis | number: '1.0-0' }} F) : vérifiez le tiroir et corrigez
+        {{ parBillettage() ? 'les quantités' : 'le montant' }} si besoin avant de valider.</p>
     }
     <div class="attendu">
       <span>Fond {{ s.fondInitial | number: '1.0-0' }}</span>
-      <span>+ encaisse {{ s.encaisse | number: '1.0-0' }}</span>
-      <span>− decaisse {{ s.decaisse | number: '1.0-0' }}</span>
+      <span>+ encaissé {{ s.encaisse | number: '1.0-0' }}</span>
+      <span>− décaissé {{ s.decaisse | number: '1.0-0' }}</span>
       @if (s.autresMouvements) { <span>{{ s.autresMouvements > 0 ? '+' : '−' }} autres {{ (s.autresMouvements < 0 ? -s.autresMouvements : s.autresMouvements) | number: '1.0-0' }}</span> }
       <strong>= attendu {{ s.soldeCaisse | number: '1.0-0' }} F</strong>
     </div>
+    <form appValider (valider)="fermer()">
     <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
     <div class="ecart" [class.nul]="ecart() === 0" [class.negatif]="ecart() < 0">
-      Ecart : <strong>{{ ecart() > 0 ? '+' : '' }}{{ ecart() | number: '1.0-0' }} F</strong>
+      Écart : <strong>{{ ecart() > 0 ? '+' : '' }}{{ ecart() | number: '1.0-0' }} F</strong>
       {{ ecart() === 0 ? '(la caisse est juste)' : ecart() < 0 ? '(il manque de l\'argent)' : '(il y a trop d\'argent)' }}
     </div>
     @if (ecart() !== 0) {
       <div class="champ">
-        <label for="justif">Justification de l'ecart <span class="requis">*</span></label>
-        <input id="justif" maxlength="1000" [(ngModel)]="justification" placeholder="Ex. Erreur de monnaie rendue" />
+        <label for="justif">Justification de l'écart</label>
+        <input id="justif" name="justification" required maxlength="1000" [(ngModel)]="justification" placeholder="Ex. Erreur de monnaie rendue" />
       </div>
     }
     <div class="actions-formulaire">
       <button class="bouton secondaire annuler" type="button" (click)="aFermer.set(null)">Annuler</button>
-      <button class="bouton" [class.danger]="s.statut !== 'SOUMISE'" type="button" [disabled]="ecart() !== 0 && !justification.trim()" (click)="fermer()">
+      <button class="bouton" [class.danger]="s.statut !== 'SOUMISE'" type="submit">
         {{ s.statut === 'SOUMISE' ? 'Valider et recevoir' : 'Fermer et remettre' }} {{ totalCompte() | number: '1.0-0' }} F
       </button>
     </div>
+    </form>
   </app-modale>
 }
 
@@ -182,12 +184,12 @@
   <app-modale [titre]="s.numero + ' - ' + s.caissierNom" largeur="600px" (ferme)="detail.set(null)">
     <dl class="fiche">
       <dt>Ouverture</dt><dd>{{ s.ouverteLe | date: 'dd/MM/yyyy HH:mm' }} par {{ s.ouverteParNom }}, fond {{ s.fondInitial | number: '1.0-0' }} F</dd>
-      <dt>Transactions</dt><dd>{{ s.nombreTransactions }} · encaisse {{ s.encaisse | number: '1.0-0' }} F · decaisse {{ s.decaisse | number: '1.0-0' }} F</dd>
+      <dt>Transactions</dt><dd>{{ s.nombreTransactions }} · encaissé {{ s.encaisse | number: '1.0-0' }} F · décaissé {{ s.decaisse | number: '1.0-0' }} F</dd>
       <dt>Commissions</dt><dd>{{ s.commissions | number: '1.0-0' }} F</dd>
       @if (s.soumiseLe) {
         <dt>Compte par le caissier</dt>
         <dd>{{ s.montantSoumis | number: '1.0-0' }} F le {{ s.soumiseLe | date: 'dd/MM/yyyy HH:mm' }}
-          @if (s.ecartSoumis) { (ecart {{ s.ecartSoumis | number: '1.0-0' }} F@if (s.justificationSoumise) { — {{ s.justificationSoumise }} }) }</dd>
+          @if (s.ecartSoumis) { (écart {{ s.ecartSoumis | number: '1.0-0' }} F@if (s.justificationSoumise) { — {{ s.justificationSoumise }} }) }</dd>
       }
       @if (s.motifRejet) {
         <dt>Dernier rejet</dt><dd>{{ s.rejeteeLe | date: 'dd/MM/yyyy HH:mm' }} par {{ s.rejeteeParNom }} : {{ s.motifRejet }}</dd>
@@ -195,7 +197,7 @@
       @if (s.fermeeLe) {
         <dt>Fermeture</dt><dd>{{ s.fermeeLe | date: 'dd/MM/yyyy HH:mm' }} par {{ s.fermeeParNom }}</dd>
         <dt>Attendu / compte</dt><dd>{{ s.montantTheorique | number: '1.0-0' }} F / {{ s.montantCompte | number: '1.0-0' }} F</dd>
-        <dt>Ecart</dt><dd>{{ s.ecart | number: '1.0-0' }} F @if (s.justification) { — {{ s.justification }} }</dd>
+        <dt>Écart</dt><dd>{{ s.ecart | number: '1.0-0' }} F @if (s.justification) { — {{ s.justification }} }</dd>
         <dt>Billettage</dt>
         <dd>@for (l of s.billettageFermeture; track l.valeur) { <span class="coupure">{{ l.quantite }} × {{ l.valeur | number: '1.0-0' }}</span> }</dd>
       }
@@ -207,13 +209,15 @@
   <app-modale [titre]="'Rejeter le comptage de ' + s.caissierNom" [sousTitre]="s.numero" largeur="480px" [erreur]="erreurModale()"
               (ferme)="aRejeter.set(null)">
     <p class="aide">La caisse est rouverte au caissier : il voit votre motif et recompte son tiroir.</p>
+    <form appValider (valider)="rejeter()">
     <div class="champ">
-      <label for="motif-rejet">Motif <span class="requis">*</span></label>
-      <input id="motif-rejet" maxlength="500" [(ngModel)]="motifRejet" placeholder="Ex. Il manque un billet de 5 000 F au recomptage" />
+      <label for="motif-rejet">Motif</label>
+      <input id="motif-rejet" name="motifRejet" required maxlength="500" [(ngModel)]="motifRejet" placeholder="Ex. Il manque un billet de 5 000 F au recomptage" />
     </div>
     <div class="actions-formulaire">
       <button class="bouton secondaire annuler" type="button" (click)="aRejeter.set(null)">Annuler</button>
-      <button class="bouton danger" type="button" [disabled]="!motifRejet.trim()" (click)="rejeter()">Rejeter le comptage</button>
+      <button class="bouton danger" type="submit">Rejeter le comptage</button>
     </div>
+    </form>
   </app-modale>
 }

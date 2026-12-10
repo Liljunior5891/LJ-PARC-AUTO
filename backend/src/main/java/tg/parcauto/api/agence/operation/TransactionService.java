@@ -178,15 +178,15 @@ public class TransactionService {
         // Une recharge de carte se rattache toujours a la carte rechargee.
         if (plan.type.getCompteVirtuel() == TypeOperation.CompteVirtuel.RECHARGE
                 && (s.carte() == null || s.carte().replaceAll("\\D", "").length() < 4)) {
-            throw new BusinessException("Saisissez le numero de la carte rechargee (au moins ses 4 derniers chiffres)");
+            throw new BusinessException("Saisissez le numéro de la carte rechargée (au moins ses 4 derniers chiffres)");
         }
         if (plan.doublon != null && !s.confirmerDoublon()) {
             throw new BusinessException("Doublon possible : " + plan.doublon.texte() + ". Confirmez pour enregistrer quand meme.");
         }
         boolean modifiee = plan.commissionRetenue != plan.commission.commission();
         if (modifiee && (s.motifCommission() == null || s.motifCommission().isBlank())) {
-            throw new BusinessException("Indiquez pourquoi la commission proposee (" + RegistreService.francs(plan.commission.commission())
-                    + ") est modifiee");
+            throw new BusinessException("Indiquez pourquoi la commission proposée (" + RegistreService.francs(plan.commission.commission())
+                    + ") est modifiée");
         }
 
         Instant maintenant = Instant.now();
@@ -234,8 +234,8 @@ public class TransactionService {
 
         if (modifiee) {
             audit.tracer(plan.agence.getId(), "COMMISSION_MODIFIEE", "TRANSACTION", t.getId(),
-                    "Commission de " + t.getReference() + " modifiee : " + RegistreService.francs(t.getCommissionProposee())
-                            + " proposes, " + RegistreService.francs(t.getCommission()) + " retenus (" + t.getMotifCommission() + ")",
+                    "Commission de " + t.getReference() + " modifiée : " + RegistreService.francs(t.getCommissionProposee())
+                            + " proposés, " + RegistreService.francs(t.getCommission()) + " retenus (" + t.getMotifCommission() + ")",
                     t.getCommissionProposee(), t.getCommission());
         }
         return versDto(t, Contexte.charger(this));
@@ -246,7 +246,7 @@ public class TransactionService {
         TransactionAgence t = charger(id);
         perimetre.exiger(t.getAgenceId());
         if (t.getStatut() != TransactionAgence.Statut.VALIDEE) {
-            throw new BusinessException("La transaction " + t.getReference() + " est deja annulee");
+            throw new BusinessException("La transaction " + t.getReference() + " est déjà annulée");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -254,7 +254,7 @@ public class TransactionService {
         verrou.exigerOuverte(t.getAgenceId(), t.getJournee(), "l'annulation de " + t.getReference());
         sessions.exigerSessionOuverte(t.getSessionId(), "l'annulation de " + t.getReference());
         if (t.getVersementId() != null) {
-            throw new BusinessException("La commission de " + t.getReference() + " est deja rapprochee d'un versement de l'operateur :"
+            throw new BusinessException("La commission de " + t.getReference() + " est déjà rapprochée d'un versement de l'opérateur :"
                     + " annulez d'abord ce versement");
         }
         Ecriture inverse = registre.contrePasser(t.getEcritureId(), motif.trim());
@@ -264,7 +264,7 @@ public class TransactionService {
         t.setAnnuleeParId(auteur.getId());
         t.setAnnuleeParNom(auteur.getNomComplet());
         t.setMotifAnnulation(motif.trim());
-        audit.tracer(t.getAgenceId(), "ANNULATION", "TRANSACTION", t.getId(), "Transaction " + t.getReference() + " annulee ("
+        audit.tracer(t.getAgenceId(), "ANNULATION", "TRANSACTION", t.getId(), "Transaction " + t.getReference() + " annulée ("
                 + motif.trim() + ")", "VALIDEE", "ANNULEE");
         return versDto(t, Contexte.charger(this));
     }
@@ -302,7 +302,7 @@ public class TransactionService {
         TransactionAgence t = charger(id);
         perimetre.exiger(t.getAgenceId());
         if (!droits.courants().contains(PermissionAgence.HISTORIQUE_COMPLET) && !t.getCaissierId().equals(moi())) {
-            throw new org.springframework.security.access.AccessDeniedException("Cette transaction a ete saisie par un autre caissier");
+            throw new org.springframework.security.access.AccessDeniedException("Cette transaction a été saisie par un autre caissier");
         }
         return versDto(t, Contexte.charger(this));
     }
@@ -342,39 +342,39 @@ public class TransactionService {
         Plan p = new Plan();
         p.agence = perimetre.exiger(s.agenceId());
         if (!p.agence.isActif()) {
-            throw new BusinessException("L'agence " + p.agence.getNom() + " est fermee");
+            throw new BusinessException("L'agence " + p.agence.getNom() + " est fermée");
         }
         p.service = services.findById(s.serviceId()).orElseThrow(() -> ResourceNotFoundException.of("Service", s.serviceId()));
         if (!p.service.isActif()) {
-            throw new BusinessException("Le service " + p.service.getNom() + " est desactive");
+            throw new BusinessException("Le service " + p.service.getNom() + " est désactivé");
         }
         p.type = types.findById(s.typeOperationId())
-                .orElseThrow(() -> ResourceNotFoundException.of("Type d'operation", s.typeOperationId()));
+                .orElseThrow(() -> ResourceNotFoundException.of("Type d'opération", s.typeOperationId()));
         if (!p.type.getService().getId().equals(p.service.getId())) {
-            throw new BusinessException("L'operation " + p.type.getLibelle() + " n'appartient pas au service " + p.service.getNom());
+            throw new BusinessException("L'opération " + p.type.getLibelle() + " n'appartient pas au service " + p.service.getNom());
         }
         if (!p.type.isActif()) {
-            throw new BusinessException("L'operation " + p.type.getLibelle() + " est desactivee");
+            throw new BusinessException("L'opération " + p.type.getLibelle() + " est désactivée");
         }
         if (p.type.getNature() == TypeOperation.Nature.VENTE_CARTE) {
-            throw new BusinessException("La vente de cartes se fait depuis l'ecran des cartes prepayees (gestion du stock)");
+            throw new BusinessException("La vente de cartes se fait depuis l'écran des cartes prépayées (gestion du stock)");
         }
         List<Reseau> reseauxActifs = reseaux.findAllByOrderByOrdreAscNomAsc().stream()
                 .filter(r -> r.getService().getId().equals(p.service.getId()) && r.isActif()).toList();
         if (s.reseauId() != null) {
             p.reseau = reseauxActifs.stream().filter(r -> r.getId().equals(s.reseauId())).findFirst()
-                    .orElseThrow(() -> new BusinessException("Ce reseau n'est pas propose pour " + p.service.getNom()));
+                    .orElseThrow(() -> new BusinessException("Ce réseau n'est pas proposé pour " + p.service.getNom()));
         } else if (!reseauxActifs.isEmpty()) {
-            throw new BusinessException("Choisissez le reseau (" + reseauxActifs.stream().map(Reseau::getNom)
+            throw new BusinessException("Choisissez le réseau (" + reseauxActifs.stream().map(Reseau::getNom)
                     .collect(Collectors.joining(", ")) + ")");
         }
         if (p.type.getReseau() != null && (p.reseau == null || !p.type.getReseau().getId().equals(p.reseau.getId()))) {
-            throw new BusinessException("L'operation " + p.type.getLibelle() + " est propre au reseau " + p.type.getReseau().getNom());
+            throw new BusinessException("L'opération " + p.type.getLibelle() + " est propre au réseau " + p.type.getReseau().getNom());
         }
         long montant = s.montant();
         ReglageAgence reglage = reglages.findFirstByOrderByIdAsc().orElseGet(ReglageAgence::new);
         if (montant > reglage.getMontantMaxTransaction()) {
-            p.blocages.add("Le montant depasse le maximum autorise par transaction ("
+            p.blocages.add("Le montant dépasse le maximum autorisé par transaction ("
                     + RegistreService.francs(reglage.getMontantMaxTransaction()) + ")");
         }
 
@@ -386,7 +386,7 @@ public class TransactionService {
             droits.exiger(PermissionAgence.COMMISSION_MODIFIER);
             // Commission modifiee bornee : au plus le montant de l'operation (et au moins zero).
             if (s.commission() < 0 || s.commission() > montant) {
-                throw new BusinessException("La commission ne peut pas depasser le montant de l'operation");
+                throw new BusinessException("La commission ne peut pas dépasser le montant de l'opération");
             }
             p.commissionRetenue = s.commission();
         }
@@ -403,7 +403,7 @@ public class TransactionService {
         } else if (caissierSeul()) {
             throw new BusinessException(sessions.motifSansCaisse(p.agence.getId(), p.agence.getNom(), moi));
         } else {
-            p.caisse = trouver(liste, TypeCompte.CAISSE_GENERALE, null, "la caisse generale");
+            p.caisse = trouver(liste, TypeCompte.CAISSE_GENERALE, null, "la caisse générale");
         }
         if (p.type.getEffetCash() != 0) {
             ajouter(p, p.caisse, "Cash", montant * p.type.getEffetCash());
@@ -431,7 +431,7 @@ public class TransactionService {
                     .filter(t -> Objects.equals(t.getClientTelephone(), tel))
                     .findFirst()
                     .ifPresent(t -> p.doublon = new Doublon(t.getId(), t.getReference(), t.getDateOperation(), t.getCaissierNom(),
-                            "la transaction " + t.getReference() + " identique a ete saisie le " + HEURE.format(t.getDateOperation())
+                            "la transaction " + t.getReference() + " identique a été saisie le " + HEURE.format(t.getDateOperation())
                                     + " par " + t.getCaissierNom()));
         }
         return p;

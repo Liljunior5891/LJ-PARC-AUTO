@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { AttenteOperateur, CommissionAttente, CompteAgence, VersementCommission, ServiceFinancier } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
 import { AgencesService } from '../../../core/services/agences.service';
@@ -9,7 +10,7 @@ import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
-import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { ChampMontant } from '../../../shared/champ-montant';
 
 /**
  * Rapprochement des commissions : pour chaque operateur, les commissions
@@ -19,7 +20,7 @@ import { SaisieNombre } from '../../../shared/saisie-nombre';
  */
 @Component({
   selector: 'app-rapprochement',
-  imports: [SaisieNombre, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, LogoService, Modale, SuiteListe],
+  imports: [...VALIDATION_FORMULAIRE, ChampMontant, FiltrePeriode, DatePipe, DecimalPipe, FormsModule, LogoService, Modale, SuiteListe],
   templateUrl: './rapprochement.html',
   styleUrl: './rapprochement.scss'
 })
@@ -201,8 +202,8 @@ export class RapprochementCommissions implements OnInit {
     }).subscribe({
       next: (v) => {
         this.saisie.set(null);
-        this.succes.set(`${v.reference} : ${v.nombreCommissions} commission(s) ${v.service} rapprochee(s), attendu ${v.montantAttendu.toLocaleString('fr-FR')} F, `
-          + `verse ${v.montantVerse.toLocaleString('fr-FR')} F` + (v.ecart ? `, ecart ${v.ecart > 0 ? '+' : ''}${v.ecart.toLocaleString('fr-FR')} F.` : ', sans ecart.'));
+        this.succes.set(`${v.reference} : ${v.nombreCommissions} commission(s) ${v.service} rapprochée(s), attendu ${v.montantAttendu.toLocaleString('fr-FR')} F, `
+          + `versé ${v.montantVerse.toLocaleString('fr-FR')} F` + (v.ecart ? `, écart ${v.ecart > 0 ? '+' : ''}${v.ecart.toLocaleString('fr-FR')} F.` : ', sans écart.'));
         this.chargerTout();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Enregistrement impossible.'))
@@ -223,7 +224,7 @@ export class RapprochementCommissions implements OnInit {
     this.service.annulerVersement(v.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
-        this.succes.set(`${r.reference} annule : ${r.nombreCommissions} commission(s) de nouveau en attente.`);
+        this.succes.set(`${r.reference} annulé : ${r.nombreCommissions} commission(s) de nouveau en attente.`);
         this.chargerTout();
       },
       error: (e) => this.erreurModale.set(this.message(e, 'Annulation impossible.'))

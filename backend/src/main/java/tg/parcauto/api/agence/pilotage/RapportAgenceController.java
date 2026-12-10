@@ -47,7 +47,7 @@ public class RapportAgenceController {
     }
 
     @GetMapping("/rapports/{type}")
-    @Operation(summary = "Rapport sur une periode de journees de caisse (le mois en cours par defaut)")
+    @Operation(summary = "Rapport sur une période de journées de caisse (le mois en cours par défaut)")
     public Rapport rapport(@PathVariable RapportAgenceService.Type type, @RequestParam(required = false) Long agenceId,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
@@ -57,7 +57,7 @@ public class RapportAgenceController {
 
     @GetMapping("/rapports/{type}/export")
     @org.springframework.transaction.annotation.Transactional
-    @Operation(summary = "Export du rapport en Excel (xlsx), PDF ou CSV, avec les memes droits que l'ecran")
+    @Operation(summary = "Export du rapport en Excel (xlsx), PDF ou CSV, avec les mêmes droits que l'écran")
     public ResponseEntity<byte[]> exporter(@PathVariable RapportAgenceService.Type type, @RequestParam(required = false) Long agenceId,
                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
@@ -90,7 +90,7 @@ public class RapportAgenceController {
     }
 
     @GetMapping("/alertes")
-    @Operation(summary = "Alertes des agences visibles : seuils, ecarts, doublons, stock, echeances, clotures")
+    @Operation(summary = "Alertes des agences visibles : seuils, écarts, doublons, stock, échéances, clôtures")
     public List<AlerteAgenceService.Alerte> alertes(@RequestParam(required = false) Long agenceId) {
         return alertes.alertes(agenceId);
     }

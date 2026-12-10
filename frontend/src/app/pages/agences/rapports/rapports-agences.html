@@ -1,8 +1,8 @@
 <div class="entete-page">
   <div>
     <h1>Rapports</h1>
-    <p class="sous-titre">Choisissez un rapport et une periode : il s'affiche ici et s'exporte a l'identique en Excel, PDF ou CSV, avec
-      l'agence, la periode et la date de generation.</p>
+    <p class="sous-titre">Choisissez un rapport et une période : il s'affiche ici et s'exporte à l'identique en Excel, PDF ou CSV, avec
+      l'agence, la période et la date de génération.</p>
   </div>
 </div>
 
@@ -13,7 +13,7 @@
     <h2>Rapports des agences</h2>
     @for (r of catalogue(); track r.code) {
       <button type="button" [class.actif]="type === r.code" [disabled]="!r.autorise" (click)="choisir(r.code)"
-              [title]="r.autorise ? r.description : 'Reserve aux profils ayant les rapports financiers complets'">{{ r.titre }}</button>
+              [title]="r.autorise ? r.description : 'Réservé aux profils ayant les rapports financiers complets'">{{ r.titre }}</button>
     }
   </nav>
 
@@ -26,17 +26,17 @@
     </div>
     <div class="carte barre-rapport">
       <div class="choix-periode">
-        <select [(ngModel)]="periodicite" (ngModelChange)="changerPeriodicite()" aria-label="Periode">
+        <select [(ngModel)]="periodicite" (ngModelChange)="changerPeriodicite()" aria-label="Période">
           <option value="JOUR">Aujourd'hui</option>
           <option value="SEMAINE">Cette semaine</option>
           <option value="MOIS">Ce mois</option>
-          <option value="ANNEE">Cette annee</option>
+          <option value="ANNEE">Cette année</option>
           <option value="LIBRE">Entre deux dates...</option>
         </select>
       </div>
       <div class="dates" [class.invalides]="du > au">
         <span>Du</span>
-        <input type="date" class="champ-ligne" [max]="au" [(ngModel)]="du" (change)="periodicite = 'LIBRE'; charger()" aria-label="Date de debut" />
+        <input type="date" class="champ-ligne" [max]="au" [(ngModel)]="du" (change)="periodicite = 'LIBRE'; charger()" aria-label="Date de début" />
         <span>au</span>
         <input type="date" class="champ-ligne" [min]="du" [(ngModel)]="au" (change)="periodicite = 'LIBRE'; charger()" aria-label="Date de fin" />
       </div>
@@ -85,7 +85,7 @@
             @for (l of r.lignes; track $index) {
               <tr>@for (c of r.colonnes; track c.cle) { <td [class.montant]="numerique(c.format)" [class.numerique]="numerique(c.format)">{{ texte(l[c.cle], c.format) }}</td> }</tr>
             } @empty {
-              <tr><td [attr.colspan]="r.colonnes.length"><div class="message vide">Aucune donnee sur cette periode.</div></td></tr>
+              <tr><td [attr.colspan]="r.colonnes.length"><div class="message vide">Aucune donnée sur cette période.</div></td></tr>
             }
           </tbody>
           @if (r.lignes.length && (r.totaux | keyvalue).length) {

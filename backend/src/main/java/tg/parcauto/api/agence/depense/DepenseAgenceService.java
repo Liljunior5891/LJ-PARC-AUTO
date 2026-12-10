@@ -64,7 +64,7 @@ import java.util.stream.Collectors;
 public class DepenseAgenceService {
 
     /** Categories du cahier des charges, posees a la premiere utilisation. */
-    private static final List<String> CATEGORIES = List.of("Loyer", "Eau", "Electricite", "Transport", "Internet", "Salaires",
+    private static final List<String> CATEGORIES = List.of("Loyer", "Eau", "Électricité", "Transport", "Internet", "Salaires",
             "Fournitures", "Maintenance", "Frais bancaires", "Frais financiers", "Autres charges");
 
     private final DepenseAgenceRepository repository;
@@ -155,10 +155,10 @@ public class DepenseAgenceService {
     public CategorieDto enregistrerCategorie(Long id, CategorieRequete r) {
         String nom = r.nom().trim();
         if (id == null ? categories.existsByNomIgnoreCase(nom) : categories.existsByNomIgnoreCaseAndIdNot(nom, id)) {
-            throw new BusinessException("La categorie " + nom + " existe deja");
+            throw new BusinessException("La catégorie " + nom + " existe déjà");
         }
         CategorieDepenseAgence c = id == null ? new CategorieDepenseAgence()
-                : categories.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Categorie", id));
+                : categories.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Catégorie", id));
         c.setNom(nom);
         if (r.ordre() != null) {
             c.setOrdre(r.ordre());
@@ -177,12 +177,12 @@ public class DepenseAgenceService {
     public DepenseDto creer(Requete r, UtilisateurPrincipal auteur) {
         Agence agence = perimetre.exiger(r.agenceId());
         CategorieDepenseAgence categorie = categories.findById(r.categorieId())
-                .orElseThrow(() -> ResourceNotFoundException.of("Categorie", r.categorieId()));
+                .orElseThrow(() -> ResourceNotFoundException.of("Catégorie", r.categorieId()));
         if (!categorie.isActif()) {
-            throw new BusinessException("La categorie " + categorie.getNom() + " est desactivee");
+            throw new BusinessException("La catégorie " + categorie.getNom() + " est désactivée");
         }
         if (r.recurrenteId() != null && caissierSeul()) {
-            throw new BusinessException("Les charges recurrentes (loyer, electricite...) sont reglees par le superviseur ou l'administrateur");
+            throw new BusinessException("Les charges récurrentes (loyer, électricité...) sont réglées par le superviseur ou l'administrateur");
         }
         CompteAgence compte = compteDebite(agence, r.compteId(), r.montant(), auteur);
         DepenseAgence d = new DepenseAgence();
@@ -191,7 +191,7 @@ public class DepenseAgenceService {
             String periode = r.periode() == null || r.periode().isBlank()
                     ? YearMonth.from(registre.journee(Instant.now())).toString() : YearMonth.parse(r.periode().trim()).toString();
             if (repository.dejaReglee(modele.getId(), periode)) {
-                throw new BusinessException(modele.getLibelle() + " est deja reglee pour " + libelleMois(YearMonth.parse(periode)));
+                throw new BusinessException(modele.getLibelle() + " est déjà réglée pour " + libelleMois(YearMonth.parse(periode)));
             }
             d.setRecurrenteId(modele.getId());
             d.setPeriode(periode);
@@ -235,7 +235,7 @@ public class DepenseAgenceService {
             d.setViseeLe(maintenant);
         }
         d = repository.save(d);
-        audit.tracer(agence.getId(), "CREATION", "DEPENSE", d.getId(), "Depense " + d.getNumero() + " de "
+        audit.tracer(agence.getId(), "CREATION", "DEPENSE", d.getId(), "Dépense " + d.getNumero() + " de "
                 + RegistreService.francs(montant) + " en attente de validation (" + libelleAttente(attente) + ")", null, attente.name());
         return versDto(d, contexte());
     }
@@ -307,15 +307,15 @@ public class DepenseAgenceService {
         if (!DroitsAgence.estAdministrateur()) {
             droits.exiger(PermissionAgence.DEPENSE_VALIDER);
             if (d.getStatut() != DepenseAgence.Statut.ATTENTE_SUPERVISEUR) {
-                throw new BusinessException("La depense " + d.getNumero() + " attend l'approbation de l'administrateur");
+                throw new BusinessException("La dépense " + d.getNumero() + " attend l'approbation de l'administrateur");
             }
             if (d.getAuteurId().equals(u.getId())) {
-                throw new org.springframework.security.access.AccessDeniedException("Une depense se vise par une autre personne que son auteur");
+                throw new org.springframework.security.access.AccessDeniedException("Une dépense se vise par une autre personne que son auteur");
             }
             d.setStatut(DepenseAgence.Statut.ATTENTE_ADMIN);
             d.setViseeParNom(u.getNomComplet());
             d.setViseeLe(maintenant);
-            audit.tracer(d.getAgenceId(), "VALIDATION", "DEPENSE", d.getId(), "Depense " + d.getNumero() + " visee",
+            audit.tracer(d.getAgenceId(), "VALIDATION", "DEPENSE", d.getId(), "Dépense " + d.getNumero() + " visée",
                     "ATTENTE_SUPERVISEUR", "ATTENTE_ADMIN");
             return versDto(d, contexte());
         }
@@ -327,12 +327,12 @@ public class DepenseAgenceService {
         CompteAgence compte = compteAApprouver(d);
         d.setCompteId(compte.getId());
         d.setJournee(registre.journee(maintenant));
-        String categorie = categories.findById(d.getCategorieId()).map(CategorieDepenseAgence::getNom).orElse("Depense");
+        String categorie = categories.findById(d.getCategorieId()).map(CategorieDepenseAgence::getNom).orElse("Dépense");
         ecrire(d, compte.getId(), categorie);
         d.setStatut(DepenseAgence.Statut.VALIDEE);
         d.setApprouveeParNom(u.getNomComplet());
         d.setApprouveeLe(maintenant);
-        audit.tracer(d.getAgenceId(), "VALIDATION", "DEPENSE", d.getId(), "Depense " + d.getNumero() + " approuvee, "
+        audit.tracer(d.getAgenceId(), "VALIDATION", "DEPENSE", d.getId(), "Dépense " + d.getNumero() + " approuvée, "
                 + RegistreService.francs(d.getMontant()) + " sortis de " + compte.getLibelle(), avant.name(), "VALIDEE");
         return versDto(d, contexte());
     }
@@ -345,7 +345,7 @@ public class DepenseAgenceService {
         if (!DroitsAgence.estAdministrateur()) {
             droits.exiger(PermissionAgence.DEPENSE_VALIDER);
             if (d.getStatut() != DepenseAgence.Statut.ATTENTE_SUPERVISEUR) {
-                throw new BusinessException("La depense " + d.getNumero() + " attend la decision de l'administrateur");
+                throw new BusinessException("La dépense " + d.getNumero() + " attend la décision de l'administrateur");
             }
         }
         DepenseAgence.Statut avant = d.getStatut();
@@ -353,7 +353,7 @@ public class DepenseAgenceService {
         d.setRefuseeParNom(u.getNomComplet());
         d.setRefuseeLe(Instant.now());
         d.setMotifRefus(motif.trim());
-        audit.tracer(d.getAgenceId(), "REJET", "DEPENSE", d.getId(), "Depense " + d.getNumero() + " refusee (" + motif.trim() + ")",
+        audit.tracer(d.getAgenceId(), "REJET", "DEPENSE", d.getId(), "Dépense " + d.getNumero() + " refusée (" + motif.trim() + ")",
                 avant.name(), "REFUSEE");
         return versDto(d, contexte());
     }
@@ -373,20 +373,20 @@ public class DepenseAgenceService {
         if (session.isPresent()) {
             if (session.get().getStatut() == tg.parcauto.api.agence.caisse.SessionCaisseAgence.Statut.SOUMISE) {
                 throw new BusinessException("La caisse de " + session.get().getCaissierNom()
-                        + " est comptee et attend la decision du superviseur : approuvez apres sa fermeture");
+                        + " est comptée et attend la décision du superviseur : approuvez après sa fermeture");
             }
             return compte;
         }
         return comptes.findByAgenceIdIn(List.of(d.getAgenceId())).stream()
                 .filter(c -> c.getType() == TypeCompte.CAISSE_GENERALE).findFirst()
-                .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse generale"));
+                .orElseThrow(() -> new BusinessException("L'agence n'a pas de caisse générale"));
     }
 
     private DepenseAgence enAttente(Long id) {
         DepenseAgence d = charger(id);
         perimetre.exiger(d.getAgenceId());
         if (!d.getStatut().enAttente()) {
-            throw new BusinessException("La depense " + d.getNumero() + " n'attend plus de validation");
+            throw new BusinessException("La dépense " + d.getNumero() + " n'attend plus de validation");
         }
         return d;
     }
@@ -399,22 +399,22 @@ public class DepenseAgenceService {
         if (caissierSeul()) {
             ReglageAgence reglage = reglages.findFirstByOrderByIdAsc().orElseGet(ReglageAgence::new);
             if (montant > reglage.getPlafondDepenseCaissier()) {
-                throw new BusinessException("Une depense de caissier est limitee a " + RegistreService.francs(reglage.getPlafondDepenseCaissier())
-                        + " : demandez a votre superviseur");
+                throw new BusinessException("Une dépense de caissier est limitée à " + RegistreService.francs(reglage.getPlafondDepenseCaissier())
+                        + " : demandez à votre superviseur");
             }
             return petiteCaisseDe(agence.getId(), auteur.getId())
-                    .orElseThrow(() -> new BusinessException("Aucune petite caisse de depenses ne vous est affectee a "
-                            + agence.getNom() + " : demandez a l'administrateur de vous en ouvrir une"));
+                    .orElseThrow(() -> new BusinessException("Aucune petite caisse de dépenses ne vous est affectée à "
+                            + agence.getNom() + " : demandez à l'administrateur de vous en ouvrir une"));
         }
         if (compteId == null) {
-            throw new BusinessException("Choisissez le compte qui paie la depense");
+            throw new BusinessException("Choisissez le compte qui paie la dépense");
         }
         CompteAgence c = comptes.findById(compteId).orElseThrow(() -> ResourceNotFoundException.of("Compte", compteId));
         if (!c.getAgenceId().equals(agence.getId())) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas a l'agence " + agence.getNom());
+            throw new BusinessException("Le compte " + c.getLibelle() + " n'appartient pas à l'agence " + agence.getNom());
         }
         if (!c.isActif()) {
-            throw new BusinessException("Le compte " + c.getLibelle() + " est desactive");
+            throw new BusinessException("Le compte " + c.getLibelle() + " est désactivé");
         }
         return c;
     }
@@ -438,7 +438,7 @@ public class DepenseAgenceService {
         DepenseAgence d = charger(id);
         perimetre.exiger(d.getAgenceId());
         if (d.getStatut() != DepenseAgence.Statut.VALIDEE) {
-            throw new BusinessException("La depense " + d.getNumero() + " est deja annulee");
+            throw new BusinessException("La dépense " + d.getNumero() + " est déjà annulée");
         }
         if (motif == null || motif.isBlank()) {
             throw new BusinessException("Le motif de l'annulation est obligatoire");
@@ -452,7 +452,7 @@ public class DepenseAgenceService {
         d.setAnnuleeLe(Instant.now());
         d.setAnnuleeParNom(auteur.getNomComplet());
         d.setMotifAnnulation(motif.trim());
-        audit.tracer(d.getAgenceId(), "ANNULATION", "DEPENSE", d.getId(), "Depense " + d.getNumero() + " annulee (" + motif.trim() + ")",
+        audit.tracer(d.getAgenceId(), "ANNULATION", "DEPENSE", d.getId(), "Dépense " + d.getNumero() + " annulée (" + motif.trim() + ")",
                 "VALIDEE", "ANNULEE");
         return versDto(d, contexte());
     }
@@ -464,12 +464,12 @@ public class DepenseAgenceService {
             throw new BusinessException("Choisissez un fichier");
         }
         if (fichier.getSize() > 15L * 1024 * 1024) {
-            throw new BusinessException("Le justificatif depasse 15 Mo");
+            throw new BusinessException("Le justificatif dépasse 15 Mo");
         }
         // Justificatif d'une depense validee, refusee ou annulee : fige (preuve de la decision).
         if (d.getJustificatifChemin() != null && d.getStatut() != DepenseAgence.Statut.ATTENTE_SUPERVISEUR
                 && d.getStatut() != DepenseAgence.Statut.ATTENTE_ADMIN) {
-            throw new BusinessException("Le justificatif de " + d.getNumero() + " a servi a la decision :"
+            throw new BusinessException("Le justificatif de " + d.getNumero() + " a servi à la décision :"
                     + " il ne se remplace plus");
         }
         String ancien = d.getJustificatifChemin();
@@ -487,7 +487,7 @@ public class DepenseAgenceService {
         DepenseAgence d = charger(id);
         perimetre.exiger(d.getAgenceId());
         if (d.getJustificatifChemin() == null) {
-            throw new ResourceNotFoundException("Aucun justificatif pour la depense " + d.getNumero());
+            throw new ResourceNotFoundException("Aucun justificatif pour la dépense " + d.getNumero());
         }
         return stockage.charger(d.getJustificatifChemin());
     }
@@ -605,7 +605,7 @@ public class DepenseAgenceService {
 
     public RecurrenteDto enregistrerRecurrente(Long id, RecurrenteRequete r) {
         Agence agence = perimetre.exiger(r.agenceId());
-        categories.findById(r.categorieId()).orElseThrow(() -> ResourceNotFoundException.of("Categorie", r.categorieId()));
+        categories.findById(r.categorieId()).orElseThrow(() -> ResourceNotFoundException.of("Catégorie", r.categorieId()));
         ChargeRecurrente c = id == null ? new ChargeRecurrente() : recurrente(id, agence);
         if (id == null) {
             c.setAgenceId(agence.getId());
@@ -619,7 +619,7 @@ public class DepenseAgenceService {
         }
         c = recurrentes.save(c);
         audit.tracer(agence.getId(), id == null ? "CREATION" : "MODIFICATION", "CHARGE_RECURRENTE", c.getId(),
-                "Charge recurrente " + c.getLibelle() + " : " + RegistreService.francs(c.getMontant()) + " par mois", null, r);
+                "Charge récurrente " + c.getLibelle() + " : " + RegistreService.francs(c.getMontant()) + " par mois", null, r);
         String periode = YearMonth.from(registre.journee(Instant.now())).toString();
         String categorie = categories.findById(c.getCategorieId()).map(CategorieDepenseAgence::getNom).orElse(null);
         return new RecurrenteDto(c.getId(), c.getAgenceId(), c.getCategorieId(), categorie, c.getLibelle(), c.getMontant(),
@@ -650,11 +650,11 @@ public class DepenseAgenceService {
             d.setRecurrenteId(r.getId());
             d.setPeriode(m.toString());
             creees.add(enregistrer(d, agence, categorie, r.getLibelle() + " - " + libelleMois(m), r.getMontant(), compte, null, null,
-                    "Charge recurrente generee", auteur));
+                    "Charge récurrente générée", auteur));
         }
         if (!creees.isEmpty()) {
-            audit.tracer(agence.getId(), "GENERATION", "CHARGE_RECURRENTE", null, creees.size() + " charge(s) recurrente(s) de "
-                    + libelleMois(m) + " reglee(s), " + RegistreService.francs(creees.stream().mapToLong(DepenseDto::montant).sum()), null,
+            audit.tracer(agence.getId(), "GENERATION", "CHARGE_RECURRENTE", null, creees.size() + " charge(s) récurrente(s) de "
+                    + libelleMois(m) + " réglée(s), " + RegistreService.francs(creees.stream().mapToLong(DepenseDto::montant).sum()), null,
                     creees.stream().map(DepenseDto::numero).toList());
         }
         return new Generation(m.toString(), creees, deja);
@@ -663,9 +663,9 @@ public class DepenseAgenceService {
     // ----------------------------------------------------------------- outils
 
     private ChargeRecurrente recurrente(Long id, Agence agence) {
-        ChargeRecurrente r = recurrentes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Charge recurrente", id));
+        ChargeRecurrente r = recurrentes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Charge récurrente", id));
         if (!r.getAgenceId().equals(agence.getId())) {
-            throw new BusinessException("La charge " + r.getLibelle() + " n'appartient pas a l'agence " + agence.getNom());
+            throw new BusinessException("La charge " + r.getLibelle() + " n'appartient pas à l'agence " + agence.getNom());
         }
         return r;
     }
@@ -684,7 +684,7 @@ public class DepenseAgenceService {
     private static void refuserAuCaissier() {
         if (caissierSeul()) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Les charges recurrentes sont reservees au superviseur et a l'administrateur");
+                    "Les charges récurrentes sont réservées au superviseur et à l'administrateur");
         }
     }
 
@@ -707,7 +707,7 @@ public class DepenseAgenceService {
     }
 
     private DepenseAgence charger(Long id) {
-        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Depense", id));
+        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Dépense", id));
     }
 
     private record Contexte(Map<Long, String> agences, Map<Long, String> categories, Map<Long, String> comptes, boolean annulation,

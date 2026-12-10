@@ -95,7 +95,7 @@ public class ReglageAgenceService {
         }
         Reglages apres = versDto(reglage);
         if (!avant.equals(apres)) {
-            audit.tracer(null, "MODIFICATION", "REGLAGES", reglage.getId(), "Reglages des agences modifies", avant, apres);
+            audit.tracer(null, "MODIFICATION", "REGLAGES", reglage.getId(), "Réglages des agences modifiés", avant, apres);
         }
         return apres;
     }
@@ -133,7 +133,7 @@ public class ReglageAgenceService {
         }
         droits.flush();
         Droits apres = droits();
-        audit.tracer(null, "MODIFICATION", "DROITS", null, "Droits des profils d'agence modifies",
+        audit.tracer(null, "MODIFICATION", "DROITS", null, "Droits des profils d'agence modifiés",
                 avant.profils(), apres.profils());
         return apres;
     }

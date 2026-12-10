@@ -22,12 +22,12 @@ import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared
           <span class="titre">Ma caisse <small>{{ s.numero }}{{ s.agenceNom ? ' · ' + s.agenceNom : '' }}</small></span>
           @if (s.statut === 'SOUMISE') {
             <span class="etat attente">⏳ Comptage soumis le {{ s.soumiseLe | date: 'dd/MM HH:mm' }} : {{ s.montantSoumis | number: '1.0-0' }} F
-              @if (s.ecartSoumis) { (ecart {{ s.ecartSoumis > 0 ? '+' : '' }}{{ s.ecartSoumis | number: '1.0-0' }} F) }
-              — en attente de validation par le superviseur. Aucune operation possible.</span>
+              @if (s.ecartSoumis) { (écart {{ s.ecartSoumis > 0 ? '+' : '' }}{{ s.ecartSoumis | number: '1.0-0' }} F) }
+              — en attente de validation par le superviseur. Aucune opération possible.</span>
           } @else {
             <span class="etat">● Ouverte depuis {{ s.ouverteLe | date: 'dd/MM HH:mm' }} · {{ s.nombreTransactions }} transaction(s)</span>
             @if (s.motifRejet) {
-              <span class="rejet">Comptage rejete par {{ s.rejeteeParNom }} le {{ s.rejeteeLe | date: 'dd/MM HH:mm' }} : {{ s.motifRejet }}. Recomptez votre tiroir.</span>
+              <span class="rejet">Comptage rejeté par {{ s.rejeteeParNom }} le {{ s.rejeteeLe | date: 'dd/MM HH:mm' }} : {{ s.motifRejet }}. Recomptez votre tiroir.</span>
             }
           }
         </div>
@@ -46,8 +46,8 @@ import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared
                   [erreur]="erreurModale()" (ferme)="comptage.set(false)">
         <div class="attendu">
           <span>Fond {{ s.fondInitial | number: '1.0-0' }}</span>
-          <span>+ encaisse {{ s.encaisse | number: '1.0-0' }}</span>
-          <span>− decaisse {{ s.decaisse | number: '1.0-0' }}</span>
+          <span>+ encaissé {{ s.encaisse | number: '1.0-0' }}</span>
+          <span>− décaissé {{ s.decaisse | number: '1.0-0' }}</span>
           @if (s.autresMouvements) {
             <span>{{ s.autresMouvements > 0 ? '+' : '−' }} autres {{ (s.autresMouvements < 0 ? -s.autresMouvements : s.autresMouvements) | number: '1.0-0' }}</span>
           }
@@ -55,16 +55,16 @@ import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared
         </div>
         <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
         <div class="ecart" [class.nul]="ecart() === 0" [class.negatif]="ecart() < 0">
-          Ecart : <strong>{{ ecart() > 0 ? '+' : '' }}{{ ecart() | number: '1.0-0' }} F</strong>
+          Écart : <strong>{{ ecart() > 0 ? '+' : '' }}{{ ecart() | number: '1.0-0' }} F</strong>
           {{ ecart() === 0 ? '(la caisse est juste)' : ecart() < 0 ? '(il manque de l\\'argent)' : '(il y a trop d\\'argent)' }}
         </div>
         @if (ecart() !== 0) {
           <div class="champ">
-            <label for="justif-caisse">Justification de l'ecart <span class="requis">*</span></label>
+            <label for="justif-caisse">Justification de l'écart <span class="requis">*</span></label>
             <input id="justif-caisse" maxlength="1000" [(ngModel)]="justification" placeholder="Ex. Erreur de monnaie rendue" />
           </div>
         }
-        <p class="aide">Apres l'envoi, votre caisse est bloquee jusqu'a la validation du superviseur, qui recoit le tiroir.</p>
+        <p class="aide">Après l'envoi, votre caisse est bloquée jusqu'a la validation du superviseur, qui reçoit le tiroir.</p>
         <div class="actions-formulaire">
           <button class="bouton secondaire annuler" type="button" (click)="comptage.set(false)">Annuler</button>
           <button class="bouton" type="button" [disabled]="ecart() !== 0 && !justification.trim()" (click)="soumettre()">

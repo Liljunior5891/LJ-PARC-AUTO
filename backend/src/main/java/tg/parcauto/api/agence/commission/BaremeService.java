@@ -147,7 +147,7 @@ public class BaremeService {
         verifierChevauchement(b, null);
         b = repository.save(b);
         BaremeDto dto = versDto(b, contexte(), aujourdhui());
-        audit.tracer(null, "CREATION", "BAREME", b.getId(), "Bareme " + b.getLibelle() + " cree (" + dto.resume() + ")",
+        audit.tracer(null, "CREATION", "BAREME", b.getId(), "Barème " + b.getLibelle() + " créé (" + dto.resume() + ")",
                 null, dto);
         return dto;
     }
@@ -158,14 +158,14 @@ public class BaremeService {
         Contexte ctx = contexte();
         BaremeDto avant = versDto(ancien, ctx, aujourdhui);
         if (avant.statut() == Statut.TERMINE || avant.statut() == Statut.DESACTIVE) {
-            throw new BusinessException("Ce bareme n'est plus en vigueur : creez-en un nouveau");
+            throw new BusinessException("Ce barème n'est plus en vigueur : créez-en un nouveau");
         }
         if (!repository.findByPrecedentId(id).isEmpty()) {
-            throw new BusinessException("Une version plus recente de ce bareme existe : modifiez-la");
+            throw new BusinessException("Une version plus récente de ce barème existe : modifiez-la");
         }
         LocalDate effet = r.dateEffet() != null ? r.dateEffet() : aujourdhui;
         if (effet.isBefore(aujourdhui)) {
-            throw new BusinessException("Un bareme ne se change pas dans le passe : choisissez une date d'effet a partir d'aujourd'hui");
+            throw new BusinessException("Un barème ne se change pas dans le passe : choisissez une date d'effet à partir d'aujourd'hui");
         }
 
         // Commence aujourd'hui ou plus tard : correction sur place (l'audit garde l'avant et l'apres).
@@ -176,7 +176,7 @@ public class BaremeService {
             verifierPeriode(ancien);
             verifierChevauchement(ancien, ancien.getId());
             BaremeDto apres = versDto(ancien, ctx, aujourdhui);
-            audit.tracer(null, "MODIFICATION", "BAREME", id, "Bareme " + ancien.getLibelle() + " corrige avant son entree en vigueur",
+            audit.tracer(null, "MODIFICATION", "BAREME", id, "Barème " + ancien.getLibelle() + " corrigé avant son entrée en vigueur",
                     avant, apres);
             return apres;
         }
@@ -184,8 +184,8 @@ public class BaremeService {
         // En vigueur depuis avant aujourd'hui : nouvelle version a partir de la date d'effet,
         // l'ancienne s'arrete la veille (la date d'effet est forcement posterieure a son debut).
         if (ancien.getDateFin() != null && effet.isAfter(ancien.getDateFin())) {
-            throw new BusinessException("La date d'effet tombe apres la fin de ce bareme (" + ancien.getDateFin().format(JJ_MM_AAAA)
-                    + ") : creez plutot un nouveau bareme");
+            throw new BusinessException("La date d'effet tombe après la fin de ce barème (" + ancien.getDateFin().format(JJ_MM_AAAA)
+                    + ") : créez plutôt un nouveau barème");
         }
         ancien.setDateFin(effet.minusDays(1));
         Bareme nouveau = new Bareme();
@@ -200,8 +200,8 @@ public class BaremeService {
         verifierChevauchement(nouveau, ancien.getId());
         nouveau = repository.save(nouveau);
         BaremeDto apres = versDto(nouveau, ctx, aujourdhui);
-        audit.tracer(null, "MODIFICATION", "BAREME", nouveau.getId(), "Bareme " + nouveau.getLibelle()
-                + " : nouvelle version a partir du " + effet.format(JJ_MM_AAAA) + " (" + apres.resume() + ")", avant, apres);
+        audit.tracer(null, "MODIFICATION", "BAREME", nouveau.getId(), "Barème " + nouveau.getLibelle()
+                + " : nouvelle version à partir du " + effet.format(JJ_MM_AAAA) + " (" + apres.resume() + ")", avant, apres);
         return apres;
     }
 
@@ -216,7 +216,7 @@ public class BaremeService {
         BaremeDto avant = versDto(b, ctx, aujourdhui);
         LocalDate fin = dateFin != null ? dateFin : aujourdhui;
         if (fin.isBefore(aujourdhui.minusDays(1))) {
-            throw new BusinessException("La fin d'un bareme ne se place pas dans le passe");
+            throw new BusinessException("La fin d'un barème ne se place pas dans le passe");
         }
         if (fin.isBefore(b.getDateDebut())) {
             b.setActif(false);
@@ -224,8 +224,8 @@ public class BaremeService {
             b.setDateFin(fin);
         }
         BaremeDto apres = versDto(b, ctx, aujourdhui);
-        audit.tracer(null, "FIN", "BAREME", id, "Bareme " + b.getLibelle()
-                + (b.isActif() ? " arrete le " + fin.format(JJ_MM_AAAA) : " desactive avant son entree en vigueur"), avant, apres);
+        audit.tracer(null, "FIN", "BAREME", id, "Barème " + b.getLibelle()
+                + (b.isActif() ? " arrête le " + fin.format(JJ_MM_AAAA) : " désactivé avant son entrée en vigueur"), avant, apres);
         return apres;
     }
 
@@ -238,7 +238,7 @@ public class BaremeService {
         Optional<Bareme> bareme = CalculCommission.choisir(repository.findByServiceIdOrderByDateDebutDescIdDesc(serviceId),
                 serviceId, typeId, reseauId, date);
         if (bareme.isEmpty()) {
-            return new Commission(null, null, 0, "Aucun bareme pour cette operation", Bareme.CompteCredit.COMMISSIONS, false);
+            return new Commission(null, null, 0, "Aucun barème pour cette opération", Bareme.CompteCredit.COMMISSIONS, false);
         }
         Bareme b = bareme.get();
         CalculCommission.Resultat r = CalculCommission.appliquer(b, montant);
@@ -303,7 +303,7 @@ public class BaremeService {
             crees.add(versDto(enregistre, ctx, aujourdhui()));
         }
         if (!crees.isEmpty()) {
-            audit.tracer(null, "CREATION", "BAREME", null, crees.size() + " bareme(s) d'exemple du cahier des charges charge(s)",
+            audit.tracer(null, "CREATION", "BAREME", null, crees.size() + " barème(s) d'exemple du cahier des charges charge(s)",
                     null, crees.stream().map(BaremeDto::libelle).toList());
         }
         return crees;
@@ -329,12 +329,12 @@ public class BaremeService {
                 b.setValeurFixe(r.valeurFixe());
             }
             case POURCENTAGE -> {
-                verifierTaux(r.taux(), "le bareme");
+                verifierTaux(r.taux(), "le barème");
                 if (r.minimum() != null && r.minimum() < 0 || r.maximum() != null && r.maximum() < 0) {
-                    throw new BusinessException("Le minimum et le maximum ne peuvent pas etre negatifs");
+                    throw new BusinessException("Le minimum et le maximum ne peuvent pas être négatifs");
                 }
                 if (r.minimum() != null && r.maximum() != null && r.minimum() > r.maximum()) {
-                    throw new BusinessException("Le minimum depasse le maximum");
+                    throw new BusinessException("Le minimum dépasse le maximum");
                 }
                 b.setTaux(r.taux());
                 b.setMinimum(r.minimum());
@@ -355,17 +355,17 @@ public class BaremeService {
             Tranche t = triees.get(i);
             String nom = "La tranche " + (i + 1);
             if (t.montantMin() < 0) {
-                throw new BusinessException(nom + " commence sous zero");
+                throw new BusinessException(nom + " commence sous zéro");
             }
             if (t.montantMax() != null && t.montantMax() < t.montantMin()) {
                 throw new BusinessException(nom + " finit avant de commencer");
             }
             if (i > 0) {
                 if (finPrecedente == null) {
-                    throw new BusinessException("La tranche " + i + " est sans limite haute : elle doit etre la derniere");
+                    throw new BusinessException("La tranche " + i + " est sans limite haute : elle doit être la dernière");
                 }
                 if (t.montantMin() <= finPrecedente) {
-                    throw new BusinessException(nom + " chevauche la precedente (elle doit commencer apres "
+                    throw new BusinessException(nom + " chevauche la précédente (elle doit commencer après "
                             + CalculCommission.francs(finPrecedente) + ")");
                 }
             }
@@ -387,10 +387,10 @@ public class BaremeService {
 
     private static void verifierTaux(BigDecimal taux, String objet) {
         if (taux == null || taux.signum() <= 0 || taux.compareTo(BigDecimal.valueOf(100)) > 0) {
-            throw new BusinessException("Le pourcentage de " + objet + " doit etre compris entre 0 et 100");
+            throw new BusinessException("Le pourcentage de " + objet + " doit être compris entre 0 et 100");
         }
         if (taux.scale() > 4 && taux.stripTrailingZeros().scale() > 4) {
-            throw new BusinessException("Le pourcentage accepte au plus 4 decimales");
+            throw new BusinessException("Le pourcentage accepté au plus 4 décimales");
         }
     }
 
@@ -398,26 +398,26 @@ public class BaremeService {
         services.findById(b.getServiceId()).orElseThrow(() -> ResourceNotFoundException.of("Service", b.getServiceId()));
         if (b.getTypeOperationId() != null) {
             TypeOperation t = types.findById(b.getTypeOperationId())
-                    .orElseThrow(() -> ResourceNotFoundException.of("Type d'operation", b.getTypeOperationId()));
+                    .orElseThrow(() -> ResourceNotFoundException.of("Type d'opération", b.getTypeOperationId()));
             if (!t.getService().getId().equals(b.getServiceId())) {
-                throw new BusinessException("L'operation " + t.getLibelle() + " n'appartient pas a ce service");
+                throw new BusinessException("L'opération " + t.getLibelle() + " n'appartient pas à ce service");
             }
             if (t.getReseau() != null && b.getReseauId() != null && !t.getReseau().getId().equals(b.getReseauId())) {
-                throw new BusinessException("L'operation " + t.getLibelle() + " est propre au reseau " + t.getReseau().getNom());
+                throw new BusinessException("L'opération " + t.getLibelle() + " est propre au réseau " + t.getReseau().getNom());
             }
         }
         if (b.getReseauId() != null) {
             Reseau r = reseaux.findById(b.getReseauId())
-                    .orElseThrow(() -> ResourceNotFoundException.of("Reseau", b.getReseauId()));
+                    .orElseThrow(() -> ResourceNotFoundException.of("Réseau", b.getReseauId()));
             if (!r.getService().getId().equals(b.getServiceId())) {
-                throw new BusinessException("Le reseau " + r.getNom() + " n'appartient pas a ce service");
+                throw new BusinessException("Le réseau " + r.getNom() + " n'appartient pas à ce service");
             }
         }
     }
 
     private static void verifierPeriode(Bareme b) {
         if (b.getDateFin() != null && b.getDateFin().isBefore(b.getDateDebut())) {
-            throw new BusinessException("La date de fin precede la date de debut");
+            throw new BusinessException("La date de fin précède la date de début");
         }
     }
 
@@ -428,10 +428,10 @@ public class BaremeService {
                 .filter(x -> memePortee(x, b) && chevauche(x, b))
                 .findFirst()
                 .ifPresent(x -> {
-                    throw new BusinessException("Le bareme « " + x.getLibelle() + " » couvre deja cette operation du "
+                    throw new BusinessException("Le barème « " + x.getLibelle() + " » couvre déjà cette opération du "
                             + x.getDateDebut().format(JJ_MM_AAAA)
                             + (x.getDateFin() == null ? " sans date de fin" : " au " + x.getDateFin().format(JJ_MM_AAAA))
-                            + " : modifiez-le ou arretez-le");
+                            + " : modifiez-le ou arrêtez-le");
                 });
     }
 
@@ -455,7 +455,7 @@ public class BaremeService {
     }
 
     private Bareme charger(Long id) {
-        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Bareme", id));
+        return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Barème", id));
     }
 
     /** Catalogue charge une fois pour nommer services, operations et reseaux. */
@@ -499,7 +499,7 @@ public class BaremeService {
         Statut statut = !b.isActif() ? Statut.DESACTIVE
                 : b.getDateFin() != null && b.getDateFin().isBefore(aujourdhui) ? Statut.TERMINE
                 : b.getDateDebut().isAfter(aujourdhui) ? Statut.A_VENIR : Statut.EN_COURS;
-        String portee = (t == null ? "Toutes les operations" : t.getLibelle()) + (r == null ? "" : " · " + r.getNom());
+        String portee = (t == null ? "Toutes les opérations" : t.getLibelle()) + (r == null ? "" : " · " + r.getNom());
         return new BaremeDto(b.getId(), b.getServiceId(), s == null ? null : s.getNom(), b.getTypeOperationId(),
                 t == null ? null : t.getLibelle(), b.getReseauId(), r == null ? null : r.getNom(), b.getLibelle(), b.getMode(),
                 b.getValeurFixe(), b.getTaux(), b.getMinimum(), b.getMaximum(),
@@ -510,7 +510,7 @@ public class BaremeService {
 
     static String resume(Bareme b) {
         return switch (b.getMode()) {
-            case FIXE -> CalculCommission.francs(b.getValeurFixe() == null ? 0 : b.getValeurFixe()) + " par operation";
+            case FIXE -> CalculCommission.francs(b.getValeurFixe() == null ? 0 : b.getValeurFixe()) + " par opération";
             case POURCENTAGE -> CalculCommission.taux(b.getTaux())
                     + (b.getMinimum() != null ? ", min " + CalculCommission.francs(b.getMinimum()) : "")
                     + (b.getMaximum() != null ? ", max " + CalculCommission.francs(b.getMaximum()) : "");
