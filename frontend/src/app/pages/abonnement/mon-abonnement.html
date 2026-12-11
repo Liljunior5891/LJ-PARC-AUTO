@@ -99,6 +99,44 @@
   <app-modale [titre]="abonnement()?.essai ? 'Choisir ma formule' : 'Renouveler ou changer de formule'"
               sousTitre="Formule, duree et modules, puis declaration du paiement" largeur="1100px"
               [erreur]="erreur()" (ferme)="choix.set(false)">
+    @if (suivi(); as sv) {
+      <section class="suivi-paiement" [attr.data-etat]="sv.etat" aria-live="polite">
+        <img class="logo-suivi" [src]="logoReseau(sv.reseau)" alt="" aria-hidden="true" />
+        <p class="montant-suivi">{{ sv.p.montant | number: '1.0-0' }} {{ sv.p.devise }}</p>
+        <ol class="etapes-suivi">
+          <li class="faite">Demande envoyee a votre telephone</li>
+          <li [class.faite]="sv.etat === 'VALIDE'" [class.en-cours]="sv.etat === 'ATTENTE'" [class.echec]="sv.etat === 'REJETE'">
+            {{ sv.etat === 'REJETE' ? 'Paiement non valide' : 'Validation avec votre code secret' }}</li>
+          <li [class.faite]="sv.etat === 'VALIDE'">Paiement enregistre, abonnement ouvert</li>
+        </ol>
+        <div class="barre-suivi" role="progressbar" [attr.aria-valuenow]="sv.etat === 'VALIDE' ? 100 : null"
+             aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        @switch (sv.etat) {
+          @case ('ATTENTE') {
+            <p><strong>Composez votre code secret sur le telephone pour valider le paiement.</strong></p>
+            <p class="doux">Rien n'est enregistre tant que vous n'avez pas valide. En attente depuis {{ ecoule() }} s.
+              Si aucune demande n'arrive, verifiez le numero et le reseau, puis reessayez.</p>
+            <div class="actions-formulaire">
+              <button class="bouton secondaire" type="button" (click)="choix.set(false)">Fermer (le paiement reste suivi)</button>
+              <button class="bouton" type="button" (click)="verifier(sv.p)">Verifier maintenant</button>
+            </div>
+          }
+          @case ('VALIDE') {
+            <p><strong>{{ sv.message }}</strong></p>
+            <div class="actions-formulaire">
+              <button class="bouton" type="button" (click)="choix.set(false); suivi.set(null)">Terminer</button>
+            </div>
+          }
+          @case ('REJETE') {
+            <p class="erreur-suivi"><strong>{{ sv.message }}</strong> Aucun montant n'a ete debite.</p>
+            <div class="actions-formulaire">
+              <button class="bouton secondaire" type="button" (click)="choix.set(false); suivi.set(null)">Fermer</button>
+              <button class="bouton" type="button" (click)="suivi.set(null)">Reessayer</button>
+            </div>
+          }
+        }
+      </section>
+    } @else {
     <h2 class="titre-bloc"><span class="etape">1</span> Choisir ma formule</h2>
     <app-choix-formule [formules]="o.formules" [parametres]="o.parametres"
                        [(formuleId)]="formuleId" [(periodicite)]="periodicite" [(modules)]="modules" />
@@ -107,17 +145,23 @@
     @if (o.paiementEnLigne) {
       <div class="choix-mode" role="tablist">
         <button type="button" role="tab" [class.actif]="mode() === 'en-ligne'" [attr.aria-selected]="mode() === 'en-ligne'"
-                (click)="mode.set('en-ligne')">📱 Payer maintenant (T-Money, Flooz)</button>
+                (click)="mode.set('en-ligne')"><span class="logos-reseaux" aria-hidden="true">@for (r of reseaux; track r.code) { <img [src]="r.logo" alt="" /> }</span> Payer maintenant (Mixx, Flooz)</button>
         <button type="button" role="tab" [class.actif]="mode() === 'declaration'" [attr.aria-selected]="mode() === 'declaration'"
                 (click)="mode.set('declaration')">🧾 J'ai deja paye autrement</button>
       </div>
     }
     @if (mode() === 'en-ligne' && o.paiementEnLigne) {
       <div class="grille-formulaire">
-        <div class="champ"><label for="ma-reseau">Reseau</label>
-          <select id="ma-reseau" [(ngModel)]="reseau">
-            @for (r of reseaux; track r.code) { <option [value]="r.code">{{ r.libelle }}</option> }
-          </select></div>
+        <fieldset class="choix-reseau">
+          <legend>Reseau</legend>
+          @for (r of reseaux; track r.code) {
+            <label [class.actif]="reseau === r.code">
+              <input type="radio" name="ma-reseau" [value]="r.code" [(ngModel)]="reseau" />
+              <img [src]="r.logo" alt="" />
+              <span><strong>{{ r.libelle }}</strong><small>{{ r.operateur }}</small></span>
+            </label>
+          }
+        </fieldset>
         <div class="champ"><label for="ma-tel">Numero mobile money</label>
           <input id="ma-tel" [(ngModel)]="telephone" inputmode="tel" maxlength="20" placeholder="XX XX XX XX" /></div>
       </div>
@@ -125,7 +169,8 @@
         s'ouvre des que le paiement est confirme, sans attendre la plateforme.</p>
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="choix.set(false)">Annuler</button>
-        <button class="bouton" type="button" [disabled]="enCours()" (click)="payerEnLigne()">{{ enCours() ? 'Envoi...' : 'Payer maintenant' }}</button>
+        <button class="bouton bouton-payer" type="button" [disabled]="enCours()" (click)="payerEnLigne()">
+          <img [src]="logoReseau()" alt="" aria-hidden="true" />{{ enCours() ? 'Envoi de la demande...' : 'Payer maintenant' }}</button>
       </div>
     } @else {
     @if (o.parametres.instructionsPaiement) {
@@ -148,6 +193,7 @@
       <button class="bouton secondaire annuler" type="button" (click)="choix.set(false)">Annuler</button>
       <button class="bouton" type="button" [disabled]="enCours()" (click)="declarer()">{{ enCours() ? 'Envoi...' : 'Declarer mon paiement' }}</button>
     </div>
+    }
     }
   </app-modale>
 }

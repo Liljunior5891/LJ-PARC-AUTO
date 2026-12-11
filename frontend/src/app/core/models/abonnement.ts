@@ -15,9 +15,10 @@ export type Periodicite = 'MENSUEL' | 'TRIMESTRIEL' | 'SEMESTRIEL' | 'ANNUEL';
 export type MoyenPaiementAbonnement = 'MOBILE_MONEY' | 'PAYGATE' | 'VIREMENT' | 'ESPECES' | 'CHEQUE' | 'AUTRE';
 /** Reseaux mobile money payables en ligne par PayGate Global. */
 export type ReseauPayGate = 'FLOOZ' | 'TMONEY';
-export const RESEAUX_PAYGATE: { code: ReseauPayGate; libelle: string }[] = [
-  { code: 'TMONEY', libelle: 'T-Money (Togocom)' },
-  { code: 'FLOOZ', libelle: 'Flooz (Moov Africa)' }
+/** Reseaux mobile money de PayGate ; T-Money s'appelle desormais Mixx by Yas. */
+export const RESEAUX_PAYGATE: { code: ReseauPayGate; libelle: string; operateur: string; logo: string }[] = [
+  { code: 'TMONEY', libelle: 'Mixx', operateur: 'by Yas (ex T-Money)', logo: '/logos/paiement/mixx.jpg' },
+  { code: 'FLOOZ', libelle: 'Flooz', operateur: 'Moov Money', logo: '/logos/paiement/flooz.jpg' }
 ];
 export type StatutPaiementAbonnement = 'EN_ATTENTE' | 'VALIDE' | 'REJETE';
 export type EtatAbonnement = 'ESSAI' | 'ACTIF' | 'A_RENOUVELER' | 'GRACE' | 'EXPIRE';

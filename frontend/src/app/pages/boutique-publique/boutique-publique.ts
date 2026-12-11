@@ -1,3 +1,4 @@
+import { RESEAUX_PAYGATE } from '../../core/models/abonnement';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -99,6 +100,7 @@ export class BoutiquePublique implements OnInit {
   readonly modePaiement = signal<ModePaiementEnLigne>('A_LA_REMISE');
   /** Mobile money : reseau choisi et numero qui paie (vide : le telephone du client). */
   reseauPaiement: ReseauMobileMoney | '' = '';
+  readonly reseaux = RESEAUX_PAYGATE;
   telephonePaiement = '';
   coordonnees: Coordonnees = { nom: '', prenoms: '', telephone: '', email: '', adresse: '' };
   note = '';

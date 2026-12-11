@@ -385,14 +385,13 @@
             </div>
             @if (modePaiement() === 'MOBILE_MONEY') {
               <div class="choix">
-                <label [class.actif]="reseauPaiement === 'FLOOZ'">
-                  <input type="radio" name="reseau" [checked]="reseauPaiement === 'FLOOZ'" (change)="reseauPaiement = 'FLOOZ'" />
-                  <span><strong>Flooz</strong><small>Moov Africa</small></span>
-                </label>
-                <label [class.actif]="reseauPaiement === 'TMONEY'">
-                  <input type="radio" name="reseau" [checked]="reseauPaiement === 'TMONEY'" (change)="reseauPaiement = 'TMONEY'" />
-                  <span><strong>T-Money</strong><small>Togocom</small></span>
-                </label>
+                @for (r of reseaux; track r.code) {
+                  <label class="avec-logo" [class.actif]="reseauPaiement === r.code">
+                    <input type="radio" name="reseau" [checked]="reseauPaiement === r.code" (change)="reseauPaiement = r.code" />
+                    <img [src]="r.logo" alt="" />
+                    <span><strong>{{ r.libelle }}</strong><small>{{ r.operateur }}</small></span>
+                  </label>
+                }
               </div>
               <input name="telephonePaiement" [(ngModel)]="telephonePaiement" inputmode="tel" autocomplete="tel"
                      [placeholder]="'Numero qui paie (par defaut ' + (coordonnees.telephone || 'votre telephone') + ')'" />

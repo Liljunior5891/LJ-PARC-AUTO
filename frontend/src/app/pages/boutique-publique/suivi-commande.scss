@@ -176,6 +176,14 @@ h2 {
       display: inline-flex;
       gap: 0.35rem;
       align-items: center;
+
+      img {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        object-fit: cover;
+      }
+
       min-height: 44px;
     }
 

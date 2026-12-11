@@ -1,3 +1,4 @@
+import { RESEAUX_PAYGATE } from '../../core/models/abonnement';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -34,6 +35,7 @@ export class SuiviCommande implements OnInit, OnDestroy {
   readonly copie = signal(false);
   /** Relance mobile money : reseau et numero (vide : ceux de la commande). */
   reseau: 'FLOOZ' | 'TMONEY' | '' = '';
+  readonly reseaux = RESEAUX_PAYGATE;
   telephone = '';
 
   /** Etapes affichees pour une commande, selon le mode de remise. */

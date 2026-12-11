@@ -79,6 +79,10 @@ export class MonAbonnement implements OnInit, OnDestroy {
   telephone = '';
   /** Paiement en ligne envoye, en attente de validation sur le telephone. */
   readonly attente = signal<PaiementAbonnement | null>(null);
+  /** Paiement en ligne suivi dans la fenetre, jusqu'a sa validation sur le telephone. */
+  readonly suivi = signal<{ p: PaiementAbonnement; reseau: ReseauPayGate; etat: 'ATTENTE' | 'VALIDE' | 'REJETE'; message?: string } | null>(null);
+  readonly ecoule = signal(0);
+  private debutAttente = 0;
   private minuteur?: ReturnType<typeof setInterval>;
   private finAttente = 0;
 
@@ -122,6 +126,9 @@ export class MonAbonnement implements OnInit, OnDestroy {
 
   /** Ouvre le choix : la formule et les modules en cours, a defaut les modules deja actives. */
   ouvrirChoix(): void {
+    if (this.suivi()?.etat !== 'ATTENTE') {
+      this.suivi.set(null);
+    }
     const a = this.abonnement();
     const o = this.offre();
     // La formule en cours n'est reprise que si elle est encore proposee.
@@ -218,8 +225,8 @@ export class MonAbonnement implements OnInit, OnDestroy {
       formuleId, periodicite: this.periodicite(), modules: this.modules(), reseau: this.reseau, telephone: this.telephone
     }).subscribe({
       next: (p) => {
+        // La fenetre reste ouverte : le paiement n'est fini qu'une fois valide sur le telephone.
         this.enCours.set(false);
-        this.choix.set(false);
         this.suivre(p);
         this.charger();
       },
@@ -234,26 +241,52 @@ export class MonAbonnement implements OnInit, OnDestroy {
   suivre(p: PaiementAbonnement): void {
     this.arreterSuivi();
     this.attente.set(p);
+    this.suivi.set({ p, reseau: this.reseau, etat: 'ATTENTE' });
     this.succes.set(null);
+    this.debutAttente = Date.now();
+    this.ecoule.set(0);
     this.finAttente = Date.now() + 5 * 60 * 1000;
-    this.minuteur = setInterval(() => this.verifier(p, true), 5000);
+    this.minuteur = setInterval(() => {
+      this.ecoule.set(Math.round((Date.now() - this.debutAttente) / 1000));
+      if (this.ecoule() % 4 === 0) {
+        this.verifier(p, true);
+      }
+    }, 1000);
   }
 
   verifier(p: PaiementAbonnement, automatique = false): void {
     this.service.verifierEnLigne(p.id).subscribe({
       next: (maj) => {
         this.paiements.update((l) => l.map((x) => (x.id === maj.id ? maj : x)));
+        // Seul le paiement suivi dans la fenetre la fait avancer : une verification depuis l'historique,
+        // ou une reponse arrivee apres « Reessayer », ne touche pas au panneau.
+        const sv = this.suivi();
+        const suivi = !!sv && sv.etat === 'ATTENTE' && sv.p.id === maj.id;
         if (maj.statut === 'VALIDE') {
-          this.arreterSuivi();
-          this.succes.set('Paiement recu : votre abonnement est ouvert jusqu\'au '
-            + new Date(maj.periodeFin ?? '').toLocaleDateString('fr-FR') + '.');
+          const texte = 'Paiement recu : votre abonnement est ouvert jusqu\'au '
+            + new Date(maj.periodeFin ?? '').toLocaleDateString('fr-FR') + '. Le recu et la facture sont dans l\'historique.';
+          if (suivi) {
+            this.arreterSuivi();
+            this.suivi.set({ p: maj, reseau: sv.reseau, etat: 'VALIDE', message: texte });
+          }
+          this.succes.set(texte);
           this.charger();
         } else if (maj.statut === 'REJETE') {
-          this.arreterSuivi();
-          this.erreur.set(maj.motifRejet ?? 'Le paiement n\'a pas abouti.');
+          const texte = maj.motifRejet ?? 'Le paiement n\'a pas abouti.';
+          if (suivi) {
+            this.arreterSuivi();
+            this.suivi.set({ p: maj, reseau: sv.reseau, etat: 'REJETE', message: texte });
+          }
+          // Fenetre ouverte sur ce paiement : le panneau le dit deja.
+          if (!suivi || !this.choix()) {
+            this.erreur.set(texte);
+          }
           this.charger();
-        } else if (automatique && Date.now() > this.finAttente) {
+        } else if (suivi && automatique && Date.now() > this.finAttente) {
+          // Plus de suivi a l'ecran apres 5 minutes : le serveur prend le relais, un nouveau paiement reste possible.
           this.arreterSuivi();
+          this.suivi.set(null);
+          this.choix.set(false);
           this.succes.set('Paiement toujours en attente : il sera pris en compte des sa validation sur le telephone.'
             + ' Vous pouvez le verifier depuis l\'historique.');
         }
@@ -301,6 +334,10 @@ export class MonAbonnement implements OnInit, OnDestroy {
 
   imprimer(p: PaiementAbonnement): void {
     imprimerFactureAbonnement(p, environment.nomPlateforme, this.offre()?.parametres.mentionsFacture);
+  }
+
+  logoReseau(code?: string | null): string {
+    return (this.reseaux.find((r) => r.code === (code ?? this.reseau)) ?? this.reseaux[0]).logo;
   }
 
   libellesListe(codes: string[]): string {

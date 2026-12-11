@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SANS_SUIVI } from '../operation/operation.interceptor';
 import {
   AbonnementVue,
   DeclarationPaiement,
@@ -18,6 +19,8 @@ import {
 } from '../models/abonnement';
 
 /** Abonnement de l'entreprise connectee et console des abonnements de l'exploitant. */
+const PAIEMENT_SUIVI_PAR_L_ECRAN = { context: new HttpContext().set(SANS_SUIVI, true) };
+
 @Injectable({ providedIn: 'root' })
 export class AbonnementService {
   private readonly http = inject(HttpClient);
@@ -55,12 +58,13 @@ export class AbonnementService {
 
   /** Paiement en ligne : la demande arrive sur le telephone, a valider avec le code secret. */
   payerEnLigne(demande: DemandePaiementEnLigne): Observable<PaiementAbonnement> {
-    return this.http.post<PaiementAbonnement>(`${this.api}/paiements/en-ligne`, demande);
+    // Suivi par l'ecran lui-meme jusqu'a la validation sur le telephone : pas d'anneau a 100 % des l'envoi.
+    return this.http.post<PaiementAbonnement>(`${this.api}/paiements/en-ligne`, demande, PAIEMENT_SUIVI_PAR_L_ECRAN);
   }
 
   /** Etat d'un paiement en ligne, verifie par le serveur aupres de PayGate. */
   verifierEnLigne(id: number): Observable<PaiementAbonnement> {
-    return this.http.post<PaiementAbonnement>(`${this.api}/paiements/${id}/verification`, null);
+    return this.http.post<PaiementAbonnement>(`${this.api}/paiements/${id}/verification`, null, PAIEMENT_SUIVI_PAR_L_ECRAN);
   }
 
   annuler(id: number): Observable<void> {
