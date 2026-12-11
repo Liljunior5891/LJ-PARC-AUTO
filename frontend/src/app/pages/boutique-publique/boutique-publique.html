@@ -383,6 +383,20 @@
                 </label>
               }
             </div>
+            @if (modePaiement() === 'MOBILE_MONEY') {
+              <div class="choix">
+                <label [class.actif]="reseauPaiement === 'FLOOZ'">
+                  <input type="radio" name="reseau" [checked]="reseauPaiement === 'FLOOZ'" (change)="reseauPaiement = 'FLOOZ'" />
+                  <span><strong>Flooz</strong><small>Moov Africa</small></span>
+                </label>
+                <label [class.actif]="reseauPaiement === 'TMONEY'">
+                  <input type="radio" name="reseau" [checked]="reseauPaiement === 'TMONEY'" (change)="reseauPaiement = 'TMONEY'" />
+                  <span><strong>T-Money</strong><small>Togocom</small></span>
+                </label>
+              </div>
+              <input name="telephonePaiement" [(ngModel)]="telephonePaiement" inputmode="tel" autocomplete="tel"
+                     [placeholder]="'Numero qui paie (par defaut ' + (coordonnees.telephone || 'votre telephone') + ')'" />
+            }
           </fieldset>
 
           <textarea name="note" rows="2" [(ngModel)]="note" placeholder="Une precision pour la boutique ? (facultatif)"></textarea>

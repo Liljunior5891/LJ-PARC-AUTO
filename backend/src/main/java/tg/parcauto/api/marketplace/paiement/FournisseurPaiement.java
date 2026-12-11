@@ -23,6 +23,11 @@ public interface FournisseurPaiement {
         return false;
     }
 
+    /** Faux si le fournisseur n'est pas configure (cle absente) : le mobile money n'est pas propose. */
+    default boolean actif() {
+        return true;
+    }
+
     record Initiation(String reference, String urlPaiement) {
     }
 }

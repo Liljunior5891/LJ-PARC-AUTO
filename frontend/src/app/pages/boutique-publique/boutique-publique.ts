@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import {
   ModePaiementEnLigne,
+  ReseauMobileMoney,
   ModeRemise,
   OffrePublique,
   SuiviEnLigne,
@@ -96,6 +97,9 @@ export class BoutiquePublique implements OnInit {
   readonly commande = signal(false);
   readonly modeRemise = signal<ModeRemise>('RETRAIT');
   readonly modePaiement = signal<ModePaiementEnLigne>('A_LA_REMISE');
+  /** Mobile money : reseau choisi et numero qui paie (vide : le telephone du client). */
+  reseauPaiement: ReseauMobileMoney | '' = '';
+  telephonePaiement = '';
   coordonnees: Coordonnees = { nom: '', prenoms: '', telephone: '', email: '', adresse: '' };
   note = '';
   readonly envoi = signal(false);
@@ -212,6 +216,11 @@ export class BoutiquePublique implements OnInit {
       this.erreur.set('Indiquez l\'adresse de livraison.');
       return;
     }
+    const mobileMoney = this.modePaiement() === 'MOBILE_MONEY';
+    if (mobileMoney && !this.reseauPaiement) {
+      this.erreur.set('Choisissez Flooz ou T-Money pour payer.');
+      return;
+    }
     this.envoi.set(true);
     this.erreur.set(null);
     this.service.commander(this.slug, {
@@ -223,6 +232,8 @@ export class BoutiquePublique implements OnInit {
       adresseLivraison: this.modeRemise() === 'LIVRAISON' ? this.coordonnees.adresse.trim() : undefined,
       modePaiement: this.modePaiement(),
       note: this.note.trim() || undefined,
+      reseauPaiement: mobileMoney && this.reseauPaiement ? this.reseauPaiement : undefined,
+      telephonePaiement: mobileMoney ? this.telephonePaiement.trim() || undefined : undefined,
       lignes: this.lignesPanier().map((l) => ({ offreId: l.offre.id, quantite: l.quantite }))
     }).subscribe({
       next: (suivi) => {

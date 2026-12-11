@@ -24,20 +24,29 @@ public class SuiviPublicController {
 
     private final CommandeEnLigneRepository commandeRepository;
     private final CommandeEnLigneService commandeService;
+    private final tg.parcauto.api.marketplace.paiement.PayGateCommandes payGateCommandes;
     private final DemandeLocationService demandeService;
 
     @GetMapping
     @Operation(summary = "Etat de la commande ou de la demande de location")
     public MarketplaceDto.Suivi suivi(@PathVariable String jetonSuivi) {
-        return commandeRepository.findByJeton(jetonSuivi).isPresent()
-                ? commandeService.suivi(jetonSuivi)
-                : demandeService.suivi(jetonSuivi);
+        if (commandeRepository.findByJeton(jetonSuivi).isEmpty()) {
+            return demandeService.suivi(jetonSuivi);
+        }
+        payGateCommandes.verifier(jetonSuivi);
+        return commandeService.suivi(jetonSuivi);
     }
 
     @PostMapping("/paiement")
     @Operation(summary = "Relance le paiement mobile money d'une commande qui l'attend")
-    public MarketplaceDto.Suivi relancerPaiement(@PathVariable String jetonSuivi) {
-        return commandeService.relancerPaiement(jetonSuivi);
+    public MarketplaceDto.Suivi relancerPaiement(@PathVariable String jetonSuivi,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody(required = false)
+            MarketplaceDto.RelancePaiement relance) {
+        MarketplaceDto.Suivi suivi = commandeService.relancerPaiement(jetonSuivi, relance);
+        if (suivi.urlPaiement() == null) {
+            payGateCommandes.envoyer(jetonSuivi, false);
+        }
+        return commandeService.suivi(jetonSuivi);
     }
 
     @PostMapping("/paiement/simulation")

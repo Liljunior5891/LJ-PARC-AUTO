@@ -190,8 +190,8 @@ export class BoutiquePubliqueService {
     return this.http.get<SuiviEnLigne>(`${this.base}/suivi/${jeton}`);
   }
 
-  relancerPaiement(jeton: string): Observable<SuiviEnLigne> {
-    return this.http.post<SuiviEnLigne>(`${this.base}/suivi/${jeton}/paiement`, {});
+  relancerPaiement(jeton: string, payeur?: { reseau: string; telephone: string }): Observable<SuiviEnLigne> {
+    return this.http.post<SuiviEnLigne>(`${this.base}/suivi/${jeton}/paiement`, payeur ?? {});
   }
 
   confirmerPaiementSimule(jeton: string): Observable<SuiviEnLigne> {

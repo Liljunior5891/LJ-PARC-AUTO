@@ -827,6 +827,14 @@ export const routes: Routes = [
         ]
       },
 
+      // Argent des ventes en ligne du par Nova : reste accessible si la Marketplace est arretee.
+      {
+        path: 'reversements',
+        loadComponent: () => import('./pages/marketplace/reversements').then((m) => m.Reversements),
+        canActivate: [roleGuard('ADMIN')],
+        title: 'Reversements des ventes en ligne — Nova'
+      },
+
       // --- Module Marketplace ------------------------------------------------
       {
         path: 'marketplace',
@@ -970,6 +978,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/plateforme/parametres-plateforme').then((m) => m.ParametresPlateformeComponent),
         canActivate: [roleGuard('SUPER_ADMIN')],
         title: 'Parametrage — Nova'
+      },
+      {
+        path: 'plateforme/reversements',
+        loadComponent: () => import('./pages/plateforme/reversements-plateforme').then((m) => m.ReversementsPlateforme),
+        canActivate: [roleGuard('SUPER_ADMIN')],
+        title: 'Reversements Marketplace — Nova'
       },
       { path: 'plateforme/maintenance', pathMatch: 'full', redirectTo: 'plateforme/maintenance/maintenances' },
       {

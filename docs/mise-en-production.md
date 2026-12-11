@@ -21,13 +21,14 @@ Ne **jamais** définir `PARCAUTO_DEV`, `SWAGGER_ACTIF` ni `PAIEMENT_FOURNISSEUR=
 | `WHATSAPP_CLE` | 32 octets aléatoires au moins (`openssl rand -base64 48`) : chiffre en base la clé d'API de WAHA. La changer oblige à ressaisir la clé WAHA dans la console |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | Serveur SMTP (avec `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`) ; `MAIL_EXPEDITEUR` et `URL_APPLICATION` (adresse publique du site, pour les liens des e-mails) |
 | `PAYGATE_AUTH_TOKEN` | Clé API de l'espace marchand PayGate (§ 2) |
+| `PAIEMENT_FOURNISSEUR` | `paygate` : paiement mobile money des commandes de la Marketplace par PayGate (§ 2). Vide : commandes payées à la remise seulement |
 | `PAYGATE_URL` | Ne pas définir (vaut `https://paygateglobal.com`). Une adresse non HTTPS est refusée |
 | `SERVER_PORT` | Port interne derrière le proxy |
 | `NIVEAU_LOG` | `INFO` (défaut) |
 
 Au démarrage, le journal ne doit contenir **aucune** ligne `SECRETS DE DEVELOPPEMENT`.
 
-## 2. PayGate Global (paiement des abonnements)
+## 2. PayGate Global (abonnements, frais de concours, commandes de la Marketplace)
 
 1. Dans l'espace marchand PayGate, une fois le compte activé :
    - copier la **clé API** dans `PAYGATE_AUTH_TOKEN` ;
@@ -37,7 +38,8 @@ Au démarrage, le journal ne doit contenir **aucune** ligne `SECRETS DE DEVELOPP
    - vérification : `POST https://paygateglobal.com/api/v2/status`, champs `auth_token`, `identifier` ; réponse `status` 0 = payé, 2 = en cours, 4 = expiré, 6 = annulé.
 3. Relancer l'API. Dans « Mon abonnement », le choix « Payer maintenant (T-Money, Flooz) » apparaît.
 4. **Essai réel** avec un petit montant : créer une formule de test à 100 F (console super-admin), la payer depuis une entreprise de test, vérifier que l'abonnement s'ouvre et que la facture est numérotée, puis désactiver la formule de test.
-5. Le rappel de PayGate n'est pas signé : l'application ne s'y fie pas et redemande l'état à PayGate. Sans rappel (adresse mal déclarée), une vérification automatique passe toutes les 2 minutes ; le paiement est donc pris en compte au plus tard 2 minutes après sa validation.
+5. Marketplace : avec `PAIEMENT_FOURNISSEUR=paygate`, une boutique qui propose le mobile money fait choisir Flooz ou T-Money et le numéro qui paie ; la commande est enregistrée, puis la demande arrive sur le téléphone. Même adresse de rappel (identifiants `MKT…`). L'argent arrive sur le compte PayGate de Nova : régler la commission dans la console (Marketplace › Reversements), puis payer les demandes de reversement des entreprises et rembourser les commandes payées puis annulées. Prévoir un compte marchand PayGate propre à Nova, distinct de toute autre application. Essai réel : une commande à petit montant dans une boutique de test, payée, doit passer « Paiement reçu » sur sa page de suivi.
+6. Le rappel de PayGate n'est pas signé : l'application ne s'y fie pas et redemande l'état à PayGate. Sans rappel (adresse mal déclarée), une vérification automatique passe toutes les 2 minutes ; le paiement est donc pris en compte au plus tard 2 minutes après sa validation.
 
 ## 3. WhatsApp (WAHA)
 

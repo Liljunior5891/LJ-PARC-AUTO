@@ -11,6 +11,11 @@ public interface CommandeEnLigneRepository extends JpaRepository<CommandeEnLigne
 
     Optional<CommandeEnLigne> findByJeton(String jeton);
 
+    /** Commande verrouillee jusqu'a la fin de la transaction (confirmation d'un paiement). */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select c from CommandeEnLigne c where c.id = :id")
+    Optional<CommandeEnLigne> verrouiller(@org.springframework.data.repository.query.Param("id") Long id);
+
     Optional<CommandeEnLigne> findFirstByVenteId(Long venteId);
 
     Page<CommandeEnLigne> findByStatutInOrderByDateCommandeDesc(Collection<CommandeEnLigne.Statut> statuts,

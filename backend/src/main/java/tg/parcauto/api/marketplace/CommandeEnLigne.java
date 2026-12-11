@@ -165,6 +165,20 @@ public class CommandeEnLigne extends BaseEntity {
     @Column(name = "references_precedentes", length = 1000)
     private String referencesPrecedentes;
 
+    /** PayGate : reseau (FLOOZ, TMONEY) et numero qui recoivent la demande de paiement. */
+    @Column(name = "reseau_paiement", length = 10)
+    private String reseauPaiement;
+
+    @Column(name = "telephone_paiement", length = 20)
+    private String telephonePaiement;
+
+    /** Commission de Nova sur un paiement en ligne, figee au paiement (le reste est reverse a l'entreprise). */
+    @Column(name = "commission_taux", precision = 5, scale = 2)
+    private BigDecimal commissionTaux;
+
+    @Column(name = "commission_montant", precision = 16, scale = 2)
+    private BigDecimal commissionMontant;
+
     /** Paiement confirme en ligne par le fournisseur (et non encaisse a la caisse). */
     @Column(name = "payee_en_ligne", nullable = false)
     private boolean payeeEnLigne;

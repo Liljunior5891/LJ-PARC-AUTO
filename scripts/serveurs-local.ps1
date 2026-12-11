@@ -30,7 +30,7 @@ if ($quoi -in 'tout', 'api') {
     $env:PARCAUTO_DEV = 'true'; $env:SWAGGER_ACTIF = 'true'
     $env:DB_HOST = '127.0.0.1'; $env:DB_PORT = '5434'; $env:DB_NAME = 'parcauto_saas'
     $env:DB_USER = 'parcauto'; $env:DB_PASSWORD = 'parcauto'; $env:SERVER_PORT = '8085'
-    $env:PAIEMENT_FOURNISSEUR = 'simulation'; $env:PAYGATE_URL = 'http://127.0.0.1:8099'
+    $env:PAIEMENT_FOURNISSEUR = 'paygate'; $env:PAYGATE_URL = 'http://127.0.0.1:8099'
     $env:PAYGATE_AUTH_TOKEN = 'simulation-locale'
     $env:CORS_ORIGINS = 'http://localhost:4300,http://127.0.0.1:4300,http://192.168.1.76:4300'
     Start-Cache "$racine\backend" "java -jar `"$($jar.FullName)`"" 'api.log'

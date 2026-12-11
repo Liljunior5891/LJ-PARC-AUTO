@@ -45,10 +45,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(controleModule).addPathPatterns("/api/**").order(1);
         // Tri sur un champ interne : refuse partout.
         registry.addInterceptor(triAutorise).addPathPatterns("/api/**").order(0);
-        // Abonnement expire : plus aucune ecriture, sauf pour se connecter, payer et changer son mot de passe.
+        // Abonnement expire : plus aucune ecriture, sauf pour se connecter, payer, changer son mot de passe
+        // et reclamer l'argent des ventes en ligne que Nova lui doit.
         registry.addInterceptor(lectureSeule).addPathPatterns("/api/**")
                 .excludePathPatterns("/api/auth/**", "/api/public/**", "/api/abonnement/**", "/api/plateforme/**",
-                        "/api/utilisateurs/moi/**")
+                        "/api/utilisateurs/moi/**", "/api/marketplace/reversements", "/api/marketplace/reversements/**")
                 .order(2);
     }
 }

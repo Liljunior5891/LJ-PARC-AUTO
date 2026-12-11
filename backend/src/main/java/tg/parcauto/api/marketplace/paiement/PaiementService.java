@@ -16,13 +16,15 @@ import java.util.Optional;
 public class PaiementService {
 
     private final Optional<FournisseurPaiement> fournisseur;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
-    public PaiementService(ObjectProvider<FournisseurPaiement> fournisseurs) {
+    public PaiementService(ObjectProvider<FournisseurPaiement> fournisseurs, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.fournisseur = Optional.ofNullable(fournisseurs.getIfAvailable());
+        this.jdbc = jdbc;
     }
 
     public boolean disponible() {
-        return fournisseur.isPresent();
+        return fournisseur.map(FournisseurPaiement::actif).orElse(false);
     }
 
     public boolean simule() {
@@ -42,6 +44,8 @@ public class PaiementService {
             commande.setReferencesPrecedentes(liste.length() > 1000 ? liste.substring(liste.length() - 1000) : liste);
         }
         commande.setReferencePaiement(initiation.reference());
+        // Une relance apres un echec (expire, annule) redevient un paiement en attente.
+        commande.setStatutPaiement(CommandeEnLigne.StatutPaiement.EN_ATTENTE);
         return initiation.urlPaiement();
     }
 
@@ -71,5 +75,12 @@ public class PaiementService {
         }
         commande.setStatutPaiement(CommandeEnLigne.StatutPaiement.PAYEE);
         commande.setPayeeEnLigne(true);
+        // L'argent arrive sur le compte de Nova : la commission est figee ici, le reste sera reverse.
+        java.math.BigDecimal taux = jdbc.query(
+                "select marketplace_commission_taux from plateforme_parametres where id = 1",
+                rs -> rs.next() ? rs.getBigDecimal(1) : java.math.BigDecimal.ZERO);
+        commande.setCommissionTaux(taux);
+        commande.setCommissionMontant(commande.getTotal().multiply(taux)
+                .divide(java.math.BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP));
     }
 }

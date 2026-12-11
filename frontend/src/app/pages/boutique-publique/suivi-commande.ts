@@ -1,5 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { StatutCommandeEnLigne, SuiviEnLigne } from '../../core/models/marketplace';
@@ -14,7 +15,7 @@ const RAFRAICHISSEMENT_MS = 20_000;
  */
 @Component({
   selector: 'app-suivi-commande',
-  imports: [DecimalPipe, DatePipe, RouterLink],
+  imports: [DecimalPipe, DatePipe, RouterLink, FormsModule],
   templateUrl: './suivi-commande.html',
   styleUrl: './suivi-commande.scss'
 })
@@ -31,6 +32,9 @@ export class SuiviCommande implements OnInit, OnDestroy {
   readonly erreur = signal<string | null>(null);
   readonly paiementEnCours = signal(false);
   readonly copie = signal(false);
+  /** Relance mobile money : reseau et numero (vide : ceux de la commande). */
+  reseau: 'FLOOZ' | 'TMONEY' | '' = '';
+  telephone = '';
 
   /** Etapes affichees pour une commande, selon le mode de remise. */
   readonly etapes = computed(() => {
@@ -94,7 +98,8 @@ export class SuiviCommande implements OnInit, OnDestroy {
   payer(): void {
     this.paiementEnCours.set(true);
     this.erreur.set(null);
-    this.service.relancerPaiement(this.jeton).subscribe({
+    const payeur = this.reseau ? { reseau: this.reseau, telephone: this.telephone.trim() } : undefined;
+    this.service.relancerPaiement(this.jeton, payeur).subscribe({
       next: (suivi) => {
         this.paiementEnCours.set(false);
         this.suivi.set(suivi);

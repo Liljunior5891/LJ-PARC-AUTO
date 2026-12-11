@@ -157,6 +157,37 @@ h2 {
     color: #9a5b00;
     font-size: 0.8rem;
   }
+
+  .payeur {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    margin: 0.6rem 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      margin-bottom: 0.4rem;
+      font-weight: 600;
+    }
+
+    label {
+      display: inline-flex;
+      gap: 0.35rem;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    input[name='telephone'] {
+      flex: 1 1 12rem;
+      min-height: 44px;
+      padding: 0 0.7rem;
+      border: 1px solid #d0d5dd;
+      border-radius: 8px;
+      font: inherit;
+    }
+  }
 }
 
 .bandeau-paye {

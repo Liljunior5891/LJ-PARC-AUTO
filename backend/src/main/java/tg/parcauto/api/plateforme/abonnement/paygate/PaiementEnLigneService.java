@@ -135,7 +135,7 @@ public class PaiementEnLigneService {
     }
 
     /** Numero mobile money togolais : les 8 chiffres locaux, sans indicatif ni espaces. */
-    static String telephone(String saisi) {
+    public static String telephone(String saisi) {
         String chiffres = saisi == null ? "" : saisi.replaceAll("[^0-9]", "");
         if (chiffres.length() == 11 && chiffres.startsWith("228")) {
             chiffres = chiffres.substring(3);

@@ -200,6 +200,7 @@ public class CommandeEnLigneService {
 
         String urlPaiement = null;
         if (d.modePaiement() == CommandeEnLigne.ModePaiement.MOBILE_MONEY) {
+            payeurMobileMoney(commande, d.reseauPaiement(), d.telephonePaiement());
             urlPaiement = paiementService.initier(commande);
         }
         repository.save(commande);
@@ -265,12 +266,24 @@ public class CommandeEnLigneService {
     }
 
     /** Relance le paiement en ligne d'une commande qui l'attend encore. */
-    public MarketplaceDto.Suivi relancerPaiement(String jeton) {
+    public MarketplaceDto.Suivi relancerPaiement(String jeton, MarketplaceDto.RelancePaiement relance) {
         limiteur.exiger("relance:" + jeton, 5, java.time.Duration.ofMinutes(15),
                 "Trop de relances du paiement : patientez quelques minutes, un paiement deja fait sera pris en compte");
         CommandeEnLigne commande = parJeton(jeton);
         if (!attendPaiement(commande)) {
             throw new BusinessException("Cette commande n'attend pas de paiement en ligne");
+        }
+        // Une demande encore sur le telephone : en relancer une autre ferait payer deux fois.
+        Integer recentes = jdbc.queryForObject("""
+                select count(*) from mkt_paiement_paygate
+                where commande_id = ? and etat = 'EN_COURS' and cree_le > now() - interval '5 minutes'
+                """, Integer.class, commande.getId());
+        if (commande.getStatutPaiement() == CommandeEnLigne.StatutPaiement.EN_ATTENTE && recentes != null && recentes > 0) {
+            throw new BusinessException("Une demande de paiement attend deja sur votre telephone : validez-la avec votre"
+                    + " code secret, ou reessayez dans quelques minutes si elle n'est pas arrivee");
+        }
+        if (relance != null && relance.reseau() != null && !relance.reseau().isBlank()) {
+            payeurMobileMoney(commande, relance.reseau(), relance.telephone());
         }
         String url = paiementService.initier(commande);
         repository.save(commande);
@@ -540,6 +553,97 @@ public class CommandeEnLigneService {
                         .ifPresent(o -> o.setStock(o.getStock() + ligne.getQuantite()));
             }
         }
+    }
+
+    /** Reseau et numero qui recevront la demande mobile money ; par defaut, le telephone du client. */
+    private static void payeurMobileMoney(CommandeEnLigne commande, String reseau, String telephone) {
+        commande.setReseauPaiement(reseau == null || reseau.isBlank() ? null : reseau.trim().toUpperCase());
+        String tel = telephone == null || telephone.isBlank() ? commande.getClientTelephone() : telephone.trim();
+        commande.setTelephonePaiement(tel.length() > 20 ? tel.substring(0, 20) : tel);
+    }
+
+    /** Demande PayGate a envoyer pour une commande, ou null si elle n'en attend pas. */
+    public record DemandePayGate(Long id, String identifiant, String telephone, String reseau, long montant,
+                                 String description) {
+    }
+
+    @Transactional(readOnly = true)
+    public DemandePayGate demandePayGate(String jeton) {
+        CommandeEnLigne c = parJeton(jeton);
+        if (!attendPaiement(c) || c.getStatutPaiement() != CommandeEnLigne.StatutPaiement.EN_ATTENTE
+                || c.getReferencePaiement() == null || !c.getReferencePaiement().startsWith("MKT")) {
+            return null;
+        }
+        return new DemandePayGate(c.getId(), c.getReferencePaiement(), c.getTelephonePaiement(), c.getReseauPaiement(),
+                c.getTotal().longValueExact(), "Commande " + c.getNumero() + " - " + boutiqueService.courante().getNom());
+    }
+
+    /** Demande PayGate enregistree avant son envoi : elle est suivie jusqu'a son etat final. */
+    public void noterDemandePayGate(DemandePayGate d) {
+        jdbc.update("""
+                insert into mkt_paiement_paygate (reference, entreprise_id, commande_id, montant)
+                values (?, ?, ?, ?) on conflict (reference) do nothing
+                """, d.identifiant(), ContexteEntreprise.exiger(), d.id(), BigDecimal.valueOf(d.montant()));
+    }
+
+    /**
+     * La demande n'a pas abouti chez PayGate : le client pourra relancer. Refusee, elle est close ;
+     * sans reponse (delai depasse), elle a pu etre enregistree et reste suivie.
+     */
+    public void paiementNonEnvoye(Long id, String identifiant, boolean refusee) {
+        if (refusee) {
+            jdbc.update("update mkt_paiement_paygate set etat = 'NON_ENVOYE' where reference = ? and etat = 'EN_COURS'",
+                    identifiant);
+        }
+        repository.findById(id).filter(c -> identifiant.equals(c.getReferencePaiement())
+                        && c.getStatutPaiement() == CommandeEnLigne.StatutPaiement.EN_ATTENTE)
+                .ifPresent(c -> c.setStatutPaiement(CommandeEnLigne.StatutPaiement.ECHOUEE));
+    }
+
+    /**
+     * Etat d'une demande redemande a PayGate (rappel, verification periodique ou visite du client).
+     * La demande et la commande sont verrouillees : un paiement n'est compte qu'une fois, meme si
+     * le rappel, la page de suivi et la verification periodique arrivent ensemble.
+     */
+    public void appliquerEtatPayGate(Long id, String identifiant, int statut) {
+        String etat = switch (statut) {
+            case tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient.PAYE -> "PAYE";
+            case tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient.EXPIRE -> "EXPIRE";
+            case tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient.ANNULE -> "ANNULE";
+            default -> null;
+        };
+        if (etat == null) {
+            return;
+        }
+        List<String> enCours = jdbc.queryForList("""
+                select etat from mkt_paiement_paygate where reference = ? and commande_id = ? for update
+                """, String.class, identifiant, id);
+        if (enCours.isEmpty() || !"EN_COURS".equals(enCours.get(0))) {
+            return;
+        }
+        CommandeEnLigne c = repository.verrouiller(id).orElse(null);
+        if (c == null) {
+            return;
+        }
+        boolean aRembourser = false;
+        if ("PAYE".equals(etat)) {
+            if (c.isPayeeEnLigne() || c.getStatutPaiement() == CommandeEnLigne.StatutPaiement.PAYEE) {
+                // Deja payee par une autre demande, ou reglee en caisse : cet argent est rendu au client.
+                aRembourser = true;
+                org.slf4j.LoggerFactory.getLogger(CommandeEnLigneService.class).warn(
+                        "Commande {} deja reglee : le paiement PayGate {} est a rembourser", c.getNumero(), identifiant);
+            } else {
+                // Montant demande a PayGate = total de la commande, fixe par le serveur. Une commande
+                // deja annulee devient « payee puis annulee » : Nova rembourse le client.
+                paiementService.confirmer(c, identifiant, c.getTotal());
+                apresPaiement(c);
+            }
+        } else if (identifiant.equals(c.getReferencePaiement())
+                && c.getStatutPaiement() == CommandeEnLigne.StatutPaiement.EN_ATTENTE) {
+            c.setStatutPaiement(CommandeEnLigne.StatutPaiement.ECHOUEE);
+        }
+        jdbc.update("update mkt_paiement_paygate set etat = ?, a_rembourser = ? where reference = ?",
+                etat, aRembourser, identifiant);
     }
 
     private boolean attendPaiement(CommandeEnLigne c) {

@@ -265,7 +265,12 @@ export interface DemandeCommande {
   modePaiement: ModePaiementEnLigne;
   note?: string;
   lignes: { offreId: number; quantite: number }[];
+  /** Mobile money : reseau et numero qui recoivent la demande de paiement. */
+  reseauPaiement?: ReseauMobileMoney;
+  telephonePaiement?: string;
 }
+
+export type ReseauMobileMoney = 'FLOOZ' | 'TMONEY';
 
 export interface DemandeLocationPublique {
   offreId: number;

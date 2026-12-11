@@ -165,7 +165,14 @@ public final class MarketplaceDto {
             @Size(max = 255) String adresseLivraison,
             @NotNull CommandeEnLigne.ModePaiement modePaiement,
             @Size(max = 500) String note,
-            @NotEmpty @Size(max = 50) List<@Valid LigneDemande> lignes) {
+            @NotEmpty @Size(max = 50) List<@Valid LigneDemande> lignes,
+            /** Mobile money : FLOOZ ou TMONEY, et numero qui paie (par defaut, le telephone du client). */
+            @Size(max = 10) String reseauPaiement,
+            @Size(max = 40) String telephonePaiement) {
+    }
+
+    /** Relance du paiement mobile money, eventuellement sur un autre reseau ou numero. */
+    public record RelancePaiement(@Size(max = 10) String reseau, @Size(max = 40) String telephone) {
     }
 
     public record LigneReponse(Long offreId, Long articleId, String libelle, BigDecimal prixUnitaire, int quantite,

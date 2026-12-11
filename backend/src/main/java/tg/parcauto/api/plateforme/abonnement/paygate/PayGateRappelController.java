@@ -28,6 +28,7 @@ public class PayGateRappelController {
     private final PaiementEnLigneService service;
     private final LimiteurRequetes limiteur;
     private final tg.parcauto.api.examen.concours.InscriptionConcours concours;
+    private final tg.parcauto.api.marketplace.paiement.PayGateCommandes commandes;
 
     @PostMapping("/abonnements")
     @Operation(summary = "Rappel de PayGate apres un paiement (verifie ensuite aupres de PayGate)")
@@ -35,9 +36,11 @@ public class PayGateRappelController {
         limiteur.exiger("paygate-rappel:" + requete.getRemoteAddr(), 120, Duration.ofMinutes(1), "Trop de rappels");
         if (corps != null && corps.hasNonNull("identifier")) {
             String identifiant = corps.get("identifier").asText();
-            // Une seule adresse de rappel chez PayGate : les frais de concours (CON...) passent aussi par ici.
+            // Une seule adresse de rappel chez PayGate : concours (CON...) et commandes en ligne (MKT...) aussi.
             if (identifiant.startsWith("CON")) {
                 concours.rappel(identifiant);
+            } else if (identifiant.startsWith("MKT")) {
+                commandes.rappel(identifiant);
             } else {
                 service.rappel(identifiant);
             }

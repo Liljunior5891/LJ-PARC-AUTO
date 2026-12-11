@@ -381,7 +381,8 @@ export class Shell {
         { libelle: 'Commandes', route: '/marketplace/commandes', roles: ['ADMIN', 'GERANT'] },
         { libelle: 'Demandes de location', route: '/marketplace/locations', roles: ['ADMIN', 'GERANT'] },
         { libelle: 'Offres', route: '/marketplace/offres', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Ma boutique', route: '/marketplace/boutique', roles: ['ADMIN', 'GERANT'] }
+        { libelle: 'Ma boutique', route: '/marketplace/boutique', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Reversements', route: '/reversements', roles: ['ADMIN'] }
       ]
     },
     {
@@ -391,6 +392,7 @@ export class Shell {
         { libelle: 'Modules', route: '/modules', roles: ['ADMIN'] },
         // Point de vente + Marketplace : la boutique se regle ici ; ventes et produits en ligne sont dans le point de vente.
         { libelle: 'Ma boutique', route: '/marketplace/boutique', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Reversements en ligne', route: '/reversements', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN'] },
         { libelle: 'Utilisateurs', route: '/utilisateurs', roles: ['ADMIN'] },
         { libelle: 'Parametrage', route: '/parametrage', roles: ['ADMIN'] },
         { libelle: 'Notifications', route: '/notifications', roles: ['ADMIN'] },
@@ -422,6 +424,12 @@ export class Shell {
         { libelle: 'Echeances', route: '/plateforme/abonnements/echeances' },
         { libelle: 'Formules', route: '/plateforme/abonnements/formules' },
         { libelle: 'Reglages', route: '/plateforme/abonnements/reglages' }
+      ]
+    },
+    {
+      id: 'plateforme-reversements', libelle: 'Marketplace',
+      entrees: [
+        { libelle: 'Reversements', route: '/plateforme/reversements' }
       ]
     },
     {

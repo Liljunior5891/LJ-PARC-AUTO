@@ -47,8 +47,21 @@
               {{ paiementEnCours() ? 'Paiement...' : 'Confirmer le paiement (demonstration)' }}
             </button>
           } @else {
+            @if (c.statutPaiement === 'ECHOUEE') {
+              <p class="erreur">Le paiement n'a pas abouti (expire, annule ou refuse). Vous pouvez le relancer.</p>
+            } @else {
+              <p>Validez la demande de paiement sur votre telephone avec votre code secret mobile money,
+                puis patientez : cette page se met a jour seule.</p>
+            }
+            <fieldset class="payeur">
+              <legend>{{ c.statutPaiement === 'ECHOUEE' ? 'Payer avec' : 'Rien recu ? Renvoyer la demande' }}</legend>
+              <label><input type="radio" name="reseau" value="FLOOZ" [(ngModel)]="reseau" /> Flooz</label>
+              <label><input type="radio" name="reseau" value="TMONEY" [(ngModel)]="reseau" /> T-Money</label>
+              <input name="telephone" [(ngModel)]="telephone" inputmode="tel" autocomplete="tel"
+                     placeholder="Numero qui paie (facultatif)" aria-label="Numero qui paie" />
+            </fieldset>
             <button class="principal" type="button" [disabled]="paiementEnCours()" (click)="payer()">
-              {{ paiementEnCours() ? 'Ouverture...' : 'Payer maintenant' }}
+              {{ paiementEnCours() ? 'Envoi...' : (c.statutPaiement === 'ECHOUEE' ? 'Payer maintenant' : 'Renvoyer la demande') }}
             </button>
           }
         </section>
