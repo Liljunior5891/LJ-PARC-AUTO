@@ -97,7 +97,7 @@
 
 @if (choix() && offre(); as o) {
   <app-modale [titre]="abonnement()?.essai ? 'Choisir ma formule' : 'Renouveler ou changer de formule'"
-              sousTitre="Formule, duree et modules, puis declaration du paiement" largeur="1100px"
+              [sousTitre]="offre()?.paiementEnLigne ? 'Formule, duree et modules, puis paiement' : 'Formule, duree et modules, puis declaration du paiement'" largeur="1100px"
               [erreur]="erreur()" (ferme)="choix.set(false)">
     @if (suivi(); as sv) {
       <section class="suivi-paiement" [attr.data-etat]="sv.etat" aria-live="polite">
@@ -143,14 +143,6 @@
 
     <h2 class="titre-bloc espace-haut"><span class="etape">2</span> Payer</h2>
     @if (o.paiementEnLigne) {
-      <div class="choix-mode" role="tablist">
-        <button type="button" role="tab" [class.actif]="mode() === 'en-ligne'" [attr.aria-selected]="mode() === 'en-ligne'"
-                (click)="mode.set('en-ligne')"><span class="logos-reseaux" aria-hidden="true">@for (r of reseaux; track r.code) { <img [src]="r.logo" alt="" /> }</span> Payer maintenant (Mixx, Flooz)</button>
-        <button type="button" role="tab" [class.actif]="mode() === 'declaration'" [attr.aria-selected]="mode() === 'declaration'"
-                (click)="mode.set('declaration')">🧾 J'ai deja paye autrement</button>
-      </div>
-    }
-    @if (mode() === 'en-ligne' && o.paiementEnLigne) {
       <div class="grille-formulaire">
         <fieldset class="choix-reseau">
           <legend>Reseau</legend>
@@ -170,7 +162,7 @@
       <div class="actions-formulaire">
         <button class="bouton secondaire annuler" type="button" (click)="choix.set(false)">Annuler</button>
         <button class="bouton bouton-payer" type="button" [disabled]="enCours()" (click)="payerEnLigne()">
-          <img [src]="logoReseau()" alt="" aria-hidden="true" />{{ enCours() ? 'Envoi de la demande...' : 'Payer maintenant' }}</button>
+          <img [src]="logoReseau()" alt="" aria-hidden="true" />{{ enCours() ? 'Envoi de la demande...' : 'Valider le paiement' }}</button>
       </div>
     } @else {
     @if (o.parametres.instructionsPaiement) {

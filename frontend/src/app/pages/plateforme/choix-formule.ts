@@ -54,10 +54,14 @@ export interface Recapitulatif {
       <div class="modules">
         @for (m of catalogue; track m.code) {
           <label class="module" [class.coche]="modules().includes(m.code)">
-            <input type="checkbox" [checked]="modules().includes(m.code)" (change)="basculer(m.code)" />
-            <span class="icone" aria-hidden="true">{{ presentation[m.code].icone }}</span>
-            <span class="lib">{{ m.libelle }}</span>
-            <span class="prix-module">{{ prixDe(f, m.code) | number: '1.0-0' }} / mois</span>
+            <span class="haut">
+              <span class="icone" aria-hidden="true">{{ presentation[m.code].icone }}</span>
+              <input class="bascule" type="checkbox" role="switch" [checked]="modules().includes(m.code)"
+                     (change)="basculer(m.code)" [attr.aria-label]="m.libelle" />
+            </span>
+            <strong class="lib">{{ m.libelle }}</strong>
+            <span class="prix-module">{{ prixDe(f, m.code) | number: '1.0-0' }} {{ parametres().devise }} / mois</span>
+            <small class="etat">{{ modules().includes(m.code) ? 'Active' : 'Non active' }}</small>
           </label>
         }
       </div>
@@ -111,13 +115,26 @@ export interface Recapitulatif {
     .formule ul { margin: 4px 0 0; padding-left: 16px; font-size: .78rem; color: var(--couleur-texte-doux); }
     .ruban { position: absolute; top: -9px; right: 10px; background: var(--couleur-accent); color: #fff; font-size: .68rem;
       font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-    .module { display: flex; align-items: center; gap: 8px; padding: .55rem .7rem; border: 1px solid var(--couleur-bordure);
-      border-radius: 10px; cursor: pointer; font-size: .88rem; }
-    .module.coche { border-color: var(--couleur-primaire-clair); background: #f3f8fd; }
-    .module .lib { flex: 1; }
-    .prix-module { font-size: .75rem; font-weight: 600; color: var(--couleur-texte-doux); white-space: nowrap; }
+    .modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .module { display: flex; flex-direction: column; gap: 4px; padding: .8rem .9rem; border: 1.5px solid var(--couleur-bordure);
+      border-radius: 12px; background: var(--couleur-surface); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+    .module:hover { border-color: var(--couleur-primaire-clair); }
+    .module.coche { border-color: var(--couleur-primaire); background: #f3f8fd; }
+    .module .haut { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .module .icone { font-size: 1.6rem; line-height: 1; }
+    .module .lib { font-size: .95rem; }
+    .prix-module { font-size: .85rem; font-weight: 600; color: var(--couleur-texte-doux); }
     .module.coche .prix-module { color: var(--couleur-primaire); }
+    .module .etat { font-size: .75rem; color: var(--couleur-texte-doux); }
+    .module.coche .etat { color: #1a7a48; font-weight: 600; }
+    .bascule { position: relative; flex: none; width: 44px; height: 24px; margin: 0; border-radius: 999px; background: #cfd6df;
+      cursor: pointer; appearance: none; transition: background .18s ease; }
+    .bascule::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s ease; }
+    .bascule:checked { background: #1a9e5c; }
+    .bascule:checked::after { transform: translateX(20px); }
+    .bascule:focus-visible { outline: 2px solid var(--couleur-primaire); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { .bascule, .bascule::after, .module { transition: none; } }
     .periodes { display: flex; flex-wrap: wrap; gap: 8px; }
     .periode { padding: .45rem .9rem; border: 1px solid var(--couleur-bordure); border-radius: 999px; background: var(--couleur-surface);
       cursor: pointer; font: inherit; color: inherit; }

@@ -73,8 +73,6 @@ export class MonAbonnement implements OnInit, OnDestroy {
   note = '';
   preuve: File | null = null;
 
-  /** Paiement en ligne (PayGate) ou declaration d'un paiement fait autrement. */
-  readonly mode = signal<'en-ligne' | 'declaration'>('declaration');
   reseau: ReseauPayGate = 'TMONEY';
   telephone = '';
   /** Paiement en ligne envoye, en attente de validation sur le telephone. */
@@ -142,7 +140,6 @@ export class MonAbonnement implements OnInit, OnDestroy {
     this.reference = '';
     this.note = '';
     this.preuve = null;
-    this.mode.set(this.offre()?.paiementEnLigne ? 'en-ligne' : 'declaration');
     this.succes.set(null);
     this.erreur.set(null);
     this.choix.set(true);
