@@ -445,6 +445,27 @@ table.tableau select {
     box-shadow: inset 0 -1px 0 var(--couleur-bordure);
   }
 
+  /* Nombre de lignes sous chaque tableau ; les lignes « Aucun… » (une seule cellule fusionnee) ne comptent pas. */
+  counter-reset: lignes;
+
+  > table > tbody > tr:not(:has(> td[colspan]:only-child)) {
+    counter-increment: lignes;
+  }
+
+  &::after {
+    content: 'Nombre de lignes : ' counter(lignes);
+    display: block;
+    padding: 0.35rem 0.75rem;
+    border-top: 1px solid var(--couleur-bordure);
+    color: var(--couleur-texte-doux);
+    font-size: 0.75rem;
+  }
+
+  /* Liste chargee au defilement : le total vient du serveur (app-suite-liste). */
+  &.total-serveur::after {
+    display: none;
+  }
+
   table.tableau tbody tr:last-child td {
     border-bottom: none;
   }

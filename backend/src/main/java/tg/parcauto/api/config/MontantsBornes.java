@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Bornes de tous les nombres decimaux recus en JSON, avant tout calcul.
@@ -89,6 +90,11 @@ public class MontantsBornes {
                 return null;
             } else {
                 return (BigDecimal) ctxt.handleUnexpectedToken(BigDecimal.class, p);
+            }
+            // Trop de decimales (cout calcule, 1629.6296296296) : arrondi plutot que refus. Le texte fait au plus
+            // 40 caracteres, l'arrondi reste immediat ; un exposant geant (scale > 1000) reste refuse par borne().
+            if (valeur.scale() > DECIMALES_MAX && valeur.scale() <= 1_000) {
+                valeur = valeur.setScale(DECIMALES_MAX, RoundingMode.HALF_UP);
             }
             if (!borne(valeur)) {
                 return (BigDecimal) ctxt.handleWeirdNumberValue(BigDecimal.class, 0,

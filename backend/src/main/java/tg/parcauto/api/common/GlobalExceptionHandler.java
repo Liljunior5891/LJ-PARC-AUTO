@@ -40,11 +40,66 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex,
                                                                HttpServletRequest req) {
-        Map<String, String> champs = ex.getBindingResult().getFieldErrors().stream()
-                .collect(Collectors.toMap(FieldError::getField,
-                        f -> f.getDefaultMessage() == null ? "valeur invalide" : f.getDefaultMessage(),
-                        (a, b) -> a));
-        return build(HttpStatus.BAD_REQUEST, "Donnees invalides", req, champs);
+        Map<String, String> champs = new LinkedHashMap<>();
+        for (FieldError f : ex.getBindingResult().getFieldErrors()) {
+            champs.putIfAbsent(f.getField(), probleme(f));
+        }
+        ex.getBindingResult().getGlobalErrors().forEach(g ->
+                champs.putIfAbsent(g.getObjectName(), g.getDefaultMessage() == null ? "valeur non valide" : g.getDefaultMessage()));
+        return build(HttpStatus.BAD_REQUEST, aCorriger(champs), req, champs);
+    }
+
+    /** Contrainte posee sur un parametre de methode (@Validated) : meme message que pour un formulaire. */
+    @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleContraintes(jakarta.validation.ConstraintViolationException ex,
+                                                                HttpServletRequest req) {
+        Map<String, String> champs = new LinkedHashMap<>();
+        for (jakarta.validation.ConstraintViolation<?> v : ex.getConstraintViolations()) {
+            String chemin = v.getPropertyPath().toString();
+            // arg0.lignes[1].quantite : le nom de la methode et de l'argument ne disent rien a l'utilisateur.
+            String champ = chemin.contains(".") ? chemin.substring(chemin.indexOf('.') + 1) : chemin;
+            int point = champ.indexOf('.');
+            if (point > 0 && !champ.substring(0, point).contains("[")) {
+                champ = champ.substring(point + 1);
+            }
+            champs.putIfAbsent(champ, MessagesErreur.probleme(v));
+        }
+        return build(HttpStatus.BAD_REQUEST, aCorriger(champs), req, champs);
+    }
+
+    /** Contrainte sur un parametre d'URL (@RequestParam @Min...). */
+    @ExceptionHandler(org.springframework.web.method.annotation.HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, Object>> handleValidationMethode(
+            org.springframework.web.method.annotation.HandlerMethodValidationException ex, HttpServletRequest req) {
+        Map<String, String> champs = new LinkedHashMap<>();
+        ex.getParameterValidationResults().forEach(r -> {
+            String nom = r.getMethodParameter().getParameterName();
+            r.getResolvableErrors().forEach(e -> champs.putIfAbsent(nom == null ? "parametre" : nom,
+                    e.getDefaultMessage() == null ? "valeur non valide" : e.getDefaultMessage()));
+        });
+        return build(HttpStatus.BAD_REQUEST, aCorriger(champs), req, champs);
+    }
+
+    /** Ce qui ne va pas dans un champ, en francais, d'apres la contrainte d'origine quand on l'a. */
+    private static String probleme(FieldError f) {
+        try {
+            return MessagesErreur.probleme(f.unwrap(jakarta.validation.ConstraintViolation.class));
+        } catch (IllegalArgumentException pasUneContrainte) {
+            // Erreur de conversion du formulaire (texte a la place d'un nombre...).
+            return f.isBindingFailure() ? "valeur non valide"
+                    : f.getDefaultMessage() == null ? "valeur non valide" : f.getDefaultMessage();
+        }
+    }
+
+    /** « Vérifiez ces champs : Nom : obligatoire ; Prix de vente : ne peut pas être négatif. » */
+    private static String aCorriger(Map<String, String> champs) {
+        if (champs.isEmpty()) {
+            return "Certaines valeurs ne sont pas acceptées : vérifiez le formulaire.";
+        }
+        String liste = champs.entrySet().stream()
+                .map(e -> MessagesErreur.libelleChamp(e.getKey()) + " : " + e.getValue())
+                .collect(Collectors.joining(" ; "));
+        return (champs.size() == 1 ? "Vérifiez ce champ : " : "Vérifiez ces champs : ") + liste + ".";
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -61,8 +116,7 @@ public class GlobalExceptionHandler {
         if (cause.contains("ux_abo_paiement_reference")) {
             return build(HttpStatus.CONFLICT, "Cette reference de paiement a deja ete declaree", req, null);
         }
-        return build(HttpStatus.CONFLICT, "Violation de contrainte d'integrite (doublon ou reference manquante)",
-                req, null);
+        return build(HttpStatus.CONFLICT, ContraintesBase.message(ex), req, null);
     }
 
     /** Tri sur une propriete inconnue : erreur de la requete, pas du serveur. */
@@ -77,12 +131,26 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Critere de tri inconnu", req, null);
     }
 
-    /** Identifiant ou parametre mal forme (texte a la place d'un nombre, par exemple). */
-    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
-            org.springframework.web.bind.MissingServletRequestParameterException.class,
-            org.springframework.http.converter.HttpMessageNotReadableException.class})
-    public ResponseEntity<Map<String, Object>> handleRequeteMalFormee(Exception ex, HttpServletRequest req) {
-        return build(HttpStatus.BAD_REQUEST, "Requete mal formee", req, null);
+    /** Valeur illisible dans un formulaire (texte a la place d'un nombre, date mal ecrite...) : le champ est nomme. */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleCorpsIllisible(
+            org.springframework.http.converter.HttpMessageNotReadableException ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, MessagesErreur.valeurIllisible(ex.getCause()), req, null);
+    }
+
+    /** Parametre d'adresse ou de filtre mal forme (texte a la place d'un nombre, par exemple). */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleParametreIllisible(
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, MessagesErreur.libelleChamp(ex.getName()) + " : "
+                + MessagesErreur.attendu(ex.getRequiredType()) + ".", req, null);
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, Object>> handleParametreManquant(
+            org.springframework.web.bind.MissingServletRequestParameterException ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, MessagesErreur.libelleChamp(ex.getParameterName())
+                + " : obligatoire, à renseigner.", req, null);
     }
 
     /** Deux modifications simultanees du meme enregistrement : la seconde est refusee proprement. */
@@ -95,7 +163,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex, HttpServletRequest req) {
-        return build(HttpStatus.FORBIDDEN, "Acces refuse", req, null);
+        return build(HttpStatus.FORBIDDEN,
+                "Action non autorisée pour votre profil : demandez à un administrateur de vous en donner le droit.", req, null);
     }
 
     @ExceptionHandler(tg.parcauto.api.plateforme.module.ModuleNonActiveException.class)
@@ -154,7 +223,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleTechnique(Exception ex, HttpServletRequest req) {
         log.error("Erreur technique sur {} : {}", req.getRequestURI(), ex.getMessage(), ex);
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur technique du serveur", req, null);
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur inattendue du serveur : réessayez. Si elle se répète, "
+                + "signalez-la à l'assistance avec l'heure (" + java.time.LocalTime.now(java.time.ZoneOffset.UTC)
+                .withNano(0) + " UTC) et l'écran utilisé.", req, null);
     }
 
     private ResponseEntity<Map<String, Object>> build(HttpStatus status, String message,

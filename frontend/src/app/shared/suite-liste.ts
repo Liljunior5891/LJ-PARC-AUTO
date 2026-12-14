@@ -60,9 +60,12 @@ export function cumulerPage<T>(precedente: Page<T> | null, nouvelle: Page<T>): P
 @Component({
   selector: 'app-suite-liste',
   template: `
-    @if (!page().last) {
-      <div class="suite-liste" role="status">Chargement de la suite au defilement · {{ page().content.length }} sur {{ page().totalElements }}</div>
-    }
+    <div class="suite-liste" role="status">
+      Nombre de lignes : {{ page().totalElements }}
+      @if (!page().last) {
+        · {{ page().content.length }} affichées, la suite se charge au défilement
+      }
+    </div>
   `,
   styles: `
     :host {
@@ -107,6 +110,8 @@ export class SuiteListe implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.conteneur = this.trouverConteneur();
+    // Le total du serveur remplace le compte des lignes chargees fait par le CSS.
+    this.conteneur?.classList.add('total-serveur');
     if (this.conteneur) {
       // Capture : le defilement de la page, d'une fenetre ou de la liste elle-meme.
       document.addEventListener('scroll', this.verifier, { capture: true, passive: true });
