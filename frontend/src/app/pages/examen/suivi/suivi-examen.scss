@@ -90,3 +90,29 @@ tr.ligne-alerte td {
     color: var(--couleur-texte-doux);
   }
 }
+
+.code-depart {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin: 0.75rem 0 1rem;
+
+  strong {
+    font-size: 1.8rem;
+    letter-spacing: 0.15em;
+  }
+}
+
+.code-prolongation {
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+.resultats-import {
+  margin: 0.75rem 0 0;
+  padding-left: 1.2rem;
+
+  .refuse {
+    color: #b91c1c;
+  }
+}

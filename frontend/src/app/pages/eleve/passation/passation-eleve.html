@@ -54,6 +54,9 @@
       @if (avertissement()) {
         <div class="bandeau" role="alert">{{ avertissement() }} <button type="button" (click)="avertissement.set(null)">OK</button></div>
       }
+      @if (batterieFaible() !== null) {
+        <div class="bandeau" role="alert">Batterie faible ({{ batterieFaible() }} %) : branchez votre appareil. Vos reponses restent gardees s'il s'eteint.</div>
+      }
 
       <div class="corps">
         <nav class="numeros" aria-label="Questions">
@@ -191,6 +194,9 @@
       </div>
       <footer class="pied">
         <span>{{ p.questions.length - nonRepondues() }} / {{ p.questions.length }} repondues</span>
+        @if (codesPossibles()) {
+          <button class="bouton secondaire petit" type="button" (click)="ouvrirSaisieCode()">Code du surveillant</button>
+        }
         <button class="bouton secondaire petit" type="button" [disabled]="!active" (click)="demanderRemise()">Remettre ma copie</button>
       </footer>
     </div>
@@ -208,12 +214,29 @@
       <div class="voile-total">
         <div class="carte-fin">
           <h2>Remise en cours</h2>
-          @if (enLigne()) {
+          @if (enLigne() && c.passation.copieId > 0) {
             <p>Envoi de votre copie...</p>
           } @else {
             <p><strong>Votre copie est gardee sur cet appareil.</strong> Elle sera envoyee des que la connexion reviendra.
               Ne fermez pas cette page et ne videz pas le navigateur.</p>
           }
+          @if (c.recu) {
+            <p>Votre recu de remise : <strong class="recu">{{ c.recu }}</strong><br /><small class="doux">Notez-le : il prouve que vous avez remis votre copie.</small></p>
+          }
+          @if (c.horsLigne) {
+            <p class="doux">Si cet appareil ne retrouve pas internet, enregistrez votre copie dans un fichier et donnez-le au surveillant.</p>
+            <button class="bouton secondaire" type="button" (click)="exporter()">Enregistrer ma copie dans un fichier</button>
+          }
+        </div>
+      </div>
+    } @else if (graceJusqua() !== null) {
+      <div class="voile-total">
+        <div class="carte-fin">
+          <div class="icone alerte">⏱</div>
+          <h2>Temps ecoule</h2>
+          <p>Votre copie sera remise automatiquement dans <strong>{{ graceRestante() }} s</strong>.</p>
+          <p class="doux">Si le surveillant vous rend du temps (coupure de courant ou de reseau), saisissez son code de prolongation.</p>
+          <button class="bouton large" type="button" (click)="ouvrirSaisieCode()">Saisir un code du surveillant</button>
         </div>
       </div>
     } @else if (horsPleinEcran()) {
@@ -224,6 +247,23 @@
           <p>Cette sortie a ete notee. Revenez en plein ecran pour continuer.</p>
           <button class="bouton large" type="button" (click)="revenirPleinEcran()">Revenir a l'examen</button>
         </div>
+      </div>
+    }
+
+    @if (saisieCode()) {
+      <div class="voile-total">
+        <form class="carte-fin" (ngSubmit)="appliquerCode()">
+          <h2>Code du surveillant</h2>
+          <p class="doux">Le surveillant donne un code pour rendre du temps a la salle. Saisissez-le tel qu'il est ecrit.</p>
+          <label for="code-prolongation">Code de prolongation</label>
+          <input id="code-prolongation" name="codeProlongation" [(ngModel)]="codeProlongation" autocomplete="off"
+            autocapitalize="characters" maxlength="14" placeholder="XXXXX-XXXXX" />
+          @if (messageCode()) { <p class="message erreur">{{ messageCode() }}</p> }
+          <div class="actions">
+            <button class="bouton secondaire" type="button" (click)="saisieCode.set(false)">Annuler</button>
+            <button class="bouton" type="submit">Valider</button>
+          </div>
+        </form>
       </div>
     }
 

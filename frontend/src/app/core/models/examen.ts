@@ -502,6 +502,8 @@ export interface Passation {
   matricule: string;
   questions: QuestionEleve[];
   reponses: ReponseEnregistree[];
+  /** Codes de prolongation du surveillant acceptes (copie hors ligne ou kit de salle). */
+  codesProlongation?: boolean;
 }
 
 export interface EtatCopie {
@@ -933,4 +935,44 @@ export interface SuggestionIa {
   pointsMax: number;
   commentaire: string;
   justification: string;
+}
+
+// ------------------------------------------------------------------ sans internet
+
+export interface CodesHorsLigne {
+  examenId: number;
+  titre: string;
+  codeDepart: string;
+  prolongations: { minutes: number; numero: number; code: string }[];
+  sujetsTelecharges: number;
+}
+
+export interface ResultatImportCopie {
+  fichier: string;
+  accepte: boolean;
+  eleve?: string | null;
+  message: string;
+}
+
+// ------------------------------------------------------------------ kit de salle
+
+export interface ExamenKit {
+  id: number;
+  titre: string;
+  codeEtablissement: string | null;
+  debut: string;
+  fin: string;
+  dureeMinutes: number;
+  serveur: string;
+  importeLe: string | null;
+  elevesAttendus: number;
+  questions: number;
+  copies: number;
+  enCours: number;
+  remises: number;
+  envoyees: number;
+  refusees: number;
+  aEnvoyer: number;
+  dernierEnvoi: string | null;
+  messageEnvoi: string | null;
 }

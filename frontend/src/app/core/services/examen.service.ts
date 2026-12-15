@@ -1,3 +1,4 @@
+import { CodesHorsLigne, ExamenKit, ResultatImportCopie } from '../models/examen';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -233,6 +234,18 @@ export class ExamenService {
     return this.http.post<void>(`${this.base}/copies/${copieId}/remise`, {});
   }
 
+  /** Code de depart et codes de prolongation, pour composer sans internet. */
+  codesHorsLigne(examenId: number): Observable<CodesHorsLigne> {
+    return this.http.get<CodesHorsLigne>(`${this.base}/examens/${examenId}/hors-ligne`);
+  }
+
+  /** Copies exportees en fichier par des appareils restes sans internet. */
+  importerCopies(examenId: number, fichiers: File[]): Observable<ResultatImportCopie[]> {
+    const donnees = new FormData();
+    fichiers.forEach((f) => donnees.append('fichiers', f, f.name));
+    return this.http.post<ResultatImportCopie[]>(`${this.base}/examens/${examenId}/copies-hors-ligne`, donnees);
+  }
+
   // ------------------------------------------------------------ salle et camera
 
   entree(examenId: number): Observable<EntreeSalle> {
@@ -352,6 +365,45 @@ export class ExamenService {
 
   inscriptions(examenId: number): Observable<ListeInscriptions> {
     return this.http.get<ListeInscriptions>(`${this.base}/examens/${examenId}/inscriptions`);
+  }
+
+  // ------------------------------------------------------------ kit de salle
+
+  /** Paquet a importer sur le kit (serveur en ligne). */
+  paquetSalle(examenId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/examens/${examenId}/salle`, { params: { origine: window.location.origin }, responseType: 'blob' });
+  }
+
+  examensKit(): Observable<ExamenKit[]> {
+    return this.http.get<ExamenKit[]>(`${this.base}/salle`);
+  }
+
+  importerPaquetSalle(fichier: File): Observable<ExamenKit> {
+    const donnees = new FormData();
+    donnees.append('fichier', fichier, fichier.name);
+    return this.http.post<ExamenKit>(`${this.base}/salle/paquets`, donnees);
+  }
+
+  envoyerCopiesKit(examenId: number): Observable<ExamenKit> {
+    return this.http.post<ExamenKit>(`${this.base}/salle/${examenId}/envoi`, {});
+  }
+
+  pinsKit(examenId: number): Observable<{ matricule: string; eleve: string; classe: string | null; pin: string }[]> {
+    return this.http.get<{ matricule: string; eleve: string; classe: string | null; pin: string }[]>(`${this.base}/salle/${examenId}/pins`);
+  }
+
+  /** Annule les sujets telecharges (appareils et kit) : les questions redeviennent modifiables. */
+  annulerTelechargements(examenId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/examens/${examenId}/hors-ligne/preparations`);
+  }
+
+  fichierCopiesKit(examenId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/salle/${examenId}/copies`, { responseType: 'blob' });
+  }
+
+  adresseKit(code: string): Observable<{ adresse: string; svg: string }> {
+    return this.http.get<{ adresse: string; svg: string }>(`${this.base}/salle/adresse`,
+      { params: { origine: window.location.origin, code } });
   }
 }
 

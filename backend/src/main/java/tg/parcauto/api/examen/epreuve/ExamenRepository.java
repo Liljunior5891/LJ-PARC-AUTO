@@ -22,4 +22,9 @@ public interface ExamenRepository extends JpaRepository<Examen, Long> {
     @org.springframework.data.jpa.repository.Query("select distinct e from Examen e join e.classes c "
             + "where c = :classeId and e.statut <> tg.parcauto.api.examen.epreuve.StatutExamen.BROUILLON order by e.debut desc")
     List<Examen> visiblesPourClasse(@org.springframework.data.repository.query.Param("classeId") Long classeId);
+
+    /** Kit de salle : examen importe depuis le serveur. */
+    Optional<Examen> findByOrigineId(Long origineId);
+
+    List<Examen> findByOrigineIdNotNullOrderByDebutDesc();
 }

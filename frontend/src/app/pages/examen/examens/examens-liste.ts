@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Etablissement, ExamenResume, LIBELLES_PHASE, LIBELLES_TYPE_EXAMEN, PhaseExamen } from '../../../core/models/examen';
 import { ExamenService } from '../../../core/services/examen.service';
+import { InstallationPriveeService } from '../../../core/services/installation-privee.service';
 import { SelecteurEtablissement } from '../selecteur-etablissement';
 
 /** Examens d'un etablissement : brouillons, a venir, en cours, termines. */
@@ -17,6 +18,8 @@ import { SelecteurEtablissement } from '../selecteur-etablissement';
 export class ExamensListe {
   private readonly service = inject(ExamenService);
   private readonly auth = inject(AuthService);
+  /** Sur un kit de salle (installation privee) : lien vers l'import des examens. */
+  protected readonly installation = inject(InstallationPriveeService);
 
   readonly etablissement = signal<Etablissement | null>(null);
   readonly aucunEtablissement = signal(false);

@@ -664,6 +664,12 @@ export const routes: Routes = [
             title: 'Suivi des copies — Nova'
           },
           {
+            path: 'salle',
+            canActivate: [roleGuard('ADMIN', 'PROF', 'SURVEILLANT')],
+            loadComponent: () => import('./pages/examen/salle/kit-salle').then((m) => m.KitSalle),
+            title: 'Kit de salle — Nova'
+          },
+          {
             path: 'examens/:id/entree',
             canActivate: [roleGuard('ADMIN', 'PROF', 'SURVEILLANT')],
             loadComponent: () => import('./pages/examen/entree/entree-salle').then((m) => m.EntreeSalle),

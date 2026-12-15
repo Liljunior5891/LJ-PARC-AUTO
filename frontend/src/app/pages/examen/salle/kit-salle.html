@@ -1,0 +1,86 @@
+<div class="entete-page">
+  <div>
+    <a class="retour" routerLink="/examen/examens">← Examens</a>
+    <h1>Kit de salle</h1>
+    <p class="sous-titre">Examens sans internet : les eleves composent sur le Wi-Fi de ce kit</p>
+  </div>
+  @if (peutImporter) {
+    <div class="actions-entete">
+      <label class="bouton">
+        {{ importEnCours() ? 'Import en cours...' : 'Importer un paquet d\'examen' }}
+        <input type="file" accept=".json,application/json" hidden [disabled]="importEnCours()" (change)="importer($event)" />
+      </label>
+    </div>
+  }
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<div class="disposition">
+  <div class="carte panneau">
+    <h2 class="titre-icone"><span class="pastille-titre bleu" aria-hidden="true"><app-icone-trait nom="liste" /></span>Comment ca marche</h2>
+    <ol class="etapes">
+      <li><strong>Avant l'examen, avec internet :</strong> sur le serveur Nova, ouvrez le suivi de l'examen, bouton
+        « Sans internet », puis « Paquet pour le kit de salle ». Importez ici le fichier telecharge.</li>
+      <li><strong>En salle :</strong> les eleves se connectent au Wi-Fi du kit et ouvrent l'adresse ci-contre, avec leur
+        matricule et le PIN de salle des fiches de connexion (bouton « Fiches PIN ») : leur mot de passe habituel ne sert pas ici.
+        Vous suivez la salle depuis le suivi des copies de ce kit.</li>
+      <li><strong>Apres :</strong> les copies partent seules au serveur toutes les 2 minutes des qu'internet est la.
+        Sans internet, telechargez le fichier des copies et importez-le sur le serveur (suivi, « Sans internet »).</li>
+    </ol>
+  </div>
+  @if (adresse(); as a) {
+    <div class="carte panneau adresse">
+      <h2 class="titre-icone"><span class="pastille-titre vert" aria-hidden="true"><app-icone-trait nom="telephone" /></span>Adresse pour les eleves</h2>
+      <div class="qr" [innerHTML]="a.qr"></div>
+      <strong class="url">{{ a.adresse }}</strong>
+      <small class="doux">A afficher dans la salle : les eleves scannent le code ou tapent l'adresse.</small>
+    </div>
+  }
+</div>
+
+@for (x of examens(); track x.id) {
+  <div class="carte panneau examen-kit">
+    <div class="entete-panneau">
+      <div>
+        <h2>{{ x.titre }}</h2>
+        <small class="doux">{{ x.debut | date: 'dd/MM/yyyy HH:mm' }} → {{ x.fin | date: 'HH:mm' }} · {{ x.dureeMinutes }} min ·
+          importe le {{ x.importeLe | date: 'dd/MM HH:mm' }} · serveur {{ x.serveur }}</small>
+      </div>
+      <div class="actions">
+        <a class="bouton secondaire petit" [routerLink]="['/examen/examens', x.id, 'suivi']">Suivi de la salle</a>
+        <button class="bouton secondaire petit" type="button" (click)="imprimerPins(x)">Fiches PIN</button>
+        <button class="bouton secondaire petit" type="button" (click)="fichier(x)">Fichier des copies</button>
+        <button class="bouton petit" type="button" [disabled]="envoiEnCours() === x.id" (click)="envoyer(x)">
+          {{ envoiEnCours() === x.id ? 'Envoi...' : 'Envoyer au serveur' }}</button>
+      </div>
+    </div>
+    <div class="cartes-apercu cinq">
+      <div class="carte-apercu bleu">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span>
+        <span class="textes"><span class="libelle">Attendus</span><strong>{{ x.elevesAttendus }}</strong><small>eleves</small></span>
+      </div>
+      <div class="carte-apercu vert" [class.calme]="!x.enCours">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="crayon" /></span>
+        <span class="textes"><span class="libelle">Composent</span><strong>{{ x.enCours }}</strong><small>copies en cours</small></span>
+      </div>
+      <div class="carte-apercu violet" [class.calme]="!x.remises">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span>
+        <span class="textes"><span class="libelle">Remises</span><strong>{{ x.remises }}</strong><small>sur le kit</small></span>
+      </div>
+      <div class="carte-apercu vert" [class.calme]="!x.envoyees">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="transfert" /></span>
+        <span class="textes"><span class="libelle">Sur le serveur</span><strong>{{ x.envoyees }}</strong><small>copies a jour</small></span>
+      </div>
+      <div class="carte-apercu orange" [class.calme]="!x.aEnvoyer && !x.refusees">
+        <span class="icone" aria-hidden="true"><app-icone-trait nom="horsLigne" /></span>
+        <span class="textes"><span class="libelle">A envoyer</span><strong>{{ x.aEnvoyer }}</strong>
+          <small>{{ x.refusees ? x.refusees + ' refusee(s)' : 'en attente d\'internet' }}</small></span>
+      </div>
+    </div>
+    @if (x.messageEnvoi) { <p class="dernier-envoi">Dernier envoi : {{ x.messageEnvoi }}</p> }
+  </div>
+} @empty {
+  <div class="carte panneau"><p class="doux">Aucun examen sur ce kit. {{ peutImporter ? 'Importez le paquet telecharge sur le serveur Nova.' : 'Demandez a l\'administrateur d\'importer le paquet de l\'examen.' }}</p></div>
+}

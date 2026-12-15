@@ -8,6 +8,9 @@
     @if (suivi()?.entreeQr && peutAgir) {
       <a class="bouton" [routerLink]="['/examen/examens', suivi()!.examenId, 'entree']">Afficher le code d'entree</a>
     }
+    @if (peutAgir) {
+      <button class="bouton secondaire" type="button" (click)="ouvrirHorsLigne()">Sans internet</button>
+    }
     @if (peutCorriger) {
       <a class="bouton secondaire" [routerLink]="['/examen/examens', suivi()?.examenId, 'correction']">Correction</a>
     }
@@ -154,6 +157,59 @@
     <div class="actions-formulaire">
       <button class="bouton secondaire annuler" type="button" (click)="aRemettre.set(null)">Annuler</button>
       <button class="bouton" type="button" (click)="confirmerRemise()">Remettre</button>
+    </div>
+  </app-modale>
+}
+
+@if (horsLigne(); as h) {
+  <app-modale titre="Composer sans internet" [sousTitre]="h.titre" largeur="640px" (ferme)="horsLigne.set(null)">
+    <p>Les eleves connectes dans les 48 h avant l'examen ont telecharge leur sujet, chiffre ({{ h.sujetsTelecharges }} pour l'instant).
+      Sans internet le jour J, ils l'ouvrent avec le code de depart, que vous donnez en salle au debut de l'examen.</p>
+    <div class="code-depart">
+      <span>Code de depart</span>
+      <strong>{{ formater(h.codeDepart) }}</strong>
+    </div>
+    <h3>Codes de prolongation</h3>
+    <p class="doux">Apres une coupure de courant ou de reseau, donnez a la salle un code pour rendre le temps perdu.
+      Chaque code ne sert qu'une fois par copie ; il marche aussi sans internet.</p>
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Temps rendu</th><th>Numero</th><th>Code</th></tr></thead>
+        <tbody>
+          @for (p of h.prolongations; track p.code) {
+            <tr><td>+{{ p.minutes }} min</td><td>n° {{ p.numero }}</td><td class="code-prolongation">{{ formater(p.code) }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (peutPreparerKit) {
+      <h3>Kit de salle</h3>
+      <p class="doux">Avec un kit de salle (mini-PC Nova et Wi-Fi local), les eleves composent sans internet sur le kit.
+        Telechargez le paquet avant l'examen et importez-le sur le kit (menu Examens, « Kit de salle »).
+        Il contient le corrige : gardez-le en lieu sur.</p>
+      <button class="bouton secondaire" type="button" [disabled]="paquetEnCours()" (click)="telechargerPaquet()">
+        {{ paquetEnCours() ? 'Preparation du paquet...' : 'Paquet pour le kit de salle' }}</button>
+      <p class="doux">Une fois le sujet telecharge (ou le paquet du kit prepare), les questions ne changent plus.
+        Pour corriger une question avant l'examen, annulez les sujets telecharges.</p>
+      <button class="bouton secondaire" type="button" (click)="annulerTelechargements()">Annuler les sujets telecharges</button>
+    }
+    <h3>Copies restees sur un appareil ou un kit</h3>
+    <p class="doux">Un appareil ou un kit de salle qui ne retrouve pas internet peut enregistrer ses copies dans un fichier.
+      Recuperez ces fichiers (cle USB, Bluetooth, WhatsApp) et importez-les ici.</p>
+    <label class="bouton secondaire">
+      {{ importEnCours() ? 'Import en cours...' : 'Importer des copies (.json)' }}
+      <input type="file" accept=".json,application/json" multiple hidden [disabled]="importEnCours()" (change)="importer($event)" />
+    </label>
+    @if (resultatsImport().length) {
+      <ul class="resultats-import">
+        @for (r of resultatsImport(); track $index) {
+          <li [class.refuse]="!r.accepte"><strong>{{ r.eleve ?? r.fichier }}</strong> : {{ r.accepte ? 'importee' : 'refusee' }}, {{ r.message }}</li>
+        }
+      </ul>
+    }
+    <div class="actions-formulaire">
+      <button class="bouton secondaire" type="button" (click)="imprimerCodes()">Imprimer les codes</button>
+      <button class="bouton" type="button" (click)="horsLigne.set(null)">Fermer</button>
     </div>
   </app-modale>
 }

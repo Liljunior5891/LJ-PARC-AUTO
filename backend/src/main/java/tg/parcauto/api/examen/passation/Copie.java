@@ -89,6 +89,15 @@ public class Copie extends BaseEntity {
     private Instant entreeSalleLe;
 
     /** Numero de l'essai : un entrainement se repasse autant de fois que voulu. */
+    /** Kit de salle : dernier envoi reussi au serveur, et sa reponse. */
+    @Column(name = "salle_envoyee_le")
+    private Instant salleEnvoyeeLe;
+    @Column(name = "salle_message", length = 255)
+    private String salleMessage;
+    /** Serveur : copie recue d'un kit de salle, remplacee a chaque nouvel envoi du kit. */
+    @Column(name = "depuis_salle", nullable = false)
+    private boolean depuisSalle;
+
     @Column(nullable = false)
     private int tentative = 1;
 

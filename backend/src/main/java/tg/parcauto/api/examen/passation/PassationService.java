@@ -74,6 +74,8 @@ import java.util.stream.Collectors;
 public class PassationService {
 
     static final int TOLERANCE_SECONDES = 30;
+    /** Temps que les codes de prolongation peuvent rendre a une copie, en tout. */
+    static final int MINUTES_PROLONGATION_MAX = 60;
     /** Laisse a un appareil hors ligne pour revenir avant la remise d'office. */
     static final Duration DELAI_SYNCHRONISATION = Duration.ofMinutes(30);
     private static final int TAILLE_MAX_REPONSE = 60_000;
@@ -93,6 +95,7 @@ public class PassationService {
     private final InscriptionRepository inscriptions;
     private final CertificatRepository certificats;
     private final tg.parcauto.api.examen.correction.CorrectionRepository corrections;
+    private final PreparationRepository preparations;
     private final SecureRandom hasard = new SecureRandom();
 
     // ================================================================ vues et requetes
@@ -122,7 +125,9 @@ public class PassationService {
                             Instant maintenant, int sorties, int sortiesTolerees, ReactionSortie reactionSortie,
                             boolean retourArriere, boolean pleinEcran, boolean bloquerCopier, boolean filigrane,
                             boolean camera, int cameraIntervalleSecondes, String eleve, String matricule,
-                            List<QuestionEleve> questions, List<ReponseEnregistree> reponses) {
+                            List<QuestionEleve> questions, List<ReponseEnregistree> reponses,
+                            /** Codes de prolongation du surveillant acceptes : copie hors ligne ou kit de salle. */
+                            boolean codesProlongation) {
     }
 
     /** reprendre : demande explicite de l'eleve (« Modifier ma copie ») pour rouvrir une copie remise. */
@@ -138,7 +143,11 @@ public class PassationService {
 
     public record Lot(@Size(max = 500) List<@Valid ReponseEnvoi> reponses,
                       @Size(max = 500) List<@Valid IncidentEnvoi> incidents,
-                      boolean remettre, boolean auto, @Size(max = 120) String motif) {
+                      boolean remettre, boolean auto, @Size(max = 120) String motif,
+                      /** Codes de prolongation saisis sur l'appareil (temps rendu par le surveillant). */
+                      @Size(max = 20) List<@Size(max = 20) String> prolongations,
+                      /** Recu de remise affiche a l'eleve, garde au journal de la copie. */
+                      @Size(max = 16) String recu) {
     }
 
     public record Etat(Long copieId, StatutCopie statut, int sorties, int sortiesTolerees, Instant finPrevue,
@@ -271,31 +280,11 @@ public class PassationService {
         if (qs.isEmpty()) {
             throw new BusinessException("Cet examen n'a pas encore de questions");
         }
-        // Tirage de l'ordre des questions et de l'ordre des choix, garde dans la copie.
-        List<Long> ordre = new ArrayList<>(qs.stream().map(Question::getId).toList());
-        if (x.isMelangerQuestions()) {
-            Collections.shuffle(ordre, hasard);
-        }
-        Map<String, List<String>> ordreChoix = new LinkedHashMap<>();
-        for (Question q : qs) {
-            List<String> o = ContenuQuestion.ordre(q.getType(), ContenuQuestion.lire(q.getDonnees()),
-                    x.isMelangerReponses(), hasard);
-            if (!o.isEmpty()) {
-                ordreChoix.put(String.valueOf(q.getId()), o);
-            }
-        }
-        int duree = dureeEffective(x, e);
-        int extra = duree - x.getDureeMinutes();
-        Instant fin = maintenant.plus(Duration.ofMinutes(duree));
-        Instant finFenetre = x.getFin().plus(Duration.ofMinutes(extra));
-        Copie c = new Copie();
-        c.setExamenId(examenId);
-        c.setEleveId(eleveId);
-        c.setCommenceeLe(maintenant);
-        c.setFinPrevue(fin.isAfter(finFenetre) ? finFenetre : fin);
-        c.setOrdreQuestions(ContenuQuestion.ecrire(ordre));
-        c.setOrdreChoix(ContenuQuestion.ecrire(ordreChoix));
-        c.setNumeroAnonyme(numeroAnonyme(examenId));
+        // Sujet deja telecharge pour le hors ligne : meme ordre que sur l'appareil.
+        String[] ordres = preparations.findByExamenIdAndEleveId(examenId, eleveId)
+                .map(p -> new String[]{p.getOrdreQuestions(), p.getOrdreChoix()})
+                .orElseGet(() -> tirer(x, qs));
+        Copie c = nouvelleCopie(x, e, maintenant, ordres);
         c.setTentative(tentative);
         c.setMeilleureNote(meilleure);
         if (x.isEntreeQr()) {
@@ -308,6 +297,44 @@ public class PassationService {
             throw new BusinessException("Votre copie vient d'etre ouverte : rechargez la page");
         }
         return passation(c, x, e);
+    }
+
+    /** Tirage de l'ordre des questions et de l'ordre des choix (JSON), garde dans la copie. */
+    String[] tirer(Examen x, List<Question> qs) {
+        List<Long> ordre = new ArrayList<>(qs.stream().map(Question::getId).toList());
+        if (x.isMelangerQuestions()) {
+            Collections.shuffle(ordre, hasard);
+        }
+        Map<String, List<String>> ordreChoix = new LinkedHashMap<>();
+        for (Question q : qs) {
+            List<String> o = ContenuQuestion.ordre(q.getType(), ContenuQuestion.lire(q.getDonnees()),
+                    x.isMelangerReponses(), hasard);
+            if (!o.isEmpty()) {
+                ordreChoix.put(String.valueOf(q.getId()), o);
+            }
+        }
+        return new String[]{ContenuQuestion.ecrire(ordre), ContenuQuestion.ecrire(ordreChoix)};
+    }
+
+    /** Copie commencee a l'instant donne : fin prevue d'apres la duree de l'eleve, bornee par la fenetre. */
+    Copie nouvelleCopie(Examen x, Eleve e, Instant commencee, String[] ordres) {
+        int duree = dureeEffective(x, e);
+        Instant fin = commencee.plus(Duration.ofMinutes(duree));
+        Instant finFenetre = finFenetre(x, e);
+        Copie c = new Copie();
+        c.setExamenId(x.getId());
+        c.setEleveId(e.getId());
+        c.setCommenceeLe(commencee);
+        c.setFinPrevue(fin.isAfter(finFenetre) ? finFenetre : fin);
+        c.setOrdreQuestions(ordres[0]);
+        c.setOrdreChoix(ordres[1]);
+        c.setNumeroAnonyme(numeroAnonyme(x.getId()));
+        return c;
+    }
+
+    /** Fin de la fenetre de l'examen, allongee du tiers-temps de l'eleve. */
+    static Instant finFenetre(Examen x, Eleve e) {
+        return x.getFin().plus(Duration.ofMinutes(dureeEffective(x, e) - x.getDureeMinutes()));
     }
 
     /**
@@ -394,13 +421,28 @@ public class PassationService {
         return passation(c, examens.findById(c.getExamenId()).orElseThrow(), eleve(eleveId));
     }
 
-    private Passation passation(Copie c, Examen x, Eleve e) {
+    Passation passation(Copie c, Examen x, Eleve e) {
+        List<QuestionEleve> qs = questionsEleve(x, c.getOrdreQuestions(), c.getOrdreChoix());
+        List<ReponseEnregistree> deja = reponses.findByCopieId(c.getId()).stream()
+                .map(r -> new ReponseEnregistree(r.getQuestionId(), r.getValeur() == null ? null : ContenuQuestion.lire(r.getValeur()),
+                        r.getFichierNom(), r.getReponduLe()))
+                .toList();
+        Matiere m = structure.matiere(x.getMatiereId());
+        return new Passation(c.getId(), x.getId(), x.getTitre(), m.getNom(), x.getConsignes(), x.getType(), c.getStatut(),
+                c.getCommenceeLe(), c.getFinPrevue(), Instant.now(), c.getSorties(), x.getSortiesTolerees(),
+                x.getReactionSortie(), x.isRetourArriere(), x.isPleinEcran(), x.isBloquerCopier(), x.isFiligrane(),
+                x.isCamera(), x.getCameraIntervalleSecondes(), e.nomComplet(), e.getMatricule(), qs, deja,
+                prolongeable(c, x));
+    }
+
+    /** Questions telles que l'eleve les voit, dans l'ordre tire pour lui (sans les bonnes reponses). */
+    List<QuestionEleve> questionsEleve(Examen x, String ordreQuestions, String ordreChoixJson) {
         Map<Long, Question> parId = questions.findByExamenIdOrderByOrdreAsc(x.getId()).stream()
                 .collect(Collectors.toMap(Question::getId, Function.identity()));
-        JsonNode ordreChoix = ContenuQuestion.lire(c.getOrdreChoix());
+        JsonNode ordreChoix = ContenuQuestion.lire(ordreChoixJson);
         List<QuestionEleve> qs = new ArrayList<>();
         int numero = 1;
-        for (String id : ContenuQuestion.listeDe(ContenuQuestion.lire(c.getOrdreQuestions()))) {
+        for (String id : ContenuQuestion.listeDe(ContenuQuestion.lire(ordreQuestions))) {
             Question q = parId.get(Long.valueOf(id));
             if (q == null) {
                 continue;
@@ -410,15 +452,7 @@ public class PassationService {
             qs.add(new QuestionEleve(q.getId(), numero++, q.getType(), q.getEnonce(), q.getPoints(), q.getDureeSecondes(),
                     contenu, MediaExamen.nature(q.getMediaNom())));
         }
-        List<ReponseEnregistree> deja = reponses.findByCopieId(c.getId()).stream()
-                .map(r -> new ReponseEnregistree(r.getQuestionId(), r.getValeur() == null ? null : ContenuQuestion.lire(r.getValeur()),
-                        r.getFichierNom(), r.getReponduLe()))
-                .toList();
-        Matiere m = structure.matiere(x.getMatiereId());
-        return new Passation(c.getId(), x.getId(), x.getTitre(), m.getNom(), x.getConsignes(), x.getType(), c.getStatut(),
-                c.getCommenceeLe(), c.getFinPrevue(), Instant.now(), c.getSorties(), x.getSortiesTolerees(),
-                x.getReactionSortie(), x.isRetourArriere(), x.isPleinEcran(), x.isBloquerCopier(), x.isFiligrane(),
-                x.isCamera(), x.getCameraIntervalleSecondes(), e.nomComplet(), e.getMatricule(), qs, deja);
+        return qs;
     }
 
     /** Duree en minutes, tiers-temps compris pour un eleve qui en beneficie. */
@@ -451,6 +485,13 @@ public class PassationService {
                     c.setSorties(c.getSorties() + 1);
                     nouvellesSorties++;
                 }
+            }
+        }
+
+        // 1 bis. Temps rendu par le surveillant (code de prolongation), avant de juger l'heure des reponses.
+        if (lot.prolongations() != null && c.getStatut() != StatutCopie.REMISE) {
+            for (String code : lot.prolongations()) {
+                prolonger(c, x, code);
             }
         }
 
@@ -521,7 +562,56 @@ public class PassationService {
                 remettre(c, x, lot.auto(), lot.auto() ? (lot.motif() == null ? "Temps ecoule" : lot.motif()) : null);
             }
         }
+        if (lot.recu() != null && !lot.recu().isBlank() && c.getStatut() == StatutCopie.REMISE) {
+            String recu = ChiffrementHorsLigne.normaliser(lot.recu());
+            noter(c, "recu-" + recu, "RECU", maintenant, "Recu de remise affiche a l'eleve : " + recu);
+        }
         return etat(c, x, acceptees, refusees, message);
+    }
+
+    /**
+     * Code de prolongation donne par le surveillant (imprime ou affiche) : il rend du temps a la copie,
+     * une seule fois par code. Un code inconnu est note au journal, sans effet.
+     */
+    void prolonger(Copie c, Examen x, String saisi) {
+        String code = ChiffrementHorsLigne.normaliser(saisi);
+        if (code.isEmpty() || x.getCodesProlongation() == null) {
+            return;
+        }
+        if (!prolongeable(c, x) || c.getStatut() != StatutCopie.EN_COURS) {
+            noter(c, "code-refuse-" + code, "CODE_INVALIDE", Instant.now(),
+                    "Code de prolongation refuse : reserve aux copies hors ligne et au kit de salle, copie en cours");
+            return;
+        }
+        for (JsonNode p : ContenuQuestion.lire(x.getCodesProlongation())) {
+            if (code.equals(p.path("code").asText())) {
+                String cle = "prolongation-" + code;
+                if (!incidents.existsByCopieIdAndCle(c.getId(), cle)) {
+                    int minutes = p.path("minutes").asInt();
+                    // shortcut: le plafond compte aussi le temps ajoute a la main par le surveillant ; a separer si genant.
+                    if (c.getMinutesAjoutees() + minutes > MINUTES_PROLONGATION_MAX) {
+                        noter(c, "plafond-" + code, "CODE_INVALIDE", Instant.now(), "Code de prolongation refuse : "
+                                + MINUTES_PROLONGATION_MAX + " minutes rendues au plus par copie");
+                        return;
+                    }
+                    c.setFinPrevue(c.getFinPrevue().plus(Duration.ofMinutes(minutes)));
+                    c.setMinutesAjoutees(c.getMinutesAjoutees() + minutes);
+                    noter(c, cle, "PROLONGATION", Instant.now(), minutes + " min rendues par code du surveillant (n° "
+                            + p.path("numero").asInt() + ")");
+                }
+                return;
+            }
+        }
+        noter(c, "code-faux-" + code, "CODE_INVALIDE", Instant.now(), "Code de prolongation inconnu : " + code);
+    }
+
+    /** Les codes ne valent que pour une copie commencee sans reseau ou passee sur un kit de salle. */
+    boolean prolongeable(Copie c, Examen x) {
+        return x.getOrigineId() != null || demarreeHorsLigne(c);
+    }
+
+    boolean demarreeHorsLigne(Copie c) {
+        return c.getId() != null && incidents.existsByCopieIdAndCle(c.getId(), "demarrage-hors-ligne");
     }
 
     @Transactional(readOnly = true)
@@ -587,7 +677,7 @@ public class PassationService {
         noter(c, "srv-remise-" + c.getRemiseLe().toEpochMilli(), "REMISE", c.getRemiseLe(), auto ? motif : "Remise par l'eleve");
     }
 
-    private void noter(Copie c, String cle, String type, Instant le, String detail) {
+    void noter(Copie c, String cle, String type, Instant le, String detail) {
         if (incidents.existsByCopieIdAndCle(c.getId(), cle)) {
             return;
         }
@@ -607,12 +697,23 @@ public class PassationService {
 
     // ================================================================ fichiers et medias
 
-    public Etat deposerFichier(Long eleveId, Long copieId, Long questionId, MultipartFile fichier) {
+    /** reponduLe : heure du depot sur l'appareil, pour un fichier choisi hors ligne et envoye au retour du reseau. */
+    public Etat deposerFichier(Long eleveId, Long copieId, Long questionId, MultipartFile fichier, Instant reponduLe) {
         Copie c = copie(eleveId, copieId);
         Examen x = examens.findById(c.getExamenId()).orElseThrow();
-        if (c.getStatut() != StatutCopie.EN_COURS
-                || Instant.now().isAfter(c.getFinPrevue().plusSeconds(TOLERANCE_SECONDES))) {
+        Instant maintenant = Instant.now();
+        Instant le = reponduLe == null || reponduLe.isAfter(maintenant) ? maintenant : reponduLe;
+        if (le.isBefore(c.getCommenceeLe())) {
+            le = c.getCommenceeLe();
+        }
+        Instant limite = c.getFinPrevue().plusSeconds(TOLERANCE_SECONDES);
+        // Copie en ligne : un fichier garde pendant une coupure arrive au plus tard avec la remise d'office.
+        boolean tropTard = !demarreeHorsLigne(c) && maintenant.isAfter(limite.plus(DELAI_SYNCHRONISATION));
+        if (c.getStatut() != StatutCopie.EN_COURS || le.isAfter(limite) || tropTard) {
             throw new BusinessException("La copie n'accepte plus de fichier");
+        }
+        if (maintenant.isAfter(limite)) {
+            c.setRemiseTardive(true);
         }
         Question q = questionDeLaCopie(c, questionId);
         if (q.getType() != TypeQuestion.FICHIER) {
@@ -632,7 +733,7 @@ public class PassationService {
         r.setFichierChemin(chemin);
         r.setFichierNom(java.nio.file.Path.of(fichier.getOriginalFilename() == null ? "fichier"
                 : fichier.getOriginalFilename()).getFileName().toString());
-        r.setReponduLe(Instant.now());
+        r.setReponduLe(le);
         reponses.save(r);
         return etat(c, x, 1, 0, null);
     }
@@ -666,25 +767,34 @@ public class PassationService {
     static final int PHOTOS_MAX = 500;
     private static final long TAILLE_MAX_PHOTO = 400_000;
 
-    public void deposerPhoto(Long eleveId, Long copieId, MultipartFile fichier) {
+    /**
+     * priseLe : heure de la photo sur l'appareil, pour une photo prise hors ligne et envoyee au retour
+     * du reseau, meme apres la remise (si elle a ete prise avant).
+     */
+    public void deposerPhoto(Long eleveId, Long copieId, MultipartFile fichier, Instant priseLe) {
         Copie c = copie(eleveId, copieId);
         Examen x = examens.findById(c.getExamenId()).orElseThrow();
-        if (!x.isCamera() || c.getStatut() == StatutCopie.REMISE) {
+        Instant maintenant = Instant.now();
+        boolean differee = priseLe != null && priseLe.isBefore(maintenant.minusSeconds(TOLERANCE_SECONDES));
+        Instant prise = !differee ? maintenant : priseLe.isBefore(c.getCommenceeLe()) ? c.getCommenceeLe() : priseLe;
+        boolean apresRemise = c.getStatut() == StatutCopie.REMISE
+                && (!differee || c.getRemiseLe() == null || prise.isAfter(c.getRemiseLe()));
+        if (!x.isCamera() || apresRemise) {
             throw new BusinessException("Cette copie n'attend pas de photo");
         }
         if (fichier == null || fichier.isEmpty() || fichier.getSize() > TAILLE_MAX_PHOTO) {
             throw new BusinessException("Photo vide ou trop lourde");
         }
-        Instant maintenant = Instant.now();
         int ecart = Math.max(10, x.getCameraIntervalleSecondes() / 2);
-        boolean tropTot = photos.findFirstByCopieIdOrderByPriseLeDesc(c.getId())
+        // Les photos differees arrivent en rafale au retour du reseau : seul le plafond s'applique.
+        boolean tropTot = !differee && photos.findFirstByCopieIdOrderByPriseLeDesc(c.getId())
                 .map(p -> p.getPriseLe().isAfter(maintenant.minusSeconds(ecart))).orElse(false);
         if (tropTot || photos.countByCopieId(c.getId()) >= PHOTOS_MAX) {
             return;
         }
         PhotoCopie p = new PhotoCopie();
         p.setCopieId(c.getId());
-        p.setPriseLe(maintenant);
+        p.setPriseLe(prise);
         p.setChemin(stockage.enregistrer(fichier, "examens-photos/" + c.getId(), Set.of("jpg", "jpeg")));
         photos.save(p);
     }
@@ -771,12 +881,12 @@ public class PassationService {
 
     // ================================================================ outils
 
-    private Copie copie(Long eleveId, Long copieId) {
+    Copie copie(Long eleveId, Long copieId) {
         return copies.findById(copieId).filter(c -> c.getEleveId().equals(eleveId))
                 .orElseThrow(() -> new ResourceNotFoundException("Copie introuvable"));
     }
 
-    private Eleve eleve(Long id) {
+    Eleve eleve(Long id) {
         return eleves.findById(id).orElseThrow(ContexteEleveInterceptor.SessionEleveExpireeException::new);
     }
 

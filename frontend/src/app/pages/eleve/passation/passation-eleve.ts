@@ -1,8 +1,14 @@
 import { Component, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EtatCopie, Passation, QuestionEleve } from '../../../core/models/examen';
-import { CopieLocale, EspaceEleveService } from '../../../core/services/espace-eleve.service';
+import { CopieLocale, EspaceEleveService, LotCopie } from '../../../core/services/espace-eleve.service';
+import { ExamenHorsLigneService } from '../../../core/services/examen-hors-ligne.service';
+import { telecharger } from '../../../core/services/examen.service';
+
+/** Laisse au surveillant le temps de donner un code de prolongation avant la remise automatique. */
+const GRACE_SECONDES = 120;
 
 type Segment = { texte: string } | { trou: string };
 
@@ -26,6 +32,7 @@ export class PassationEleve implements OnInit, OnDestroy {
   private readonly service = inject(EspaceEleveService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly horsLigne = inject(ExamenHorsLigneService);
 
   /** Copie gardee sur l'appareil ; modifiee sur place puis enregistree par {@link garder}. */
   c: CopieLocale | null = null;
@@ -53,6 +60,14 @@ export class PassationEleve implements OnInit, OnDestroy {
   private video: HTMLVideoElement | null = null;
   private minuteriePhotos?: ReturnType<typeof setInterval>;
   readonly cameraRefusee = signal(false);
+  /** Temps ecoule : la remise part apres le delai de grace, sauf code de prolongation. */
+  readonly graceJusqua = signal<number | null>(null);
+  readonly saisieCode = signal(false);
+  readonly messageCode = signal<string | null>(null);
+  readonly batterieFaible = signal<number | null>(null);
+  codeProlongation = '';
+  private dernierPerf = performance.now();
+  private dernierDate = Date.now();
 
   // ------------------------------------------------------------ cycle de vie
 
@@ -66,8 +81,14 @@ export class PassationEleve implements OnInit, OnDestroy {
     if (this.c) {
       this.chargerMedias(this.c.passation);
     }
-    this.rafraichirDepuisServeur();
+    if (this.copieId < 0) {
+      // Copie commencee avec le sujet telecharge : le serveur l'apprendra au retour du reseau.
+      this.synchroniser();
+    } else {
+      this.rafraichirDepuisServeur();
+    }
     this.minuterie = setInterval(() => this.chaqueSeconde(), 1000);
+    this.surveillerBatterie();
     if (this.c?.entree) {
       this.demarrerCamera();
     }
@@ -85,7 +106,7 @@ export class PassationEleve implements OnInit, OnDestroy {
 
   /** Relit la copie au serveur (temps ajoute, deblocage) sans perdre ce qui n'est pas encore envoye. */
   private rafraichirDepuisServeur(): void {
-    if (!this.service.jeton) {
+    if (!this.service.jeton || this.copieId < 0) {
       return;
     }
     this.service.reprendre(this.copieId).subscribe({
@@ -142,14 +163,22 @@ export class PassationEleve implements OnInit, OnDestroy {
 
   /** La copie accepte des reponses : entree, ni bloquee, ni remise, ni terminee. */
   get active(): boolean {
-    return !!this.c && this.c.entree && !this.c.verrouillee && !this.c.remise && !this.terminee();
+    return !!this.c && this.c.entree && !this.c.verrouillee && !this.c.remise && !this.terminee() && this.graceJusqua() === null;
   }
 
   restantMs(): number {
     if (!this.c) {
       return 0;
     }
-    return new Date(this.c.passation.finPrevue).getTime() - (this.maintenant() + this.c.decalage);
+    // L'heure du telephone peut etre reculee : le temps mesure sur l'appareil depuis le depart l'emporte.
+    const estime = Math.max(this.maintenant() + this.c.decalage,
+      new Date(this.c.passation.commenceeLe).getTime() + (this.c.ecouleMs ?? 0));
+    return new Date(this.c.passation.finPrevue).getTime() - estime;
+  }
+
+  graceRestante(): number {
+    const g = this.graceJusqua();
+    return g === null ? 0 : Math.max(0, Math.ceil((g - this.maintenant()) / 1000));
   }
 
   chrono(): string {
@@ -195,7 +224,7 @@ export class PassationEleve implements OnInit, OnDestroy {
 
   aEnvoyer(): boolean {
     return !!this.c && (Object.values(this.c.reponses).some((r) => !r.envoyee) || this.c.incidents.some((i) => !i.envoye)
-      || !!this.c.remise);
+      || !!this.c.remise || (this.c.prolongations ?? []).some((x) => !x.envoye) || this.copieId < 0);
   }
 
   filigrane(): string[] {
@@ -331,12 +360,23 @@ export class PassationEleve implements OnInit, OnDestroy {
     if (!fichier || !this.c || !this.active) {
       return;
     }
-    if (!this.enLigne()) {
-      this.avertissement.set('Le depot d\'un fichier demande une connexion internet.');
+    if (!this.enLigne() || this.copieId < 0) {
+      // Sans reseau : le fichier attend sur l'appareil, avec l'heure ou il a ete choisi.
+      if (fichier.size > 10 * 1024 * 1024) {
+        this.avertissement.set('Fichier trop lourd : 10 Mo au plus.');
+        return;
+      }
+      const le = new Date(Date.now() + this.c.decalage).toISOString();
+      this.horsLigne.ajouterAttente({ examenId: this.c.passation.examenId, type: 'FICHIER', questionId: q.id, nom: fichier.name,
+        contenu: fichier, le }).then(() => {
+        this.c!.reponses[String(q.id)] = { valeur: fichier.name, reponduLe: le, envoyee: true };
+        this.garder();
+        this.avertissement.set('Fichier garde sur cet appareil : il sera envoye au retour de la connexion.');
+      }).catch(() => this.avertissement.set('Fichier impossible a garder sur cet appareil.'));
       return;
     }
     this.envoiFichier.set(q.id);
-    this.service.deposerFichier(this.copieId, q.id, fichier).subscribe({
+    this.service.deposerFichier(this.copieId, q.id, fichier, fichier.name).subscribe({
       next: () => {
         this.envoiFichier.set(null);
         this.c!.reponses[String(q.id)] = { valeur: fichier.name, reponduLe: new Date().toISOString(), envoyee: true };
@@ -393,7 +433,7 @@ export class PassationEleve implements OnInit, OnDestroy {
 
   private prendrePhoto(): void {
     const v = this.video;
-    if (!v || !v.videoWidth || !this.c || this.c.remise || this.terminee() || !navigator.onLine) {
+    if (!v || !v.videoWidth || !this.c || this.c.remise || this.terminee()) {
       return;
     }
     const toile = document.createElement('canvas');
@@ -401,8 +441,15 @@ export class PassationEleve implements OnInit, OnDestroy {
     toile.height = Math.round(320 * v.videoHeight / v.videoWidth);
     toile.getContext('2d')?.drawImage(v, 0, 0, toile.width, toile.height);
     toile.toBlob((b) => {
-      if (b) {
+      if (!b || !this.c) {
+        return;
+      }
+      if (navigator.onLine && this.copieId > 0) {
         this.service.envoyerPhoto(this.copieId, b).subscribe({ error: () => undefined });
+      } else {
+        // Hors ligne : la photo attend sur l'appareil, envoyee avec son heure au retour du reseau.
+        this.horsLigne.ajouterAttente({ examenId: this.c.passation.examenId, type: 'PHOTO', contenu: b,
+          le: new Date(Date.now() + this.c.decalage).toISOString() }).catch(() => undefined);
       }
     }, 'image/jpeg', 0.6);
   }
@@ -426,14 +473,119 @@ export class PassationEleve implements OnInit, OnDestroy {
       return;
     }
     this.confirmation.set(false);
+    this.graceJusqua.set(null);
     this.c.remise = { auto, motif };
     this.garder();
+    const h = this.c.horsLigne;
+    if (h) {
+      // Recu signe avec le secret de l'eleve : il prouve la remise meme si l'envoi part plus tard.
+      const n = Object.keys(this.c.reponses).length;
+      this.horsLigne.recu(h.secret, `recu:${h.examenId}:${n}:${new Date(Date.now() + this.c.decalage).toISOString().slice(0, 16)}`)
+        .then((r) => {
+          this.c!.recu = r;
+          this.garder();
+          this.synchroniser();
+        }).catch(() => this.synchroniser());
+      return;
+    }
     this.synchroniser();
+  }
+
+  // ------------------------------------------------------------ codes du surveillant
+
+  /** Codes du surveillant : copie commencee sans reseau, ou passee sur un kit de salle. */
+  codesPossibles(): boolean {
+    return !!this.c?.horsLigne || !!this.c?.passation.codesProlongation;
+  }
+
+  ouvrirSaisieCode(): void {
+    this.codeProlongation = '';
+    this.messageCode.set(null);
+    this.saisieCode.set(true);
+  }
+
+  /** Code de prolongation : reconnu sur l'appareil pour une copie hors ligne, sinon verifie par le serveur. */
+  async appliquerCode(): Promise<void> {
+    const c = this.c;
+    const code = this.codeProlongation.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!c || c.remise || !code) {
+      return;
+    }
+    c.prolongations ??= [];
+    if (c.prolongations.some((x) => x.code === code)) {
+      this.messageCode.set('Ce code a deja ete utilise sur cette copie.');
+      return;
+    }
+    const h = c.horsLigne;
+    if (h) {
+      this.messageCode.set('Verification du code...');
+      const minutes = await this.horsLigne.prolongation(h.sel, h.iterations, h.empreintes, code);
+      if (minutes === null) {
+        this.messageCode.set('Code incorrect : verifiez-le aupres du surveillant.');
+        return;
+      }
+      // Meme plafond que le serveur : 60 minutes rendues par copie.
+      const deja = c.prolongations.reduce((t, x) => t + (x.minutes ?? 0), 0);
+      if (deja + minutes > 60) {
+        this.messageCode.set('60 minutes ont deja ete rendues sur cette copie : voyez le surveillant.');
+        return;
+      }
+      c.prolongations.push({ code, minutes, envoye: false });
+      c.passation.finPrevue = new Date(new Date(c.passation.finPrevue).getTime() + minutes * 60000).toISOString();
+      this.messageCode.set(null);
+      this.saisieCode.set(false);
+      this.graceJusqua.set(null);
+      this.avertissement.set(`${minutes} minutes ajoutees par le surveillant.`);
+    } else {
+      if (!this.enLigne()) {
+        this.messageCode.set('Sans connexion, ce code ne peut pas etre verifie sur cet appareil : reessayez au retour du reseau.');
+        return;
+      }
+      c.prolongations.push({ code, minutes: null, envoye: false });
+      this.messageCode.set(null);
+      this.saisieCode.set(false);
+      this.avertissement.set('Code envoye : le temps sera ajoute s\'il est valide.');
+    }
+    this.garder();
+    this.synchroniser();
+  }
+
+  /** Copie exportee en fichier : le surveillant l'importe si l'appareil ne retrouve pas internet. */
+  async exporter(): Promise<void> {
+    const c = this.c;
+    const h = c?.horsLigne;
+    const eleveId = this.service.profil()?.id;
+    if (!c || !h || !eleveId) {
+      return;
+    }
+    const lot = this.lot();
+    // Le fichier porte toute la copie : rien n'a peut-etre jamais ete envoye.
+    const fichier = {
+      examenId: h.examenId, eleveId, demarrage: { commenceeLe: h.commenceeLe, preuve: h.preuve, code: h.codeAcces },
+      lot: { ...lot, reponses: Object.entries(c.reponses).map(([id, r]) => ({ questionId: Number(id), valeur: r.valeur, reponduLe: r.reponduLe })),
+        prolongations: (c.prolongations ?? []).map((x) => x.code), recu: c.recu }
+    };
+    const nom = `copie-${c.passation.matricule}-${h.examenId}.nova.json`.replace(/[^\w.-]/g, '_');
+    telecharger(new Blob([JSON.stringify(fichier)], { type: 'application/json' }), nom);
+  }
+
+  private surveillerBatterie(): void {
+    const n = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean;
+      addEventListener: (t: string, f: () => void) => void }> };
+    n.getBattery?.().then((b) => {
+      const lire = () => this.batterieFaible.set(!b.charging && b.level < 0.2 ? Math.round(b.level * 100) : null);
+      lire();
+      b.addEventListener('levelchange', lire);
+      b.addEventListener('chargingchange', lire);
+    }).catch(() => undefined);
   }
 
   private terminer(tardive: boolean): void {
     this.terminee.set({ tardive });
     this.service.effacerCopie(this.copieId);
+    if (this.c) {
+      void this.horsLigne.oublier(this.c.passation.examenId).catch(() => undefined);
+    }
     this.arreterCamera();
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => undefined);
@@ -615,12 +767,33 @@ export class PassationEleve implements OnInit, OnDestroy {
     this.maintenant.set(Date.now());
     this.tic++;
     const c = this.c;
+    const perf = performance.now();
+    const date = Date.now();
+    // Le plus grand des deux : une horloge reculee ne rend pas de temps, une mise en veille en compte.
+    const ecart = Math.max(0, perf - this.dernierPerf, date - this.dernierDate);
+    this.dernierPerf = perf;
+    this.dernierDate = date;
     if (!c || this.terminee()) {
       return;
     }
-    if (this.active && this.restantMs() <= 0) {
-      this.remettre(true, 'Temps ecoule');
-      return;
+    if (!c.remise) {
+      c.ecouleMs = (c.ecouleMs ?? 0) + ecart;
+    }
+    if (c.entree && !c.remise && !c.verrouillee && this.restantMs() <= 0) {
+      if (!this.codesPossibles()) {
+        // Copie en ligne ordinaire : pas de code de prolongation, remise a la fin du temps.
+        this.remettre(true, 'Temps ecoule');
+        return;
+      }
+      if (this.graceJusqua() === null) {
+        this.graceJusqua.set(Date.now() + GRACE_SECONDES * 1000);
+        this.garder();
+      } else if (this.graceRestante() <= 0) {
+        this.remettre(true, 'Temps ecoule');
+        return;
+      }
+    } else if (this.graceJusqua() !== null && this.restantMs() > 0) {
+      this.graceJusqua.set(null);
     }
     // Temps limite de la question affichee (ecoule seulement quand l'eleve la voit).
     const q = this.question;
@@ -652,26 +825,127 @@ export class PassationEleve implements OnInit, OnDestroy {
     this.synchroPrevue = setTimeout(() => this.synchroniser(), 1500);
   }
 
-  /** Envoie tout ce qui attend : reponses, incidents, remise. */
+  /** Ce qui attend d'etre envoye, dans la forme du serveur. */
+  private lot(): LotCopie {
+    const c = this.c!;
+    const remise = c.remise;
+    return {
+      reponses: Object.entries(c.reponses).filter(([, r]) => !r.envoyee)
+        .map(([id, r]) => ({ questionId: Number(id), valeur: r.valeur, reponduLe: r.reponduLe })),
+      incidents: c.incidents.filter((i) => !i.envoye).map(({ cle, type, survenuLe, detail }) => ({ cle, type, survenuLe, detail })),
+      remettre: !!remise, auto: remise?.auto ?? false, motif: remise?.motif,
+      prolongations: (c.prolongations ?? []).filter((x) => !x.envoye).map((x) => x.code),
+      recu: remise ? c.recu : undefined
+    };
+  }
+
+  /**
+   * Copie commencee sans reseau : le serveur la cree avec l'heure reelle de depart, puis elle
+   * passe sous son vrai numero et s'envoie comme les autres.
+   */
+  private annoncer(): void {
+    const c = this.c;
+    const h = c?.horsLigne;
+    if (!c || !h || this.enSynchro || !this.service.jeton) {
+      return;
+    }
+    this.enSynchro = true;
+    this.service.demarrerHorsLigne(h.examenId, h.commenceeLe, h.preuve, h.codeAcces).subscribe({
+      next: (p) => {
+        this.enSynchro = false;
+        this.enLigne.set(true);
+        const ancien = this.copieId;
+        this.copieId = p.copieId;
+        c.passation.copieId = p.copieId;
+        h.annoncee = true;
+        this.service.renommerCopie(c, ancien);
+        this.router.navigate(['/eleve/passation', p.copieId], { replaceUrl: true });
+        this.synchroniser();
+      },
+      error: (e) => {
+        this.enSynchro = false;
+        if (e?.status === 0) {
+          this.enLigne.set(false);
+        } else if (e?.status === 401) {
+          this.sessionExpiree.set(true);
+        } else {
+          this.erreur.set(e?.error?.message ?? 'Copie refusee par le serveur.');
+        }
+      }
+    });
+  }
+
+  /** Photos et fichiers gardes sans reseau, envoyes avant le lot (le serveur exige une copie ouverte pour un fichier). */
+  private async envoyerAttentes(): Promise<void> {
+    const c = this.c;
+    if (!c) {
+      return;
+    }
+    for (const a of await this.horsLigne.attentes(c.passation.examenId)) {
+      try {
+        if (a.type === 'FICHIER' && a.questionId) {
+          await firstValueFrom(this.service.deposerFichier(this.copieId, a.questionId, a.contenu, a.nom ?? 'fichier', a.le));
+        } else {
+          await firstValueFrom(this.service.envoyerPhoto(this.copieId, a.contenu, a.le));
+        }
+        await this.horsLigne.retirerAttente(a.id!);
+      } catch (e) {
+        // Seul un refus definitif (trop tard, trop lourd, type refuse) retire le fichier de l'appareil ;
+        // session expiree, maintenance, panne : il reste et repartira.
+        if (![400, 409, 413, 415, 422].includes((e as { status?: number })?.status ?? 0)) {
+          throw e;
+        }
+        await this.horsLigne.retirerAttente(a.id!);
+      }
+    }
+  }
+
+  /** Envoie tout ce qui attend : reponses, incidents, codes, remise. */
   synchroniser(): void {
     const c = this.c;
-    if (!c || this.enSynchro || !this.service.jeton || this.terminee() || !this.aEnvoyer()) {
+    if (!c || this.enSynchro || !this.service.jeton || this.terminee()) {
+      return;
+    }
+    if (this.copieId < 0) {
+      this.envoiEnAttente.set(true);
+      if (navigator.onLine) {
+        this.annoncer();
+      }
+      return;
+    }
+    this.enSynchro = true;
+    this.envoyerAttentes().then(() => {
+      this.enSynchro = false;
+      this.envoyerLot();
+    }).catch(() => {
+      this.enSynchro = false;
+      this.enLigne.set(false);
+      this.envoiEnAttente.set(true);
+    });
+  }
+
+  private envoyerLot(): void {
+    const c = this.c;
+    if (!c || this.enSynchro || this.terminee() || !this.aEnvoyer()) {
       this.envoiEnAttente.set(!!c && this.aEnvoyer());
       return;
     }
-    const reponses = Object.entries(c.reponses).filter(([, r]) => !r.envoyee)
-      .map(([id, r]) => ({ questionId: Number(id), valeur: r.valeur, reponduLe: r.reponduLe }));
-    const incidents = c.incidents.filter((i) => !i.envoye)
-      .map(({ cle, type, survenuLe, detail }) => ({ cle, type, survenuLe, detail }));
+    const lot = this.lot();
+    const reponses = lot.reponses;
+    const incidents = lot.incidents;
+    const codes = lot.prolongations ?? [];
     const remise = c.remise;
     this.enSynchro = true;
     this.envoiEnAttente.set(true);
-    this.service.synchroniser(this.copieId, {
-      reponses, incidents, remettre: !!remise, auto: remise?.auto ?? false, motif: remise?.motif
-    }).subscribe({
+    this.service.synchroniser(this.copieId, lot).subscribe({
       next: (etat) => {
         this.enSynchro = false;
         this.enLigne.set(true);
+        (c.prolongations ?? []).forEach((x) => {
+          if (codes.includes(x.code)) {
+            x.envoye = true;
+          }
+        });
         for (const r of reponses) {
           const locale = c.reponses[String(r.questionId)];
           if (locale && locale.reponduLe === r.reponduLe) {
@@ -703,7 +977,7 @@ export class PassationEleve implements OnInit, OnDestroy {
   }
 
   private lireEtat(): void {
-    if (!this.service.jeton || !this.enLigne()) {
+    if (!this.service.jeton || !this.enLigne() || this.copieId < 0) {
       return;
     }
     this.service.etat(this.copieId).subscribe({
@@ -721,7 +995,9 @@ export class PassationEleve implements OnInit, OnDestroy {
     if (!c) {
       return;
     }
-    c.passation.finPrevue = etat.finPrevue;
+    // Prolongations reconnues sur l'appareil mais pas encore envoyees : le serveur ne les compte pas encore.
+    const enAttente = (c.prolongations ?? []).filter((x) => !x.envoye && x.minutes).reduce((t, x) => t + x.minutes!, 0);
+    c.passation.finPrevue = new Date(new Date(etat.finPrevue).getTime() + enAttente * 60000).toISOString();
     c.decalage = new Date(etat.maintenant).getTime() - Date.now();
     c.sorties = Math.max(c.sorties, etat.sorties);
     if (etat.statut === 'REMISE') {
@@ -749,15 +1025,30 @@ export class PassationEleve implements OnInit, OnDestroy {
   }
 
   private chargerMedias(p: Passation): void {
-    if (!this.service.jeton) {
-      return;
-    }
+    const h = this.c?.horsLigne;
     for (const q of p.questions) {
-      if (q.mediaNature && !this.medias()[q.id]) {
-        this.service.media(p.copieId, q.id).subscribe({
-          next: (blob) => this.medias.update((m) => ({ ...m, [q.id]: URL.createObjectURL(blob) }))
-        });
+      if (!q.mediaNature || this.medias()[q.id]) {
+        continue;
       }
+      const enLigne = () => {
+        if (this.service.jeton && p.copieId > 0) {
+          this.service.media(p.copieId, q.id).subscribe({
+            next: (blob) => this.medias.update((m) => ({ ...m, [q.id]: URL.createObjectURL(blob) }))
+          });
+        }
+      };
+      if (!h) {
+        enLigne();
+        continue;
+      }
+      // Sujet telecharge : le media vient de l'appareil, sans reseau.
+      this.horsLigne.media(h.examenId, q.id, h.cle, q.mediaNature).then((blob) => {
+        if (blob) {
+          this.medias.update((m) => ({ ...m, [q.id]: URL.createObjectURL(blob) }));
+        } else {
+          enLigne();
+        }
+      }).catch(enLigne);
     }
   }
 

@@ -1,6 +1,9 @@
 <div class="entete-page">
   <h1>Examens</h1>
   <div class="actions-entete">
+    @if (installation.privee()) {
+      <a class="bouton secondaire" routerLink="/examen/salle">Kit de salle</a>
+    }
     <app-selecteur-etablissement (change)="changer($event)" />
     @if (peutCreer && etablissement()) {
       <a class="bouton" routerLink="/examen/examens/nouveau">+ Nouvel examen</a>

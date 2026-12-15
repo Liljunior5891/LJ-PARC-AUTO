@@ -49,6 +49,10 @@ public class Question extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String explication;
 
+    /** Kit de salle : identifiant de la question sur le serveur. */
+    @Column(name = "origine_id")
+    private Long origineId;
+
     @Column(name = "media_chemin", length = 255)
     private String mediaChemin;
 

@@ -7,6 +7,10 @@ import { DecimalPipe } from '@angular/common';
 import { ExamenEleve, LIBELLES_TYPE_EXAMEN, Passation, PeriodeEleve, TableauEleve } from '../../core/models/examen';
 import { telecharger } from '../../core/services/examen.service';
 import { EspaceEleveService } from '../../core/services/espace-eleve.service';
+import { ExamenHorsLigneService, PaquetHorsLigne } from '../../core/services/examen-hors-ligne.service';
+
+/** Le sujet se telecharge a partir de 48 h avant le debut (comme le serveur). */
+const AVANCE_MS = 48 * 3600 * 1000;
 import { IconeTrait } from '../../shared/icone-trait';
 import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 
@@ -29,6 +33,16 @@ export class EspaceEleve implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
+  private readonly horsLigne = inject(ExamenHorsLigneService);
+
+  /** Sujets telecharges pour composer sans internet, par examen. */
+  readonly prets = signal<Record<number, 'PRET' | 'EN_COURS' | 'ECHEC'>>({});
+  readonly sujetsLocaux = signal<PaquetHorsLigne[]>([]);
+  readonly depart = signal<PaquetHorsLigne | null>(null);
+  readonly erreurDepart = signal<string | null>(null);
+  readonly ouverture = signal(false);
+  codeDepart = '';
+  codeAccesDepart = '';
 
   readonly examens = signal<ExamenEleve[]>([]);
   readonly erreur = signal<string | null>(null);
@@ -63,6 +77,7 @@ export class EspaceEleve implements OnInit {
     }
     this.copiesLocales.set(this.service.copiesEnCours());
     this.service.moi().subscribe({ error: (e) => this.gererErreur(e) });
+    this.chargerSujetsLocaux();
     this.charger();
   }
 
@@ -74,6 +89,7 @@ export class EspaceEleve implements OnInit {
         this.examens.set(l);
         this.entreeEnAttente(l);
         this.hors.set(false);
+        void this.preparerHorsLigne(l);
       },
       error: (e) => this.gererErreur(e)
     });
@@ -152,9 +168,123 @@ export class EspaceEleve implements OnInit {
       next: (p) => this.entrer(p),
       error: (err) => {
         this.enCours.set(false);
+        const local = this.sujetsLocaux().find((p) => p.examenId === e.id);
+        if (err?.status === 0 && local) {
+          // Pas de reseau, mais le sujet est sur l'appareil : on commence avec le code de depart.
+          this.aCommencer.set(null);
+          this.ouvrirDepart(local, 'Pas de connexion : commencez avec le code de depart donne par le surveillant.');
+          return;
+        }
         this.erreur.set(err?.error?.message ?? 'Impossible de commencer.');
       }
     });
+  }
+
+  // ------------------------------------------------------------ sans internet
+
+  private chargerSujetsLocaux(): void {
+    const eleveId = this.service.profil()?.id;
+    if (eleveId) {
+      this.horsLigne.paquets(eleveId).then((l) => {
+        this.sujetsLocaux.set(l);
+        this.prets.update((m) => ({ ...Object.fromEntries(l.map((p) => [p.examenId, 'PRET' as const])), ...m }));
+      }).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Telecharge, des que la liste arrive, le sujet des examens des 48 prochaines heures : l'eleve
+   * pourra composer meme si internet coupe le jour J. Les sujets d'examens termines sont effaces.
+   */
+  private async preparerHorsLigne(liste: ExamenEleve[]): Promise<void> {
+    const eleveId = this.service.profil()?.id;
+    const jeton = this.service.jeton;
+    if (!eleveId || !jeton || !('indexedDB' in window) || !crypto?.subtle) {
+      return;
+    }
+    // L'ecran de passation reste sur l'appareil (service worker) pour s'ouvrir sans reseau.
+    void import('./passation/passation-eleve').catch(() => undefined);
+    for (const e of liste) {
+      if (e.etat === 'REMISE' || e.etat === 'MANQUE') {
+        await this.horsLigne.oublier(e.id).catch(() => undefined);
+        continue;
+      }
+      const proche = new Date(e.debut).getTime() - Date.now() <= AVANCE_MS;
+      if (e.type === 'ENTRAINEMENT' || e.copieId || !proche || !['A_VENIR', 'DISPONIBLE'].includes(e.etat)) {
+        continue;
+      }
+      this.prets.update((m) => ({ ...m, [e.id]: m[e.id] === 'PRET' ? 'PRET' : 'EN_COURS' }));
+      try {
+        await this.horsLigne.preparer(e.id, eleveId, jeton);
+        this.prets.update((m) => ({ ...m, [e.id]: 'PRET' }));
+      } catch {
+        this.prets.update((m) => ({ ...m, [e.id]: m[e.id] === 'PRET' ? 'PRET' : 'ECHEC' }));
+      }
+    }
+    this.chargerSujetsLocaux();
+  }
+
+  ouvrirDepart(p: PaquetHorsLigne, message: string | null = null): void {
+    const deja = this.service.lireCopie(-p.examenId);
+    if (deja) {
+      this.router.navigate(['/eleve/passation', -p.examenId]);
+      return;
+    }
+    this.codeDepart = '';
+    this.codeAccesDepart = '';
+    this.erreurDepart.set(message);
+    this.depart.set(p);
+  }
+
+  /** Ouvre le sujet telecharge avec le code de depart : la copie commence sur l'appareil, sans serveur. */
+  async commencerHorsLigne(): Promise<void> {
+    const p = this.depart();
+    const eleveId = this.service.profil()?.id;
+    if (!p || !eleveId || this.ouverture()) {
+      return;
+    }
+    this.ouverture.set(true);
+    this.erreurDepart.set(null);
+    try {
+      const ouvert = await this.horsLigne.ouvrir(p, this.codeDepart);
+      if (!ouvert) {
+        this.erreurDepart.set('Code de depart incorrect : verifiez-le aupres du surveillant.');
+        return;
+      }
+      const { sujet, cle } = ouvert;
+      if (sujet.codeAccesEmpreinte && (await this.horsLigne.prolongation(p.sel, p.iterations,
+        [{ minutes: 1, empreinte: sujet.codeAccesEmpreinte }], this.codeAccesDepart)) === null) {
+        this.erreurDepart.set("Code d'acces de l'examen incorrect : verifiez-le aupres du surveillant.");
+        return;
+      }
+      const maintenant = new Date(Date.now() + (p.decalage ?? 0));
+      if (maintenant.getTime() > new Date(sujet.finFenetre).getTime()) {
+        this.erreurDepart.set('Cet examen est termine.');
+        return;
+      }
+      const debut = new Date(Math.max(maintenant.getTime(), new Date(sujet.debut).getTime()));
+      const preuve = await this.horsLigne.signer(sujet.secret, `copie:${p.examenId}:${eleveId}`);
+      const passation = this.horsLigne.passation(sujet, debut);
+      this.service.ecrireCopie({
+        passation, decalage: p.decalage ?? 0, reponses: {}, incidents: [], sorties: 0, position: 0, tempsQuestions: {},
+        questionsCloses: [], verrouillee: false, remise: null, entree: false, prolongations: [], ecouleMs: 0,
+        horsLigne: {
+          examenId: p.examenId, commenceeLe: debut.toISOString(), cle, secret: sujet.secret, preuve, annoncee: false,
+          sel: p.sel, iterations: p.iterations, empreintes: sujet.prolongations,
+          codeAcces: sujet.codeAccesEmpreinte ? this.codeAccesDepart.trim().toUpperCase() : undefined
+        }
+      });
+      this.depart.set(null);
+      this.router.navigate(['/eleve/passation', -p.examenId]);
+    } catch {
+      this.erreurDepart.set('Ouverture impossible sur cet appareil : utilisez un navigateur recent (Chrome, Firefox, Safari).');
+    } finally {
+      this.ouverture.set(false);
+    }
+  }
+
+  sujetLocal(examenId: number): PaquetHorsLigne | undefined {
+    return this.sujetsLocaux().find((p) => p.examenId === examenId);
   }
 
   /** Copie remise mais pas encore corrigee : l'eleve la reprend tant que l'examen est ouvert. */

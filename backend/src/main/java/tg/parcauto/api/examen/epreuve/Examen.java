@@ -158,6 +158,47 @@ public class Examen extends BaseEntity {
     @Column(name = "places_max")
     private Integer placesMax;
 
+    // ---- Sans internet (V116) : jamais renvoyes tels quels, ni a l'eleve ni dans les listes.
+
+    /** Code que le surveillant donne en salle pour ouvrir le sujet telecharge. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "code_depart", length = 10)
+    private String codeDepart;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "sel_hors_ligne", length = 44)
+    private String selHorsLigne;
+
+    /** Cle derivee du code de depart (base64) : elle chiffre les sujets et les medias. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "cle_hors_ligne", length = 44)
+    private String cleHorsLigne;
+
+    /** Codes de prolongation (JSON : minutes, numero, code, empreinte). */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "codes_prolongation", columnDefinition = "TEXT")
+    private String codesProlongation;
+
+    // ---- Kit de salle (V117) : examen importe depuis le serveur, copies renvoyees au serveur.
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "origine_id")
+    private Long origineId;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "origine_url", length = 255)
+    private String origineUrl;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "jeton_salle", length = 64)
+    private String jetonSalle;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "salle_importe_le")
+    private Instant salleImporteLe;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "salle_envoi_le")
+    private Instant salleEnvoiLe;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "salle_envoi_message", length = 255)
+    private String salleEnvoiMessage;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "exa_examen_classe", joinColumns = @JoinColumn(name = "examen_id"))
     @Column(name = "classe_id", nullable = false)

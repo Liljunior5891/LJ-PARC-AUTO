@@ -65,6 +65,11 @@ public class Eleve extends BaseEntity {
     @Column(name = "tiers_temps", nullable = false)
     private boolean tiersTemps;
 
+    /** Kit de salle : identifiant de l'eleve sur le serveur. */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "origine_id")
+    private Long origineId;
+
     @Column(nullable = false)
     private boolean actif = true;
 

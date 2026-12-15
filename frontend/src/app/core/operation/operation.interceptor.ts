@@ -297,6 +297,19 @@ function decrireExamen(methode: string, segments: string[]): DemandeConfirmation
     case 'suggestion':
       return { titre: "Demander une proposition de note a l'IA ?",
         message: 'La reponse de l\'eleve lui est envoyee ; vous gardez la decision.', libelleAction: 'Demander' };
+    case 'copies-hors-ligne':
+      return { titre: 'Importer ces copies ?', message: 'Copies enregistrees sans internet sur un appareil ou un kit de salle.',
+        libelleAction: 'Importer' };
+    case 'preparations':
+      return { titre: 'Annuler les sujets telecharges ?',
+        message: "Les questions redeviennent modifiables. Chaque eleve doit se reconnecter pour retelecharger le sujet, "
+          + "et le kit de salle doit importer un nouveau paquet.", libelleAction: 'Annuler les telechargements', danger: true };
+    case 'paquets':
+      return { titre: "Importer le paquet de l'examen sur le kit ?",
+        message: "Examen, questions et eleves sont ajoutes ou mis a jour ; les copies deja commencees sont gardees.", libelleAction: 'Importer' };
+    case 'envoi':
+      return { titre: 'Envoyer les copies au serveur maintenant ?', message: 'Sans internet, le kit garde tout et reessaie seul.',
+        libelleAction: 'Envoyer' };
     case 'import':
       return segments.includes('questions')
         ? { titre: 'Importer les questions du fichier ?', message: 'Elles sont ajoutees a la fin de l\'examen.', libelleAction: 'Importer' }

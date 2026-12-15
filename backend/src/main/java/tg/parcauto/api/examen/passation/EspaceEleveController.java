@@ -39,6 +39,7 @@ public class EspaceEleveController {
 
     private final SessionEleveService sessions;
     private final PassationService passation;
+    private final HorsLigneService horsLigne;
     private final tg.parcauto.api.examen.structure.StructureService structure;
     private final tg.parcauto.api.examen.bilan.BulletinService bulletins;
     private final tg.parcauto.api.examen.certificat.CertificatService certificats;
@@ -103,6 +104,26 @@ public class EspaceEleveController {
         return passation.commencer(eleve(requete), id, c);
     }
 
+    @PostMapping("/eleve/examens/{id}/preparation")
+    @Operation(summary = "Telecharge le sujet chiffre pour composer sans internet (ouvert par le code de depart)")
+    public HorsLigneService.Paquet preparer(@PathVariable Long id, HttpServletRequest requete) {
+        return horsLigne.preparer(eleve(requete), id);
+    }
+
+    @GetMapping("/eleve/examens/{id}/preparation/medias/{questionId}")
+    @Operation(summary = "Media d'une question du sujet telecharge, chiffre comme le sujet")
+    public ResponseEntity<byte[]> mediaPrepare(@PathVariable Long id, @PathVariable Long questionId, HttpServletRequest requete) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header("Cache-Control", "no-store").body(horsLigne.media(eleve(requete), id, questionId));
+    }
+
+    @PostMapping("/eleve/examens/{id}/demarrage-hors-ligne")
+    @Operation(summary = "Annonce une copie commencee sans internet : elle est creee avec l'heure reelle de depart")
+    public PassationService.Passation demarrerHorsLigne(@PathVariable Long id, @Valid @RequestBody HorsLigneService.Demarrage d,
+                                                        HttpServletRequest requete) {
+        return horsLigne.demarrer(eleve(requete), id, d);
+    }
+
     @GetMapping("/eleve/copies/{id}")
     public PassationService.Passation reprendre(@PathVariable Long id, HttpServletRequest requete) {
         return passation.reprendre(eleve(requete), id);
@@ -123,15 +144,19 @@ public class EspaceEleveController {
 
     @PostMapping(value = "/eleve/copies/{id}/questions/{questionId}/fichier", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public PassationService.Etat deposer(@PathVariable Long id, @PathVariable Long questionId,
-                                         @RequestPart("fichier") MultipartFile fichier, HttpServletRequest requete) {
-        return passation.deposerFichier(eleve(requete), id, questionId, fichier);
+                                         @RequestPart("fichier") MultipartFile fichier,
+                                         @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.Instant reponduLe,
+                                         HttpServletRequest requete) {
+        return passation.deposerFichier(eleve(requete), id, questionId, fichier, reponduLe);
     }
 
     @PostMapping(value = "/eleve/copies/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Photo de la camera pendant l'examen (quand l'examen la demande)")
-    public void photo(@PathVariable Long id, @RequestPart("photo") MultipartFile photo, HttpServletRequest requete) {
-        passation.deposerPhoto(eleve(requete), id, photo);
+    public void photo(@PathVariable Long id, @RequestPart("photo") MultipartFile photo,
+                      @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.Instant priseLe,
+                      HttpServletRequest requete) {
+        passation.deposerPhoto(eleve(requete), id, photo, priseLe);
     }
 
     @GetMapping("/eleve/copies/{id}/resultat")

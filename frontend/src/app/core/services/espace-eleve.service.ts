@@ -45,6 +45,41 @@ export interface CopieLocale {
   verrouillee: boolean;
   remise: { auto: boolean; motif?: string } | null;
   entree: boolean;
+  /** Copie commencee avec le sujet telecharge (code de depart), peut-etre sans reseau. */
+  horsLigne?: {
+    examenId: number;
+    /** Heure de depart (horloge du serveur estimee). */
+    commenceeLe: string;
+    /** Cle du sujet (medias) et secret de l'eleve (signatures), tires du sujet dechiffre. */
+    cle: string;
+    secret: string;
+    preuve: string;
+    /** De quoi reconnaitre les codes de prolongation sans reseau. */
+    sel: string;
+    iterations: number;
+    empreintes: { minutes: number; empreinte: string }[];
+    /** Le serveur connait la copie (demarrage annonce). */
+    annoncee: boolean;
+    /** Code d'acces de l'examen saisi au depart (verifie aussi par le serveur). */
+    codeAcces?: string;
+  };
+  /** Codes de prolongation saisis : minutes rendues (nul = a verifier par le serveur). */
+  prolongations?: { code: string; minutes: number | null; envoye: boolean }[];
+  /** Temps passe dans l'examen mesure sur l'appareil (ms) : l'heure du telephone ne peut pas le reduire. */
+  ecouleMs?: number;
+  /** Recu de remise affiche a l'eleve. */
+  recu?: string;
+}
+
+/** Lot envoye au serveur : reponses, incidents, remise, codes de prolongation et recu. */
+export interface LotCopie {
+  reponses: { questionId: number; valeur: unknown; reponduLe: string }[];
+  incidents: { cle: string; type: string; survenuLe: string; detail?: string }[];
+  remettre: boolean;
+  auto: boolean;
+  motif?: string;
+  prolongations?: string[];
+  recu?: string;
 }
 
 /**
@@ -139,11 +174,12 @@ export class EspaceEleveService {
     return this.http.get<Passation>(`${this.base}/eleve/copies/${copieId}`, this.entetes());
   }
 
-  synchroniser(copieId: number, lot: {
-    reponses: { questionId: number; valeur: unknown; reponduLe: string }[];
-    incidents: { cle: string; type: string; survenuLe: string; detail?: string }[];
-    remettre: boolean; auto: boolean; motif?: string;
-  }): Observable<EtatCopie> {
+  demarrerHorsLigne(examenId: number, commenceeLe: string, preuve: string, code?: string): Observable<Passation> {
+    return this.http.post<Passation>(`${this.base}/eleve/examens/${examenId}/demarrage-hors-ligne`, { commenceeLe, preuve, code },
+      this.entetes());
+  }
+
+  synchroniser(copieId: number, lot: LotCopie): Observable<EtatCopie> {
     return this.http.post<EtatCopie>(`${this.base}/eleve/copies/${copieId}/synchronisation`, lot, this.entetes());
   }
 
@@ -151,17 +187,21 @@ export class EspaceEleveService {
     return this.http.get<EtatCopie>(`${this.base}/eleve/copies/${copieId}/etat`, this.entetes());
   }
 
-  deposerFichier(copieId: number, questionId: number, fichier: File): Observable<EtatCopie> {
+  /** reponduLe : heure du choix du fichier, s'il a attendu le retour du reseau. */
+  deposerFichier(copieId: number, questionId: number, fichier: Blob, nom: string, reponduLe?: string): Observable<EtatCopie> {
     const donnees = new FormData();
-    donnees.append('fichier', fichier);
+    donnees.append('fichier', fichier, nom);
+    const params: Record<string, string> = reponduLe ? { reponduLe } : {};
     return this.http.post<EtatCopie>(`${this.base}/eleve/copies/${copieId}/questions/${questionId}/fichier`, donnees,
-      this.entetes());
+      { ...this.entetes(), params });
   }
 
-  envoyerPhoto(copieId: number, photo: Blob): Observable<void> {
+  /** priseLe : heure de la photo, si elle a attendu le retour du reseau. */
+  envoyerPhoto(copieId: number, photo: Blob, priseLe?: string): Observable<void> {
     const donnees = new FormData();
     donnees.append('photo', photo, 'photo.jpg');
-    return this.http.post<void>(`${this.base}/eleve/copies/${copieId}/photos`, donnees, this.entetes());
+    const params: Record<string, string> = priseLe ? { priseLe } : {};
+    return this.http.post<void>(`${this.base}/eleve/copies/${copieId}/photos`, donnees, { ...this.entetes(), params });
   }
 
   resultat(copieId: number): Observable<ResultatEleve> {
@@ -232,6 +272,20 @@ export class EspaceEleveService {
         // Trop d'images pour l'appareil : elles seront relues au serveur a la reprise (reseau necessaire).
       }
     }
+  }
+
+  /** Copie hors ligne enfin connue du serveur : elle passe sous son vrai numero. */
+  renommerCopie(c: CopieLocale, ancien: number): void {
+    const images = localStorage.getItem(PREFIXE_IMAGES + ancien);
+    this.effacerCopie(ancien);
+    if (images !== null) {
+      try {
+        localStorage.setItem(PREFIXE_IMAGES + c.passation.copieId, images);
+      } catch {
+        // Images relues au serveur si besoin.
+      }
+    }
+    this.ecrireCopie(c);
   }
 
   effacerCopie(copieId: number): void {

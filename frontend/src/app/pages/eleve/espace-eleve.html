@@ -13,6 +13,20 @@
   </div>
 
   @if (hors()) { <div class="message erreur">Pas de connexion internet : la liste n'est peut-etre pas a jour.</div> }
+
+  @if (hors() && sujetsLocaux().length) {
+    <div class="carte-eleve alerte">
+      <h2>Examens telecharges sur cet appareil</h2>
+      <p class="doux">Sans internet, commencez avec le code de depart que le surveillant donne en salle. Votre copie partira au retour du reseau.</p>
+      @for (p of sujetsLocaux(); track p.examenId) {
+        <button class="examen" type="button" (click)="ouvrirDepart(p)">
+          <span class="infos"><strong>{{ p.titre }}</strong>
+            <small>le {{ p.debut | date: 'dd/MM a HH:mm' }} · {{ p.dureeMinutes }} min</small></span>
+          <span class="action">Commencer sans internet →</span>
+        </button>
+      }
+    </div>
+  }
   @if (erreur() && !aCommencer()) { <div class="message erreur">{{ erreur() }}</div> }
 
   @if (copiesLocales().length) {
@@ -125,6 +139,7 @@
             <strong>{{ e.titre }}</strong>
             <small>{{ libellesType[e.type] }} · {{ e.matiere }} · {{ e.dureeEffectiveMinutes }} min · {{ e.questions }} question{{ e.questions > 1 ? 's' : '' }}</small>
             <small>Jusqu'au {{ e.fin | date: 'dd/MM HH:mm' }}</small>
+            @if (prets()[e.id] === 'PRET') { <small class="pret-hors-ligne">✓ Pret sans internet</small> }
           </span>
           <span class="action">{{ e.etat === 'DISPONIBLE' ? 'Commencer' : (e.etat === 'VERROUILLEE' ? 'Bloquee' : 'Reprendre') }} →</span>
         </button>
@@ -139,7 +154,9 @@
         @for (e of aVenir(); track e.id) {
           <div class="examen passif">
             <span class="infos"><strong>{{ e.titre }}</strong>
-              <small>{{ e.matiere }} · le {{ e.debut | date: 'dd/MM a HH:mm' }} · {{ e.dureeEffectiveMinutes }} min</small></span>
+              <small>{{ e.matiere }} · le {{ e.debut | date: 'dd/MM a HH:mm' }} · {{ e.dureeEffectiveMinutes }} min</small>
+              @if (prets()[e.id] === 'PRET') { <small class="pret-hors-ligne">✓ Telecharge : pret sans internet</small> }
+              @else if (prets()[e.id] === 'EN_COURS') { <small class="doux">Telechargement du sujet...</small> }</span>
           </div>
         }
       </div>
@@ -214,10 +231,41 @@
                  [(ngModel)]="codeSalle" />
           <small class="doux">Sur telephone, scannez plutot le code QR affiche dans la salle : il remplit ce champ.</small></div>
       }
+      @if (sujetLocal(e.id); as local) {
+        <button class="lien-hors-ligne" type="button" (click)="aCommencer.set(null); ouvrirDepart(local)">Pas de connexion ? Commencer avec le code de depart</button>
+      }
       <div class="actions">
         <button class="bouton secondaire" type="button" (click)="aCommencer.set(null)">Annuler</button>
         <button class="bouton" type="submit" [disabled]="enCours() || (e.codeRequis && code.trim().length < 4) || (e.entreeSalle && !codeSalleValide())">
           {{ enCours() ? 'Ouverture...' : reprise() ? 'Reprendre ma copie' : 'Commencer' }}</button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (depart(); as p) {
+  <div class="voile" role="dialog" aria-modal="true" aria-labelledby="t-depart">
+    <form class="carte-eleve fenetre" (ngSubmit)="commencerHorsLigne()">
+      <h2 id="t-depart">{{ p.titre }}</h2>
+      <p class="doux">Sujet telecharge sur cet appareil · {{ p.dureeMinutes }} minutes</p>
+      <ul class="regles">
+        <li>Le surveillant donne le code de depart en salle, au debut de l'examen.</li>
+        <li>Le temps commence des que le sujet s'ouvre. Vos reponses restent sur l'appareil et partiront au retour d'internet.</li>
+        <li>Ne fermez pas la page et ne videz pas le navigateur avant l'envoi de votre copie.</li>
+      </ul>
+      @if (erreurDepart()) { <div class="message erreur">{{ erreurDepart() }}</div> }
+      <div class="champ-eleve"><label for="x-depart">Code de depart (10 caracteres)</label>
+        <input id="x-depart" name="codeDepart" class="code" required maxlength="14" autocomplete="off" autocapitalize="characters"
+               placeholder="XXXXX-XXXXX" [(ngModel)]="codeDepart" /></div>
+      @if (p.codeRequis) {
+        <div class="champ-eleve"><label for="x-acces-depart">Code d'acces de l'examen</label>
+          <input id="x-acces-depart" name="codeAccesDepart" class="code" required maxlength="8" autocomplete="off"
+                 [(ngModel)]="codeAccesDepart" /></div>
+      }
+      <div class="actions">
+        <button class="bouton secondaire" type="button" (click)="depart.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="ouverture() || codeDepart.replace('-', '').trim().length < 10 || (p.codeRequis && codeAccesDepart.trim().length < 4)">
+          {{ ouverture() ? 'Ouverture du sujet...' : 'Commencer' }}</button>
       </div>
     </form>
   </div>

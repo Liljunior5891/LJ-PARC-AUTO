@@ -31,6 +31,8 @@ public class SuiviCopiesController {
     private static final String SURVEILLANCE = "hasAnyRole('ADMIN','SURVEILLANT','PROF')";
 
     private final SuiviCopiesService service;
+    private final HorsLigneService horsLigne;
+    private final SalleExamenService salle;
     private final PerimetreExamen perimetre;
 
     @GetMapping("/examens/{id}/suivi")
@@ -81,6 +83,47 @@ public class SuiviCopiesController {
                 .contentType(org.springframework.http.MediaType.IMAGE_JPEG)
                 .header("Cache-Control", "private, max-age=3600")
                 .body(service.photo(id, perimetre.de(p), p.getId()));
+    }
+
+    @GetMapping("/examens/{id}/hors-ligne")
+    @PreAuthorize(SURVEILLANCE)
+    @Operation(summary = "Code de depart et codes de prolongation, pour composer sans internet")
+    public HorsLigneService.CodesSurveillant codesHorsLigne(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return horsLigne.codes(id, perimetre.de(p), p.getId());
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/examens/{id}/hors-ligne/preparations")
+    @PreAuthorize("hasAnyRole('ADMIN','PROF')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Annule les sujets telecharges pour le hors ligne (questions de nouveau modifiables)")
+    public void annulerTelechargements(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        horsLigne.annulerTelechargements(id, perimetre.de(p), p.getId());
+    }
+
+    @PostMapping(value = "/examens/{id}/copies-hors-ligne", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(SURVEILLANCE)
+    @Operation(summary = "Importe les copies exportees en fichier par des appareils restes sans internet")
+    public java.util.List<HorsLigneService.ResultatImport> importerCopies(@PathVariable Long id,
+            @org.springframework.web.bind.annotation.RequestPart("fichiers") java.util.List<org.springframework.web.multipart.MultipartFile> fichiers,
+            @AuthenticationPrincipal UtilisateurPrincipal p) {
+        if (fichiers.size() > 200) {
+            throw new tg.parcauto.api.common.BusinessException("200 fichiers au plus a la fois");
+        }
+        return salle.importerFichiers(id, fichiers, perimetre.de(p), p.getId());
+    }
+
+    @GetMapping("/examens/{id}/salle")
+    @PreAuthorize("hasAnyRole('ADMIN','PROF')")
+    @Operation(summary = "Paquet a importer sur le kit de salle (examen, questions, medias, eleves attendus)")
+    public org.springframework.http.ResponseEntity<byte[]> paquetSalle(@PathVariable Long id, @RequestParam String origine,
+            @AuthenticationPrincipal UtilisateurPrincipal p) throws java.io.IOException {
+        byte[] contenu = SalleExamenService.JSON.writeValueAsBytes(salle.paquet(id, origine, perimetre.de(p), p.getId()));
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"kit-salle-examen-" + id + ".json\"")
+                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(contenu);
     }
 
     @PostMapping("/copies/{id}/remise")

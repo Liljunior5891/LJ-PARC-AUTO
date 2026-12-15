@@ -45,8 +45,23 @@ public class StockageFichierService {
         if (fichier == null || fichier.isEmpty()) {
             throw new BusinessException("Fichier vide");
         }
-        String nomOriginal = Path.of(fichier.getOriginalFilename() == null ? "fichier"
-                : fichier.getOriginalFilename()).getFileName().toString();
+        try (InputStream in = fichier.getInputStream()) {
+            return ecrire(in, fichier.getOriginalFilename(), sousDossier, extensionsAutorisees);
+        } catch (IOException e) {
+            throw new BusinessException("Impossible d'enregistrer le fichier : " + e.getMessage());
+        }
+    }
+
+    /** Variante pour un contenu deja en memoire (kit de salle : medias et fichiers recus en JSON). */
+    public String enregistrer(byte[] contenu, String nom, String sousDossier, Set<String> extensionsAutorisees) {
+        if (contenu == null || contenu.length == 0) {
+            throw new BusinessException("Fichier vide");
+        }
+        return ecrire(new java.io.ByteArrayInputStream(contenu), nom, sousDossier, extensionsAutorisees);
+    }
+
+    private String ecrire(InputStream in, String nom, String sousDossier, Set<String> extensionsAutorisees) {
+        String nomOriginal = Path.of(nom == null ? "fichier" : nom).getFileName().toString();
         String extension = extension(nomOriginal);
         if (!extensionsAutorisees.contains(extension)) {
             throw new BusinessException("Extension de fichier non autorisee : " + extension);
@@ -58,9 +73,7 @@ public class StockageFichierService {
             }
             Files.createDirectories(dossier);
             String nomStocke = UUID.randomUUID() + "." + extension;
-            try (InputStream in = fichier.getInputStream()) {
-                Files.copy(in, dossier.resolve(nomStocke), StandardCopyOption.REPLACE_EXISTING);
-            }
+            Files.copy(in, dossier.resolve(nomStocke), StandardCopyOption.REPLACE_EXISTING);
             return racine.relativize(dossier.resolve(nomStocke)).toString().replace('\\', '/');
         } catch (IOException e) {
             throw new BusinessException("Impossible d'enregistrer le fichier : " + e.getMessage());

@@ -1,0 +1,73 @@
+@use '../examen-commun';
+
+.disposition {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+
+  > .carte {
+    margin: 0;
+  }
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.etapes {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.adresse {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+
+  .qr {
+    width: 180px;
+    height: 180px;
+
+    ::ng-deep svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .url {
+    word-break: break-all;
+  }
+}
+
+.examen-kit {
+  margin-bottom: 1rem;
+
+  .entete-panneau {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+
+    h2 {
+      margin: 0 0 0.2rem;
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+}
+
+.dernier-envoi {
+  margin: 0.75rem 0 0;
+  color: var(--texte-doux, #555);
+}

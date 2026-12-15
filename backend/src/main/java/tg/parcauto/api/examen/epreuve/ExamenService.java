@@ -58,6 +58,7 @@ public class ExamenService {
     private final PerimetreExamen perimetre;
     private final UtilisateurRepository utilisateurs;
     private final StockageFichierService stockage;
+    private final tg.parcauto.api.examen.passation.PreparationRepository preparations;
     private final SecureRandom hasard = new SecureRandom();
 
     // ================================================================ vues et requetes
@@ -155,7 +156,7 @@ public class ExamenService {
                 e.isEntreeQr(), e.isAnonymat(), e.isDoubleCorrection(), e.getEcartArbitrage(),
                 e.isCertificat(), e.getSeuilCertificat(), e.getIntituleCertificat(),
                 e.isInscriptionPublique(), e.getFraisInscription(), e.getPlacesMax(),
-                copies.countByExamenId(id) > 0, qs);
+                copies.countByExamenId(id) > 0 || sujetTelecharge(e), qs);
     }
 
     private boolean peutModifier(PerimetreExamen.Perimetre pe, Examen e, Long utilisateurId) {
@@ -469,10 +470,24 @@ public class ExamenService {
         if (copies.countByExamenId(examenId) > 0) {
             throw new BusinessException("Des eleves ont deja compose : les questions ne changent plus");
         }
+        if (e.getOrigineId() != null) {
+            throw new BusinessException("Examen importe depuis le serveur Nova : modifiez-le sur le serveur, "
+                    + "puis importez a nouveau le paquet sur le kit");
+        }
+        if (sujetTelecharge(e)) {
+            throw new BusinessException("Le sujet a deja ete telecharge pour composer sans internet (eleves ou kit de salle) : "
+                    + "les questions ne changent plus. Pour les modifier, annulez d'abord les sujets telecharges "
+                    + "(suivi des copies, bouton « Sans internet »).");
+        }
         if (e.getStatut() == StatutExamen.CLOS) {
             throw new BusinessException("Cet examen est clos");
         }
         return e;
+    }
+
+    /** Sujet deja parti sur des appareils (hors ligne) ou dans un paquet de kit de salle, ou examen importe sur le kit. */
+    private boolean sujetTelecharge(Examen e) {
+        return preparations.countByExamenId(e.getId()) > 0 || e.getJetonSalle() != null || e.getOrigineId() != null;
     }
 
     private Question question(Long examenId, Long id) {

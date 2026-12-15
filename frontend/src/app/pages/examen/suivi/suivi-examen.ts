@@ -10,10 +10,12 @@ import {
   LIBELLES_INCIDENT,
   LIBELLES_PHASE,
   LigneSuivi,
+  CodesHorsLigne,
   PhotoCopie,
+  ResultatImportCopie,
   SuiviExamen
 } from '../../../core/models/examen';
-import { ExamenService } from '../../../core/services/examen.service';
+import { ExamenService, telecharger } from '../../../core/services/examen.service';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
 import { IconeTrait } from '../../../shared/icone-trait';
@@ -44,6 +46,12 @@ export class SuiviExamenPage implements OnInit, OnDestroy {
   readonly ajoutTemps = signal<LigneSuivi | null>(null);
   readonly aRemettre = signal<LigneSuivi | null>(null);
   minutes = 10;
+  readonly horsLigne = signal<CodesHorsLigne | null>(null);
+  readonly importEnCours = signal(false);
+  readonly resultatsImport = signal<ResultatImportCopie[]>([]);
+  readonly paquetEnCours = signal(false);
+  /** Le paquet du kit contient le corrige : administrateur et prof seulement. */
+  readonly peutPreparerKit = this.auth.aRole('ADMIN', 'PROF');
 
   readonly libellesEtat = LIBELLES_ETAT_SUIVI;
   readonly libellesPhase = LIBELLES_PHASE;
@@ -62,6 +70,102 @@ export class SuiviExamenPage implements OnInit, OnDestroy {
     this.id = Number(this.route.snapshot.paramMap.get('id'));
     this.charger();
     this.minuterie = setInterval(() => this.charger(), 10_000);
+  }
+
+  // ------------------------------------------------------------ sans internet
+
+  ouvrirHorsLigne(): void {
+    this.resultatsImport.set([]);
+    this.service.codesHorsLigne(this.id).subscribe({
+      next: (c) => this.horsLigne.set(c),
+      error: (e) => this.erreur.set(e?.error?.message ?? 'Codes indisponibles.')
+    });
+  }
+
+  /** XXXXX-XXXXX : plus facile a lire a voix haute et a recopier. */
+  formater(code: string): string {
+    return code.length === 10 ? `${code.slice(0, 5)}-${code.slice(5)}` : code;
+  }
+
+  /** Feuille des codes a imprimer pour la salle (a garder par le surveillant). */
+  imprimerCodes(): void {
+    const c = this.horsLigne();
+    const f = window.open('', '_blank');
+    if (!c || !f) {
+      return;
+    }
+    const esc = (t: string) => t.replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]!));
+    const lignes = c.prolongations.map((p) => `<tr><td>+${p.minutes} min</td><td>n° ${p.numero}</td><td class="code">${this.formater(p.code)}</td><td></td></tr>`).join('');
+    f.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Codes - ${esc(c.titre)}</title>
+      <style>body{font-family:sans-serif;margin:2rem}h1{font-size:1.3rem}.depart{font-size:2rem;letter-spacing:.15em;font-family:monospace}
+      table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:.5rem;text-align:left}.code{font-family:monospace;font-size:1.2rem;letter-spacing:.1em}</style>
+      </head><body><h1>${esc(c.titre)} : codes du surveillant</h1>
+      <p>Document confidentiel : ne pas afficher avant le debut de l'examen.</p>
+      <h2>Code de depart</h2><p class="depart">${this.formater(c.codeDepart)}</p>
+      <p>A donner en salle au debut de l'examen : il ouvre le sujet telecharge, meme sans internet.</p>
+      <h2>Codes de prolongation</h2>
+      <p>Apres une coupure, donnez a la salle un code pour rendre le temps perdu. Chaque code ne sert qu'une fois par copie. Cochez les codes utilises.</p>
+      <table><tr><th>Temps rendu</th><th>Numero</th><th>Code</th><th>Utilise a</th></tr>${lignes}</table>
+      <script>window.print()</script></body></html>`);
+    f.document.close();
+  }
+
+  /** Paquet a importer sur le kit de salle : examen, questions, medias et eleves attendus. */
+  telechargerPaquet(): void {
+    const h = this.horsLigne();
+    if (!h) {
+      return;
+    }
+    this.paquetEnCours.set(true);
+    this.service.paquetSalle(h.examenId).subscribe({
+      next: (b) => {
+        this.paquetEnCours.set(false);
+        telecharger(b, `kit-salle-examen-${h.examenId}.json`);
+      },
+      error: async (e) => {
+        this.paquetEnCours.set(false);
+        // Reponse en blob : le message d'erreur est a relire en JSON.
+        let message = 'Paquet indisponible.';
+        try {
+          message = JSON.parse(await (e?.error as Blob).text())?.message ?? message;
+        } catch { /* message par defaut */ }
+        this.resultatsImport.set([{ fichier: 'Kit de salle', accepte: false, message }]);
+      }
+    });
+  }
+
+  /** Rend les questions modifiables : les sujets deja telecharges (appareils, kit) sont annules. */
+  annulerTelechargements(): void {
+    const h = this.horsLigne();
+    if (!h) {
+      return;
+    }
+    this.service.annulerTelechargements(h.examenId).subscribe({
+      next: () => this.ouvrirHorsLigne(),
+      error: (e) => this.resultatsImport.set([{ fichier: 'Sujets telecharges', accepte: false,
+        message: e?.error?.message ?? 'Annulation impossible.' }])
+    });
+  }
+
+  importer(evenement: Event): void {
+    const entree = evenement.target as HTMLInputElement;
+    const fichiers = Array.from(entree.files ?? []);
+    entree.value = '';
+    if (!fichiers.length) {
+      return;
+    }
+    this.importEnCours.set(true);
+    this.service.importerCopies(this.id, fichiers).subscribe({
+      next: (r) => {
+        this.importEnCours.set(false);
+        this.resultatsImport.set(r);
+        this.charger();
+      },
+      error: (e) => {
+        this.importEnCours.set(false);
+        this.resultatsImport.set([{ fichier: fichiers.length + ' fichier(s)', accepte: false, message: e?.error?.message ?? 'Import impossible.' }]);
+      }
+    });
   }
 
   ngOnDestroy(): void {
