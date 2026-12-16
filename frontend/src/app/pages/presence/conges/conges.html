@@ -1,0 +1,97 @@
+<div class="entete-page">
+  <div>
+    <h1>Congés et permissions</h1>
+    <p class="sous-titre">Absences autorisées : ces jours-là, l'employé n'est ni attendu ni compté absent.</p>
+  </div>
+  @if (peutGerer) {
+    <div class="actions-entete">
+      <button class="bouton" type="button" (click)="ouvrir('nouvelle')">+ Nouvelle absence</button>
+    </div>
+  }
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte barre-filtres">
+  <div class="filtres-ligne">
+    <div class="filtre">
+      <select [ngModel]="annee()" (ngModelChange)="changerAnnee($event)" aria-label="Année">
+        @for (a of annees; track a) { <option [ngValue]="a">{{ a }}</option> }
+      </select>
+    </div>
+    <input class="recherche" type="search" placeholder="Nom, matricule, type, motif..." aria-label="Recherche"
+           [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </div>
+</div>
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead>
+        <tr><th>Employé</th><th>Type</th><th>Du</th><th>Au</th><th>Jours</th><th>Motif</th><th>État</th>@if (peutGerer) { <th></th> }</tr>
+      </thead>
+      <tbody>
+        @for (c of filtres(); track c.id) {
+          <tr>
+            <td><strong>{{ c.employe }}</strong><small class="sous-ligne">{{ c.matricule }}</small></td>
+            <td>{{ c.typeLibelle }}</td>
+            <td>{{ c.du | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ c.au | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ c.jours }}</td>
+            <td>{{ c.motif || '—' }}</td>
+            <td><span class="etiquette {{ etat(c).classe }}">{{ etat(c).libelle }}</span></td>
+            @if (peutGerer) {
+              <td class="actions-ligne">
+                <button class="bouton secondaire petit info" type="button" (click)="ouvrir(c)">Modifier</button>
+                <button class="bouton secondaire petit danger" type="button" (click)="supprimer(c)">Supprimer</button>
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td colspan="8"><p class="message vide">{{ conges().length ? 'Aucun résultat pour cette recherche.' : 'Aucune absence autorisée en ' + annee() + '.' }}</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (edition(); as ed) {
+  <app-modale [titre]="ed === 'nouvelle' ? 'Nouvelle absence autorisée' : 'Modifier l\'absence de ' + ed.employe" largeur="620px"
+              [erreur]="erreurFormulaire()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ">
+          <label for="c-employe">Employé <span class="requis">*</span></label>
+          <select id="c-employe" name="employe" required [(ngModel)]="formulaire.employeId">
+            <option [ngValue]="null">Choisir un employé</option>
+            @for (e of choix(); track e.id) { <option [ngValue]="e.id">{{ e.nomComplet }} · {{ e.matricule }}</option> }
+          </select>
+        </div>
+        <div class="champ">
+          <label for="c-type">Type <span class="requis">*</span></label>
+          <select id="c-type" name="type" required [(ngModel)]="formulaire.type">
+            @for (t of types; track t.valeur) { <option [ngValue]="t.valeur">{{ t.libelle }}</option> }
+          </select>
+        </div>
+        <div class="champ">
+          <label for="c-du">Premier jour <span class="requis">*</span></label>
+          <input id="c-du" name="du" type="date" required [ngModel]="formulaire.du" (ngModelChange)="premierJour($event)" />
+        </div>
+        <div class="champ">
+          <label for="c-au">Dernier jour <span class="requis">*</span></label>
+          <input id="c-au" name="au" type="date" required [min]="formulaire.du" [(ngModel)]="formulaire.au" />
+          <small>Compris dans l'absence.</small>
+        </div>
+        <div class="champ champ-pleine">
+          <label for="c-motif">Motif</label>
+          <input id="c-motif" name="motif" maxlength="255" [(ngModel)]="formulaire.motif" />
+        </div>
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit"
+                [disabled]="!formulaire.employeId || !formulaire.du || !formulaire.au || formulaire.au < formulaire.du">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

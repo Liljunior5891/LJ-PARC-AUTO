@@ -3,15 +3,16 @@ import { FormsModule } from '@angular/forms';
 import { ReglagePresence } from '../../../core/models/presence';
 import { PresenceService } from '../../../core/services/presence.service';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { JoursFeries } from './jours-feries';
 
 /** Horaire de l'entreprise, regle par l'administrateur : il sert a calculer les retards et les absences. */
 @Component({
   selector: 'app-reglages-presence',
-  imports: [SaisieNombre, FormsModule],
+  imports: [JoursFeries, SaisieNombre, FormsModule],
   template: `
     <div class="entete-page">
       <div>
-        <h1>Horaire</h1>
+        <h1>Horaire et jours fériés</h1>
         <p class="sous-titre">Le meme horaire pour toute l'entreprise : il sert a calculer les retards et les absences.</p>
       </div>
     </div>
@@ -52,6 +53,7 @@ import { SaisieNombre } from '../../../shared/saisie-nombre';
         </div>
       </form>
     }
+    <app-jours-feries />
   `,
   styleUrl: '../_presence-commun.scss'
 })

@@ -1,9 +1,13 @@
 package tg.parcauto.api.presence;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
+import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 import tg.parcauto.api.pointdevente.restauration.qr.CodeQr;
 import tg.parcauto.api.security.UtilisateurPrincipal;
@@ -39,6 +43,7 @@ public class PointageService {
     private final PointagePresenceRepository pointages;
     private final BornePresenceRepository bornes;
     private final PresenceService presence;
+    private final CongesService conges;
     private final SecuritePresence securite;
     private final tg.parcauto.api.common.LimiteurRequetes limiteur;
 
@@ -113,14 +118,14 @@ public class PointageService {
         }
         Instant maintenant = Instant.now();
         LocalDate jour = LocalDate.ofInstant(maintenant, FUSEAU);
+        CalendrierPresence calendrier = conges.calendrier(jour, jour);
         var deja = pointages.findByEmployeIdAndJour(e.getId(), jour);
         if (deja.isPresent()) {
             PointagePresence p = deja.get();
-            return new Resultat(Issue.DEJA_POINTE, e.nomComplet(), e.getMatricule(), p.getArriveeLe(), p.getRetardMinutes(),
-                    p.isApresLimite(), p.getLieu() == null ? null : p.getLieu().getNom(),
+            return new Resultat(Issue.DEJA_POINTE, e.nomComplet(), e.getMatricule(), p.getArriveeLe(),
+                    calendrier.retard(e.getId(), p), calendrier.apresLimite(e.getId(), p), p.getLieu() == null ? null : p.getLieu().getNom(),
                     "Deja pointe aujourd'hui a " + heure(p.getArriveeLe()));
         }
-        ReglagePresence reglage = presence.reglageCourant();
         PointagePresence p = new PointagePresence();
         p.setEmploye(e);
         p.setJour(jour);
@@ -129,13 +134,55 @@ public class PointageService {
         p.setMode(mode);
         p.setDistanceMetres(distance);
         p.setPrecisionMetres(precision);
-        calculerRetard(p, reglage);
+        calculerRetard(p, calendrier.reglage());
         pointages.saveAndFlush(p);
-        String message = p.getRetardMinutes() > 0
-                ? "Arrivee enregistree a " + heure(maintenant) + " · retard " + duree(p.getRetardMinutes())
+        int retard = calendrier.retard(e.getId(), p);
+        String message = retard > 0
+                ? "Arrivee enregistree a " + heure(maintenant) + " · retard " + duree(retard)
                 : "Arrivee enregistree a " + heure(maintenant) + " · a l'heure";
-        return new Resultat(Issue.ENREGISTRE, e.nomComplet(), e.getMatricule(), maintenant, p.getRetardMinutes(),
-                p.isApresLimite(), lieu.getNom(), message);
+        return new Resultat(Issue.ENREGISTRE, e.nomComplet(), e.getMatricule(), maintenant, retard,
+                calendrier.apresLimite(e.getId(), p), lieu.getNom(), message);
+    }
+
+    public record PointageManuel(@NotNull Long employeId, @NotNull LocalDate jour, @NotNull LocalTime heure,
+                                 @NotBlank @Size(max = 255) String motif) {
+    }
+
+    /** Arrivee saisie par le gerant (telephone en panne, oubli) : motif exige, auteur garde. */
+    public void pointerManuellement(PointageManuel r, UtilisateurPrincipal p) {
+        EmployePresence e = presence.chargerEmploye(r.employeId());
+        presence.exigerVisible(e, presence.perimetre(p));
+        Instant arrivee = r.jour().atTime(r.heure()).atZone(FUSEAU).toInstant();
+        if (arrivee.isAfter(Instant.now())) {
+            throw new BusinessException("L'heure d'arrivée est dans le futur");
+        }
+        if (horsContrat(e, r.jour())) {
+            throw new BusinessException(e.nomComplet() + " n'était pas en poste ce jour-là");
+        }
+        pointages.findByEmployeIdAndJour(e.getId(), r.jour()).ifPresent(x -> {
+            throw new BusinessException(e.nomComplet() + " a déjà pointé ce jour-là à " + heure(x.getArriveeLe()));
+        });
+        PointagePresence pt = new PointagePresence();
+        pt.setEmploye(e);
+        pt.setJour(r.jour());
+        pt.setArriveeLe(arrivee);
+        // Un seul lieu possible : c'est le sien ; sinon le lieu reste inconnu.
+        pt.setLieu(e.getLieux().size() == 1 ? e.getLieux().iterator().next() : null);
+        pt.setMode(PointagePresence.Mode.MANUEL);
+        pt.setMotif(r.motif().trim());
+        pt.setSaisiPar(p.getNomComplet());
+        calculerRetard(pt, presence.reglageCourant());
+        pointages.saveAndFlush(pt);
+    }
+
+    /** Retire une saisie manuelle erronee ; un pointage fait par l'employe ne s'efface pas. */
+    public void supprimerManuel(Long id, UtilisateurPrincipal p) {
+        PointagePresence pt = pointages.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Pointage", id));
+        presence.exigerVisible(pt.getEmploye(), presence.perimetre(p));
+        if (pt.getMode() != PointagePresence.Mode.MANUEL) {
+            throw new BusinessException("Seule une arrivée saisie à la main peut être retirée");
+        }
+        pointages.delete(pt);
     }
 
     /** Retard compte depuis l'heure prevue, des que la tolerance est depassee ; rien un jour non travaille. */
@@ -266,17 +313,21 @@ public class PointageService {
 
     // ------------------------------------------------------------- suivi
 
-    public enum Statut { A_L_HEURE, EN_RETARD, PAS_ENCORE, ABSENT, REPOS, NON_EMBAUCHE }
+    public enum Statut { A_L_HEURE, EN_RETARD, PAS_ENCORE, ABSENT, CONGE, FERIE, REPOS, NON_EMBAUCHE }
 
     public record LigneJour(Long employeId, String matricule, String nom, String fonction, Statut statut,
                             Instant arriveeLe, int retardMinutes, boolean apresLimite, String lieu,
-                            PointagePresence.Mode mode, Integer distanceMetres) {
+                            PointagePresence.Mode mode, Integer distanceMetres,
+                            /** Nul sans pointage ; sert a retirer une saisie manuelle. */
+                            Long pointageId,
+                            /** Type de conge, nom du jour ferie, ou motif et auteur d'une saisie manuelle. */
+                            String detail) {
     }
 
-    public record Compteurs(int attendus, int presents, int aLHeure, int enRetard, int pasEncore, int absents) {
+    public record Compteurs(int attendus, int presents, int aLHeure, int enRetard, int pasEncore, int absents, int conges) {
     }
 
-    public record Jour(LocalDate date, boolean jourTravaille, LocalTime heureArrivee, int toleranceMinutes,
+    public record Jour(LocalDate date, boolean jourTravaille, String ferie, LocalTime heureArrivee, int toleranceMinutes,
                        LocalTime heureLimite, Compteurs compteurs, List<LigneJour> lignes) {
     }
 
@@ -284,7 +335,8 @@ public class PointageService {
     @Transactional(readOnly = true)
     public Jour jour(LocalDate date, Long lieuId, UtilisateurPrincipal p) {
         Set<Long> perimetre = presence.perimetre(p);
-        ReglagePresence reglage = presence.reglageCourant();
+        CalendrierPresence calendrier = conges.calendrier(date, date);
+        ReglagePresence reglage = calendrier.reglage();
         Map<Long, PointagePresence> parEmploye = pointages.duJour(date).stream()
                 .collect(Collectors.toMap(x -> x.getEmploye().getId(), Function.identity()));
         List<LigneJour> lignes = new ArrayList<>();
@@ -297,46 +349,68 @@ public class PointageService {
             if (pt == null && !e.isActif()) {
                 continue;
             }
-            Statut statut = statut(e, date, pt, reglage);
+            Statut statut = statut(e, date, pt, calendrier);
             if (statut == Statut.NON_EMBAUCHE) {
                 continue;
             }
             lignes.add(new LigneJour(e.getId(), e.getMatricule(), e.nomComplet(), e.getFonction(), statut,
-                    pt == null ? null : pt.getArriveeLe(), pt == null ? 0 : pt.getRetardMinutes(),
-                    pt != null && pt.isApresLimite(), pt == null || pt.getLieu() == null ? null : pt.getLieu().getNom(),
-                    pt == null ? null : pt.getMode(), pt == null ? null : pt.getDistanceMetres()));
+                    pt == null ? null : pt.getArriveeLe(), pt == null ? 0 : calendrier.retard(e.getId(), pt),
+                    pt != null && calendrier.apresLimite(e.getId(), pt), pt == null || pt.getLieu() == null ? null : pt.getLieu().getNom(),
+                    pt == null ? null : pt.getMode(), pt == null ? null : pt.getDistanceMetres(),
+                    pt == null ? null : pt.getId(), detail(e, date, pt, calendrier)));
         }
         lignes.sort(Comparator.comparing((LigneJour l) -> ordre(l.statut())).thenComparing(LigneJour::nom));
         int aLHeure = compter(lignes, Statut.A_L_HEURE);
         int enRetard = compter(lignes, Statut.EN_RETARD);
         int pasEncore = compter(lignes, Statut.PAS_ENCORE);
         int absents = compter(lignes, Statut.ABSENT);
-        return new Jour(date, reglage.travaille(date.getDayOfWeek()), reglage.getHeureArrivee(),
+        return new Jour(date, calendrier.ouvre(date), calendrier.ferie(date), reglage.getHeureArrivee(),
                 reglage.getToleranceMinutes(), reglage.getHeureLimite(),
-                new Compteurs(aLHeure + enRetard + pasEncore + absents, aLHeure + enRetard, aLHeure, enRetard, pasEncore, absents),
+                new Compteurs(aLHeure + enRetard + pasEncore + absents, aLHeure + enRetard, aLHeure, enRetard, pasEncore, absents,
+                        compter(lignes, Statut.CONGE)),
                 lignes);
     }
 
-    static Statut statut(EmployePresence e, LocalDate date, PointagePresence pt, ReglagePresence reglage) {
+    static Statut statut(EmployePresence e, LocalDate date, PointagePresence pt, CalendrierPresence calendrier) {
         if (pt != null) {
-            return pt.getRetardMinutes() > 0 ? Statut.EN_RETARD : Statut.A_L_HEURE;
+            return calendrier.retard(e.getId(), pt) > 0 ? Statut.EN_RETARD : Statut.A_L_HEURE;
         }
-        if (e.getDateEmbauche() != null && date.isBefore(e.getDateEmbauche())) {
+        if (horsContrat(e, date)) {
             return Statut.NON_EMBAUCHE;
         }
-        // Desactive : plus attendu a partir de ce jour (ni absent, ni compte dans la ponctualite).
-        if (e.getDesactiveLe() != null && !date.isBefore(e.getDesactiveLe())) {
-            return Statut.NON_EMBAUCHE;
+        if (calendrier.ferie(date) != null) {
+            return Statut.FERIE;
         }
-        if (!reglage.travaille(date.getDayOfWeek())) {
+        if (!calendrier.ouvre(date)) {
             return Statut.REPOS;
+        }
+        if (calendrier.conge(e.getId(), date) != null) {
+            return Statut.CONGE;
         }
         LocalDate aujourdhui = LocalDate.now(FUSEAU);
         if (date.isAfter(aujourdhui)
-                || (date.equals(aujourdhui) && LocalTime.now(FUSEAU).isBefore(reglage.getHeureLimite()))) {
+                || (date.equals(aujourdhui) && LocalTime.now(FUSEAU).isBefore(calendrier.reglage().getHeureLimite()))) {
             return Statut.PAS_ENCORE;
         }
         return Statut.ABSENT;
+    }
+
+    /** Pas encore embauche, ou desactive : plus attendu a partir de ce jour (ni absent, ni compte dans la ponctualite). */
+    private static boolean horsContrat(EmployePresence e, LocalDate date) {
+        return (e.getDateEmbauche() != null && date.isBefore(e.getDateEmbauche()))
+                || (e.getDesactiveLe() != null && !date.isBefore(e.getDesactiveLe()));
+    }
+
+    /** Precision affichee sous l'etat : saisie manuelle, jour ferie ou type de conge. */
+    private static String detail(EmployePresence e, LocalDate date, PointagePresence pt, CalendrierPresence calendrier) {
+        if (pt != null) {
+            return pt.getMode() == PointagePresence.Mode.MANUEL ? pt.getMotif() + " (saisi par " + pt.getSaisiPar() + ")" : null;
+        }
+        if (calendrier.ferie(date) != null) {
+            return calendrier.ferie(date);
+        }
+        CongePresence conge = calendrier.conge(e.getId(), date);
+        return conge == null ? null : conge.getType().getLibelle();
     }
 
     private static int ordre(Statut s) {
@@ -354,10 +428,11 @@ public class PointageService {
     }
 
     public record LigneHistorique(LocalDate date, Statut statut, Instant arriveeLe, int retardMinutes, boolean apresLimite,
-                                  String lieu, PointagePresence.Mode mode, Integer distanceMetres) {
+                                  String lieu, PointagePresence.Mode mode, Integer distanceMetres, String detail) {
     }
 
-    public record Totaux(int joursAttendus, int presents, int retards, int minutesRetard, int absences,
+    /** {@code conges} : jours de conge qui auraient ete travailles. */
+    public record Totaux(int joursAttendus, int presents, int retards, int minutesRetard, int absences, int conges,
                          /** Arrivees a l'heure sur les jours attendus, en pourcentage. */
                          int ponctualite) {
     }
@@ -375,43 +450,58 @@ public class PointageService {
     }
 
     Historique historique(EmployePresence e, YearMonth mois) {
-        ReglagePresence reglage = presence.reglageCourant();
-        LocalDate aujourdhui = LocalDate.now(FUSEAU);
         LocalDate debut = mois.atDay(1);
-        LocalDate fin = mois.atEndOfMonth().isAfter(aujourdhui) ? aujourdhui : mois.atEndOfMonth();
-        Map<LocalDate, PointagePresence> parJour = fin.isBefore(debut) ? Map.of()
-                : pointages.deLEmploye(e.getId(), debut, fin).stream()
+        LocalDate fin = auPlusTardAujourdhui(mois.atEndOfMonth());
+        Map<LocalDate, PointagePresence> parJour = pointages.deLEmploye(e.getId(), debut, fin).stream()
                 .collect(Collectors.toMap(PointagePresence::getJour, Function.identity()));
+        Bilan b = bilan(e, debut, fin, parJour, conges.calendrier(debut, fin));
+        return new Historique(e.getId(), e.nomComplet(), e.getMatricule(), e.getFonction(), mois, b.totaux(), b.jours());
+    }
+
+    static LocalDate auPlusTardAujourdhui(LocalDate fin) {
+        LocalDate aujourdhui = LocalDate.now(FUSEAU);
+        return fin.isAfter(aujourdhui) ? aujourdhui : fin;
+    }
+
+    record Bilan(Totaux totaux, List<LigneHistorique> jours) {
+    }
+
+    /** Periode d'un employe, du jour le plus recent au plus ancien, avec ses totaux ; vide si {@code fin} precede {@code debut}. */
+    static Bilan bilan(EmployePresence e, LocalDate debut, LocalDate fin, Map<LocalDate, PointagePresence> parJour,
+                       CalendrierPresence calendrier) {
         List<LigneHistorique> jours = new ArrayList<>();
-        int attendus = 0, presents = 0, retards = 0, minutes = 0, absences = 0, aLHeure = 0;
+        int attendus = 0, presents = 0, retards = 0, minutes = 0, absences = 0, enConge = 0, aLHeure = 0;
         for (LocalDate d = fin; !d.isBefore(debut); d = d.minusDays(1)) {
             PointagePresence pt = parJour.get(d);
-            Statut s = statut(e, d, pt, reglage);
+            Statut s = statut(e, d, pt, calendrier);
             if (s == Statut.NON_EMBAUCHE) {
                 continue;
             }
-            boolean attendu = reglage.travaille(d.getDayOfWeek()) && s != Statut.PAS_ENCORE;
+            int retard = pt == null ? 0 : calendrier.retard(e.getId(), pt);
+            boolean attendu = calendrier.ouvre(d) && s != Statut.PAS_ENCORE && calendrier.conge(e.getId(), d) == null;
             if (attendu) {
                 attendus++;
             }
             if (pt != null) {
                 presents++;
-                if (pt.getRetardMinutes() > 0) {
+                if (retard > 0) {
                     retards++;
-                    minutes += pt.getRetardMinutes();
+                    minutes += retard;
                 } else if (attendu) {
                     aLHeure++;
                 }
             } else if (s == Statut.ABSENT) {
                 absences++;
+            } else if (s == Statut.CONGE) {
+                enConge++;
             }
-            jours.add(new LigneHistorique(d, s, pt == null ? null : pt.getArriveeLe(), pt == null ? 0 : pt.getRetardMinutes(),
-                    pt != null && pt.isApresLimite(), pt == null || pt.getLieu() == null ? null : pt.getLieu().getNom(),
-                    pt == null ? null : pt.getMode(), pt == null ? null : pt.getDistanceMetres()));
+            jours.add(new LigneHistorique(d, s, pt == null ? null : pt.getArriveeLe(), retard,
+                    pt != null && calendrier.apresLimite(e.getId(), pt),
+                    pt == null || pt.getLieu() == null ? null : pt.getLieu().getNom(),
+                    pt == null ? null : pt.getMode(), pt == null ? null : pt.getDistanceMetres(), detail(e, d, pt, calendrier)));
         }
         int ponctualite = attendus == 0 ? 100 : Math.round(aLHeure * 100f / attendus);
-        return new Historique(e.getId(), e.nomComplet(), e.getMatricule(), e.getFonction(), mois,
-                new Totaux(attendus, presents, retards, minutes, absences, ponctualite), jours);
+        return new Bilan(new Totaux(attendus, presents, retards, minutes, absences, enConge, ponctualite), jours);
     }
 
     /** L'employe consulte son propre historique avec son PIN, depuis la page de pointage. */

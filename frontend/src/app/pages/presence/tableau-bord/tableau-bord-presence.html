@@ -6,7 +6,7 @@
         @if (j.jourTravaille) {
           Arrivee prevue a {{ j.heureArrivee.slice(0, 5) }} · tolerance {{ j.toleranceMinutes }} min · absent apres {{ j.heureLimite.slice(0, 5) }}
         } @else {
-          Jour non travaille
+          {{ j.ferie ? 'Jour férié · ' + j.ferie : 'Jour non travaille' }}
         }
       </p>
     }
@@ -85,13 +85,21 @@
       </span>
       <span class="jauge"><i [style.width.%]="part(j.compteurs.absents)"></i></span>
     </button>
+    <button type="button" class="carte-apercu bleu" [class.calme]="!j.compteurs.conges" [class.active]="filtre() === 'CONGE'" (click)="filtre.set('CONGE')">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg></span>
+      <span class="textes">
+        <span class="libelle">En congé</span>
+        <strong>{{ j.compteurs.conges }}</strong>
+        <small>absence(s) autorisée(s)</small>
+      </span>
+    </button>
   </div>
 
   <div class="carte">
     <div class="tableau-conteneur">
       <table class="tableau">
         <thead>
-          <tr><th>Employe</th><th>Etat</th><th>Arrivee</th><th>Retard</th><th>Lieu</th><th>Pointe par</th></tr>
+          <tr><th>Employe</th><th>Etat</th><th>Arrivee</th><th>Retard</th><th>Lieu</th><th>Pointe par</th>@if (peutSaisir) { <th></th> }</tr>
         </thead>
         <tbody>
           @for (l of lignes(); track l.employeId) {
@@ -100,7 +108,9 @@
                 <strong>{{ l.nom }}</strong>
                 <small class="sous-ligne">{{ l.matricule }}{{ l.fonction ? ' · ' + l.fonction : '' }}</small>
               </td>
-              <td><span class="etiquette {{ etiquettes[l.statut] }}">{{ libelles[l.statut] }}</span></td>
+              <td><span class="etiquette {{ etiquettes[l.statut] }}">{{ libelles[l.statut] }}</span>
+                @if (l.detail && !l.mode) { <small class="sous-ligne">{{ l.detail }}</small> }
+              </td>
               <td class="heure">{{ l.arriveeLe ? (l.arriveeLe | date: 'HH:mm') : '—' }}</td>
               <td>
                 @if (l.retardMinutes > 0) {
@@ -113,11 +123,21 @@
                 @if (l.mode) {
                   {{ modes[l.mode] }}
                   @if (l.distanceMetres !== null && l.distanceMetres !== undefined) { <small class="sous-ligne">a {{ l.distanceMetres }} m</small> }
+                  @if (l.detail) { <small class="sous-ligne">{{ l.detail }}</small> }
                 } @else { — }
               </td>
+              @if (peutSaisir) {
+                <td class="actions-ligne">
+                  @if (!l.mode) {
+                    <button class="bouton secondaire petit info" type="button" (click)="ouvrirSaisie(l, $event)">Saisir l'arrivée</button>
+                  } @else if (l.mode === 'MANUEL') {
+                    <button class="bouton secondaire petit danger" type="button" (click)="retirer(l, $event)">Retirer</button>
+                  }
+                </td>
+              }
             </tr>
           } @empty {
-            <tr><td colspan="6">
+            <tr><td colspan="7">
               <p class="message vide">
                 {{ j.lignes.length ? 'Personne dans cette categorie.' : 'Aucun employe : ajoutez-les dans « Employes ».' }}
               </p>
@@ -129,4 +149,27 @@
   </div>
 } @else if (!erreur()) {
   <p class="message vide">Chargement...</p>
+}
+
+@if (saisie(); as l) {
+  <app-modale titre="Saisir l'arrivée" [sousTitre]="l.nom + ' · ' + (date() | date: 'dd/MM/yyyy')" largeur="460px"
+              [erreur]="erreurSaisie()" (ferme)="saisie.set(null)">
+    <form (ngSubmit)="enregistrerSaisie(l)">
+      <div class="grille-formulaire">
+        <div class="champ">
+          <label for="s-heure">Heure d'arrivée <span class="requis">*</span></label>
+          <input id="s-heure" name="heure" type="time" required [(ngModel)]="heure" />
+        </div>
+        <div class="champ champ-pleine">
+          <label for="s-motif">Motif <span class="requis">*</span></label>
+          <input id="s-motif" name="motif" required maxlength="255" [(ngModel)]="motif" placeholder="Ex. téléphone en panne, oubli" />
+          <small>Le motif et votre nom restent visibles sur cette journée.</small>
+        </div>
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="saisie.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!heure || !motif.trim()">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
 }

@@ -93,7 +93,7 @@ export interface ReglagePresence {
   heureLimite: string;
 }
 
-export type StatutPresence = 'A_L_HEURE' | 'EN_RETARD' | 'PAS_ENCORE' | 'ABSENT' | 'REPOS' | 'NON_EMBAUCHE';
+export type StatutPresence = 'A_L_HEURE' | 'EN_RETARD' | 'PAS_ENCORE' | 'ABSENT' | 'CONGE' | 'FERIE' | 'REPOS' | 'NON_EMBAUCHE';
 export type ModePointage = 'TELEPHONE' | 'BORNE' | 'MANUEL';
 
 export const LIBELLES_STATUT_PRESENCE: Record<StatutPresence, string> = {
@@ -101,6 +101,8 @@ export const LIBELLES_STATUT_PRESENCE: Record<StatutPresence, string> = {
   EN_RETARD: 'En retard',
   PAS_ENCORE: 'Pas encore arrive',
   ABSENT: 'Absent',
+  CONGE: 'En congé',
+  FERIE: 'Férié',
   REPOS: 'Repos',
   NON_EMBAUCHE: '—'
 };
@@ -111,6 +113,8 @@ export const ETIQUETTES_STATUT_PRESENCE: Record<StatutPresence, string> = {
   EN_RETARD: 'en_location',
   PAS_ENCORE: 'en_mission',
   ABSENT: 'inactif',
+  CONGE: 'en_mission',
+  FERIE: '',
   REPOS: '',
   NON_EMBAUCHE: ''
 };
@@ -133,15 +137,21 @@ export interface LigneJour {
   lieu?: string;
   mode?: ModePointage;
   distanceMetres?: number;
+  /** Absent sans pointage ; sert a retirer une saisie manuelle. */
+  pointageId?: number;
+  /** Type de conge, nom du jour ferie, ou motif et auteur d'une saisie manuelle. */
+  detail?: string;
 }
 
 export interface JourPresence {
   date: string;
   jourTravaille: boolean;
+  /** Nom du jour ferie, s'il y en a un. */
+  ferie?: string;
   heureArrivee: string;
   toleranceMinutes: number;
   heureLimite: string;
-  compteurs: { attendus: number; presents: number; aLHeure: number; enRetard: number; pasEncore: number; absents: number };
+  compteurs: { attendus: number; presents: number; aLHeure: number; enRetard: number; pasEncore: number; absents: number; conges: number };
   lignes: LigneJour[];
 }
 
@@ -154,6 +164,7 @@ export interface LigneHistorique {
   lieu?: string;
   mode?: ModePointage;
   distanceMetres?: number;
+  detail?: string;
 }
 
 export interface HistoriquePresence {
@@ -162,8 +173,45 @@ export interface HistoriquePresence {
   matricule: string;
   fonction?: string;
   mois: string;
-  totaux: { joursAttendus: number; presents: number; retards: number; minutesRetard: number; absences: number; ponctualite: number };
+  totaux: { joursAttendus: number; presents: number; retards: number; minutesRetard: number; absences: number; conges: number; ponctualite: number };
   jours: LigneHistorique[];
+}
+
+export type TypeConge = 'CONGE' | 'PERMISSION' | 'MALADIE' | 'AUTRE';
+
+export const TYPES_CONGE: { valeur: TypeConge; libelle: string }[] = [
+  { valeur: 'CONGE', libelle: 'Congé' },
+  { valeur: 'PERMISSION', libelle: 'Permission' },
+  { valeur: 'MALADIE', libelle: 'Maladie' },
+  { valeur: 'AUTRE', libelle: 'Autre absence autorisée' }
+];
+
+export interface CongePresence {
+  id: number;
+  employeId: number;
+  employe: string;
+  matricule: string;
+  type: TypeConge;
+  typeLibelle: string;
+  du: string;
+  au: string;
+  /** Jours qui auraient ete travailles, hors repos et jours feries. */
+  jours: number;
+  motif?: string;
+}
+
+export interface CongeRequete {
+  employeId: number | null;
+  type: TypeConge;
+  du: string;
+  au: string;
+  motif: string;
+}
+
+export interface JourFerie {
+  id: number;
+  jour: string;
+  libelle: string;
 }
 
 export interface ResultatPointage {

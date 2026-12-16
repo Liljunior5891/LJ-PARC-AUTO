@@ -1,4 +1,4 @@
-import { Component, model, signal } from '@angular/core';
+import { Component, input, model, signal } from '@angular/core';
 
 /** Plus grand cote de la photo : nette sur la carte du vehicule, legere a charger. */
 const COTE_MAX = 960;
@@ -56,8 +56,8 @@ export function reduirePhotoVehicule(fichier: File): Promise<string> {
         }
       </div>
       <div class="textes">
-        <strong>Photo du vehicule</strong>
-        <small>{{ photo() ? 'Affichee sur la carte du vehicule a la place du dessin.' : 'JPEG, PNG ou WebP — glissez-la ici ou choisissez-la.' }}</small>
+        <strong>{{ titre() }}</strong>
+        <small>{{ photo() ? aide() : 'JPEG, PNG ou WebP — glissez-la ici ou choisissez-la.' }}</small>
         @if (erreur()) {
           <small class="erreur">{{ erreur() }}</small>
         }
@@ -139,6 +139,9 @@ export function reduirePhotoVehicule(fichier: File): Promise<string> {
 export class PhotoVehicule {
   /** Photo encodee (data URL) ; nulle sans photo. */
   readonly photo = model<string | null>(null);
+  readonly titre = input('Photo du vehicule');
+  /** Phrase affichee quand une photo est choisie. */
+  readonly aide = input('Affichee sur la carte du vehicule a la place du dessin.');
   readonly survol = signal(false);
   readonly erreur = signal<string | null>(null);
 

@@ -625,6 +625,16 @@ export const routes: Routes = [
             title: 'Fiche de presence — Nova'
           },
           {
+            path: 'conges',
+            loadComponent: () => import('./pages/presence/conges/conges').then((m) => m.CongesPresence),
+            title: 'Congés et permissions — Nova'
+          },
+          {
+            path: 'rapports',
+            loadComponent: () => import('./pages/presence/rapports/rapports-presence').then((m) => m.RapportsPresence),
+            title: 'Rapports de présence — Nova'
+          },
+          {
             path: 'lieux',
             loadComponent: () => import('./pages/presence/lieux/lieux').then((m) => m.LieuxPresence),
             title: 'Lieux et bornes — Nova'
@@ -632,7 +642,7 @@ export const routes: Routes = [
           {
             path: 'reglages',
             loadComponent: () => import('./pages/presence/reglages/reglages-presence').then((m) => m.ReglagesPresence),
-            title: 'Horaire — Nova'
+            title: 'Horaire et jours fériés — Nova'
           }
         ]
       },

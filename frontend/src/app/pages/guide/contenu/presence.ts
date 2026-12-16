@@ -43,6 +43,72 @@ export const GUIDE_PRESENCE: GuideModule = {
       ]
     },
     {
+      id: 'saisie-manuelle',
+      titre: 'Saisir une arrivée à la main',
+      resume: 'Quand un employé n\'a pas pu pointer : téléphone en panne, borne éteinte, oubli.',
+      profils: ADMINISTRATION,
+      rubriques: [
+        {
+          titre: 'Saisir ou retirer une arrivée',
+          etapes: [
+            'Présence > Présences du jour, choisissez le jour, puis « Saisir l\'arrivée » sur la ligne de l\'employé.',
+            'Indiquez l\'heure et le motif. Le retard est calculé comme pour un pointage normal.',
+            'En cas d\'erreur, « Retirer » efface la saisie. Un pointage fait par l\'employé lui-même ne peut pas être effacé.'
+          ],
+          conseils: ['Le motif et le nom de la personne qui a saisi l\'arrivée restent visibles sur la journée et dans l\'historique.']
+        }
+      ]
+    },
+    {
+      id: 'conges',
+      titre: 'Congés et permissions',
+      resume: 'Les absences autorisées : l\'employé n\'est alors ni attendu, ni absent.',
+      profils: SUIVI,
+      rubriques: [
+        {
+          titre: 'Consulter les congés',
+          texte: 'Présence > Congés et permissions : les absences autorisées de l\'année, en cours, à venir et passées. Les jours comptés '
+            + 'sont ceux qui auraient été travaillés, hors repos et jours fériés.'
+        }
+      ]
+    },
+    {
+      id: 'enregistrer-conge',
+      titre: 'Enregistrer un congé',
+      resume: 'Congé, permission ou maladie : indiquez les jours, Nova corrige les absences.',
+      profils: ADMINISTRATION,
+      rubriques: [
+        {
+          titre: 'Ajouter une absence autorisée',
+          etapes: [
+            '« + Nouvelle absence » : choisissez l\'employé et le type (congé, permission, maladie, autre).',
+            'Premier et dernier jour, tous deux compris, puis le motif si besoin.'
+          ],
+          conseils: [
+            'Un congé peut être enregistré après coup : les jours déjà comptés absents sont corrigés aussitôt.',
+            'Si l\'employé vient quand même travailler, son arrivée est comptée, sans retard.'
+          ]
+        }
+      ]
+    },
+    {
+      id: 'rapports',
+      titre: 'Les rapports',
+      resume: 'Le bilan du mois pour préparer la paie, à l\'écran ou en Excel, PDF et CSV.',
+      profils: SUIVI,
+      rubriques: [
+        {
+          titre: 'Trois rapports',
+          etapes: [
+            'Récapitulatif par employé : jours attendus, présences, absences, congés, retards et ponctualité.',
+            'Retards et absences : le détail, jour par jour.',
+            'Congés et permissions : les absences autorisées et leurs jours sur la période.'
+          ],
+          conseils: ['Choisissez « Le mois dernier » pour le bilan d\'un mois complet. Une période ne dépasse pas un an.']
+        }
+      ]
+    },
+    {
       id: 'pointer',
       titre: 'Pointer son arrivée',
       resume: 'Ce que fait l\'employé en arrivant : scanner le code QR avec son téléphone, ou taper son PIN sur la borne.',
@@ -129,19 +195,24 @@ export const GUIDE_PRESENCE: GuideModule = {
     },
     {
       id: 'horaire',
-      titre: 'L\'horaire',
+      titre: 'L\'horaire et les jours fériés',
       resume: 'Un horaire pour toute l\'entreprise, qui sert à calculer les retards et les absences.',
       profils: ['ADMIN'],
       rubriques: [
         {
           titre: 'Régler l\'horaire',
           etapes: [
-            'Présence > Horaire : heure d\'arrivée prévue et tolérance. Arrivé dans ce délai, l\'employé est à l\'heure ; au-delà, le retard compte depuis l\'heure prévue.',
+            'Présence > Horaire et jours fériés : heure d\'arrivée prévue et tolérance. Arrivé dans ce délai, l\'employé est à l\'heure ; au-delà, le retard compte depuis l\'heure prévue.',
             'Heure limite : passé cette heure, un employé qui n\'a pas pointé est absent. S\'il arrive ensuite, son arrivée compte comme un gros retard.',
             'Cochez les jours travaillés, puis « Enregistrer ».'
           ],
           image: { src: IMG + 'horaire.webp', legende: 'Arrivée à 7 h 30, tolérance de 10 minutes, du lundi au samedi.' },
           conseils: ['Exemple : arrivée 07:30, tolérance 10 min. Arrivé à 07:40, l\'employé est à l\'heure ; à 07:45, il a 15 min de retard.']
+        },
+        {
+          titre: 'Jours fériés',
+          texte: 'Sous l\'horaire, ajoutez chaque jour férié avec sa date et son nom. Ce jour-là, personne n\'est attendu : aucune absence, '
+            + 'aucun retard. La liste se remplit année par année, car plusieurs fêtes changent de date.'
         }
       ]
     }

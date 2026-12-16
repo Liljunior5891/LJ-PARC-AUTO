@@ -38,6 +38,14 @@ import {
           <small>jour(s) travailles sans pointage</small>
         </span>
       </div>
+      <div class="carte-apercu violet" [class.calme]="!h.totaux.conges">
+        <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg></span>
+        <span class="textes">
+          <span class="libelle">Congés</span>
+          <strong>{{ h.totaux.conges }}</strong>
+          <small>jour(s) d'absence autorisée</small>
+        </span>
+      </div>
       <div class="carte-apercu bleu">
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg></span>
         <span class="textes">
@@ -57,9 +65,11 @@ import {
           </thead>
           <tbody>
             @for (j of h.jours; track j.date) {
-              <tr [class.repos]="j.statut === 'REPOS' || j.statut === 'NON_EMBAUCHE'">
+              <tr [class.repos]="j.statut === 'REPOS' || j.statut === 'FERIE' || j.statut === 'NON_EMBAUCHE'">
                 <td class="date">{{ j.date | date: 'EEE dd/MM' }}</td>
-                <td><span class="etiquette {{ etiquettes[j.statut] }}">{{ libelles[j.statut] }}</span></td>
+                <td><span class="etiquette {{ etiquettes[j.statut] }}">{{ libelles[j.statut] }}</span>
+                  @if (j.detail) { <small class="sous-ligne">{{ j.detail }}</small> }
+                </td>
                 <td class="heure">{{ j.arriveeLe ? (j.arriveeLe | date: 'HH:mm') : '—' }}</td>
                 <td>
                   @if (j.retardMinutes > 0) {

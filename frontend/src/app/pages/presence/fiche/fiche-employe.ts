@@ -12,14 +12,17 @@ import { HistoriqueEmploye } from '../historique-employe';
   imports: [DatePipe, FormsModule, RouterLink, HistoriqueEmploye],
   template: `
     <div class="entete-page">
-      <div>
+      <div class="identite">
+        @if (photo(); as image) { <img [src]="image" alt="Photo de l'employé" /> }
         @if (employe(); as e) {
+          <div>
           <h1>{{ e.nomComplet }} @if (!e.actif) { <span class="etiquette inactif">Inactif</span> }</h1>
           <p class="sous-titre">
             {{ e.matricule }}{{ e.fonction ? ' · ' + e.fonction : '' }}{{ e.service ? ' · ' + e.service : '' }}
             @if (e.dateEmbauche) { · embauche le {{ e.dateEmbauche | date: 'dd/MM/yyyy' }} }
             @if (e.utilisateurEmail) { · 👤 {{ e.utilisateurEmail }} }
           </p>
+          </div>
         }
       </div>
       <div class="actions-entete">
@@ -46,6 +49,8 @@ import { HistoriqueEmploye } from '../historique-employe';
   styles: [`
     .actions-entete a.bouton { text-decoration: none; }
     h1 .etiquette { vertical-align: middle; }
+    .identite { display: flex; align-items: center; gap: 0.9rem; }
+    .identite img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
   `]
 })
 export class FicheEmploye implements OnInit {
@@ -55,6 +60,7 @@ export class FicheEmploye implements OnInit {
   readonly moisCourant = new Date().toISOString().slice(0, 7);
   readonly mois = signal(this.moisCourant);
   readonly employe = signal<EmployePresence | null>(null);
+  readonly photo = signal<string | null>(null);
   readonly historique = signal<HistoriquePresence | null>(null);
   readonly erreur = signal<string | null>(null);
   private id = 0;
@@ -65,6 +71,7 @@ export class FicheEmploye implements OnInit {
       next: (e) => this.employe.set(e),
       error: (e) => this.erreur.set(e?.error?.message ?? 'Employe introuvable.')
     });
+    this.service.photo(this.id).subscribe({ next: (p) => this.photo.set(p) });
     this.charger();
   }
 

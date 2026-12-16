@@ -105,6 +105,9 @@
         </div>
       </div>
 
+      <app-photo-vehicule class="photo-employe" [(photo)]="photo" titre="Photo de l'employé"
+                          aide="Affichée sur sa fiche de présence." />
+
       <fieldset class="choix-multiples">
         <legend>Lieux ou il peut pointer</legend>
         @for (l of lieux(); track l.id) {

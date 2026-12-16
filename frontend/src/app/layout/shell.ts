@@ -320,8 +320,10 @@ export class Shell {
       entrees: [
         { libelle: 'Presences du jour', route: '/presence/tableau-bord' },
         { libelle: 'Employes', route: '/presence/employes' },
+        { libelle: 'Congés et permissions', route: '/presence/conges' },
+        { libelle: 'Rapports', route: '/presence/rapports' },
         { libelle: 'Lieux et bornes', route: '/presence/lieux' },
-        { libelle: 'Horaire', route: '/presence/reglages', roles: ['ADMIN'] }
+        { libelle: 'Horaire et jours fériés', route: '/presence/reglages', roles: ['ADMIN'] }
       ]
     },
     {

@@ -100,7 +100,10 @@ const RESSOURCES: Record<string, Ressource> = {
   ecrans: { nom: 'ecran de preparation', le: "l'", un: 'un ' },
   offres: { nom: 'offre', le: "l'", un: 'une ' },
   boutique: { nom: 'boutique en ligne', le: 'la ', un: 'une ' },
-  soldes: { nom: 'solde du reste', le: 'le ', un: 'un ' }
+  soldes: { nom: 'solde du reste', le: 'le ', un: 'un ' },
+  conges: { nom: 'absence autorisée', le: "l'", un: 'une ' },
+  'jours-feries': { nom: 'jour férié', le: 'le ', un: 'un ' },
+  pointages: { nom: 'arrivée', le: "l'", un: 'une ' }
 };
 
 /** Actions designees par le dernier segment de l'adresse. */

@@ -1,10 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { CompteConvertible, EmployeAvecPin, EmployePresence, EmployeRequete, LieuPresence } from '../../../core/models/presence';
 import { PresenceService } from '../../../core/services/presence.service';
 import { Modale } from '../../../shared/modale';
+import { PhotoVehicule } from '../../../shared/photo-vehicule';
 import { imprimerDocument } from '../../../shared/ticket-pdv';
 
 /**
@@ -13,7 +15,7 @@ import { imprimerDocument } from '../../../shared/ticket-pdv';
  */
 @Component({
   selector: 'app-employes-presence',
-  imports: [FormsModule, RouterLink, Modale],
+  imports: [FormsModule, RouterLink, Modale, PhotoVehicule],
   templateUrl: './employes.html',
   styleUrl: './employes.scss'
 })
@@ -34,6 +36,9 @@ export class EmployesPresence implements OnInit {
   readonly edition = signal<EmployePresence | 'nouvel' | null>(null);
   formulaire: EmployeRequete = this.vide();
   readonly lieuxChoisis = signal<Set<number>>(new Set());
+  readonly photo = signal<string | null>(null);
+  /** Photo deja enregistree : on ne renvoie l'image que si elle a change. */
+  private photoInitiale: string | null = null;
   /** PIN tout juste attribue : affiche une seule fois. */
   readonly pinAffiche = signal<EmployeAvecPin | null>(null);
   readonly aReinitialiser = signal<EmployePresence | null>(null);
@@ -63,6 +68,7 @@ export class EmployesPresence implements OnInit {
 
   nouvel(): void {
     this.formulaire = this.vide();
+    this.photo.set((this.photoInitiale = null));
     this.lieuxChoisis.set(new Set(this.lieux().length === 1 ? [this.lieux()[0].id] : []));
     this.erreurFormulaire.set(null);
     this.edition.set('nouvel');
@@ -77,6 +83,28 @@ export class EmployesPresence implements OnInit {
     this.lieuxChoisis.set(new Set(e.lieux.map((l) => l.id)));
     this.erreurFormulaire.set(null);
     this.edition.set(e);
+    this.photo.set((this.photoInitiale = null));
+    this.service.photo(e.id).subscribe({
+      next: (p) => {
+        // Fenetre refermee, ou nouvelle photo deja choisie pendant le chargement : on n'ecrase rien.
+        if (this.edition() === e) {
+          this.photoInitiale = p;
+          this.photo.update((choisie) => choisie ?? p);
+        }
+      }
+    });
+  }
+
+  /** Envoie la photo apres la fiche. Un refus n'annule pas la fiche : le PIN doit quand meme s'afficher. */
+  private envoyerPhoto(id: number): Observable<unknown> {
+    if (this.photo() === this.photoInitiale) {
+      return of(null);
+    }
+    return this.service.enregistrerPhoto(id, this.photo()).pipe(
+      catchError((e) => {
+        this.erreur.set('Fiche enregistrée, mais pas la photo : ' + (e?.error?.message ?? 'envoi impossible.'));
+        return of(null);
+      }));
   }
 
   /** Remplit la fiche avec un compte utilisateur, qui lui reste relie. */
@@ -114,9 +142,12 @@ export class EmployesPresence implements OnInit {
       return;
     }
     this.enCours.set(true);
+    this.erreur.set(null);
     const requete: EmployeRequete = { ...this.formulaire, lieuIds: [...this.lieuxChoisis()] };
     if (edition === 'nouvel') {
-      this.service.creerEmploye(requete).subscribe({
+      this.service.creerEmploye(requete).pipe(
+        switchMap((r) => this.envoyerPhoto(r.employe.id).pipe(map(() => r)))
+      ).subscribe({
         next: (r) => {
           this.enCours.set(false);
           this.edition.set(null);
@@ -127,7 +158,7 @@ export class EmployesPresence implements OnInit {
         error: (e) => this.echec(e)
       });
     } else {
-      this.service.modifierEmploye(edition.id, requete).subscribe({
+      this.service.modifierEmploye(edition.id, requete).pipe(switchMap(() => this.envoyerPhoto(edition.id))).subscribe({
         next: () => {
           this.enCours.set(false);
           this.edition.set(null);

@@ -97,7 +97,9 @@ public class EcouteurAudit implements PostCommitInsertEventListener, PostCommitU
             Map.entry("TableRestaurant", "Table"), Map.entry("DegagementCoffre", "Degagement au coffre"),
             Map.entry("RemiseCaisse", "Remise de caisse"), Map.entry("Vente", "Vente"),
             Map.entry("Abonnement", "Abonnement"), Map.entry("PaiementAbonnement", "Paiement d'abonnement"),
-            Map.entry("Formule", "Formule d'abonnement"), Map.entry("ParametresAbonnement", "Reglages des abonnements"));
+            Map.entry("Formule", "Formule d'abonnement"), Map.entry("ParametresAbonnement", "Reglages des abonnements"),
+            Map.entry("PointagePresence", "Pointage"), Map.entry("CongePresence", "Conge ou permission"),
+            Map.entry("JourFerie", "Jour ferie"));
 
     /** Proprietes qui nomment une donnee, par ordre de preference. */
     private static final List<String> PROPRIETES_NOM = List.of(

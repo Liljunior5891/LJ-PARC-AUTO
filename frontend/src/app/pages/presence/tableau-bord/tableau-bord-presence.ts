@@ -2,16 +2,19 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import {
   ETIQUETTES_STATUT_PRESENCE,
   JourPresence,
   LIBELLES_MODE_POINTAGE,
   LIBELLES_STATUT_PRESENCE,
   LieuPresence,
+  LigneJour,
   StatutPresence,
   dureeMinutes
 } from '../../../core/models/presence';
 import { PresenceService } from '../../../core/services/presence.service';
+import { Modale } from '../../../shared/modale';
 
 /** Rafraichissement de la journee en cours. */
 const INTERVALLE = 30000;
@@ -22,7 +25,7 @@ const INTERVALLE = 30000;
  */
 @Component({
   selector: 'app-tableau-bord-presence',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, Modale, RouterLink],
   templateUrl: './tableau-bord-presence.html',
   styleUrl: './tableau-bord-presence.scss'
 })
@@ -43,6 +46,12 @@ export class TableauBordPresence implements OnInit {
   readonly etiquettes = ETIQUETTES_STATUT_PRESENCE;
   readonly modes = LIBELLES_MODE_POINTAGE;
   readonly duree = dureeMinutes;
+  /** Saisie manuelle : administrateur et gerant ; un responsable de lieu suit seulement. */
+  readonly peutSaisir = inject(AuthService).aRole('ADMIN', 'GERANT');
+  readonly saisie = signal<LigneJour | null>(null);
+  readonly erreurSaisie = signal<string | null>(null);
+  heure = '';
+  motif = '';
 
   readonly lignes = computed(() => {
     const j = this.jour();
@@ -100,6 +109,34 @@ export class TableauBordPresence implements OnInit {
   changerLieu(id: number | null): void {
     this.lieuId.set(id);
     this.charger();
+  }
+
+  /** La ligne entiere ouvre la fiche : le clic du bouton ne doit pas remonter. */
+  ouvrirSaisie(l: LigneJour, clic: Event): void {
+    clic.stopPropagation();
+    this.heure = this.jour()?.heureArrivee.slice(0, 5) ?? '';
+    this.motif = '';
+    this.erreurSaisie.set(null);
+    this.saisie.set(l);
+  }
+
+  enregistrerSaisie(l: LigneJour): void {
+    this.service.pointerManuellement({ employeId: l.employeId, jour: this.date(), heure: this.heure, motif: this.motif.trim() })
+      .subscribe({
+        next: () => {
+          this.saisie.set(null);
+          this.charger();
+        },
+        error: (e) => this.erreurSaisie.set(e?.error?.message ?? 'Enregistrement impossible.')
+      });
+  }
+
+  retirer(l: LigneJour, clic: Event): void {
+    clic.stopPropagation();
+    this.service.supprimerManuel(l.pointageId!).subscribe({
+      next: () => this.charger(),
+      error: (e) => this.erreur.set(e?.error?.message ?? 'Suppression impossible.')
+    });
   }
 
   charger(): void {
