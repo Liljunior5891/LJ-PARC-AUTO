@@ -812,6 +812,11 @@ public class RapportPdvService {
                 remisesGerant = remisesGerant.add(m.getMontant());
             }
         }
+        for (var v : remiseCaisseRepository.recettesVersees(debut, fin)) {
+            ecritures.add(new Ecriture(v.getTraiteeLe(), v.getSession().getCaisse().getNom(), v.getSession().getNumero(),
+                    "Remise " + v.getNumero() + " : recette de la fermeture", v.getTraiteeParNom(), null, v.getMontantValide()));
+            remisesGerant = remisesGerant.add(v.getMontantValide());
+        }
         ecritures.sort(java.util.Comparator.comparing(Ecriture::date));
         BigDecimal entrees = BigDecimal.ZERO;
         BigDecimal sorties = BigDecimal.ZERO;

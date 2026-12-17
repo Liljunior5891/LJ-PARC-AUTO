@@ -593,7 +593,8 @@ export const GUIDE_PDV: GuideModule = {
           titre: 'Les options',
           etapes: [
             'Bénéfices des associés : chaque associé touche une part de la marge des produits auxquels il est rattaché.',
-            'Circuit des espèces : les recettes remontent du caissier au coffre du gérant puis au compte de l\'entreprise.',
+            'Circuit des espèces : les recettes remontent du caissier au coffre du gérant puis au compte de l\'entreprise. '
+              + 'Après la fermeture d\'une caisse, validez sa recette dans « Remises et coffre ».',
             'Validation des dépenses de caisse : gérant puis administrateur, avant que l\'argent sorte.',
             'Fonds de réserve : un fonds commun alimenté par des apports, qui paie les dépenses communes.',
             'Verrouillage de la caisse : délai sans geste avant que l\'écran du caissier se verrouille.'

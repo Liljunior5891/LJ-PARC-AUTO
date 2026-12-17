@@ -257,6 +257,18 @@ export interface Remise {
   verifie: CoupureTresorerie[];
 }
 
+/** Caisse fermee dont la recette (especes comptees moins le fond) reste a verser. */
+export interface RecetteAVerser {
+  sessionId: number;
+  sessionNumero: string;
+  caisseNom: string;
+  fermeeParNom: string;
+  fermeeLe: string;
+  ecart: number;
+  justification?: string;
+  montant: number;
+}
+
 export interface Degagement {
   id: number;
   numero: string;

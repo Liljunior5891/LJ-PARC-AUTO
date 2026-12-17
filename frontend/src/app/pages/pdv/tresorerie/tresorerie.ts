@@ -2,7 +2,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Billettage } from '../../../core/models/pdv';
-import { Coffre, CompteEntreprise, Degagement, LIBELLES_STATUT_REMISE, Remise } from '../../../core/models/options-pdv';
+import { Coffre, CompteEntreprise, Degagement, LIBELLES_STATUT_REMISE, RecetteAVerser, Remise } from '../../../core/models/options-pdv';
+import { OperationService } from '../../../core/operation/operation.service';
 import { OptionsPdvService } from '../../../core/services/options-pdv.service';
 import { DepotBanque, RecompteBillettage, VerificationDepot } from '../../../shared/tresorerie-pdv';
 
@@ -22,6 +23,7 @@ type Onglet = 'remises' | 'coffre' | 'degagements' | 'compte' | 'historique';
 export class TresoreriePdv implements OnInit {
   private readonly auth = inject(AuthService);
   readonly options = inject(OptionsPdvService);
+  private readonly operation = inject(OperationService);
   readonly estAdmin = this.auth.aRole('ADMIN');
   /** Un gerant qui n'est pas administrateur a un coffre a degager. */
   readonly aUnCoffre = this.auth.aRole('GERANT') && !this.estAdmin;
@@ -29,7 +31,7 @@ export class TresoreriePdv implements OnInit {
 
   readonly onglet = signal<Onglet>('remises');
   readonly onglets = computed(() => [
-    { id: 'remises' as Onglet, libelle: 'Remises a valider', icone: '📥', compte: this.remises().length },
+    { id: 'remises' as Onglet, libelle: 'Remises a valider', icone: '📥', compte: this.remises().length + this.recettes().length },
     ...(this.aUnCoffre ? [{ id: 'coffre' as Onglet, libelle: 'Mon coffre', icone: '🔐', compte: 0 }] : []),
     ...(this.estAdmin ? [
       { id: 'degagements' as Onglet, libelle: 'Depots a verifier', icone: '📤', compte: this.degagements().length },
@@ -39,6 +41,8 @@ export class TresoreriePdv implements OnInit {
   ]);
 
   readonly remises = signal<Remise[]>([]);
+  /** Caisses fermees dont la recette n'est pas encore versee. */
+  readonly recettes = signal<RecetteAVerser[]>([]);
   readonly degagements = signal<Degagement[]>([]);
   readonly coffre = signal<Coffre | null>(null);
   readonly compte = signal<CompteEntreprise | null>(null);
@@ -80,7 +84,34 @@ export class TresoreriePdv implements OnInit {
 
   chargerRemises(): void {
     this.options.remisesEnAttente().subscribe({ next: (r) => this.remises.set(r), error: (e) => this.echec(e) });
+    this.options.recettesAVerser().subscribe({ next: (r) => this.recettes.set(r), error: (e) => this.echec(e) });
     this.options.rafraichirEnAttente();
+  }
+
+  async verserRecette(r: RecetteAVerser): Promise<void> {
+    if (await this.operation.confirmer({ titre: 'Valider la recette ?', libelleAction: 'Valider',
+      message: `${Math.round(r.montant).toLocaleString('fr-FR')} F de ${r.caisseNom} (${r.sessionNumero}) vont dans ${this.destinationRemise()}.` })) {
+      this.options.verserRecette(r.sessionId).subscribe({
+        next: () => this.recetteTraitee(`Recette de ${r.caisseNom} validee : l'argent est passe dans ${this.destinationRemise()}.`),
+        error: (e) => this.echec(e)
+      });
+    }
+  }
+
+  async ecarterRecette(r: RecetteAVerser): Promise<void> {
+    if (await this.operation.confirmer({ titre: 'Ecarter cette recette ?', libelleAction: 'Ecarter', danger: true,
+      message: 'A choisir si ces especes ont deja ete versees autrement. Rien ne sera ajoute aux comptes.' })) {
+      this.options.ecarterRecette(r.sessionId).subscribe({
+        next: () => this.recetteTraitee(`Recette de ${r.caisseNom} ecartee : elle reste visible dans l'historique.`),
+        error: (e) => this.echec(e)
+      });
+    }
+  }
+
+  private recetteTraitee(message: string): void {
+    this.erreur.set(null);
+    this.succes.set(message);
+    this.chargerRemises();
   }
 
   chargerDegagements(): void {

@@ -190,6 +190,9 @@ export class OuvertureSession {
             <div><dt>Especes comptees</dt><dd>{{ s.montantCompte | number: '1.0-0' }} F</dd></div>
             <div [class.negatif]="(s.ecart ?? 0) < 0"><dt>Ecart</dt><dd>{{ s.ecart | number: '1.0-0' }} F</dd></div>
           </dl>
+          @if (s.recetteAVerser) {
+            <p>Recette a verser : <strong>{{ s.recetteAVerser | number: '1.0-0' }} F</strong>. Validez-la dans « Remises et coffre ».</p>
+          }
           @if (ventesFinancees(); as vf) {
             @if (vf.comptes.length > 0) {
               <dl class="bilan-associes">

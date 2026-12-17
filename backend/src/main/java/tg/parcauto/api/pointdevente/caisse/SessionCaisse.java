@@ -88,6 +88,10 @@ public class SessionCaisse extends BaseEntity {
     @Column(columnDefinition = "text")
     private String observations;
 
+    /** Circuit des especes : recette comptee a la fermeture, pas encore versee au coffre ou a l'entreprise ; vide sinon. */
+    @Column(name = "recette_a_verser", precision = 16, scale = 2)
+    private BigDecimal recetteAVerser;
+
     public boolean ouverte() {
         return statut == Statut.OUVERTE;
     }

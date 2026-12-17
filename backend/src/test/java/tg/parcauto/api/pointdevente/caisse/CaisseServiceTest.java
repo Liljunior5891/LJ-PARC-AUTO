@@ -236,6 +236,19 @@ class CaisseServiceTest {
     }
 
     @Test
+    void avecLeCircuitLaRecetteCompteeResteAVerser() {
+        assertThat(service.fermer(10L, cloture(null, 10000, 1, 5000, 1, 2000, 1), principal(Role.ADMIN, 1L)).recetteAVerser())
+                .isNull();
+
+        session.setStatut(SessionCaisse.Statut.OUVERTE);
+        when(reglages.lire()).thenReturn(new tg.parcauto.api.pointdevente.reglage.ReglagePdvService.Reglages(
+                false, true, BigDecimal.ZERO, false, 5, BigDecimal.TEN, false, false));
+        // 17 000 F comptes, 5 000 F de fond laisses dans le tiroir.
+        assertThat(service.fermer(10L, cloture(null, 10000, 1, 5000, 1, 2000, 1), principal(Role.ADMIN, 1L)).recetteAVerser())
+                .isEqualByComparingTo("12000");
+    }
+
+    @Test
     void uneCoupureInconnueEstRefusee() {
         assertThatThrownBy(() -> service.controler(10L, comptage(3000, 2)))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("Coupure inconnue : 3000 F");

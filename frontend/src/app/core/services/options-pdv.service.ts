@@ -13,6 +13,7 @@ import {
   Degagement,
   EnAttenteTresorerie,
   EtatRemiseSession,
+  RecetteAVerser,
   ApportFonds,
   CompteAssocie,
   DemandeDepotAssocie,
@@ -174,6 +175,18 @@ export class OptionsPdvService {
 
   remisesEnAttente(): Observable<Remise[]> {
     return this.http.get<Remise[]>(`${this.base}/tresorerie/remises/en-attente`);
+  }
+
+  recettesAVerser(): Observable<RecetteAVerser[]> {
+    return this.http.get<RecetteAVerser[]>(`${this.base}/tresorerie/recettes`);
+  }
+
+  verserRecette(sessionId: number): Observable<Remise> {
+    return this.http.post<Remise>(`${this.base}/tresorerie/recettes/${sessionId}/validation`, {});
+  }
+
+  ecarterRecette(sessionId: number): Observable<Remise> {
+    return this.http.delete<Remise>(`${this.base}/tresorerie/recettes/${sessionId}`);
   }
 
   historiqueRemises(page = 0): Observable<Page<Remise>> {

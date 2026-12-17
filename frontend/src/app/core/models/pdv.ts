@@ -399,6 +399,8 @@ export interface SessionCaisse {
   remboursements?: number;
   /** Sorties demandees et pas encore approuvees (validation des depenses de caisse) : elles ne pesent pas sur le tiroir. */
   sortiesEnAttente?: SortieEnAttenteSession[];
+  /** Circuit des especes : recette de la fermeture qui attend d'etre versee. */
+  recetteAVerser?: number;
 }
 
 export interface SortieEnAttenteSession {

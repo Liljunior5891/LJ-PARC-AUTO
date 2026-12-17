@@ -42,6 +42,14 @@ public interface RemiseCaisseRepository extends JpaRepository<RemiseCaisse, Long
             """)
     List<RemiseCaisse> recuesParCoffre(@Param("gerant") Long gerantId, Pageable pageable);
 
+    /** Recettes de caisses deja fermees, versees pendant la periode : aucun mouvement ne les porte dans la session. */
+    @Query("""
+            select r from RemiseCaisse r join fetch r.session s join fetch s.caisse
+            where r.mouvementCaisse is null and r.traiteeLe >= :debut and r.traiteeLe < :fin
+              and r.statut = tg.parcauto.api.pointdevente.tresorerie.RemiseCaisse.Statut.VALIDEE
+            """)
+    List<RemiseCaisse> recettesVersees(@Param("debut") java.time.Instant debut, @Param("fin") java.time.Instant fin);
+
     /** Remises validees directement par l'administrateur : elles vont au compte de l'entreprise. */
     @Query("""
             select r from RemiseCaisse r join fetch r.session s join fetch s.caisse

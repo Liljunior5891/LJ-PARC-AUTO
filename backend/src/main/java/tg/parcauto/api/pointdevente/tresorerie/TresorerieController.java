@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -90,6 +91,29 @@ public class TresorerieController {
     public TresorerieService.RemiseDto refuserRemise(@PathVariable Long id, @Valid @RequestBody TresorerieService.Refus refus,
                                                      @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.refuserRemise(id, refus.motif(), principal);
+    }
+
+    @GetMapping("/recettes")
+    @PreAuthorize(Autorisations.PDV_GESTION)
+    @Operation(summary = "Caisses fermees dont la recette reste a verser")
+    public List<TresorerieService.Recette> recettesAVerser() {
+        return service.recettesAVerser();
+    }
+
+    @PostMapping("/recettes/{sessionId}/validation")
+    @PreAuthorize(Autorisations.PDV_GESTION)
+    @Operation(summary = "Verse la recette d'une caisse fermee au coffre du gerant ou au compte de l'entreprise")
+    public TresorerieService.RemiseDto verserRecette(@PathVariable Long sessionId,
+                                                     @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return service.verserRecette(sessionId, principal);
+    }
+
+    @DeleteMapping("/recettes/{sessionId}")
+    @PreAuthorize(Autorisations.ADMINISTRATION)
+    @Operation(summary = "Ecarte une recette deja versee autrement : rien n'est ajoute aux comptes")
+    public TresorerieService.RemiseDto ecarterRecette(@PathVariable Long sessionId,
+                                                      @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return service.ecarterRecette(sessionId, principal);
     }
 
     @GetMapping("/coffre")

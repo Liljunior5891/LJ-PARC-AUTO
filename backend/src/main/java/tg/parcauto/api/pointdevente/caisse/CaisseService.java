@@ -144,7 +144,9 @@ public class CaisseService {
             /** Rendu a des clients qui ont solde leur reste, deja deduit de parMode. */
             BigDecimal remboursements,
             /** Sorties demandees sur la session et pas encore approuvees : elles ne pesent pas sur le tiroir. */
-            List<SortieAttenteDto> sortiesEnAttente) {
+            List<SortieAttenteDto> sortiesEnAttente,
+            /** Circuit des especes : recette de la fermeture qui attend d'etre versee. */
+            BigDecimal recetteAVerser) {
     }
 
     // ------------------------------------------------------------ ouverture
@@ -398,6 +400,10 @@ public class CaisseService {
         session.setEcart(ecart);
         session.setJustificationEcart(ecart.signum() == 0 ? null : justification);
         session.setObservations(vide(cloture.observations()));
+        BigDecimal recette = compte.subtract(session.getFondInitial());
+        if (recette.signum() > 0 && reglagesPdv.lire().circuitCaisseActif()) {
+            session.setRecetteAVerser(recette);
+        }
         return versDto(session);
     }
 
@@ -550,7 +556,8 @@ public class CaisseService {
                 soldeRepository.remboursementsSession(s.getId()).stream()
                         .map(l -> (BigDecimal) l[1]).reduce(BigDecimal.ZERO, BigDecimal::add),
                 sortiesAttente.findBySessionIdOrderByDemandeeLeAscIdAsc(s.getId()).stream()
-                        .filter(a -> a.getStatut().enAttente()).map(SortieAttenteDto::de).toList());
+                        .filter(a -> a.getStatut().enAttente()).map(SortieAttenteDto::de).toList(),
+                s.getRecetteAVerser());
     }
 
     private static List<CoupureDto> billettage(SessionCaisse s, Coupure.Moment moment) {

@@ -26,6 +26,40 @@
 
 @switch (onglet()) {
   @case ('remises') {
+    @if (recettes().length) {
+      <div class="carte">
+        <h2 class="titre-section">Caisses fermees : recette a verser</h2>
+        <p class="aide">Especes comptees a la fermeture, fond de caisse deduit. Validee, la recette va dans {{ destinationRemise() }}.</p>
+        <div class="tableau-conteneur">
+          <table class="tableau">
+            <thead>
+              <tr><th>Caisse</th><th>Fermee par</th><th>Fermee le</th><th class="numerique">Ecart</th>
+                <th class="numerique">Recette</th><th></th></tr>
+            </thead>
+            <tbody>
+              @for (r of recettes(); track r.sessionId) {
+                <tr>
+                  <td>{{ r.caisseNom }}<br /><small>{{ r.sessionNumero }}</small></td>
+                  <td>{{ r.fermeeParNom }}</td>
+                  <td>{{ r.fermeeLe | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="numerique" [class.negatif]="r.ecart < 0" [class.positif]="r.ecart > 0">
+                    {{ r.ecart | number: '1.0-0' }}
+                    @if (r.justification) { <br /><small>{{ r.justification }}</small> }
+                  </td>
+                  <td class="numerique"><strong>{{ r.montant | number: '1.0-0' }}</strong></td>
+                  <td style="text-align: right">
+                    @if (estAdmin) {
+                      <button class="bouton secondaire petit" type="button" (click)="ecarterRecette(r)">Ecarter</button>
+                    }
+                    <button class="bouton petit succes" type="button" (click)="verserRecette(r)">Valider</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
     <div class="carte">
       <p class="aide">Recomptez chaque remise : validee, la somme recomptee quitte le tiroir de la caisse pour {{ destinationRemise() }}.</p>
       <div class="tableau-conteneur">

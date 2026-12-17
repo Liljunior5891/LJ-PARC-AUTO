@@ -37,6 +37,7 @@ class TresorerieServiceTest {
     private RemiseCaisseRepository remises;
     private DegagementCoffreRepository degagements;
     private CaisseService caisse;
+    private tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository sessions;
     private SessionCaisse session;
 
     @BeforeEach
@@ -44,6 +45,7 @@ class TresorerieServiceTest {
         remises = mock(RemiseCaisseRepository.class);
         degagements = mock(DegagementCoffreRepository.class);
         caisse = mock(CaisseService.class);
+        sessions = mock(tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository.class);
         ReglagePdvService reglages = mock(ReglagePdvService.class);
         when(reglages.lire()).thenReturn(new ReglagePdvService.Reglages(false, true, new BigDecimal("500"), false, 5, BigDecimal.TEN, false));
         NumerotationService numerotation = mock(NumerotationService.class);
@@ -68,7 +70,7 @@ class TresorerieServiceTest {
         when(depenses.sortiDuCoffre(any())).thenReturn(BigDecimal.ZERO);
         var paiements = mock(tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurRepository.class);
         when(paiements.sortiDuCoffre(any())).thenReturn(BigDecimal.ZERO);
-        service = new TresorerieService(remises, degagements, caisse, reglages, numerotation,
+        service = new TresorerieService(remises, degagements, caisse, sessions, reglages, numerotation,
                 mock(UtilisateurRepository.class), depenses, paiements,
                 mock(tg.parcauto.api.pointdevente.vente.VenteRepository.class),
                 mock(tg.parcauto.api.pointdevente.materiaux.ReglementClientRepository.class),
@@ -211,6 +213,29 @@ class TresorerieServiceTest {
     private static TresorerieService.EnvoiDepot depot(int billetsDe10000) {
         return new TresorerieService.EnvoiDepot(List.of(new TresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
                 null, "Ecobank", "BV-2026-118", java.time.LocalDate.now());
+    }
+
+    @Test
+    @DisplayName("Caisse fermee par l'administrateur : sa recette se verse une seule fois, sans toucher a la session")
+    void recetteDUneCaisseFermee() {
+        session.setStatut(SessionCaisse.Statut.FERMEE);
+        session.setFermeeParId(1L);
+        session.setFermeeParNom("Admin");
+        session.setEcart(new BigDecimal("-2000"));
+        session.setRecetteAVerser(new BigDecimal("78000"));
+        when(sessions.verrouiller(3L)).thenReturn(Optional.of(session));
+
+        TresorerieService.RemiseDto r = service.verserRecette(3L, utilisateur(2L, Role.GERANT));
+
+        assertThat(r.montantValide()).isEqualByComparingTo("78000");
+        assertThat(r.montantAttendu()).isEqualByComparingTo("80000");
+        assertThat(r.destination()).startsWith("Coffre de");
+        verify(caisse, never()).retraitRemise(any(), any(), anyString(), any());
+        assertThatThrownBy(() -> service.verserRecette(3L, utilisateur(1L, Role.ADMIN)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("deja ete traitee");
+
+        session.setRecetteAVerser(new BigDecimal("78000"));
+        assertThat(service.verserRecette(3L, utilisateur(1L, Role.ADMIN)).destination()).isEqualTo("Compte de l'entreprise");
     }
 
     private RemiseCaisse enAttente() {

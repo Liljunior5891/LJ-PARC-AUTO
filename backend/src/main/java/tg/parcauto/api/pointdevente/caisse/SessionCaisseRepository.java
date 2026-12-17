@@ -25,6 +25,10 @@ public interface SessionCaisseRepository extends JpaRepository<SessionCaisse, Lo
 
     java.util.List<SessionCaisse> findByStatut(SessionCaisse.Statut statut);
 
+    java.util.List<SessionCaisse> findByRecetteAVerserNotNullOrderByFermeeLe();
+
+    long countByRecetteAVerserNotNull();
+
     /** Verrou exclusif : fermeture et mouvements d'especes passent l'un apres l'autre. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select s from SessionCaisse s where s.id = :id")
