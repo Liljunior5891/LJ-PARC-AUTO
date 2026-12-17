@@ -1001,6 +1001,12 @@ export const routes: Routes = [
         canActivate: [roleGuard('SUPER_ADMIN')],
         title: 'Reversements Marketplace — Nova'
       },
+      {
+        path: 'plateforme/fetes',
+        loadComponent: () => import('./pages/plateforme/fetes-plateforme').then((m) => m.FetesPlateforme),
+        canActivate: [roleGuard('SUPER_ADMIN')],
+        title: 'Décors de fête — Nova'
+      },
       { path: 'plateforme/maintenance', pathMatch: 'full', redirectTo: 'plateforme/maintenance/maintenances' },
       {
         path: 'plateforme/maintenance/:vue',

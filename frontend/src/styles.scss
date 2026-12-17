@@ -1678,3 +1678,35 @@ details.menu-plus {
     svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   }
 }
+
+/* Guirlande de fete : sous les pastilles et le menu du compte de l'en-tete des ecrans connectes. */
+body:has(.barre-haute) app-decor-fete .guirlande {
+  z-index: 0;
+}
+
+/* Noel : bonnet sur le coin du logo Nova, partout ou il s'affiche (jamais a l'impression). */
+@media screen {
+  app-decor-fete.noel ~ * :has(> img[src$='nova-detoure.png']) {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: var(--bonnet-haut, -14px);
+      left: var(--bonnet-gauche, -11px);
+      z-index: 1;
+      width: 27px;
+      height: 22px;
+      background: url('/fetes/bonnet-noel.svg') center / contain no-repeat;
+      transform: rotate(-20deg);
+      pointer-events: none;
+    }
+  }
+
+  /* Logo blanc sur pastille sombre (console, espace eleve) : marge interieure a rattraper. */
+  .pastille-nova,
+  div.marque {
+    --bonnet-haut: -9px;
+    --bonnet-gauche: -3px;
+  }
+}

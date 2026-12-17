@@ -1,0 +1,3 @@
+Dessins : Noto Emoji, Google Inc (https://github.com/googlefonts/noto-emoji), licence Apache 2.0 (voir LICENSE.txt),
+recuperes sans modification par Iconify (collection « noto »).
+drapeau-togo.svg et bonnet-noel.svg : dessins realises pour Nova.

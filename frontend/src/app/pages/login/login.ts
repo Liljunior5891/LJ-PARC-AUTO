@@ -9,10 +9,11 @@ import { VALIDATION_FORMULAIRE } from '../../shared/validation-formulaire';
 import { IconeTrait } from '../../shared/icone-trait';
 
 import { InstallationPriveeService } from '../../core/services/installation-privee.service';
+import { MotifsFete } from '../../shared/fete/motifs-fete';
 import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
 @Component({
   selector: 'app-login',
-  imports: [OeilMotDePasse, ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, IconeTrait],
+  imports: [OeilMotDePasse, MotifsFete, ReactiveFormsModule, FormsModule, RouterLink, VALIDATION_FORMULAIRE, IconeTrait],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })

@@ -13,6 +13,7 @@
         <strong>{{ societe()?.nom || utilisateur()?.entrepriseNom }}</strong>
         <small>{{ ecranPoste() }}</small>
       </span>
+      <app-motifs-fete />
       <span class="actions-poste">
         @if (notificationsPdv) {
           <app-alertes-pdv />
@@ -88,6 +89,8 @@
         <small class="plateforme">{{ estSuperAdmin ? 'Console plateforme' : nomPlateforme }}</small>
       </span>
     </a>
+
+    <app-motifs-fete />
 
     <div class="utilisateur">
       @if (demandesEnLigneVisibles()) {

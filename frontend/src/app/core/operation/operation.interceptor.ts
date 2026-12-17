@@ -66,6 +66,7 @@ interface Ressource {
 }
 
 const RESSOURCES: Record<string, Ressource> = {
+  fetes: { nom: 'décor de fête', le: 'le ', un: 'un ' },
   camions: { nom: 'vehicule', le: 'le ', un: 'un ' },
   chauffeurs: { nom: 'chauffeur', le: 'le ', un: 'un ' },
   clients: { nom: 'client', le: 'le ', un: 'un ' },

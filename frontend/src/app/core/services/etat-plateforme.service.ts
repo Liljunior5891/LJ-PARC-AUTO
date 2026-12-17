@@ -30,10 +30,19 @@ export interface VersionPlateforme {
   creePar?: string | null;
 }
 
+export type CodeFete = 'NOEL' | 'NOUVEL_AN' | 'JOURNEE_FEMME' | 'PAQUES' | 'FETE_NATIONALE' | 'FETE_TRAVAIL' | 'RAMADAN'
+  | 'AID_FITR' | 'TABASKI';
+
+export interface FeteDuJour {
+  code: CodeFete;
+  souhait: string;
+}
+
 export interface EtatPlateforme {
   maintenant: string;
   maintenances: MaintenancePlateforme[];
   version: VersionPlateforme | null;
+  fete?: FeteDuJour | null;
 }
 
 /** Reponse 503 d'un ecran dont le module est en maintenance. */
@@ -102,6 +111,10 @@ export class EtatPlateformeService {
 
   readonly maintenances = signal<MaintenancePlateforme[]>([]);
   readonly version = signal<VersionPlateforme | null>(null);
+  private readonly fete = signal<FeteDuJour | null>(null, { equal: (a, b) => a?.code === b?.code && a?.souhait === b?.souhait });
+  /** Decor essaye par le super-administrateur, sur ce navigateur seulement. */
+  readonly apercuFete = signal<FeteDuJour | null>(null);
+  readonly feteAffichee = computed(() => this.apercuFete() ?? this.fete());
   /** Derniere maintenance renvoyee par l'API pour l'ecran ouvert ; videe a chaque navigation. */
   readonly rencontree = signal<MaintenanceRencontree | null>(null);
   /** Version en vigueur quand ce navigateur a charge l'application. */
@@ -144,6 +157,7 @@ export class EtatPlateformeService {
       next: (e) => {
         this.maintenances.set(e.maintenances);
         this.version.set(e.version);
+        this.fete.set(e.fete ?? null);
         if (this.versionAuChargement === undefined) {
           this.versionAuChargement = e.version?.numero ?? null;
           // Premiere visite : rien a annoncer, la version en vigueur est celle qu'on decouvre.

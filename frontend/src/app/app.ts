@@ -6,10 +6,11 @@ import { PageMaintenance } from './layout/page-maintenance';
 import { EtatPlateformeService } from './core/services/etat-plateforme.service';
 import { InstallationService } from './core/services/installation.service';
 import { AideInstallation } from './shared/aide-installation';
+import { DecorFete } from './shared/fete/decor-fete';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SuiviOperation, PageMaintenance, AideInstallation],
+  imports: [RouterOutlet, SuiviOperation, PageMaintenance, AideInstallation, DecorFete],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

@@ -114,6 +114,15 @@
   }
 }
 
+.fete {
+  --taille-motif: 46px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 1.75rem;
+  font-size: 1.15rem;
+  color: var(--blanc);
+}
+
 .zone-formulaire {
   flex: 1;
   display: flex;

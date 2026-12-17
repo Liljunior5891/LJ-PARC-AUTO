@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tg.parcauto.api.plateforme.fete.FetesService;
 import tg.parcauto.api.security.Autorisations;
 
 import java.time.Instant;
@@ -31,19 +32,20 @@ public class MaintenanceController {
 
     private final MaintenanceService maintenances;
     private final VersionPlateformeService versions;
+    private final FetesService fetes;
 
     /** Etat lu par tous les navigateurs, connectes ou non (page de connexion, boutique publique). */
     public record EtatPlateforme(Instant maintenant, List<MaintenanceService.MaintenanceVue> maintenances,
-                                 VersionPlateformeService.VersionVue version) {
+                                 VersionPlateformeService.VersionVue version, FetesService.FeteDuJour fete) {
     }
 
     // ------------------------------------------------------------- public
 
     @GetMapping("/api/public/etat-plateforme")
-    @Operation(summary = "Maintenances annoncees ou en cours et version en vigueur")
+    @Operation(summary = "Maintenances annoncees ou en cours, version en vigueur et fete du jour")
     public EtatPlateforme etat() {
         return new EtatPlateforme(Instant.now(), maintenances.annonces().stream().map(MaintenanceController::publique).toList(),
-                versions.courante());
+                versions.courante(), fetes.duJour());
     }
 
     @GetMapping("/api/public/nouveautes")

@@ -1,3 +1,4 @@
+import { MotifsFete } from '../shared/fete/motifs-fete';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -72,7 +73,7 @@ import { InstallationPriveeService } from '../core/services/installation-privee.
 @Component({
   selector: 'app-shell',
   host: { '(document:click)': 'clicDocument($event)' },
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClocheNotifications, EtatHorsLigneAgences, IconeDemandesEnLigne, VerrouCaisse, SansCaisse, NotificationsPdv, AlertesPdv, PanneauCompte, BonsAImprimer, BandeauAbonnement, BandeauMaintenance],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClocheNotifications, EtatHorsLigneAgences, IconeDemandesEnLigne, VerrouCaisse, SansCaisse, NotificationsPdv, AlertesPdv, PanneauCompte, BonsAImprimer, MotifsFete, BandeauAbonnement, BandeauMaintenance],
   templateUrl: './shell.html',
   styleUrl: './shell.scss'
 })
@@ -452,7 +453,8 @@ export class Shell {
     {
       id: 'plateforme-parametrage', libelle: 'Parametrage',
       entrees: [
-        { libelle: 'Inscription', route: '/plateforme/parametrage' }
+        { libelle: 'Inscription', route: '/plateforme/parametrage' },
+        { libelle: 'Décors de fête', route: '/plateforme/fetes' }
       ]
     }
   ];

@@ -25,6 +25,15 @@
   }
 }
 
+/* Fete en cours : au milieu de l'en-tete, seulement quand la place ne manque pas. */
+app-motifs-fete {
+  flex: 0 1 auto;
+
+  @media (max-width: 1000px) {
+    display: none;
+  }
+}
+
 /* --------------------------------------------- poste de travail */
 
 .barre-poste {
@@ -132,6 +141,12 @@
   padding: 0.6rem 1.5rem;
   background: var(--couleur-surface);
   border-bottom: 1px solid var(--couleur-bordure);
+
+  /* Positionnes : la guirlande de fete passe derriere eux. */
+  .marque,
+  .profil {
+    position: relative;
+  }
 
   .marque {
     display: flex;

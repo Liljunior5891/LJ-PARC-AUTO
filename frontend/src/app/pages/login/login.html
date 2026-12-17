@@ -15,6 +15,8 @@
       }
     </header>
 
+    <app-motifs-fete class="fete" />
+
     <div class="zone-formulaire">
       @if (jetonDeuxFacteurs()) {
         <form class="carte-connexion" (ngSubmit)="validerCode()">
