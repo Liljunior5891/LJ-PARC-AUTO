@@ -43,7 +43,7 @@ public class MouvementStock extends BaseEntity {
     @Column(name = "stock_apres", nullable = false, precision = 14, scale = 3)
     private BigDecimal stockApres;
 
-    @Column(name = "cout_unitaire", precision = 16, scale = 2)
+    @Column(name = "cout_unitaire", precision = 20, scale = 6)
     private BigDecimal coutUnitaire;
 
     @Column(name = "date_mouvement", nullable = false)

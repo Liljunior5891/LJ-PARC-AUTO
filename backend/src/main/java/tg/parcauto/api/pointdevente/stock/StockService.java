@@ -501,7 +501,7 @@ public class StockService {
     /** Une sortie hors vente garde le cout moyen des lots qu'elle a pris. */
     private static void coutDeSortie(MouvementStock mouvement, BigDecimal coutTotal) {
         if (coutTotal != null && mouvement.getCoutUnitaire() == null && mouvement.getQuantite().signum() != 0) {
-            mouvement.setCoutUnitaire(coutTotal.divide(mouvement.getQuantite().abs(), 2, java.math.RoundingMode.HALF_UP));
+            mouvement.setCoutUnitaire(coutTotal.divide(mouvement.getQuantite().abs(), 6, java.math.RoundingMode.HALF_UP));
         }
     }
 }

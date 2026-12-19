@@ -141,7 +141,7 @@
           <tr>
             <td><strong>{{ l.articleNom }}</strong><br /><small>{{ l.articleCode }}</small></td>
             <td class="numerique">{{ l.quantite | number: '1.0-3' }} {{ l.unite || '' }}</td>
-            <td class="numerique">{{ l.coutUnitaire != null ? (l.coutUnitaire | number: '1.0-0') + ' F' : '—' }}</td>
+            <td class="numerique">{{ l.coutUnitaire != null ? (l.coutUnitaire | number: '1.0-2') + ' F' : '—' }}</td>
             <td class="numerique"><strong>{{ l.total | number: '1.0-0' }} F</strong></td>
             @if (c.resume.statut === 'PARTIELLE') {
               <td class="numerique">{{ (l.quantiteRecue ?? 0) | number: '1.0-3' }}</td>

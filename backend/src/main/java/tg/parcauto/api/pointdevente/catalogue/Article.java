@@ -45,7 +45,7 @@ public class Article extends BaseEntity {
     private BigDecimal prixVente;
 
     /** Cout d'achat, pour la marge ; facultatif. */
-    @Column(name = "prix_achat", precision = 16, scale = 2)
+    @Column(name = "prix_achat", precision = 20, scale = 6)
     private BigDecimal prixAchat;
 
     /** Unite de vente affichee : piece, kg, litre... */

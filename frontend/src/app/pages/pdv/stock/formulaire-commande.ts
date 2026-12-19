@@ -17,6 +17,8 @@ interface LigneSaisie {
   article: ArticlePdv;
   quantite: number | null;
   coutUnitaire: number | null;
+  /** Total saisi : il fixe le cout unitaire, meme si la quantite change. Absent si c'est le cout qui est saisi. */
+  total?: number | null;
 }
 
 /**
@@ -74,7 +76,7 @@ export class FormulaireCommande implements OnInit {
       .slice(0, 8);
   });
 
-  readonly total = computed(() => this.lignes().reduce((s, l) => s + (l.quantite ?? 0) * (l.coutUnitaire ?? 0), 0));
+  readonly total = computed(() => this.lignes().reduce((s, l) => s + (this.totalLigne(l) ?? 0), 0));
   readonly valide = computed(() =>
     this.lignes().length > 0 && this.lignes().every((l) => (l.quantite ?? 0) > 0)
   );
@@ -103,7 +105,8 @@ export class FormulaireCommande implements OnInit {
           this.lignes.set(c.lignes.map((l) => ({
             article: p.content.find((a) => a.id === l.articleId) ?? this.articleMinimal(l.articleId, l.articleNom, l.articleCode),
             quantite: l.quantite,
-            coutUnitaire: l.coutUnitaire ?? null
+            coutUnitaire: l.coutUnitaire ?? null,
+            total: l.totalSaisi ?? undefined
           })));
         } else {
           this.lignes.set(this.preremplissage().map((a) => this.nouvelleLigne(a)));
@@ -138,8 +141,22 @@ export class FormulaireCommande implements OnInit {
     this.lignes.update((l) => l.filter((x) => x !== ligne));
   }
 
-  modifier(ligne: LigneSaisie, champ: 'quantite' | 'coutUnitaire', valeur: number | null): void {
-    this.lignes.update((l) => l.map((x) => (x === ligne ? { ...x, [champ]: valeur } : x)));
+  modifier(ligne: LigneSaisie, champ: 'quantite' | 'coutUnitaire' | 'total', valeur: number | null): void {
+    const l: LigneSaisie = { ...ligne, [champ]: valeur };
+    if (champ === 'coutUnitaire') {
+      l.total = undefined;
+    } else if (l.total !== undefined) {
+      // Pour l'affichage : le serveur garde le total saisi et en deduit lui-meme le cout.
+      l.coutUnitaire = l.total !== null && l.quantite ? Math.round((l.total / l.quantite) * 1e6) / 1e6 : null;
+    }
+    this.lignes.update((lignes) => lignes.map((x) => (x === ligne ? l : x)));
+  }
+
+  totalLigne(l: LigneSaisie): number | null {
+    if (l.total !== undefined) {
+      return l.total;
+    }
+    return l.coutUnitaire === null ? null : Math.round((l.quantite ?? 0) * l.coutUnitaire * 100) / 100;
   }
 
   enregistrer(): void {
@@ -158,7 +175,7 @@ export class FormulaireCommande implements OnInit {
       dateCommande: this.dateCommande || undefined,
       livraisonPrevue: this.livraisonPrevue || null,
       note: this.note.trim() || undefined,
-      lignes: this.lignes().map((l) => ({ articleId: l.article.id, quantite: l.quantite as number, coutUnitaire: l.coutUnitaire }))
+      lignes: this.lignes().map((l) => ({ articleId: l.article.id, quantite: l.quantite as number, coutUnitaire: l.coutUnitaire, total: l.total ?? null }))
     };
     const c = this.commande();
     const appel = c

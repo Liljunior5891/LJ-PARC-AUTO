@@ -91,6 +91,46 @@ class CommandeFournisseurServiceTest {
     }
 
     @Test
+    @DisplayName("188 barres pour 360 000 F : le cout unitaire garde ses decimales en base, le total et la dette tombent juste")
+    void coutUnitaireAvecDecimales() throws Exception {
+        for (Class<?> c : List.of(LigneCommandeFournisseur.class, tg.parcauto.api.pointdevente.stock.MouvementStock.class,
+                tg.parcauto.api.pointdevente.stock.LotStock.class, tg.parcauto.api.pointdevente.stock.SortieLot.class)) {
+            assertThat(c.getDeclaredField("coutUnitaire").getAnnotation(jakarta.persistence.Column.class).scale()).isEqualTo(6);
+        }
+        assertThat(Article.class.getDeclaredField("prixAchat").getAnnotation(jakarta.persistence.Column.class).scale()).isEqualTo(6);
+
+        CommandeFournisseurService.Detail creee = service.creer(new CommandeFournisseurService.Requete(null, "Grossiste", null, null, null,
+                List.of(new CommandeFournisseurService.LigneRequete(1L, new BigDecimal("188"), new BigDecimal("1914.8936")))));
+        assertThat(creee.resume().total()).isEqualByComparingTo("360000");
+        assertThat(service.receptionner(50L, null, gerant()).resume().montantRecu()).isEqualByComparingTo("360000");
+    }
+
+    @Test
+    @DisplayName("30 000 vis pour 100 000 F : le total saisi fait foi, meme recu en trois fois")
+    void totalSaisi() {
+        CommandeFournisseurService.Detail creee = service.creer(new CommandeFournisseurService.Requete(null, "Grossiste", null, null, null,
+                List.of(new CommandeFournisseurService.LigneRequete(1L, new BigDecimal("30000"), null, new BigDecimal("100000")))));
+        assertThat(creee.resume().total()).isEqualByComparingTo("100000");
+        assertThat(creee.lignes().get(0).coutUnitaire()).isEqualByComparingTo("3.333333");
+
+        // L'ecran de reception renvoie le cout de la commande : le total reste tenu.
+        for (String q : List.of("7000", "11000")) {
+            service.receptionner(50L, new CommandeFournisseurService.Reception(List.of(new CommandeFournisseurService.LigneReception(
+                    100L, new BigDecimal(q), new BigDecimal("3.333333")))), gerant());
+        }
+        assertThat(service.receptionner(50L, null, gerant()).resume().montantRecu()).isEqualByComparingTo("100000");
+    }
+
+    @Test
+    @DisplayName("Un autre cout a la livraison remplace le total saisi")
+    void totalSaisiAutreCout() {
+        service.creer(new CommandeFournisseurService.Requete(null, "Grossiste", null, null, null,
+                List.of(new CommandeFournisseurService.LigneRequete(1L, new BigDecimal("10"), null, new BigDecimal("1000")))));
+        assertThat(service.receptionner(50L, new CommandeFournisseurService.Reception(List.of(new CommandeFournisseurService.LigneReception(
+                100L, new BigDecimal("10"), new BigDecimal("120")))), gerant()).resume().montantRecu()).isEqualByComparingTo("1200");
+    }
+
+    @Test
     @DisplayName("Le reste arrive plus tard : la seconde reception complete la commande et ajoute sa valeur a la dette")
     void receptionEnDeuxFois() {
         service.creer(new CommandeFournisseurService.Requete(null, "Brasserie", null, null, null, List.of(

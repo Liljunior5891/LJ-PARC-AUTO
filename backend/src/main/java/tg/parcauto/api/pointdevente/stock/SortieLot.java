@@ -51,7 +51,7 @@ public class SortieLot extends BaseEntity {
     @Column(nullable = false, precision = 14, scale = 3)
     private BigDecimal quantite;
 
-    @Column(name = "cout_unitaire", precision = 18, scale = 4)
+    @Column(name = "cout_unitaire", precision = 20, scale = 6)
     private BigDecimal coutUnitaire;
 
     /**

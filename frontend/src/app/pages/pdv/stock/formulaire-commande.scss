@@ -87,6 +87,10 @@ form .tableau-conteneur.liste-modale {
     color: var(--couleur-texte-doux);
   }
 
+  /* Place pour un cout calcule a six decimales : 1 914,893617. */
+  &.tableau .champ-montant input:not([type='checkbox']) {
+    width: 125px;
+  }
 }
 
 .retirer {

@@ -160,7 +160,7 @@ public class PiecesAchatPdf {
             table.addCell(ligne(l.getArticle().getNom() + "\n" + l.getArticle().getCode(), Element.ALIGN_LEFT, fond));
             table.addCell(ligne(quantite(l.getQuantite()), Element.ALIGN_RIGHT, fond));
             table.addCell(ligne(l.getArticle().getUnite() == null ? "" : l.getArticle().getUnite(), Element.ALIGN_LEFT, fond));
-            table.addCell(ligne(l.getCoutUnitaire() == null ? "" : montant(l.getCoutUnitaire()), Element.ALIGN_RIGHT, fond));
+            table.addCell(ligne(l.getCoutUnitaire() == null ? "" : prixUnitaire(l.getCoutUnitaire()), Element.ALIGN_RIGHT, fond));
             table.addCell(ligne(montant(l.total()), Element.ALIGN_RIGHT, fond));
             totalCommande = totalCommande.add(l.total());
             pair = !pair;
@@ -242,9 +242,8 @@ public class PiecesAchatPdf {
             table.addCell(livree == null ? ligne(" ", Element.ALIGN_RIGHT, fond)
                     : cellule(quantite(livree), police(9, Font.BOLD, different ? ROUGE : SOMBRE), Element.ALIGN_RIGHT, fond));
             table.addCell(ligne(l.getArticle().getUnite() == null ? "" : l.getArticle().getUnite(), Element.ALIGN_LEFT, fond));
-            table.addCell(ligne(l.getCoutUnitaire() == null ? "" : montant(l.getCoutUnitaire()), Element.ALIGN_RIGHT, fond));
-            BigDecimal valeur = l.getCoutUnitaire() == null ? BigDecimal.ZERO
-                    : l.getCoutUnitaire().multiply(livree != null ? livree : l.getQuantite());
+            table.addCell(ligne(l.getCoutUnitaire() == null ? "" : prixUnitaire(l.getCoutUnitaire()), Element.ALIGN_RIGHT, fond));
+            BigDecimal valeur = l.valeur(livree != null ? livree : l.getQuantite());
             table.addCell(ligne(montant(valeur), Element.ALIGN_RIGHT, fond));
             total = total.add(valeur);
             pair = !pair;
@@ -405,6 +404,13 @@ public class PiecesAchatPdf {
         DecimalFormatSymbols symboles = new DecimalFormatSymbols(Locale.FRENCH);
         symboles.setGroupingSeparator(' ');
         return new DecimalFormat("#,##0", symboles).format(valeur == null ? BigDecimal.ZERO : valeur);
+    }
+
+    /** Cout unitaire avec ses centimes : 188 x 1 915 ne ferait pas les 360 000 du total. */
+    private static String prixUnitaire(BigDecimal valeur) {
+        DecimalFormatSymbols symboles = new DecimalFormatSymbols(Locale.FRENCH);
+        symboles.setGroupingSeparator(' ');
+        return new DecimalFormat("#,##0.##", symboles).format(valeur);
     }
 
     private static String quantite(BigDecimal valeur) {

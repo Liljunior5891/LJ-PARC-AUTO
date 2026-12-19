@@ -51,7 +51,7 @@
             <th class="numerique">Stock actuel</th>
             <th class="numerique">Quantite *</th>
             <th class="numerique">Cout unitaire (F)</th>
-            <th class="numerique">Total</th>
+            <th class="numerique">Total (F)</th>
             <th></th>
           </tr>
         </thead>
@@ -71,7 +71,13 @@
                   <span>F</span>
                 </span>
               </td>
-              <td class="numerique"><strong>{{ (l.quantite ?? 0) * (l.coutUnitaire ?? 0) | number: '1.0-0' }}</strong></td>
+              <td class="numerique">
+                <span class="champ-montant">
+                  <input type="number" min="0" step="any" [name]="'t' + l.article.id" [ngModel]="totalLigne(l)"
+                         (ngModelChange)="modifier(l, 'total', $event)" [attr.aria-label]="'Total de ' + l.article.nom" />
+                  <span>F</span>
+                </span>
+              </td>
               <td><button type="button" class="retirer" [attr.aria-label]="'Retirer ' + l.article.nom" (click)="retirer(l)">×</button></td>
             </tr>
           } @empty {
@@ -94,6 +100,7 @@
       <label for="note">Note</label>
       <input id="note" name="note" maxlength="500" [(ngModel)]="note" placeholder="Ex. livraison le matin, paiement a 30 jours" />
     </div>
+    <p class="aide">Saisissez le cout unitaire ou le total de la ligne : l'autre se calcule.</p>
     <p class="aide">La commande n'entre pas en stock : c'est a la reception, depuis la commande, que les quantites livrees sont ajoutees.</p>
 
     <div class="actions-formulaire">

@@ -227,6 +227,8 @@ export interface LigneCommandeFournisseur {
   total: number;
   quantiteRecue?: number;
   stockActuel: number;
+  /** Total tape a la commande, quand c'est lui qui fixe le cout. */
+  totalSaisi?: number | null;
 }
 
 export interface CommandeFournisseurDetail {
@@ -254,7 +256,7 @@ export interface CommandeFournisseurRequete {
   dateCommande?: string;
   livraisonPrevue?: string | null;
   note?: string;
-  lignes: { articleId: number; quantite: number; coutUnitaire?: number | null }[];
+  lignes: { articleId: number; quantite: number; coutUnitaire?: number | null; total?: number | null }[];
 }
 
 /** Bilan d'une feuille d'inventaire validee. */

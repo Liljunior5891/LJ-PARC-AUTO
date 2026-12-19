@@ -55,7 +55,7 @@ public class LotStock extends BaseEntity {
     private String reference;
 
     /** Nul si l'article n'avait aucun cout connu : compte pour zero dans la marge. */
-    @Column(name = "cout_unitaire", precision = 18, scale = 4)
+    @Column(name = "cout_unitaire", precision = 20, scale = 6)
     private BigDecimal coutUnitaire;
 
     @Column(name = "quantite_initiale", nullable = false, precision = 14, scale = 3)

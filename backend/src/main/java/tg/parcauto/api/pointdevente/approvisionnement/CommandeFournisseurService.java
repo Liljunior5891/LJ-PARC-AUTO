@@ -52,7 +52,13 @@ public class CommandeFournisseurService {
     public record LigneRequete(
             @NotNull Long articleId,
             @NotNull @Positive BigDecimal quantite,
-            @PositiveOrZero BigDecimal coutUnitaire) {
+            @PositiveOrZero BigDecimal coutUnitaire,
+            /** Total de la ligne, quand c'est lui qui est saisi : le cout unitaire en est deduit. */
+            @PositiveOrZero BigDecimal total) {
+
+        public LigneRequete(Long articleId, BigDecimal quantite, BigDecimal coutUnitaire) {
+            this(articleId, quantite, coutUnitaire, null);
+        }
     }
 
     public record Requete(
@@ -81,12 +87,12 @@ public class CommandeFournisseurService {
 
     public record Ligne(Long id, Long articleId, String articleCode, String articleNom, String unite,
                         BigDecimal quantite, BigDecimal coutUnitaire, BigDecimal total,
-                        BigDecimal quantiteRecue, BigDecimal stockActuel) {
+                        BigDecimal quantiteRecue, BigDecimal stockActuel, BigDecimal totalSaisi) {
 
         static Ligne de(LigneCommandeFournisseur l) {
             Article a = l.getArticle();
             return new Ligne(l.getId(), a.getId(), a.getCode(), a.getNom(), a.getUnite(), l.getQuantite(),
-                    l.getCoutUnitaire(), montant(l.total()), l.getQuantiteRecue(), a.getStockActuel());
+                    l.getCoutUnitaire(), montant(l.total()), l.getQuantiteRecue(), a.getStockActuel(), l.getTotalSaisi());
         }
     }
 
@@ -205,14 +211,18 @@ public class CommandeFournisseurService {
             BigDecimal dejaRecu = ligne.getQuantiteRecue() == null ? BigDecimal.ZERO : ligne.getQuantiteRecue();
             BigDecimal reste = ligne.getQuantite().subtract(dejaRecu).max(BigDecimal.ZERO);
             BigDecimal quantite = saisie == null ? reste : saisie.quantiteRecue();
-            if (saisie != null && saisie.coutUnitaire() != null) {
+            if (saisie != null && saisie.coutUnitaire() != null
+                    && (ligne.getCoutUnitaire() == null || saisie.coutUnitaire().compareTo(ligne.getCoutUnitaire()) != 0)) {
+                // Autre cout a la livraison : le total prevu ne tient plus.
                 ligne.setCoutUnitaire(saisie.coutUnitaire());
+                ligne.setTotalSaisi(null);
             }
             ligne.setQuantiteRecue(dejaRecu.add(quantite));
             if (quantite.signum() > 0) {
                 recu = true;
                 if (ligne.getCoutUnitaire() != null) {
-                    valeur = valeur.add(quantite.multiply(ligne.getCoutUnitaire()));
+                    // Par difference : la somme des arrivees redonne exactement le total saisi.
+                    valeur = valeur.add(ligne.valeur(dejaRecu.add(quantite)).subtract(ligne.valeur(dejaRecu)));
                 }
                 Article article = ligne.getArticle();
                 if (article.isSuiviStock()) {
@@ -288,7 +298,12 @@ public class CommandeFournisseurService {
             LigneCommandeFournisseur ligne = new LigneCommandeFournisseur();
             ligne.setArticle(article);
             ligne.setQuantite(lr.quantite());
-            ligne.setCoutUnitaire(lr.coutUnitaire() != null ? lr.coutUnitaire() : article.getPrixAchat());
+            if (lr.total() != null) {
+                ligne.setTotalSaisi(montant(lr.total()));
+                ligne.setCoutUnitaire(ligne.getTotalSaisi().divide(lr.quantite(), 6, RoundingMode.HALF_UP));
+            } else {
+                ligne.setCoutUnitaire(lr.coutUnitaire() != null ? lr.coutUnitaire() : article.getPrixAchat());
+            }
             c.ajouter(ligne);
         }
     }
