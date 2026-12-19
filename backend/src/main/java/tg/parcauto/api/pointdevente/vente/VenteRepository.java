@@ -30,6 +30,14 @@ public interface VenteRepository extends JpaRepository<Vente, Long> {
             """)
     Page<Vente> periode(@Param("debut") Instant debut, @Param("fin") Instant fin, Pageable pageable);
 
+    /** [id de la vente, remises faites sur ses produits], hors remise du ticket ; ventes sans remise absentes. */
+    @Query("""
+            select l.vente.id, sum(l.remise) from LigneVente l
+            where l.vente.dateVente >= :debut and l.vente.dateVente < :fin and l.remise > 0
+            group by l.vente.id
+            """)
+    List<Object[]> remisesDesLignes(@Param("debut") Instant debut, @Param("fin") Instant fin);
+
     /** Ventes d'une periode, en ligne (Marketplace) ou au comptoir. */
     @Query("""
             select v from Vente v

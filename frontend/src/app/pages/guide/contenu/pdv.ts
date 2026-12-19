@@ -64,7 +64,7 @@ export const GUIDE_PDV: GuideModule = {
           image: { src: IMG + 'caisse-encaissement.webp', legende: 'Encaissement en espèces : 20 000 F reçus pour 16 200 F, 3 800 F à rendre.' },
           conseils: [
             'Mobile money : notez la référence de la transaction pour la retrouver lors du contrôle de la caisse.',
-            'La remise se saisit dans la fenêtre d\'encaissement. Décochez « Afficher les remises » pour n\'imprimer que les prix nets.',
+            'Pour baisser le prix d\'un seul produit, touchez « Remise » sur sa ligne du panier (en francs ou en %). La remise sur tout le ticket se saisit dans la fenêtre d\'encaissement. Décochez « Afficher les remises » pour n\'imprimer que les prix nets.',
             'Un produit en rupture ou déjà réservé demande une confirmation : la vente est payée et livrée à l\'arrivage.'
           ]
         },
@@ -437,7 +437,7 @@ export const GUIDE_PDV: GuideModule = {
           titre: 'Commander à un fournisseur',
           etapes: [
             'Menu Achats et dépenses > Réapprovisionnement, « + Nouvelle commande ».',
-            'Choisissez le fournisseur, ajoutez les produits, leur quantité et leur coût unitaire, puis « Passer la commande ».',
+            'Choisissez le fournisseur, ajoutez les produits, leur quantité et leur coût unitaire (ou le total de la ligne : le coût unitaire se calcule), puis « Passer la commande ».',
             'À la livraison, ouvrez la commande puis « Réceptionner » : seules les quantités reçues entrent en stock ; une livraison partielle laisse le reste en attente.'
           ],
           image: { src: IMG + 'commande-fournisseur.webp', legende: 'Nouvelle commande de réapprovisionnement.' },

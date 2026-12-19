@@ -1718,6 +1718,68 @@
   }
 }
 
+/* Remise sur un seul produit du panier. */
+.avant-remise {
+  color: var(--couleur-texte-doux);
+  font-size: 0.78rem;
+}
+
+.remiser {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.saisie-remise {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    max-width: 9rem;
+    height: 34px;
+    padding: 0 0.6rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .unite-remise {
+    flex: none;
+    width: 2.6rem;
+    height: 34px;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--vert);
+      background: var(--vert);
+      color: #fff;
+    }
+  }
+}
+
+.remise-refusee {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-danger) 60%, currentColor);
+  font-size: 0.82rem;
+}
+
 /* Commande : lignes plus lisibles, quantites faciles a toucher. */
 .ligne .droite > strong {
   font-size: 1rem;

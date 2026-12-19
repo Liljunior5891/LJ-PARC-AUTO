@@ -38,6 +38,8 @@ import { erreurReseau } from '../../../core/services/agences-hors-ligne.service'
 import { MESSAGE_ANNULATION } from '../../../core/operation/operation.interceptor';
 import { imprimerBonsCuisine } from '../../../shared/bon-cuisine';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { OptionsPdvService } from '../../../core/services/options-pdv.service';
+import { RemiseSaisie, montantRemise, remiseAuDelaDuPlafond, remiseExcessive, repartirRemise } from './remise-ligne';
 
 /** Ligne du panier en cours de constitution. */
 /** Part d'une ligne retiree dans un lieu : quantite de la ligne, et ce qui en est emporte tout de suite. */
@@ -55,6 +57,8 @@ interface LignePanier {
   /** Quincaillerie : conditionnement vendu (tonne, botte, carton) ; absent pour l'unite de base. */
   conditionnement?: Conditionnement | null;
   quantite: number;
+  /** Remise sur ce seul produit, en francs sur toute la ligne ou en pourcentage. */
+  remise?: RemiseSaisie;
 }
 
 /** Billets proposes en raccourci pour le montant recu en especes. */
@@ -66,6 +70,9 @@ const cle = (l: { article: ArticlePdv; conditionnement?: Conditionnement | null 
 
 /** Prix unitaire d'une ligne : celui du conditionnement, sinon celui du produit. */
 const prix = (l: LignePanier) => l.conditionnement?.prixVente ?? l.article.prixVente;
+
+/** Remise de la ligne en francs ; un pourcentage suit la quantite. */
+const remiseDe = (l: LignePanier) => montantRemise(prix(l) * l.quantite, l.remise);
 
 /** Unites de base sorties du stock par une ligne. */
 const unitesDeBase = (l: LignePanier) => l.quantite * (l.conditionnement?.coefficient ?? 1);
@@ -107,6 +114,7 @@ export function decouperQuantite(valeur: string): { quantite: number; terme: str
 export class Caisse implements OnInit, OnDestroy {
   private readonly service = inject(PdvService);
   private readonly auth = inject(AuthService);
+  private readonly options = inject(OptionsPdvService);
   private readonly societeService = inject(SocieteService);
   private readonly materiauxService = inject(MateriauxService);
   private readonly router = inject(Router);
@@ -260,7 +268,7 @@ export class Caisse implements OnInit, OnDestroy {
     () => new Map(this.panier().filter((l) => !l.conditionnement).map((l) => [l.article.id, l]))
   );
 
-  readonly totalBrut = computed(() => this.panier().reduce((somme, l) => somme + prix(l) * l.quantite, 0));
+  readonly totalBrut = computed(() => this.panier().reduce((somme, l) => somme + prix(l) * l.quantite - remiseDe(l), 0));
   readonly total = computed(() => Math.max(0, this.totalBrut() - (this.remise() || 0)));
   readonly nombreArticles = computed(() => this.panier().reduce((somme, l) => somme + l.quantite, 0));
   /** Du maintenant : le total, ou l'acompte d'une vente a credit. */
@@ -472,6 +480,7 @@ export class Caisse implements OnInit, OnDestroy {
     clearTimeout(this.minuterieClient);
     this.finDeSaisie.arreter();
     this.douchette.arreter();
+    this.douchetteRemise.arreter();
   }
 
   // ---------------------------------------------------- commandes en ligne
@@ -724,6 +733,63 @@ export class Caisse implements OnInit, OnDestroy {
     this.refocaliser();
   }
 
+  /** Ligne dont la remise est en cours de saisie. */
+  readonly remiseOuverte = signal<string | null>(null);
+
+  basculerRemiseLigne(l: LignePanier): void {
+    this.remiseOuverte.update((ouverte) => (ouverte === this.cleLigne(l) ? null : this.cleLigne(l)));
+  }
+
+  /** Remise telle qu'elle etait avant la rafale de touches en cours, pour la retablir si c'etait une lecture. */
+  private avantRafale: { cle: string; remise?: RemiseSaisie } | null = null;
+  private derniereToucheRemise = 0;
+  /** Article scanne alors que le curseur est reste dans la remise : le code va a la recherche, pas dans le montant. */
+  private readonly douchetteRemise = new LecteurDouchette((code, parEntree) => {
+    const avant = this.avantRafale;
+    this.panier.update((lignes) => lignes.map((l) => (this.cleLigne(l) === avant?.cle ? { ...l, remise: avant.remise } : l)));
+    this.remiseOuverte.set(null);
+    this.recherche.set(code);
+    if (parEntree) {
+      this.valider();
+    } else if (!this.ajouterSiCodeComplet()) {
+      this.refocaliser();
+    }
+  }, 8, true);
+
+  toucheRemise(e: KeyboardEvent, l: LignePanier): void {
+    const maintenant = Date.now();
+    if (maintenant - this.derniereToucheRemise > 100) {
+      this.avantRafale = { cle: this.cleLigne(l), remise: l.remise };
+    }
+    this.derniereToucheRemise = maintenant;
+    this.douchetteRemise.touche(e);
+    if (e.key === 'Enter' && !e.defaultPrevented) {
+      this.remiseOuverte.set(null);
+      this.refocaliser();
+    }
+  }
+
+  changerRemiseLigne(ligne: LignePanier, valeur: number | null, pourcent: boolean): void {
+    const remise = valeur && valeur > 0 ? { valeur, pourcent } : { valeur: 0, pourcent };
+    this.panier.update((lignes) => lignes.map((l) => (l === ligne ? { ...l, remise } : l)));
+    this.devisModifie.set(true);
+  }
+
+  /** Francs ou pourcentage : le nombre deja tape ne change pas de sens, il est a ressaisir. */
+  changerUniteRemise(ligne: LignePanier, pourcent: boolean): void {
+    if (!!ligne.remise?.pourcent !== pourcent) {
+      this.changerRemiseLigne(ligne, null, pourcent);
+    }
+  }
+
+  remiseRefusee(l: LignePanier): boolean {
+    return remiseExcessive(prix(l) * l.quantite, l.remise);
+  }
+
+  remiseLigne(l: LignePanier): number {
+    return remiseDe(l);
+  }
+
   prixLigne(l: LignePanier): number {
     return prix(l);
   }
@@ -736,6 +802,11 @@ export class Caisse implements OnInit, OnDestroy {
 
   async ouvrirPaiement(mode: ModePaiementPdv = 'ESPECES'): Promise<void> {
     if (this.panier().length === 0) {
+      return;
+    }
+    const refusee = this.panier().find((l) => this.remiseRefusee(l));
+    if (refusee) {
+      this.signaler(`La remise sur ${refusee.article.nom} depasse son prix : corrigez-la avant d'encaisser.`);
       return;
     }
     this.stockConfirme.set(false);
@@ -1170,9 +1241,10 @@ export class Caisse implements OnInit, OnDestroy {
     this.service
       .encaisser({
         // Une ligne repartie entre plusieurs lieux part en autant de lignes, chacune avec son lieu.
-        lignes: this.panier().flatMap((l) => this.lignesParLieu(l).map((p) => ({
+        lignes: this.panier().flatMap((l) => this.lignesParLieu(l).map((p, i, parts) => ({
           articleId: l.article.id,
           quantite: p.quantite,
+          remise: repartirRemise(remiseDe(l), parts.map((x) => prix(l) * x.quantite))[i],
           conditionnementId: l.conditionnement?.id ?? null,
           quantiteLivree: p.quantiteLivree,
           lieuId: p.lieuId
@@ -1237,6 +1309,14 @@ export class Caisse implements OnInit, OnDestroy {
         && (this.partsDe(l).length > 1 || this.lieuLigne(l) !== this.magasin()?.id)))) {
       return 'une livraison en plusieurs fois ou depuis un autre lieu attend le retour du reseau';
     }
+    // Le serveur refuserait la vente a la synchronisation, une fois le client parti.
+    const plafond = this.options.reglages()?.remiseMaxCaissierPourcent ?? 10;
+    const depasse = this.estGestionnaire ? null : remiseAuDelaDuPlafond(this.panier().map((l) => ({
+      cle: cle(l), nom: l.article.nom, montant: prix(l) * l.quantite, remise: remiseDe(l)
+    })), this.remise() || 0, plafond);
+    if (depasse) {
+      return `${depasse} depasse les ${plafond} % accordes par un caissier, faites encaisser par le gerant`;
+    }
     return null;
   }
 
@@ -1250,7 +1330,7 @@ export class Caisse implements OnInit, OnDestroy {
       conditionnementId: l.conditionnement?.id ?? null,
       quantite: l.quantite,
       prixUnitaire: prix(l),
-      remise: 0,
+      remise: remiseDe(l),
       libelle: l.conditionnement ? `${l.article.nom} (${l.conditionnement.nom})` : l.article.nom
     }));
     const vente: VenteHorsLigne = {
@@ -1273,7 +1353,7 @@ export class Caisse implements OnInit, OnDestroy {
       clientNom: vente.clientNom ?? undefined,
       sessionNumero: session?.numero ?? '',
       lignes: lignes.map((l) => ({ articleId: l.articleId, libelle: l.libelle, prixUnitaire: l.prixUnitaire,
-        quantite: l.quantite, remise: 0, total: l.prixUnitaire * l.quantite, conditionnementId: l.conditionnementId })),
+        quantite: l.quantite, remise: l.remise, total: l.prixUnitaire * l.quantite - l.remise, conditionnementId: l.conditionnementId })),
       totalBrut: this.totalBrut(),
       remise: vente.remise,
       total: this.total(),
@@ -1683,7 +1763,8 @@ export class Caisse implements OnInit, OnDestroy {
       lignes: this.panier().map((l) => ({
         articleId: l.article.id,
         conditionnementId: l.conditionnement?.id ?? null,
-        quantite: l.quantite
+        quantite: l.quantite,
+        remise: remiseDe(l)
       })),
       remise: this.remise() || 0,
       valableJusqu: devis?.valableJusqu ?? null,
@@ -1694,6 +1775,11 @@ export class Caisse implements OnInit, OnDestroy {
   /** Enregistre le panier en devis (ou met a jour le devis charge) et propose son impression. */
   enregistrerDevis(): void {
     if (this.panier().length === 0 || this.enregistrementDevis()) {
+      return;
+    }
+    const refusee = this.panier().find((l) => this.remiseRefusee(l));
+    if (refusee) {
+      this.signaler(`La remise sur ${refusee.article.nom} depasse son prix : corrigez-la avant d'enregistrer le devis.`);
       return;
     }
     if (!this.client() && !this.clientNom.trim()) {
@@ -1750,7 +1836,8 @@ export class Caisse implements OnInit, OnDestroy {
         lignes.push({
           article: conditionnement ? article : { ...article, prixVente: l.prixUnitaire },
           conditionnement: conditionnement ? { ...conditionnement, prixVente: l.prixUnitaire } : null,
-          quantite: l.quantite
+          quantite: l.quantite,
+          remise: l.remise > 0 ? { valeur: l.remise, pourcent: false } : undefined
         });
       }
       this.panier.set(lignes);

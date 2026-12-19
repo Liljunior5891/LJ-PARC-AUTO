@@ -73,12 +73,13 @@ public class DevisService {
         devis.setNumero(numerotation.prochainNumero("DEV"));
         devis.setDateDevis(LocalDate.now());
         devis.setVendeurNom(vendeur.getNomComplet());
+        devis.setRemiseApprouvee(tg.parcauto.api.pointdevente.personnel.PersonnelService.gestionnaire(vendeur));
         remplir(devis, r, reglage, java.util.Map.of());
         return MateriauxDto.DevisReponse.de(repository.save(devis), true);
     }
 
     /** Modification complete d'un devis en cours : client, lignes, remise, validite. */
-    public MateriauxDto.DevisReponse modifier(Long id, MateriauxDto.DevisRequete r) {
+    public MateriauxDto.DevisReponse modifier(Long id, MateriauxDto.DevisRequete r, UtilisateurPrincipal auteur) {
         ReglageMateriaux reglage = exigerDevis();
         Devis devis = enCours(id);
         // Les prix promis au client restent : un article deja au devis garde son prix, meme si le catalogue a change.
@@ -87,6 +88,7 @@ public class DevisService {
             prixPromis.putIfAbsent(cleLigne(l.getArticle().getId(),
                     l.getConditionnement() == null ? null : l.getConditionnement().getId()), l.getPrixUnitaire());
         }
+        devis.setRemiseApprouvee(tg.parcauto.api.pointdevente.personnel.PersonnelService.gestionnaire(auteur));
         devis.getLignes().clear();
         remplir(devis, r, reglage, prixPromis);
         return MateriauxDto.DevisReponse.de(devis, true);
@@ -168,7 +170,8 @@ public class DevisService {
         VenteDto.Compte compte = new VenteDto.Compte(devis.getClient() == null ? null : devis.getClient().getId(),
                 Boolean.TRUE.equals(e.credit()), e.acompte(), e.depot(),
                 Boolean.TRUE.equals(e.stockConfirme()), Boolean.TRUE.equals(e.remisesMasquees()));
-        Vente vente = venteService.encaisserLignes(lignes, reglement, compte, caissier, devis.getId());
+        Vente vente = venteService.encaisserLignes(lignes, reglement, compte, caissier, devis.getId(),
+                devis.isRemiseApprouvee());
         devis.setStatut(Devis.Statut.CONVERTI);
         devis.setVenteId(vente.getId());
         return VenteDto.Ticket.de(vente);
@@ -236,8 +239,10 @@ public class DevisService {
         int i = 0;
         for (var entree : parLieu.entrySet()) {
             BigDecimal quantite = entree.getValue()[0];
-            BigDecimal remisePart = ++i == parLieu.size() ? remiseRestante
-                    : remise.multiply(quantite).divide(l.getQuantite(), 0, java.math.RoundingMode.HALF_UP);
+            // Au centime et jamais plus que la part : sinon une remise presque totale serait refusee.
+            BigDecimal remisePart = (++i == parLieu.size() ? remiseRestante
+                    : remise.multiply(quantite).divide(l.getQuantite(), 2, RoundingMode.HALF_UP))
+                    .min(l.getPrixUnitaire().multiply(quantite).setScale(2, RoundingMode.HALF_UP));
             remiseRestante = remiseRestante.subtract(remisePart);
             LigneVente ligne = venteService.ligne(l.getArticle(), l.getConditionnement(), quantite, remisePart,
                     l.getPrixUnitaire());

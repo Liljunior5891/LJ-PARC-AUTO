@@ -26,6 +26,8 @@ import {
   Remise
 } from '../models/options-pdv';
 
+const CLE_REMISE_MAX = 'pdv.remise-max-caissier';
+
 /**
  * Options du point de vente (benefices des associes, circuit des especes) :
  * l'etat des reglages, garde en memoire pour le menu et les ecrans, et les
@@ -51,8 +53,12 @@ export class OptionsPdvService {
 
   charger(): void {
     this.http.get<ReglagesPdv>(`${this.base}/reglages`).subscribe({
-      next: (r) => this.reglages.set(r),
-      error: () => this.reglages.set({ associesActif: false, circuitCaisseActif: false, ecartTolere: 0, validationDepensesCaisse: false, minutesVerrouCaisse: 5, remiseMaxCaissierPourcent: 10, fondsReserveActif: false })
+      next: (r) => {
+        this.reglages.set(r);
+        // La caisse ouverte sans connexion controle les remises avec le dernier plafond connu.
+        localStorage.setItem(CLE_REMISE_MAX, String(r.remiseMaxCaissierPourcent ?? 10));
+      },
+      error: () => this.reglages.set({ associesActif: false, circuitCaisseActif: false, ecartTolere: 0, validationDepensesCaisse: false, minutesVerrouCaisse: 5, remiseMaxCaissierPourcent: Number(localStorage.getItem(CLE_REMISE_MAX) ?? 10), fondsReserveActif: false })
     });
   }
 

@@ -399,8 +399,9 @@ public class MateriauxController {
     @PreAuthorize(Autorisations.PDV_CAISSE)
     @Operation(summary = "Modifie un devis en cours")
     public MateriauxDto.DevisReponse modifierDevis(@PathVariable Long id,
-                                                   @Valid @RequestBody MateriauxDto.DevisRequete r) {
-        return devis.modifier(id, r);
+                                                   @Valid @RequestBody MateriauxDto.DevisRequete r,
+                                                   @AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return devis.modifier(id, r, principal);
     }
 
     @PostMapping("/devis/{id}/prolongation")

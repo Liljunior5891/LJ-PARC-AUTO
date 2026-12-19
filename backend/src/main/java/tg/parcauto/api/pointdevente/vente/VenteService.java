@@ -175,7 +175,7 @@ public class VenteService {
         VenteDto.Reglement reglement = new VenteDto.Reglement(demande.remise(), ModePaiementPdv.ESPECES,
                 demande.montantRecu(), null, demande.clientNom(), sessionId);
         stockService.verrouiller(lignes.stream().map(LigneVente::getArticle).toList());
-        Vente vente = enregistrer(lignes, reglement, caissier, null, null, null, demande.saisieLe());
+        Vente vente = enregistrer(lignes, reglement, caissier, null, null, null, demande.saisieLe(), false);
         vente.setHorsLigne(true);
         vente.setNumeroProvisoire(demande.numeroProvisoire());
         vente.setCleHorsLigne(demande.cle());
@@ -293,9 +293,15 @@ public class VenteService {
      */
     public Vente encaisserLignes(List<LigneVente> lignes, VenteDto.Reglement reglement, VenteDto.Compte compte,
                                  UtilisateurPrincipal caissier, Long devisId) {
+        return encaisserLignes(lignes, reglement, compte, caissier, devisId, false);
+    }
+
+    /** {@code remiseApprouvee} : remises deja accordees par un gerant (son devis), sans plafond pour le caissier. */
+    public Vente encaisserLignes(List<LigneVente> lignes, VenteDto.Reglement reglement, VenteDto.Compte compte,
+                                 UtilisateurPrincipal caissier, Long devisId, boolean remiseApprouvee) {
         // Une autre caisse qui vend les memes articles attend la fin de cette vente.
         stockService.verrouiller(lignes.stream().map(LigneVente::getArticle).toList());
-        Vente vente = enregistrer(lignes, reglement, caissier, null, null, compte);
+        Vente vente = enregistrer(lignes, reglement, caissier, null, null, compte, null, remiseApprouvee);
         vente.setDevisId(devisId);
         vente.setRemisesMasquees(compte != null && compte.remisesMasquees());
         // Le caissier a confirme : la vente peut entamer le reserve d'autres clients, ou depasser le stock
@@ -403,17 +409,13 @@ public class VenteService {
      */
     public Vente encaisserAddition(List<LigneVente> lignes, VenteDto.Reglement reglement,
                                    UtilisateurPrincipal caissier, Long commandeId, String tableNom) {
-        return enregistrer(lignes, reglement, caissier, commandeId, tableNom, null);
-    }
-
-    private Vente enregistrer(List<LigneVente> lignes, VenteDto.Reglement reglement, UtilisateurPrincipal caissier,
-                              Long commandeId, String tableNom, VenteDto.Compte compte) {
-        return enregistrer(lignes, reglement, caissier, commandeId, tableNom, compte, null);
+        return enregistrer(lignes, reglement, caissier, commandeId, tableNom, null, null, false);
     }
 
     /** {@code dateVente} : heure de la vente faite hors ligne (nulle : maintenant). */
     private Vente enregistrer(List<LigneVente> lignes, VenteDto.Reglement reglement, UtilisateurPrincipal caissier,
-                              Long commandeId, String tableNom, VenteDto.Compte compte, Instant dateVente) {
+                              Long commandeId, String tableNom, VenteDto.Compte compte, Instant dateVente,
+                              boolean remiseApprouvee) {
         // Pas de vente sans session ouverte par un gerant sur une caisse du vendeur.
         SessionCaisse session = sessionsTravail.exiger(caissier, reglement.sessionId());
 
@@ -441,7 +443,9 @@ public class VenteService {
             throw new BusinessException("La remise depasse le total de la commande");
         }
         BigDecimal total = totalBrut.subtract(remise);
-        exigerRemiseAutorisee(lignes, remise, caissier);
+        if (!remiseApprouvee) {
+            exigerRemiseAutorisee(lignes, remise, caissier);
+        }
         vente.setTotalBrut(totalBrut);
         vente.setRemise(remise);
         vente.setTotal(total);
@@ -688,8 +692,8 @@ public class VenteService {
     }
 
     /**
-     * Remise totale (lignes et ticket) accordee par un caissier : plafonnee par le reglage
-     * du point de vente. Le gerant et l'administrateur ne sont pas plafonnes.
+     * Remise accordee par un caissier, sur chaque produit et sur le ticket entier (lignes
+     * et ticket) : plafonnee par le reglage du point de vente. Le gerant et l'administrateur ne sont pas plafonnes.
      */
     private void exigerRemiseAutorisee(List<LigneVente> lignes, BigDecimal remiseTicket, UtilisateurPrincipal caissier) {
         if (caissier == null || tg.parcauto.api.pointdevente.personnel.PersonnelService.gestionnaire(caissier)) {
@@ -708,9 +712,25 @@ public class VenteService {
         if (plafond == null || plafond.compareTo(BigDecimal.valueOf(100)) >= 0) {
             return;
         }
-        BigDecimal pourcent = remises.multiply(BigDecimal.valueOf(100)).divide(brut, 2, java.math.RoundingMode.HALF_UP);
+        // Par produit, toutes lignes confondues : un produit reparti entre plusieurs lieux compte une fois.
+        // Par identifiant, pas par nom : deux articles peuvent porter le meme.
+        java.util.Map<List<Long>, List<LigneVente>> parProduit = lignes.stream().collect(java.util.stream.Collectors.groupingBy(
+                l -> java.util.Arrays.asList(l.getArticle().getId(),
+                        l.getConditionnement() == null ? null : l.getConditionnement().getId()),
+                java.util.LinkedHashMap::new, java.util.stream.Collectors.toList()));
+        parProduit.values().forEach(memes -> exigerSousPlafond("Remise sur " + memes.get(0).getLibelle(),
+                memes.stream().map(LigneVente::getRemise).reduce(BigDecimal.ZERO, BigDecimal::add),
+                memes.stream().map(l -> l.getTotal().add(l.getRemise())).reduce(BigDecimal.ZERO, BigDecimal::add), plafond));
+        exigerSousPlafond("Remise", remises, brut, plafond);
+    }
+
+    private static void exigerSousPlafond(String objet, BigDecimal remise, BigDecimal brut, BigDecimal plafond) {
+        if (remise.signum() <= 0 || brut.signum() <= 0) {
+            return;
+        }
+        BigDecimal pourcent = remise.multiply(BigDecimal.valueOf(100)).divide(brut, 2, java.math.RoundingMode.HALF_UP);
         if (pourcent.compareTo(plafond) > 0) {
-            throw new BusinessException("Remise de " + pourcent.stripTrailingZeros().toPlainString()
+            throw new BusinessException(objet + " de " + pourcent.stripTrailingZeros().toPlainString()
                     + " % : un caissier accorde au plus " + plafond.stripTrailingZeros().toPlainString()
                     + " %. Faites encaisser par le gerant.");
         }

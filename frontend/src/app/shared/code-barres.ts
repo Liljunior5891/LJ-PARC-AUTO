@@ -57,14 +57,19 @@ export class LecteurDouchette {
   private derniere = 0;
   private minuterie?: ReturnType<typeof setTimeout>;
 
-  /** @param lu recoit le code remis en chiffres, et s'il a ete clos par Entree. */
-  constructor(private readonly lu: (code: string, parEntree: boolean) => void) {}
+  /**
+   * @param lu recoit le code remis en chiffres, et s'il a ete clos par Entree.
+   * @param minimum longueur a partir de laquelle une rafale est une lecture.
+   * @param dansUnChamp vrai pour surveiller un champ de saisie (les autres y sont ignores).
+   */
+  constructor(private readonly lu: (code: string, parEntree: boolean) => void,
+              private readonly minimum = 4, private readonly dansUnChamp = false) {}
 
   /** A brancher sur keydown du document ; `actif` faux pendant une fenetre modale. */
   touche(e: KeyboardEvent, actif = true): void {
     const cible = e.target as HTMLElement | null;
     if (!actif || e.ctrlKey || e.altKey || e.metaKey ||
-        cible?.closest('input, textarea, select, [contenteditable="true"]')) {
+        !this.dansUnChamp && cible?.closest('input, textarea, select, [contenteditable="true"]')) {
       return;
     }
     const maintenant = Date.now();
@@ -74,7 +79,7 @@ export class LecteurDouchette {
     this.derniere = maintenant;
     clearTimeout(this.minuterie);
     if (e.key === 'Enter') {
-      if (this.tampon.length >= 4) {
+      if (this.tampon.length >= this.minimum) {
         e.preventDefault();
         this.lu(normaliserCodeBarres(this.tampon), true);
       }
@@ -82,7 +87,7 @@ export class LecteurDouchette {
     } else if (e.key.length === 1) {
       this.tampon += e.key;
       this.minuterie = setTimeout(() => {
-        if (this.tampon.length >= 4) {
+        if (this.tampon.length >= this.minimum) {
           this.lu(normaliserCodeBarres(this.tampon), false);
         }
         this.tampon = '';

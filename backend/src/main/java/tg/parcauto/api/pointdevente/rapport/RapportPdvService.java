@@ -192,17 +192,22 @@ public class RapportPdvService {
         BigDecimal remises = BigDecimal.ZERO;
         long validees = 0;
         long annulees = 0;
+        // Le brut d'une vente est deja net des remises par produit : la colonne Remise les reprend.
+        java.util.Map<Long, BigDecimal> remisesLignes = new java.util.HashMap<>();
+        venteRepository.remisesDesLignes(debut, fin).forEach(x -> remisesLignes.put((Long) x[0], (BigDecimal) x[1]));
         for (Vente v : venteRepository.periode(debut, fin, PageRequest.of(0, LIGNES_MAX)).getContent()) {
             boolean annulee = v.getStatut() == Vente.Statut.ANNULEE;
+            BigDecimal surProduits = remisesLignes.getOrDefault(v.getId(), BigDecimal.ZERO);
+            BigDecimal remise = v.getRemise().add(surProduits);
             r.ligne(v.getNumero(), v.getDateVente(), v.getCaissierNom(), v.getTableNom(), v.getClientNom(),
                     v.getModePaiement().getLibelle(), annulee ? "Annulee" : "Encaissee",
-                    v.getTotalBrut(), v.getRemise(), v.getTotal());
+                    v.getTotalBrut().add(surProduits), remise, v.getTotal());
             if (annulee) {
                 annulees++;
             } else {
                 validees++;
                 ca = ca.add(v.getTotal());
-                remises = remises.add(v.getRemise());
+                remises = remises.add(remise);
             }
         }
         return r.total("total", ca).total("remise", remises)

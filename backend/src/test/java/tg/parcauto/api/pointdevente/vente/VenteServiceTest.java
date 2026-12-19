@@ -52,6 +52,7 @@ class VenteServiceTest {
         LotService lots = mock(LotService.class);
         LieuStockService lieux = mock(LieuStockService.class);
         StockService stock = new StockService(mock(ArticleRepository.class), mouvements, lieux, lots);
+        org.springframework.test.util.ReflectionTestUtils.setField(stock, "em", mock(jakarta.persistence.EntityManager.class));
 
         SessionTravailService sessions = mock(SessionTravailService.class);
         when(sessions.exiger(any(), any())).thenReturn(new SessionCaisse());
@@ -79,6 +80,7 @@ class VenteServiceTest {
                 mock(tg.parcauto.api.pointdevente.materiaux.DepotClientService.class));
 
         article = new Article();
+        article.setId(1L);
         article.setNom("Savon");
         article.setPrixVente(new BigDecimal("1000"));
         article.setStockActuel(new BigDecimal("10"));
@@ -92,6 +94,61 @@ class VenteServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("au plus 10 %");
         assertThat(article.getStockActuel()).isEqualByComparingTo("10");
+    }
+
+    @Test
+    @DisplayName("Remise sur un seul produit : les autres gardent leur prix, et le plafond vaut aussi par produit")
+    void remiseSurUnSeulProduit() {
+        Article riz = new Article();
+        riz.setId(2L);
+        riz.setNom("Riz");
+        riz.setPrixVente(new BigDecimal("10000"));
+        riz.setStockActuel(new BigDecimal("10"));
+
+        Vente vente = vendreAvecRiz(riz, "200");
+        assertThat(vente.getLignes().get(0).getTotal()).isEqualByComparingTo("1800");
+        assertThat(vente.getLignes().get(1).getTotal()).isEqualByComparingTo("10000");
+        assertThat(vente.getTotal()).isEqualByComparingTo("11800");
+
+        // 400 F sur 12 000 F de ticket font 3,3 %, mais 20 % du savon.
+        assertThatThrownBy(() -> vendreAvecRiz(riz, "400"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Remise sur Savon de 20 %");
+    }
+
+    @Test
+    @DisplayName("Un produit reparti entre deux lieux compte une seule fois pour le plafond")
+    void remiseProduitReparti() {
+        LigneVente a = service.ligne(article, null, BigDecimal.ONE, new BigDecimal("101"), null);
+        LigneVente b = service.ligne(article, null, BigDecimal.ONE, new BigDecimal("99"), null);
+        assertThat(service.encaisserLignes(List.of(a, b), especes("2000"), null, principal(Role.CAISSIER), null).getTotal())
+                .isEqualByComparingTo("1800");
+    }
+
+    @Test
+    @DisplayName("Deux articles du meme nom ont chacun leur plafond ; le devis approuve par un gerant n'en a pas")
+    void remiseMemeNomEtDevisApprouve() {
+        Article autre = new Article();
+        autre.setId(3L);
+        autre.setNom("Savon");
+        autre.setPrixVente(new BigDecimal("20000"));
+        autre.setStockActuel(new BigDecimal("10"));
+        assertThatThrownBy(() -> vendreAvecRiz(autre, "1000"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Remise sur Savon de 50 %");
+
+        LigneVente savon = service.ligne(article, null, BigDecimal.ONE, new BigDecimal("500"), null);
+        assertThat(service.encaisserLignes(List.of(savon), especes("500"), null, principal(Role.CAISSIER), 9L, true).getTotal())
+                .isEqualByComparingTo("500");
+    }
+
+    private Vente vendreAvecRiz(Article riz, String remiseSavon) {
+        LigneVente savon = service.ligne(article, null, new BigDecimal("2"), new BigDecimal(remiseSavon), null);
+        LigneVente autre = service.ligne(riz, null, BigDecimal.ONE, BigDecimal.ZERO, null);
+        return service.encaisserLignes(List.of(savon, autre), especes("12000"), null, principal(Role.CAISSIER), null);
+    }
+
+    private static VenteDto.Reglement especes(String recu) {
+        return new VenteDto.Reglement(BigDecimal.ZERO, ModePaiementPdv.ESPECES, new BigDecimal(recu), null, null, null);
     }
 
     @Test

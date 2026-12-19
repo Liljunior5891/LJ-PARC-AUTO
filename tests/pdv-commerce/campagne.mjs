@@ -264,6 +264,27 @@ await etape('Vente avec remise', async () => {
     r.statut + ' ' + (r.donnees?.total ?? r.message));
 });
 
+await etape('Remise sur un seul produit', async () => {
+  const r = await vendre(ctx.caissier, { lignes: [{ articleId: ctx.art.robinet.id, quantite: 1, remise: 750 },
+    { articleId: ctx.art.tuyau.id, quantite: 2 }], modePaiement: 'ESPECES', montantRecu: 11750 });
+  verifier('Robinet a 6 750 F (-10 %), tuyaux inchanges a 5 000 F', r.statut < 300 && egal(r.donnees.lignes[0].total, 6750)
+    && egal(r.donnees.lignes[1].total, 5000) && egal(r.donnees.total, 11750), r.statut + ' ' + (r.donnees?.total ?? r.message));
+  const trop = await vendre(ctx.caissier, { lignes: [{ articleId: ctx.art.robinet.id, quantite: 1, remise: 1500 },
+    { articleId: ctx.art.tuyau.id, quantite: 10 }], modePaiement: 'ESPECES', montantRecu: 31000 });
+  verifier('20 % sur le robinet refuse au caissier, meme si le ticket reste sous 10 %', trop.statut >= 400 && trop.statut < 500
+    && /Robinet/.test(trop.message), trop.statut + ' ' + trop.message);
+  const d = await ok('POST', '/pdv/devis', { clientNom: 'JT devis remise', lignes: [{ articleId: ctx.art.robinet.id, quantite: 1, remise: 750 },
+    { articleId: ctx.art.tuyau.id, quantite: 1 }], remise: 0 }, ctx.caissier);
+  const v = await appel('POST', `/pdv/devis/${d.id}/encaissement`, { modePaiement: 'ESPECES', montantRecu: 9250, sessionId: ctx.session.id }, ctx.caissier);
+  verifier('Le devis garde la remise du produit a l\'encaissement', v.statut < 300 && egal(v.donnees.lignes[0].remise, 750)
+    && egal(v.donnees.total, 9250), v.statut + ' ' + (v.donnees?.total ?? v.message));
+  const debut = new Date(Date.now() - 86400000).toISOString();
+  const fin = new Date(Date.now() + 86400000).toISOString();
+  const rap = await appel('GET', `/pdv/rapports/VENTES?debut=${debut}&fin=${fin}`, undefined, ctx.admin);
+  verifier('Rapport des ventes : 2 500 F de remises (ticket 1 000, produits 1 500)', rap.statut === 200
+    && egal(rap.donnees.totaux?.remise, 2500), rap.statut + ' ' + JSON.stringify(rap.donnees.totaux ?? rap.message));
+});
+
 await etape('Produit sans suivi de stock', async () => {
   const r = await vendre(ctx.caissier, { lignes: [{ articleId: ctx.art.service.id, quantite: 1 }], modePaiement: 'ESPECES', montantRecu: 2000 });
   verifier('Service vendu sans toucher au stock', r.statut < 300 && egal(r.donnees.total, 2000), r.statut + ' ' + r.message);
@@ -521,6 +542,36 @@ await etape('Ce que le caissier ne peut pas faire', async () => {
     const r = await appel(m, p, corps, ctx.caissier);
     verifier(nom + ' : refuse', r.statut === 403, r.statut);
   }
+});
+
+section('10. Total saisi a la commande, remises des devis');
+
+await etape('Commande fournisseur au total', async () => {
+  const c = commande(await ok('POST', '/pdv/approvisionnement/commandes', { fournisseurId: ctx.fournisseur.id, fournisseur: ctx.fournisseur.nom,
+    lignes: [{ articleId: ctx.art.clous.id, quantite: 30000, total: 100000 }] }, ctx.admin));
+  const relue = await ok('GET', `/pdv/approvisionnement/commandes/${c.id}`, undefined, ctx.admin);
+  verifier('30 000 pour 100 000 F : total exact une fois relu', Number(relue.resume.total) === 100000
+    && egal(relue.lignes[0].totalSaisi, 100000), relue.resume.total + ' / ' + relue.lignes[0].coutUnitaire);
+  let r;
+  for (const quantiteRecue of [7000, 23000]) {
+    r = await ok('POST', `/pdv/approvisionnement/commandes/${c.id}/reception`, { lignes: [{ ligneId: relue.lignes[0].id, quantiteRecue,
+      coutUnitaire: relue.lignes[0].coutUnitaire }] }, ctx.admin);
+  }
+  verifier('Recu en deux fois : dette de 100 000 F juste', Number(r.resume.montantRecu) === 100000, r.resume.montantRecu);
+});
+
+await etape('Devis avec une remise au-dela du plafond du caissier', async () => {
+  ctx.session = await ok('POST', '/pdv/sessions', { caisseId: ctx.caisse.id, billettage: billettage(20000) }, ctx.gerant);
+  const corps = { clientNom: 'JT devis gerant', lignes: [{ articleId: ctx.art.tuyau.id, quantite: 1, remise: 1000 }], remise: 0 };
+  const payer = (id) => appel('POST', `/pdv/devis/${id}/encaissement`, { modePaiement: 'ESPECES', montantRecu: 5000, sessionId: ctx.session.id }, ctx.caissier);
+  const duCaissier = await payer((await ok('POST', '/pdv/devis', corps, ctx.caissier)).id);
+  verifier('Devis du caissier : refuse', duCaissier.statut >= 400 && /au plus/.test(duCaissier.message), duCaissier.message);
+  const repris = await ok('POST', '/pdv/devis', corps, ctx.gerant);
+  await ok('PUT', `/pdv/devis/${repris.id}`, corps, ctx.caissier);
+  const modifie = await payer(repris.id);
+  verifier('Devis du gerant modifie par le caissier : refuse', modifie.statut >= 400 && /au plus/.test(modifie.message), modifie.message);
+  const duGerant = await payer((await ok('POST', '/pdv/devis', corps, ctx.gerant)).id);
+  verifier('Devis du gerant : le caissier l\'encaisse', duGerant.statut < 300, duGerant.statut + ' ' + (duGerant.message ?? ''));
 });
 
 // ================================================================== rapport

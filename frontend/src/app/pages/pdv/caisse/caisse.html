@@ -280,9 +280,34 @@
             </div>
           </div>
           <div class="droite">
-            <strong>{{ prixLigne(l) * l.quantite | number: '1.0-0' }} F</strong>
+            @if (remiseLigne(l) > 0) {
+              <s class="avant-remise" title="Prix avant remise">{{ prixLigne(l) * l.quantite | number: '1.0-0' }} F</s>
+            }
+            <strong>{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
+            @if (!commandeEnLigne()) {
+              <button type="button" class="remiser" [attr.aria-expanded]="remiseOuverte() === cleLigne(l)"
+                      [attr.aria-label]="'Remise sur ' + l.article.nom" (click)="basculerRemiseLigne(l)">
+                {{ remiseLigne(l) > 0 ? '−' + (remiseLigne(l) | number: '1.0-0') + ' F' : 'Remise' }}
+              </button>
+            }
             <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + l.article.nom" (click)="retirer(l)">Retirer</button>
           </div>
+          @if (remiseOuverte() === cleLigne(l) && !commandeEnLigne()) {
+            <div class="saisie-remise">
+              <span>Remise sur ce produit</span>
+              <input type="number" min="0" step="any" [ngModel]="l.remise?.valeur || null"
+                     (ngModelChange)="changerRemiseLigne(l, $event, !!l.remise?.pourcent)" (keydown)="toucheRemise($event, l)"
+                     [attr.aria-label]="'Valeur de la remise sur ' + l.article.nom" />
+              @for (unite of ['F', '%']; track unite) {
+                <button type="button" class="unite-remise" [attr.aria-pressed]="(unite === '%') === !!l.remise?.pourcent"
+                        [attr.aria-label]="'Remise en ' + (unite === '%' ? 'pourcentage' : 'francs')"
+                        (click)="changerUniteRemise(l, unite === '%')">{{ unite }}</button>
+              }
+            </div>
+          }
+          @if (remiseRefusee(l)) {
+            <p class="remise-refusee" role="alert">Remise plus grande que le prix : non appliquee.</p>
+          }
         </div>
       } @empty {
         <div class="vide-commande">
@@ -519,9 +544,9 @@
                   </span>
                   <span class="nom-recap">
                     <strong>{{ l.article.nom }}</strong>
-                    <small>{{ l.quantite | number: '1.0-3' }} {{ libelleUnite(l) }} × {{ prixLigne(l) | number: '1.0-0' }} F</small>
+                    <small>{{ l.quantite | number: '1.0-3' }} {{ libelleUnite(l) }} × {{ prixLigne(l) | number: '1.0-0' }} F{{ remiseLigne(l) > 0 ? ' · remise −' + (remiseLigne(l) | number: '1.0-0') + ' F' : '' }}</small>
                   </span>
-                  <strong class="total-recap">{{ prixLigne(l) * l.quantite | number: '1.0-0' }} F</strong>
+                  <strong class="total-recap">{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
                 </div>
                 @if (choixLieux() && l.article.suiviStock) {
                   @let parts = partsDe(l);
@@ -593,7 +618,7 @@
             <div><span>Sous-total</span><span>{{ totalBrut() | number: '1.0-0' }} F</span></div>
             @if (!devisCharge()) {
               <div class="ligne-remise">
-                <label for="remise">Remise</label>
+                <label for="remise">Remise sur le ticket</label>
                 <span class="champ-remise">
                   <input id="remise" name="remise" type="number" min="0" step="any" [ngModel]="remise()"
                          (ngModelChange)="remise.set($event); montantRecu.set(aPayer())" />

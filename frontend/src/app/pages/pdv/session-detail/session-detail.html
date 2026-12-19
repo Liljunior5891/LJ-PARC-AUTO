@@ -221,7 +221,7 @@
         <thead><tr><th>Article</th><th class="numerique">Qte</th><th class="numerique">Total</th></tr></thead>
         <tbody>
           @for (l of t.lignes; track $index) {
-            <tr><td>{{ l.libelle }} <small>· {{ l.prixUnitaire | number: '1.0-0' }} F</small></td>
+            <tr><td>{{ l.libelle }} <small>· {{ l.prixUnitaire | number: '1.0-0' }} F</small>@if (l.remise > 0) { <br /><small>remise −{{ l.remise | number: '1.0-0' }} F</small> }</td>
               <td class="numerique">{{ l.quantite | number: '1.0-3' }}</td>
               <td class="numerique">{{ l.total | number: '1.0-0' }} F</td></tr>
           }

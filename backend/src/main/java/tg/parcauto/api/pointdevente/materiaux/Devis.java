@@ -72,6 +72,10 @@ public class Devis extends BaseEntity {
     @Column(name = "vendeur_nom", nullable = false, length = 150)
     private String vendeurNom;
 
+    /** Enregistre en dernier par un gerant ou l'administrateur : ses remises ne sont plus plafonnees a l'encaissement. */
+    @Column(name = "remise_approuvee", nullable = false)
+    private boolean remiseApprouvee;
+
     /** Vente nee du devis accepte. */
     @Column(name = "vente_id")
     private Long venteId;

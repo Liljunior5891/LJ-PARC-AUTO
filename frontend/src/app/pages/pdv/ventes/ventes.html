@@ -181,7 +181,7 @@
               </td>
               <td class="numerique">{{ l.quantite | number: '1.0-3' }}</td>
               <td class="numerique">{{ l.prixUnitaire | number: '1.0-0' }}</td>
-              <td class="numerique">{{ l.total | number: '1.0-0' }}</td>
+              <td class="numerique">{{ l.total | number: '1.0-0' }}@if (l.remise > 0) { <br /><small class="doux">remise −{{ l.remise | number: '1.0-0' }}</small> }</td>
               @if (couts()) {
                 <td class="numerique">
                   @if (c?.coutTotal != null) {
