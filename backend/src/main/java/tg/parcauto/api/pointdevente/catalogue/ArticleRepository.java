@@ -16,7 +16,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long>, JpaSpec
     Optional<Article> findByCodeIgnoreCase(String code);
 
     /** Articles proposes a la caisse, categorie chargee pour les boutons. */
-    @Query("select a from Article a left join fetch a.categorie where a.actif = true order by a.nom")
+    @Query("select a from Article a left join fetch a.categorie where a.actif = true and a.ingredient = false order by a.nom")
     List<Article> catalogueCaisse();
 
     @Query("""

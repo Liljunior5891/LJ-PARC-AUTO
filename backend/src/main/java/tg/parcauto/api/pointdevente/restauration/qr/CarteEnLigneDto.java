@@ -42,16 +42,19 @@ public final class CarteEnLigneDto {
             boolean commandeOuverte, boolean validationServeur,
             List<Categorie> categories, List<Article> articles, Suivi suivi,
             /** Faux tant qu'aucune caisse n'est ouverte : ni commande ni appel depuis la table. */
-            boolean caisseOuverte) {
+            boolean caisseOuverte,
+            /** Cuissons et supplements proposes, par categorie. */
+            List<tg.parcauto.api.pointdevente.restauration.OptionsPlatService.Reponse> options) {
     }
 
     public record LigneDemande(
             @NotNull Long articleId,
-            @NotNull @Positive @DecimalMax("20") BigDecimal quantite,
-            @Size(max = 120) String note) {
+            @NotNull @jakarta.validation.constraints.DecimalMin("1") @DecimalMax("20") @jakarta.validation.constraints.Digits(integer = 2, fraction = 0) BigDecimal quantite,
+            @Size(max = 120) String note,
+            @Size(max = 20) List<tg.parcauto.api.pointdevente.restauration.OptionsPlatService.@jakarta.validation.constraints.NotNull @Valid Demande> options) {
     }
 
-    public record Demande(@NotEmpty @Size(max = 30) List<@Valid LigneDemande> lignes) {
+    public record Demande(@NotEmpty @Size(max = 30) List<@NotNull @Valid LigneDemande> lignes) {
     }
 
     public record Appel(@NotNull Commande.Appel motif) {

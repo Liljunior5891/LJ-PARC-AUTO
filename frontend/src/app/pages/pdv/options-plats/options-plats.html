@@ -1,0 +1,87 @@
+<div class="entete-page">
+  <div>
+    <h1>Options des plats</h1>
+    <p class="sous-titre">Cuisson, piment, supplements : le serveur et le client (code QR) les choisissent en un toucher.
+      Un supplement payant s'ajoute au prix du plat.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="ouvrir()">+ Nouveau groupe</button>
+  </div>
+</div>
+
+@if (erreur()) {
+  <div class="message erreur">{{ erreur() }}</div>
+}
+
+@if (groupes(); as liste) {
+  <div class="groupes">
+    @for (g of liste; track g.id) {
+      <article class="carte groupe">
+        <header>
+          <h2>{{ g.nom }}</h2>
+          <small>{{ g.choixUnique ? 'Un seul choix' : 'Plusieurs choix possibles' }}</small>
+        </header>
+        <ul>
+          @for (c of g.choix; track c.libelle) {
+            <li>{{ c.libelle }} <strong>{{ c.prix ? '+ ' + (c.prix | number: '1.0-0') + ' F' : 'Gratuit' }}</strong></li>
+          }
+        </ul>
+        <p class="aide">Pour : @for (id of g.categorieIds; track id) { {{ categorie(id)?.icone }} {{ categorie(id)?.nom }}{{ $last ? '' : ', ' }} }</p>
+        <div class="actions-groupe">
+          <button class="bouton secondaire petit info" type="button" (click)="ouvrir(g)">Modifier</button>
+          <button class="bouton secondaire petit" type="button" (click)="supprimer(g)">Supprimer</button>
+        </div>
+      </article>
+    } @empty {
+      <div class="message vide">Aucune option. Commencez par un groupe « Cuisson » (bien cuit, a point) ou « Supplements » (oeuf, fromage).</div>
+    }
+  </div>
+} @else if (!erreur()) {
+  <p class="vide">Chargement...</p>
+}
+
+@if (edition(); as e) {
+  <app-modale [titre]="e === 'nouveau' ? 'Nouveau groupe d\'options' : 'Modifier ' + e.nom" largeur="620px"
+              [erreur]="erreurFormulaire()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="champ">
+        <label for="nom">Nom du groupe *</label>
+        <input id="nom" name="nom" required maxlength="60" [(ngModel)]="f.nom" placeholder="Ex. Cuisson, Supplements" />
+      </div>
+
+      <div class="segments" role="group" aria-label="Nombre de choix">
+        <label class="case"><input type="radio" name="unique" [value]="true" [(ngModel)]="f.choixUnique" /> Un seul choix (cuisson)</label>
+        <label class="case"><input type="radio" name="unique" [value]="false" [(ngModel)]="f.choixUnique" /> Plusieurs choix (supplements)</label>
+      </div>
+
+      <div class="choix">
+        <div class="ligne-choix titres"><span>Choix *</span><span>Prix en plus (F)</span><span></span></div>
+        @for (c of f.choix; track c; let i = $index) {
+          <div class="ligne-choix">
+            <div class="champ"><input [name]="'libelle' + i" maxlength="40" [(ngModel)]="c.libelle" [attr.aria-label]="'Choix ' + (i + 1)" placeholder="Ex. Bien cuit" /></div>
+            <div class="champ"><input [name]="'prix' + i" type="number" min="0" [(ngModel)]="c.prix" [attr.aria-label]="'Prix en plus du choix ' + (i + 1)" placeholder="Gratuit" /></div>
+            <button type="button" class="retirer" [disabled]="f.choix.length === 1" [attr.aria-label]="'Retirer le choix ' + (i + 1)" (click)="retirerChoix(i)">×</button>
+          </div>
+        }
+        @if (f.choix.length < 20) {
+          <button class="bouton secondaire petit" type="button" (click)="ajouterChoix()">+ Ajouter un choix</button>
+        }
+      </div>
+
+      <fieldset class="personnel">
+        <legend>Propose pour les plats de *</legend>
+        @for (c of categories(); track c.id) {
+          <label class="membre" [class.choisi]="f.categorieIds.has(c.id)">
+            <input type="checkbox" [checked]="f.categorieIds.has(c.id)" (change)="basculer(c.id)" />
+            <span><strong>{{ c.icone }} {{ c.nom }}</strong></span>
+          </label>
+        }
+      </fieldset>
+
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!complet()">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

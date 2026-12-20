@@ -23,6 +23,7 @@ public class CatalogueService {
     private final ArticleRepository articleRepository;
     private final StockService stockService;
     private final NumerotationService numerotation;
+    private final tg.parcauto.api.pointdevente.recette.IngredientPlatRepository recettes;
 
     // ----------------------------------------------------------- categories
 
@@ -104,13 +105,37 @@ public class CatalogueService {
     public CatalogueDto.ArticleReponse modifier(Long id, CatalogueDto.ArticleRequete r) {
         Article article = charger(id);
         verifierCodeBarresLibre(r.codeBarres(), id);
+        String unite = article.getUnite();
         appliquer(article, r);
+        verifierRecettes(article, unite);
         return CatalogueDto.ArticleReponse.de(article);
     }
 
     /** Archivage : l'article quitte la caisse, ses ventes passees restent intactes. */
     public void archiver(Long id) {
-        charger(id).setActif(false);
+        Article article = charger(id);
+        article.setActif(false);
+        verifierRecettes(article, article.getUnite());
+    }
+
+    /** Un plat ou un ingredient ne change pas de nature tant qu'une recette compte sur lui. */
+    private void verifierRecettes(Article a, String unitePrecedente) {
+        if (a.isRecette() && (a.isSuiviStock() || a.isIngredient())) {
+            throw new BusinessException(a.getNom() + " a une recette : son stock est celui de ses ingredients."
+                    + " Retirez d'abord sa recette et enregistrez");
+        }
+        // Les quantites des recettes sont dans l'unite de stock : en changer fausserait tous les plats.
+        // Donner une premiere unite en change aussi ; « KG » et « kg » sont la meme.
+        boolean autreUnite = unitePrecedente == null ? a.getUnite() != null : !unitePrecedente.equalsIgnoreCase(a.getUnite());
+        if (!a.isActif() || !a.isSuiviStock() || autreUnite) {
+            List<String> plats = recettes.platsAvec(a.getId());
+            if (!plats.isEmpty()) {
+                throw new BusinessException(a.getNom() + " entre dans la recette de "
+                        + String.join(", ", plats.subList(0, Math.min(3, plats.size())))
+                        + (plats.size() > 3 ? " et " + (plats.size() - 3) + " autre(s)" : "") + " : retirez-le de ces recettes"
+                        + " avant de l'archiver, de changer son unite ou de ne plus suivre son stock");
+            }
+        }
     }
 
     private void appliquer(Categorie c, CatalogueDto.CategorieRequete r) {
@@ -142,6 +167,12 @@ public class CatalogueService {
         }
         if (r.actif() != null) {
             a.setActif(r.actif());
+        }
+        if (r.ingredient() != null) {
+            a.setIngredient(r.ingredient());
+        }
+        if (a.isIngredient()) {
+            a.setSuiviStock(true);
         }
     }
 

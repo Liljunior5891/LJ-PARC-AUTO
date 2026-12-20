@@ -53,8 +53,11 @@ public class CarteEnLigneService {
     private final ReglageService reglageService;
     private final SocieteService societeService;
     private final tg.parcauto.api.pointdevente.caisse.SessionTravailService sessionsTravail;
+    private final tg.parcauto.api.pointdevente.restauration.OptionsPlatService options;
 
     /** Horodatage des derniers envois par table, pour freiner les envois en rafale. */
+    static final int MAX_LIGNES_ENVOI_DIRECT = 10;
+
     private final Map<Long, Deque<Instant>> envois = new ConcurrentHashMap<>();
 
     @Transactional(readOnly = true)
@@ -67,7 +70,7 @@ public class CarteEnLigneService {
                 .map(c -> new CarteEnLigneDto.Categorie(c.getId(), c.getNom(), c.getCouleur(), c.getIcone()))
                 .toList();
         List<CarteEnLigneDto.Article> articles = articleRepository.findAll().stream()
-                .filter(a -> a.isActif())
+                .filter(a -> a.isActif() && !a.isIngredient())
                 .sorted(Comparator.comparing(a -> a.getNom().toLowerCase()))
                 .map(a -> new CarteEnLigneDto.Article(a.getId(), a.getNom(),
                         a.getCategorie() == null ? null : a.getCategorie().getId(), a.getPrixVente(), a.getImage(),
@@ -77,7 +80,19 @@ public class CarteEnLigneService {
         boolean caisseOuverte = sessionsTravail.uneCaisseOuverte();
         return new CarteEnLigneDto.Carte(identite.nom(), identite.logo(), reglage.getMessageAccueil(),
                 table.getNom(), reglage.isQrActif() && caisseOuverte, reglage.isQrValidation(),
-                categories, articles, suivi(tableId), caisseOuverte);
+                categories, articles, suivi(tableId), caisseOuverte, optionsVisibles(categories));
+    }
+
+    /** Options des seules categories a la carte : celles d'une categorie masquee restent privees. */
+    private List<tg.parcauto.api.pointdevente.restauration.OptionsPlatService.Reponse> optionsVisibles(
+            List<CarteEnLigneDto.Categorie> categories) {
+        java.util.Set<Long> visibles = categories.stream().map(CarteEnLigneDto.Categorie::id)
+                .collect(java.util.stream.Collectors.toSet());
+        return options.lister().stream()
+                .map(g -> new tg.parcauto.api.pointdevente.restauration.OptionsPlatService.Reponse(g.id(), g.nom(),
+                        g.choixUnique(), g.categorieIds().stream().filter(visibles::contains).toList(), g.choix()))
+                .filter(g -> !g.categorieIds().isEmpty())
+                .toList();
     }
 
     @Transactional
@@ -88,10 +103,23 @@ public class CarteEnLigneService {
             throw new BusinessException("La commande en ligne n'est pas ouverte : appelez un serveur");
         }
         exigerCaisseOuverte();
+        // Sans validation, l'envoi sort aussitot les ingredients de chaque plat : il reste court.
+        if (!reglage.isQrValidation() && demande.lignes().size() > MAX_LIGNES_ENVOI_DIRECT) {
+            throw new BusinessException("Envoyez au plus " + MAX_LIGNES_ENVOI_DIRECT + " articles a la fois");
+        }
         freiner(tableId);
-        commandeService.commandeClient(table, demande.lignes().stream()
-                .map(l -> new RestaurationDto.AjoutLigne(l.articleId(), l.quantite(), l.note()))
-                .toList(), reglage.isQrValidation());
+        try {
+            commandeService.commandeClient(table, demande.lignes().stream()
+                    .map(l -> new RestaurationDto.AjoutLigne(l.articleId(), l.quantite(), l.note(), l.options()))
+                    .toList(), reglage.isQrValidation());
+        } catch (BusinessException e) {
+            // Le client n'a pas a connaitre le stock de l'etablissement.
+            if (e.getMessage() != null && e.getMessage().startsWith("Stock insuffisant")) {
+                throw new BusinessException("Un article de votre commande n'est plus disponible en quantite suffisante :"
+                        + " retirez-le ou appelez un serveur");
+            }
+            throw e;
+        }
         return suivi(tableId);
     }
 
@@ -112,7 +140,7 @@ public class CarteEnLigneService {
     @Transactional(readOnly = true)
     public CarteEnLigneDto.Suivi suivi(Long tableId) {
         return commandeRepository.ouvertes().stream()
-                .filter(c -> c.getTable() != null && c.getTable().getId().equals(tableId))
+                .filter(c -> c.occupe(tableId))
                 .findFirst()
                 .map(CarteEnLigneService::versSuivi)
                 .orElse(null);
@@ -132,7 +160,7 @@ public class CarteEnLigneService {
         List<CarteEnLigneDto.LigneSuivi> lignes = c.getLignes().stream()
                 .filter(l -> l.getStatut() != LigneCommande.Statut.ANNULEE)
                 .map(l -> new CarteEnLigneDto.LigneSuivi(l.getLibelle(), l.getQuantite(),
-                        l.total().setScale(2, RoundingMode.HALF_UP), l.getNote(), l.getStatut()))
+                        l.total().setScale(2, RoundingMode.HALF_UP), l.consigne(), l.getStatut()))
                 .toList();
         return new CarteEnLigneDto.Suivi(c.getNumero(), lignes, total.setScale(2, RoundingMode.HALF_UP),
                 reste.setScale(2, RoundingMode.HALF_UP), c.getAppelMotif(), c.getAppelLe());

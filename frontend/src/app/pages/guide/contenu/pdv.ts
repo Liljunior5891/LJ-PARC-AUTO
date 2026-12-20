@@ -196,11 +196,30 @@ export const GUIDE_PDV: GuideModule = {
           etapes: [
             'Touchez une table libre, choisissez le nombre de personnes, puis « Prendre la commande ».',
             'Touchez « Ajouter » sur chaque plat ou boisson ; − et + corrigent la quantité.',
+            'Si le plat a des options (cuisson, suppléments), touchez celles que le client demande : « Bien cuit », « Œuf + 200 F ». '
+              + 'Le prix suit, et la cuisine lit le choix sur son bon.',
             '« + consigne » sous une ligne ajoute une précision pour la cuisine : « bien cuit », « sans glaçons »…',
             '« Transmettre à la caisse » : la caisse valide et envoie en cuisine et au bar.'
           ],
           image: { src: IMG + 'resto-saisie.webp', legende: 'Commande de la table P4 en cours de saisie, avec une consigne.' },
           conseils: ['« Changer de table » déplace la commande quand les clients changent de place.']
+        },
+        {
+          titre: 'Un groupe sur plusieurs tables',
+          etapes: [
+            'Ouvrez une première table pour le groupe, puis touchez ✎ en haut de la commande.',
+            '« Réunir une table » : choisissez une table libre. Le plan affiche « T1 + T2 », avec une seule commande et une seule addition.',
+            'Pour rendre une table : ✎, puis « séparer ». À l\'encaissement, toutes les tables se libèrent.'
+          ]
+        },
+        {
+          titre: 'Les réservations',
+          etapes: [
+            'Bouton « Réservations » du plan de salle, puis « + Réserver une table » : nom, téléphone, date, heure, nombre de personnes et table.',
+            'La table s\'affiche « Réservée » sur le plan deux heures avant, avec l\'heure et le nom. Elle reste utilisable en attendant.',
+            'Le client arrive : touchez sa table, ou « Arrivé » dans la liste. Il ne vient pas : « Pas venu » libère la table.'
+          ],
+          conseils: ['Deux réservations de la même table doivent être espacées d\'au moins deux heures.']
         },
         {
           titre: 'Servir',
@@ -278,10 +297,19 @@ export const GUIDE_PDV: GuideModule = {
         {
           titre: 'Salles et tables',
           etapes: [
-            'Menu Caisse > Salle et tables : « + Salle », puis « + Table » (nom, places, forme).',
+            'Menu Caisse > Salle et tables : « + Salle », puis « + Table » (nom, places, forme). Une chaise est dessinée par place.',
+            'Réglez sous le plan le délai d\'attente : au-delà, la table affiche « Attend 25 min » en rouge (0 pour ne jamais alerter).',
             'Faites glisser les tables pour reproduire votre salle ; touchez-en une pour la modifier.'
           ],
           image: { src: IMG + 'resto-plan.webp', legende: 'Plan de la salle climatisée, à dessiner en faisant glisser les tables.' }
+        },
+        {
+          titre: 'Options des plats',
+          etapes: [
+            'Menu Stock > Options des plats, « + Nouveau groupe » : « Cuisson » (un seul choix) ou « Suppléments » (plusieurs choix, avec un prix).',
+            'Cochez les catégories de plats concernées. Les options apparaissent à la prise de commande et sur la carte du code QR.'
+          ],
+          conseils: ['Changer un prix ne touche pas les commandes déjà prises.']
         },
         {
           titre: 'Postes de préparation et imprimantes',
@@ -422,8 +450,24 @@ export const GUIDE_PDV: GuideModule = {
           titre: 'Catégories',
           variantes: RESTAURANT,
           texte: 'Stock > Catégories : chaque catégorie (Plats, Grillades, Boissons…) a une couleur et une icône, et devient un filtre '
-            + 'de la caisse et de la prise de commande. Les plats ne suivent pas de stock ; les boissons, si.',
+            + 'de la caisse et de la prise de commande. Un plat sans recette ne suit pas de stock ; les boissons, si.',
           image: { src: IMG + 'resto-articles.webp', legende: 'La carte du restaurant : plats sans suivi de stock, boissons comptées.' }
+        },
+        {
+          titre: 'Recettes et ingrédients',
+          variantes: RESTAURANT,
+          etapes: [
+            'Créez chaque ingrédient comme un article : « Usage : Ingrédient des recettes, jamais vendu », avec son unité (kg, litre, cl) '
+              + 'et son coût d\'achat. Il n\'apparaît ni à la caisse ni sur la carte en ligne.',
+            'Ouvrez le plat et, dans « Recette », ajoutez ses ingrédients et la quantité pour un plat : le coût et la marge s\'affichent aussitôt.',
+            'À l\'envoi en cuisine, les ingrédients sortent du stock. Rechargez-le par vos commandes fournisseurs habituelles.',
+            'Rapports > « Consommation des ingrédients » compare ce que les plats ont utilisé, les pertes et les écarts d\'inventaire.'
+          ],
+          conseils: [
+            'Il manque un ingrédient en stock ? Le plat se vend quand même, et le gérant reçoit une alerte.',
+            'Un plat annulé avant la préparation rend ses ingrédients ; ensuite, ils sont comptés en perte.',
+            'Au bar, comptez la bouteille en cl (70 cl) : un verre de 4 cl sort 4 cl du stock.'
+          ]
         }
       ]
     },

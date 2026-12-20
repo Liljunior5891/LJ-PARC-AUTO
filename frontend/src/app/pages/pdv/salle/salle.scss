@@ -3,14 +3,30 @@
 :host {
   --etat-libre: var(--couleur-succes);
   --etat-occupee: var(--couleur-info);
+  --etat-reservee: #0f7c86;
   --etat-a-envoyer: #8a94a0;
   --etat-prete: #e8870e;
   --etat-addition: #7a4fd1;
   --etat-demande: #d6336c;
+  --bois: #ecd3ab;
+  --bois-chaise: #9a6b3f;
 }
 
 .alerte-demande {
   color: var(--etat-demande);
+}
+
+.alerte-retard {
+  color: var(--couleur-danger);
+}
+
+/* Pastille blanche : le rouge reste lisible sur toutes les couleurs d'etat. */
+.retard {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #c01818;
+  font-weight: 700;
 }
 
 .alerte-pret {
@@ -62,30 +78,42 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 4px;
-  border: 3px solid var(--teinte);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--teinte) 12%, var(--couleur-surface));
-  color: var(--couleur-texte);
+  /* 1 % du plan : le texte reste sur le plateau, entre les chaises. */
+  padding: 1%;
+  border: none;
+  background: none;
+  --plateau: var(--bois);
+  --chaise: var(--bois-chaise);
+  color: #3b2a17;
   font: inherit;
   line-height: 1.15;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition: transform 0.12s;
+
+  app-dessin-table {
+    position: absolute;
+    inset: 0;
+  }
+
+  .nom,
+  .detail,
+  .montant {
+    position: relative;
+  }
 
   &:hover,
   &:focus-visible {
     transform: scale(1.04);
-    box-shadow: 0 6px 16px rgba(16, 24, 40, 0.18);
     z-index: 1;
-  }
-
-  &.ronde {
-    border-radius: 50%;
   }
 
   &.occupee {
     --teinte: var(--etat-occupee);
+  }
+
+  &.reservee {
+    --teinte: var(--etat-reservee);
   }
 
   &.a-envoyer {
@@ -94,7 +122,6 @@
 
   &.prete {
     --teinte: var(--etat-prete);
-    animation: appel 1.4s ease-in-out infinite;
   }
 
   &.addition {
@@ -103,11 +130,18 @@
 
   &.demande {
     --teinte: var(--etat-demande);
-    animation: appel-demande 1.2s ease-in-out infinite;
+  }
+
+  /* La lueur suit le contour de la table et des chaises. */
+  &.prete app-dessin-table,
+  &.demande app-dessin-table {
+    animation: lueur 1.3s ease-in-out infinite;
   }
 
   &:not(.libre) {
-    background: var(--teinte);
+    --plateau: var(--teinte);
+    --chaise: #d6cdc2;
+    --chaise-prise: color-mix(in srgb, var(--teinte) 75%, #000);
     color: #fff;
   }
 
@@ -152,15 +186,15 @@
   }
 }
 
-@keyframes appel {
+@keyframes lueur {
   50% {
-    box-shadow: 0 0 0 6px color-mix(in srgb, var(--etat-prete) 35%, transparent);
+    filter: drop-shadow(0 0 7px var(--teinte));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .table.prete,
-  .table.demande {
+  .table.prete app-dessin-table,
+  .table.demande app-dessin-table {
     animation: none;
   }
 }
@@ -189,6 +223,7 @@
   background: var(--etat-libre);
 
   &.occupee { background: var(--etat-occupee); }
+  &.reservee { background: var(--etat-reservee); }
   &.a-envoyer { background: var(--etat-a-envoyer); }
   &.prete { background: var(--etat-prete); }
   &.addition { background: var(--etat-addition); }
@@ -227,7 +262,7 @@
     flex-direction: column;
   }
 
-  small {
+  small:not(.retard) {
     color: var(--couleur-texte-doux);
   }
 
@@ -255,6 +290,25 @@
   h2 {
     margin: 0;
   }
+}
+
+.client-attendu {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+
+  small {
+    display: block;
+    color: var(--couleur-texte-doux);
+  }
+}
+
+.aide-reservation {
+  margin: -0.5rem 0 1rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.85rem;
 }
 
 .choix-couverts {
@@ -342,6 +396,7 @@
   cursor: pointer;
 
   &.occupee { --teinte: var(--etat-occupee); }
+  &.reservee { --teinte: var(--etat-reservee); }
   &.a-envoyer { --teinte: var(--etat-a-envoyer); }
   &.prete { --teinte: var(--etat-prete); }
   &.addition { --teinte: var(--etat-addition); }
@@ -355,7 +410,25 @@
     color: #fff;
   }
 
+  --plateau: var(--bois);
+  --chaise: var(--bois-chaise);
+
+  app-dessin-table {
+    position: absolute;
+    top: 11px;
+    right: 11px;
+    width: 22px;
+    height: 22px;
+  }
+
+  &:not(.libre) app-dessin-table {
+    --plateau: #fff;
+    --chaise: rgb(255 255 255 / 0.4);
+    --chaise-prise: #fff;
+  }
+
   .nom {
+    padding-right: 26px;
     font-size: 1.3rem;
     font-weight: 800;
   }

@@ -8,6 +8,7 @@ import { CommandeEnLigne, StatutCommandeEnLigne } from '../models/marketplace';
 import {
   ArticlePdv,
   ArticleRequete,
+  LigneRecette,
   CaissePdv,
   CommandeFournisseurDetail,
   CommandeFournisseurRequete,
@@ -122,12 +123,24 @@ export class PdvService {
     return this.http.post<ArticlePdv>(`${this.base}/articles`, requete);
   }
 
+  article(id: number): Observable<ArticlePdv> {
+    return this.http.get<ArticlePdv>(`${this.base}/articles/${id}`);
+  }
+
   modifierArticle(id: number, requete: ArticleRequete): Observable<ArticlePdv> {
     return this.http.put<ArticlePdv>(`${this.base}/articles/${id}`, requete);
   }
 
   archiverArticle(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/articles/${id}`);
+  }
+
+  recette(articleId: number): Observable<LigneRecette[]> {
+    return this.http.get<LigneRecette[]>(`${this.base}/articles/${articleId}/recette`);
+  }
+
+  enregistrerRecette(articleId: number, lignes: { ingredientId: number; quantite: number }[]): Observable<LigneRecette[]> {
+    return this.http.put<LigneRecette[]>(`${this.base}/articles/${articleId}/recette`, { lignes });
   }
 
   // ---------------------------------------------------------------- stock

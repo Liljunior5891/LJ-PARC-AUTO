@@ -64,6 +64,7 @@ public class VenteService {
     private final org.springframework.beans.factory.ObjectProvider<PrixCommandesEnLigne> prixCommandesEnLigne;
     private final tg.parcauto.api.pointdevente.reglage.ReglagePdvService reglagesPdv;
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientService depotsClients;
+    private final tg.parcauto.api.pointdevente.recette.RecettePlatService recettes;
 
     /** Ticket de la vente enregistree sous cette cle hors ligne, ou nul. */
     @Transactional(readOnly = true, propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
@@ -151,7 +152,7 @@ public class VenteService {
                         + prix.stripTrailingZeros().toPlainString() + " F au lieu de "
                         + montant(catalogue).stripTrailingZeros().toPlainString() + " F)");
             }
-            if (!prixAccepte && !article.isActif()) {
+            if (!prixAccepte && (!article.isActif() || article.isIngredient())) {
                 // Article retire de la vente depuis : la vente ne passe qu'avec l'accord du gerant.
                 aValider.add(libelle(article, conditionnement) + " n'est plus en vente");
             }
@@ -174,7 +175,7 @@ public class VenteService {
         }
         VenteDto.Reglement reglement = new VenteDto.Reglement(demande.remise(), ModePaiementPdv.ESPECES,
                 demande.montantRecu(), null, demande.clientNom(), sessionId);
-        stockService.verrouiller(lignes.stream().map(LigneVente::getArticle).toList());
+        verrouiller(lignes);
         Vente vente = enregistrer(lignes, reglement, caissier, null, null, null, demande.saisieLe(), false);
         vente.setHorsLigne(true);
         vente.setNumeroProvisoire(demande.numeroProvisoire());
@@ -192,6 +193,8 @@ public class VenteService {
                     manques.add(ligne.getArticle().getNom() + " : " + manque.stripTrailingZeros().toPlainString()
                             + " " + (ligne.getArticle().getUnite() == null ? "unite(s)" : ligne.getArticle().getUnite()));
                 }
+            } else {
+                manques.addAll(sortirRecette(ligne, vente, magasin));
             }
         }
         return new VenteRejouee(vente, manques, ecarts);
@@ -210,7 +213,7 @@ public class VenteService {
     /** {@code exigerEnVente} faux : vente deja faite hors ligne, l'article a pu etre retire depuis. */
     private LigneVente ligne(Article article, Conditionnement conditionnement, BigDecimal quantite,
                              BigDecimal remise, BigDecimal prixImpose, boolean exigerEnVente) {
-        if (exigerEnVente && !article.isActif()) {
+        if (exigerEnVente && (!article.isActif() || article.isIngredient())) {
             throw new BusinessException("L'article " + article.getNom() + " n'est plus en vente");
         }
         BigDecimal coefficient = conditionnement == null ? BigDecimal.ONE : conditionnement.getCoefficient();
@@ -300,7 +303,7 @@ public class VenteService {
     public Vente encaisserLignes(List<LigneVente> lignes, VenteDto.Reglement reglement, VenteDto.Compte compte,
                                  UtilisateurPrincipal caissier, Long devisId, boolean remiseApprouvee) {
         // Une autre caisse qui vend les memes articles attend la fin de cette vente.
-        stockService.verrouiller(lignes.stream().map(LigneVente::getArticle).toList());
+        verrouiller(lignes);
         Vente vente = enregistrer(lignes, reglement, caissier, null, null, compte, null, remiseApprouvee);
         vente.setDevisId(devisId);
         vente.setRemisesMasquees(compte != null && compte.remisesMasquees());
@@ -386,6 +389,8 @@ public class VenteService {
                         stockService.reserver(ligne.getArticle(), ligne.getLieu(), ligne.resteBaseALivrer());
                     }
                 }
+            } else {
+                sortirRecette(ligne, vente, magasin);
             }
         }
         if (!forces.isEmpty()) {
@@ -541,7 +546,8 @@ public class VenteService {
         lotsService.restituerTout(tg.parcauto.api.pointdevente.stock.SortieLot.Source.VENTE, vente.getId());
         boolean multiLieux = lieux.actif();
         // Vente hors ligne : le stock a pu manquer, seul ce qui est reellement sorti doit revenir.
-        boolean parMouvements = multiLieux || vente.isHorsLigne();
+        // Ingredients d'une recette : absents du ticket, seuls leurs mouvements les connaissent.
+        boolean parMouvements = recettes.rendreVente(vente.getId()) || multiLieux || vente.isHorsLigne();
         if (parMouvements) {
             // Chaque quantite retourne dans le lieu d'ou elle est reellement sortie.
             stockService.retournerVente(vente.getId(), "Annulation de la commande " + vente.getNumero());
@@ -560,6 +566,25 @@ public class VenteService {
         }
         evenements.publishEvent(new VenteAnnulee(vente.getId(), auteur.getNomComplet()));
         return VenteDto.Ticket.de(vente);
+    }
+
+    /** Articles vendus et ingredients de leurs recettes : une autre vente des memes attend la fin de celle-ci. */
+    private void verrouiller(List<LigneVente> lignes) {
+        List<Article> articles = new ArrayList<>(lignes.stream().map(LigneVente::getArticle).toList());
+        articles.addAll(recettes.ingredientsDe(articles));
+        stockService.verrouiller(articles);
+    }
+
+    /** Plat a recette : ses ingredients sortent du stock et font son cout ; renvoie ceux qui manquaient. */
+    private List<String> sortirRecette(LigneVente ligne, Vente vente, tg.parcauto.api.pointdevente.lieu.LieuStock magasin) {
+        var sortie = recettes.sortir(ligne.getArticle(), ligne.getQuantiteBase(), magasin,
+                tg.parcauto.api.pointdevente.stock.SortieLot.Source.VENTE, vente.getId(),
+                "Commande " + vente.getNumero(), vente.getId());
+        if (sortie == null) {
+            return List.of();
+        }
+        ligne.setPrixAchat(tg.parcauto.api.pointdevente.stock.LotService.unitaire(sortie.cout(), ligne.getQuantite()));
+        return sortie.manques();
     }
 
     @Transactional(readOnly = true)

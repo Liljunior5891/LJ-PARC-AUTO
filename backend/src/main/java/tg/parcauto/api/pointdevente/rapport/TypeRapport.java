@@ -30,7 +30,8 @@ public enum TypeRapport {
     CAISSES("Sessions de caisse", "Caisses", true),
     COMMANDES_TABLE("Commandes de table", "Restaurant", true),
     PREPARATION_BONS("Bons par ecran de preparation", "Restaurant", true, false, true),
-    PREPARATION_PRODUITS("Produits par ecran de preparation", "Restaurant", true, false, true);
+    PREPARATION_PRODUITS("Produits par ecran de preparation", "Restaurant", true, false, true),
+    INGREDIENTS("Consommation des ingredients", "Restaurant", true);
 
     private final String libelle;
     private final String famille;
@@ -63,7 +64,7 @@ public enum TypeRapport {
 
     /** Rapports propres aux bars et restaurants. */
     public boolean isRestauration() {
-        return this == COMMANDES_TABLE || parEcran;
+        return this == COMMANDES_TABLE || this == INGREDIENTS || parEcran;
     }
 
     /** Rapports des produits finances : seulement avec l'option des associes. */

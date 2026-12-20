@@ -51,6 +51,7 @@ class CommandeServiceTest {
         MouvementStockRepository mouvements = mock(MouvementStockRepository.class);
         when(mouvements.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         StockService stockService = new StockService(mock(ArticleRepository.class), mouvements, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class));
+        org.springframework.test.util.ReflectionTestUtils.setField(stockService, "em", mock(jakarta.persistence.EntityManager.class));
         venteService = mock(VenteService.class);
         ArticleRepository articles = mock(ArticleRepository.class);
 
@@ -86,14 +87,192 @@ class CommandeServiceTest {
 
         impression = mock(tg.parcauto.api.pointdevente.impression.ImpressionService.class);
         service = new CommandeService(repository, mock(LigneCommandeRepository.class),
-                mock(TableRestaurantRepository.class), articles, stockService,
+                tables, articles, stockService,
                 mock(tg.parcauto.api.pointdevente.stock.LotService.class), venteService,
                 mock(tg.parcauto.api.pointdevente.caisse.SessionTravailService.class), mock(NumerotationService.class),
                 impression, mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class),
-                mock(tg.parcauto.api.pointdevente.caisse.PerimetreCaisse.class));
+                mock(tg.parcauto.api.pointdevente.caisse.PerimetreCaisse.class), recettes,
+                new OptionsPlatService(groupes, mock(tg.parcauto.api.pointdevente.catalogue.CategorieRepository.class)),
+                mock(ReservationRepository.class));
+        when(tables.verrouiller(anyLong())).thenAnswer(i -> Optional.of(tableNommee(i.getArgument(0))));
     }
 
     private tg.parcauto.api.pointdevente.impression.ImpressionService impression;
+    private final TableRestaurantRepository tables = mock(TableRestaurantRepository.class);
+    private final GroupeOptionsRepository groupes = mock(GroupeOptionsRepository.class);
+
+    private static TableRestaurant tableNommee(Long id) {
+        TableRestaurant t = new TableRestaurant();
+        t.setId(id);
+        t.setNom("T" + id);
+        return t;
+    }
+
+    private static List<OptionsPlatService.Demande> options(String... libelles) {
+        return java.util.Arrays.stream(libelles)
+                .map(l -> new OptionsPlatService.Demande(l.equals("Oeuf") ? 2L : 1L, l)).toList();
+    }
+
+    /** Cuisson (un seul choix) et supplements, pour les plats de la categorie du poulet. */
+    private void proposerDesOptions() {
+        poulet.getCategorie().setId(50L);
+        GroupeOptions cuisson = new GroupeOptions();
+        cuisson.setId(1L);
+        cuisson.setNom("Cuisson");
+        cuisson.setChoixUnique(true);
+        cuisson.setChoix(List.of(new OptionChoisie(null, "Bien cuit", BigDecimal.ZERO), new OptionChoisie(null, "A point", BigDecimal.ZERO)));
+        GroupeOptions supplements = new GroupeOptions();
+        supplements.setId(2L);
+        supplements.setNom("Supplements");
+        supplements.setChoix(List.of(new OptionChoisie(null, "Oeuf", new BigDecimal("200"))));
+        for (GroupeOptions g : List.of(cuisson, supplements)) {
+            g.getCategories().add(poulet.getCategorie());
+        }
+        when(groupes.findAllByOrderByIdAsc()).thenReturn(List.of(cuisson, supplements));
+    }
+
+    @Test
+    @DisplayName("Un supplement s'ajoute au prix du plat, se retire, et se lit en cuisine comme sur l'addition")
+    void supplements() {
+        proposerDesOptions();
+        service.ajouter(10L, new RestaurationDto.AjoutLigne(1L, BigDecimal.ONE, "sans oignon", options("Bien cuit", "Oeuf")));
+        LigneCommande ligne = commande.getLignes().get(0);
+        numeroter(commande);
+        assertThat(ligne.getPrixUnitaire()).isEqualByComparingTo("3700");
+        assertThat(ligne.consigne()).isEqualTo("Bien cuit, + Oeuf, sans oignon");
+
+        // Le meme plat sans option fait une autre ligne.
+        ajouter(1L, "1");
+        assertThat(commande.getLignes()).hasSize(2);
+
+        service.modifierLigne(10L, ligne.getId(), new RestaurationDto.ModificationLigne(BigDecimal.ONE, null, null));
+        assertThat(ligne.getPrixUnitaire()).isEqualByComparingTo("3700");
+        service.modifierLigne(10L, ligne.getId(), new RestaurationDto.ModificationLigne(BigDecimal.ONE, null, List.of()));
+        assertThat(ligne.getPrixUnitaire()).isEqualByComparingTo("3500");
+        assertThat(ligne.consigne()).isNull();
+    }
+
+    @Test
+    @DisplayName("Deux cuissons, un choix inconnu ou une option d'une autre categorie sont refuses ; un choix deja pris reste")
+    void optionsRefusees() {
+        proposerDesOptions();
+        for (RestaurationDto.AjoutLigne refus : List.of(
+                new RestaurationDto.AjoutLigne(1L, BigDecimal.ONE, null, options("Bien cuit", "A point")),
+                new RestaurationDto.AjoutLigne(1L, BigDecimal.ONE, null, options("Bleu")),
+                new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null, options("Oeuf")))) {
+            assertThatThrownBy(() -> service.ajouter(10L, refus)).isInstanceOf(BusinessException.class);
+        }
+        service.ajouter(10L, new RestaurationDto.AjoutLigne(1L, BigDecimal.ONE, null, options("Oeuf")));
+        numeroter(commande);
+        when(groupes.findAllByOrderByIdAsc()).thenReturn(List.of());
+        service.modifierLigne(10L, commande.getLignes().get(0).getId(),
+                new RestaurationDto.ModificationLigne(BigDecimal.ONE, null, options("Oeuf")));
+        assertThat(commande.getLignes().get(0).getPrixUnitaire()).isEqualByComparingTo("3700");
+    }
+
+    @Test
+    @DisplayName("Tables reunies : une seule commande, meme par code QR ; l'encaissement les libere")
+    void tablesReunies() {
+        commande.setTable(table());
+        service.reunir(10L, 4L);
+        assertThat(commande.repere()).isEqualTo("T3 + T4");
+        when(repository.occupee(5L)).thenReturn(true);
+        assertThatThrownBy(() -> service.reunir(10L, 5L)).isInstanceOf(BusinessException.class);
+
+        when(repository.ouvertes()).thenReturn(List.of(commande));
+        assertThat(service.commandeClient(tableNommee(4L),
+                List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null)), false)).isSameAs(commande);
+
+        toutServir();
+        service.encaisser(10L, encaissement(null), caissier());
+        assertThat(commande.getStatut()).isEqualTo(Commande.Statut.ENCAISSEE);
+        assertThat(commande.getTablesReunies()).isEmpty();
+    }
+    private final tg.parcauto.api.pointdevente.recette.RecettePlatService recettes =
+            mock(tg.parcauto.api.pointdevente.recette.RecettePlatService.class);
+
+    @Test
+    @DisplayName("Article suivi en stock : la part reglee a part revient aussi en stock si tout est annule")
+    void partRevientEnStock() {
+        ajouter(2L, "2");
+        service.envoyer(10L, caissier());
+        toutServir();
+        LigneCommande ligne = commande.getLignes().get(0);
+        assertThat(biere.getStockActuel()).isEqualByComparingTo("22");
+        service.encaisser(10L, encaissement(List.of(new RestaurationDto.LignePaiement(ligne.getId(), BigDecimal.ONE))), caissier());
+        numeroter(commande);
+        LigneCommande part = commande.getLignes().get(1);
+        assertThat(part.isStockSorti()).isTrue();
+        part.setVente(null);
+        service.annulerLigne(10L, ligne.getId(), principal(Role.GERANT));
+        service.annulerLigne(10L, part.getId(), principal(Role.GERANT));
+        assertThat(biere.getStockActuel()).isEqualByComparingTo("24");
+    }
+
+    @Test
+    @DisplayName("La part d'un convive emporte ses ingredients")
+    void partAvecSesIngredients() {
+        ajouter(1L, "3");
+        service.envoyer(10L, caissier());
+        toutServir();
+        LigneCommande ligne = commande.getLignes().get(0);
+        org.mockito.Mockito.doAnswer(i -> numeroter(commande)).when(repository).flush();
+        service.encaisser(10L, encaissement(List.of(new RestaurationDto.LignePaiement(ligne.getId(), BigDecimal.ONE))), caissier());
+        org.mockito.Mockito.verify(recettes).partager(tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE,
+                ligne.getId(), commande.getLignes().get(1).getId(), BigDecimal.ONE, new BigDecimal("3"));
+    }
+
+    @Test
+    @DisplayName("Un plat annule rend ses ingredients tant que la cuisine n'a pas commence ; ensuite ils sont perdus")
+    void annulationSelonLaPreparation() {
+        when(recettes.sortir(any(), any(), any(), any(), any(), any(), any())).thenReturn(
+                new tg.parcauto.api.pointdevente.recette.RecettePlatService.Sortie(new BigDecimal("900"), List.of("Riz : 0.1 kg")));
+        ajouter(1L, "2");
+        service.envoyer(10L, caissier());
+        ajouter(1L, "1");
+        service.envoyer(10L, caissier());
+        LigneCommande attente = commande.getLignes().get(0);
+        LigneCommande commencee = commande.getLignes().get(1);
+        // Un ingredient manquant n'arrete pas l'envoi, et le cout du plat vient de sa recette.
+        assertThat(attente.getPrixAchat()).isEqualByComparingTo("450");
+        commencee.setStatut(LigneCommande.Statut.EN_PREPARATION);
+
+        service.annulerLigne(10L, attente.getId(), caissier());
+        service.annulerLigne(10L, commencee.getId(), caissier());
+
+        var source = tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE;
+        org.mockito.Mockito.verify(recettes).annuler(org.mockito.ArgumentMatchers.eq(source),
+                org.mockito.ArgumentMatchers.eq(attente.getId()), org.mockito.ArgumentMatchers.eq(false), any());
+        org.mockito.Mockito.verify(recettes).annuler(org.mockito.ArgumentMatchers.eq(source),
+                org.mockito.ArgumentMatchers.eq(commencee.getId()), org.mockito.ArgumentMatchers.eq(true), any());
+    }
+
+    @Test
+    @DisplayName("Le client attend depuis l'ouverture, puis depuis son plus ancien article non servi")
+    void attente() {
+        java.time.Instant ouverture = java.time.Instant.parse("2026-12-20T12:00:00Z");
+        commande.setOuverteLe(ouverture);
+        assertThat(RestaurationDto.CommandeResume.de(commande).attendDepuis()).isEqualTo(ouverture);
+
+        ajouter(1L, "1");
+        ajouter(3L, "1");
+        service.envoyer(10L, caissier());
+        LigneCommande plat = commande.getLignes().get(0);
+        LigneCommande boisson = commande.getLignes().get(1);
+        plat.setEnvoyeeLe(ouverture.plusSeconds(600));
+        boisson.setEnvoyeeLe(ouverture.plusSeconds(300));
+        assertThat(RestaurationDto.CommandeResume.de(commande).attendDepuis()).isEqualTo(ouverture.plusSeconds(300));
+
+        boisson.setStatut(LigneCommande.Statut.SERVIE);
+        assertThat(RestaurationDto.CommandeResume.de(commande).attendDepuis()).isEqualTo(ouverture.plusSeconds(600));
+
+        commande.setAdditionLe(ouverture.plusSeconds(900));
+        assertThat(RestaurationDto.CommandeResume.de(commande).attendDepuis()).isNull();
+        commande.setAdditionLe(ouverture.plusSeconds(400));
+        assertThat(RestaurationDto.CommandeResume.de(commande).attendDepuis()).isEqualTo(ouverture.plusSeconds(600));
+        plat.setStatut(LigneCommande.Statut.SERVIE);
+        assertThat(RestaurationDto.CommandeResume.de(commande).attendDepuis()).isNull();
+    }
 
     @Test
     @DisplayName("L'envoi forme un bon par poste, sort le stock et rend pret ce qui se sert tel quel")

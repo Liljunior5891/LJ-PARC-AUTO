@@ -89,14 +89,14 @@
             </td>
             <td>
               <strong>{{ a.nom }}</strong>@if (a.unite) { <small> / {{ a.unite }}</small> }
-              <br /><small class="code-article">{{ a.code }}@if (a.codeBarres) { · {{ a.codeBarres }} }</small>
+              <br />@if (a.ingredient) { <span class="etiquette-ingredient">Ingredient</span> }<small class="code-article">{{ a.code }}@if (a.codeBarres) { · {{ a.codeBarres }} }</small>
             </td>
             <td>
               @if (a.categorieNom) {
                 <span class="etiquette" [style.background]="a.categorieCouleur || '#8a94a0'" style="color: #fff">{{ a.categorieNom }}</span>
               } @else { — }
             </td>
-            <td class="numerique">{{ a.prixVente | number: '1.0-0' }} F</td>
+            <td class="numerique">{{ a.ingredient ? '—' : (a.prixVente | number: '1.0-0') + ' F' }}</td>
             <td class="numerique">{{ a.prixAchat != null ? (a.prixAchat | number: '1.0-0') + ' F' : '—' }}</td>
             <td class="numerique">
               @if (a.suiviStock) {
@@ -110,7 +110,7 @@
                   <br /><small class="resultat-negatif">sous le seuil ({{ a.seuilAlerte }})</small>
                 }
               } @else {
-                <small>non suivi</small>
+                <small>{{ a.recette ? 'selon sa recette' : 'non suivi' }}</small>
               }
             </td>
             @if (avecEnLigne) {
@@ -194,18 +194,30 @@
             }
           </select>
         </div>
+        @if (restaurant) {
+          <div class="champ">
+            <label for="usage">Usage</label>
+            <select id="usage" name="usage" [(ngModel)]="formulaire.ingredient">
+              <option [ngValue]="false">Vendu aux clients</option>
+              <option [ngValue]="true">Ingredient des recettes, jamais vendu</option>
+            </select>
+          </div>
+        }
         <div class="champ">
           <label for="ean">Code-barres</label>
           <input id="ean" name="ean" [(ngModel)]="formulaire.codeBarres" placeholder="Scannez le produit" />
         </div>
-        <div class="champ">
-          <label for="pv">Prix de vente (F) *</label>
-          <input id="pv" name="pv" type="number" min="0" step="any" [(ngModel)]="formulaire.prixVente" required />
-        </div>
+        @if (!formulaire.ingredient) {
+          <div class="champ">
+            <label for="pv">Prix de vente (F) *</label>
+            <input id="pv" name="pv" type="number" min="0" step="any" [(ngModel)]="formulaire.prixVente" required />
+          </div>
+        }
+        @if (recette.length === 0) {
         <div class="champ">
           <label for="pa">Cout d'achat (F)</label>
           <input id="pa" name="pa" type="number" min="0" step="any" [(ngModel)]="formulaire.prixAchat" />
-          @if (formulaire.prixVente != null && formulaire.prixAchat != null && formulaire.prixAchat > 0) {
+          @if (!formulaire.ingredient && formulaire.prixVente != null && formulaire.prixAchat != null && formulaire.prixAchat > 0) {
             @let marge = formulaire.prixVente - formulaire.prixAchat;
             <small class="marge-saisie" [class.perte]="marge < 0">
               @let ecart = marge < 0 ? -marge : marge;
@@ -214,7 +226,8 @@
             </small>
           }
         </div>
-        @if (avecEnLigne) {
+        }
+        @if (avecEnLigne && !formulaire.ingredient) {
           <!-- Point de vente avec Marketplace seulement : vendu au comptoir, ou aussi dans la boutique en ligne. -->
           <div class="champ">
             <label for="vente-en-ligne">Vente en ligne</label>
@@ -236,6 +249,7 @@
             }
           </select>
         </div>
+        @if (!formulaire.ingredient && recette.length === 0) {
         <div class="champ">
           <label for="suivi">Stock</label>
           <select id="suivi" name="suivi" [(ngModel)]="formulaire.suiviStock">
@@ -243,7 +257,8 @@
             <option [ngValue]="false">Ne pas suivre (service, prestation)</option>
           </select>
         </div>
-        @if (formulaire.suiviStock) {
+        }
+        @if ((formulaire.suiviStock || formulaire.ingredient) && recette.length === 0) {
           @if (e === 'nouveau') {
             <div class="champ">
               <label for="initial">Stock initial</label>
@@ -260,6 +275,53 @@
         <div style="margin-top: 0.75rem">
           <app-galerie-photos [(photos)]="photosEnLigne" />
         </div>
+      }
+      @if (restaurant && (!formulaire.ingredient || recette.length > 0)) {
+        <!-- Restaurant et bar : chaque plat vendu sort ses ingredients du stock. -->
+        <fieldset class="conditionnements recette">
+          <legend>Recette</legend>
+          <p class="aide">
+            Ce qu'il faut pour un plat vendu. Les ingredients sortent du stock a l'envoi en cuisine, et leur cout donne celui du plat.
+            Ex. : riz 0,25 kg ; whisky 4 cl.
+          </p>
+          @for (l of recette; track l) {
+            <div class="ligne-conditionnement">
+              <div class="champ">
+                <label>Ingredient</label>
+                <app-select-recherche [options]="optionsIngredients()" placeholder="Choisir l'ingredient..." [autoriserVide]="false"
+                                      [ngModelOptions]="{ standalone: true }" [(ngModel)]="l.ingredientId" />
+              </div>
+              <div class="champ">
+                <label [attr.for]="'rec-q-' + $index">Quantite</label>
+                <div class="quantite-unite">
+                  <input [id]="'rec-q-' + $index" [name]="'rec-q-' + $index" type="number" min="0" step="any" [(ngModel)]="l.quantite" />
+                  <span>{{ ingredientDe(l)?.unite }}</span>
+                </div>
+              </div>
+              <div class="champ">
+                <label>Cout</label>
+                <output>{{ coutLigne(l) | number: '1.0-1' }} F</output>
+              </div>
+              <button type="button" class="bouton secondaire retirer" (click)="retirerIngredient($index)"
+                      [attr.aria-label]="'Retirer ' + (ingredientDe(l)?.nom ?? 'cet ingredient')">✕</button>
+            </div>
+          }
+          <button type="button" class="bouton secondaire petit" (click)="ajouterIngredient()">+ Ajouter un ingredient</button>
+          @if (recette.length > 0) {
+            @let cout = coutRecette();
+            @let gain = (formulaire.prixVente ?? 0) - cout;
+            <p class="bilan-recette" [class.perte]="gain < 0">
+              Cout du plat : <strong>{{ cout | number: '1.0-0' }} F</strong>
+              @if (formulaire.prixVente) {
+                · {{ gain < 0 ? 'Perte' : 'Marge' }} : <strong>{{ (gain < 0 ? -gain : gain) | number: '1.0-0' }} F</strong>
+                ({{ (gain < 0 ? -gain : gain) / formulaire.prixVente * 100 | number: '1.0-1' }} % du prix de vente)
+              }
+            </p>
+            @if (ingredientsSansCout(); as noms) {
+              <p class="aide">Sans cout d'achat connu : {{ noms }}. Le cout reel du plat est plus eleve.</p>
+            }
+          }
+        </fieldset>
       }
       @if (conditionnementsActifs()) {
         <!-- Quincaillerie : autres unites de vente du produit (tonne, botte, carton). -->
@@ -299,7 +361,7 @@
           <button type="button" class="bouton secondaire petit" (click)="ajouterConditionnement()">+ Ajouter une unite</button>
         </fieldset>
       }
-      @if (e !== 'nouveau' && formulaire.suiviStock) {
+      @if (e !== 'nouveau' && formulaire.suiviStock && recette.length === 0) {
         <p style="color: var(--couleur-texte-doux); margin: 0.75rem 0 0">
           Le stock ({{ e.stockActuel }}) se modifie depuis l'ecran Stock, pour garder la trace de chaque mouvement.
         </p>

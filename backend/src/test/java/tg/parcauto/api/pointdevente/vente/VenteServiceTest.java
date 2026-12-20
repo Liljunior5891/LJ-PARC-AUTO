@@ -77,7 +77,8 @@ class VenteServiceTest {
                 mock(tg.parcauto.api.pointdevente.caisse.PerimetreCaisse.class),
                 mock(tg.parcauto.api.pointdevente.impression.ImpressionService.class),
                 prix, reglages,
-                mock(tg.parcauto.api.pointdevente.materiaux.DepotClientService.class));
+                mock(tg.parcauto.api.pointdevente.materiaux.DepotClientService.class),
+                mock(tg.parcauto.api.pointdevente.recette.RecettePlatService.class));
 
         article = new Article();
         article.setId(1L);

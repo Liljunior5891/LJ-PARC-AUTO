@@ -181,6 +181,24 @@ public class CommandeController {
         return service.transferer(id, transfert.tableId());
     }
 
+    @PostMapping("/{id}/tables/{tableId}")
+    @PreAuthorize(Autorisations.PDV_SALLE)
+    @Operation(summary = "Reunit une table libre a celle de la commande")
+    public RestaurationDto.CommandeDetail reunir(@PathVariable Long id, @PathVariable Long tableId) {
+        acces(id);
+        caisseOuverte();
+        return service.reunir(id, tableId);
+    }
+
+    @DeleteMapping("/{id}/tables/{tableId}")
+    @PreAuthorize(Autorisations.PDV_SALLE)
+    @Operation(summary = "Libere une table reunie")
+    public RestaurationDto.CommandeDetail separer(@PathVariable Long id, @PathVariable Long tableId) {
+        acces(id);
+        caisseOuverte();
+        return service.separer(id, tableId);
+    }
+
     @PostMapping("/{id}/addition")
     @PreAuthorize(Autorisations.PDV_CAISSE)
     @Operation(summary = "Imprime l'addition : la table attend de payer")

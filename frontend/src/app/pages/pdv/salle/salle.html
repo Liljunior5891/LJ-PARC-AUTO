@@ -3,8 +3,12 @@
     <h1>Plan de salle</h1>
     <p class="sous-titre">
       {{ compteurs().libres }} table(s) libre(s) · {{ compteurs().occupees }} occupee(s)
+      @if (compteurs().reservees > 0) { · {{ compteurs().reservees }} reservee(s) bientot }
       @if (compteurs().pretes > 0) {
         · <strong class="alerte-pret">{{ compteurs().pretes }} commande(s) a servir</strong>
+      }
+      @if (compteurs().retards > 0) {
+        · <strong class="alerte-retard">{{ compteurs().retards }} commande(s) en attente depuis plus de {{ plan()?.delaiAlerteMinutes }} min</strong>
       }
       @if (compteurs().demandes > 0) {
         · <strong class="alerte-demande">{{ compteurs().demandes }} table(s) a valider ou en appel</strong>
@@ -13,6 +17,9 @@
   </div>
 
   <div class="actions-entete">
+    @if (plan()?.salles?.length) {
+      <button class="bouton secondaire" type="button" (click)="reservationsOuvertes.set(true)">Reservations</button>
+    }
     <button class="bouton secondaire" type="button" [disabled]="salleFermee()" (click)="ouvrirComptoir()">+ Comptoir / a emporter</button>
   </div>
 </div>
@@ -61,26 +68,37 @@
         @if (salle(); as s) {
           <div class="plan" [style.aspect-ratio]="largeurPlan + ' / ' + hauteurPlan">
             @for (t of s.tables; track t.table.id) {
-              <button type="button" class="table {{ etat(t.commande) }} {{ t.table.forme.toLowerCase() }}"
+              <button type="button" class="table {{ etatTable(t) }} {{ t.table.forme.toLowerCase() }}"
                       [style.left.%]="t.table.posX / largeurPlan * 100"
                       [style.top.%]="t.table.posY / hauteurPlan * 100"
                       [style.width.%]="t.table.largeur / largeurPlan * 100"
                       [style.height.%]="t.table.hauteur / hauteurPlan * 100"
-                      [attr.aria-label]="'Table ' + t.table.nom + (t.commande ? ', occupee' : ', libre')"
+                      [attr.aria-label]="'Table ' + t.table.nom + (t.commande ? ', occupee' : t.reservation ? ', reservee a ' + (t.reservation.dateHeure | date: 'HH:mm') + ' par ' + t.reservation.nom : ', libre') + (t.commande && enRetard(t.commande) ? ', attend depuis ' + attente(t.commande) : '')"
                       (click)="toucher(t)">
+                <app-dessin-table [forme]="t.table.forme" [largeur]="t.table.largeur" [hauteur]="t.table.hauteur" [places]="t.table.places"
+                                  [occupees]="assis(t)" />
                 <strong class="nom">{{ t.table.nom }}</strong>
                 @if (t.commande; as c) {
-                  <span class="detail">{{ c.couverts ? c.couverts + ' pers. · ' : '' }}{{ duree(c) }}</span>
+                  @if (enRetard(c)) {
+                    <span class="detail retard">Attend {{ attente(c) }}</span>
+                  } @else {
+                    <span class="detail">{{ c.couverts ? c.couverts + ' pers. · ' : '' }}{{ duree(c) }}</span>
+                  }
                   @if (!c.id) {
                     <span class="montant">{{ c.serveurNom }}</span>
+                  } @else if (jointe(t)) {
+                    <span class="montant">{{ c.repere }}</span>
                   } @else if (etat(c) === 'demande') {
                     <span class="montant">{{ demande(c) }}</span>
                   } @else {
                     <span class="montant">{{ c.total | number: '1.0-0' }} F</span>
                   }
-                  @if (c.pretes > 0) {
+                  @if (c.pretes > 0 && !jointe(t)) {
                     <span class="pastille" aria-hidden="true">{{ c.pretes }}</span>
                   }
+                } @else if (t.reservation; as r) {
+                  <span class="detail">{{ r.dateHeure | date: 'HH:mm' }} · {{ r.couverts }} pers.</span>
+                  <span class="montant">{{ r.nom }}</span>
                 } @else {
                   <span class="detail">{{ t.table.places }} places</span>
                 }
@@ -91,14 +109,23 @@
           <!-- Sur telephone, le plan devient une grille de tables, plus facile a toucher. -->
           <div class="liste-tables" role="list">
             @for (t of s.tables; track t.table.id) {
-              <button type="button" role="listitem" class="tuile-table {{ etat(t.commande) }}" (click)="toucher(t)">
+              <button type="button" role="listitem" class="tuile-table {{ etatTable(t) }}" (click)="toucher(t)">
+                <app-dessin-table [forme]="t.table.forme" [largeur]="t.table.largeur" [hauteur]="t.table.hauteur" [places]="t.table.places"
+                                  [occupees]="assis(t)" />
                 <span class="nom">{{ t.table.nom }}</span>
                 @if (t.commande; as c) {
-                  <span class="ligne">{{ c.couverts ? c.couverts + ' pers. · ' : '' }}{{ duree(c) }}</span>
-                  <strong class="ligne">{{ !c.id ? c.serveurNom : etat(c) === 'demande' ? demande(c) : (c.total | number: '1.0-0') + ' F' }}</strong>
-                  @if (c.pretes > 0) {
+                  @if (enRetard(c)) {
+                    <span class="ligne retard">Attend {{ attente(c) }}</span>
+                  } @else {
+                    <span class="ligne">{{ c.couverts ? c.couverts + ' pers. · ' : '' }}{{ duree(c) }}</span>
+                  }
+                  <strong class="ligne">{{ !c.id ? c.serveurNom : jointe(t) ? c.repere : etat(c) === 'demande' ? demande(c) : (c.total | number: '1.0-0') + ' F' }}</strong>
+                  @if (c.pretes > 0 && !jointe(t)) {
                     <span class="pastille-liste">{{ c.pretes }} pret(s)</span>
                   }
+                } @else if (t.reservation; as r) {
+                  <span class="ligne">{{ r.dateHeure | date: 'HH:mm' }} · {{ r.couverts }} pers.</span>
+                  <strong class="ligne">{{ r.nom }}</strong>
                 } @else {
                   <span class="ligne">Libre · {{ t.table.places }} pl.</span>
                 }
@@ -109,6 +136,7 @@
 
         <ul class="legende" aria-label="Legende">
           <li><span class="temoin libre"></span>Libre</li>
+          <li><span class="temoin reservee"></span>Reservee</li>
           <li><span class="temoin occupee"></span>Occupee</li>
           <li><span class="temoin a-envoyer"></span>Articles a envoyer</li>
           <li><span class="temoin prete"></span>Pret a servir</li>
@@ -127,6 +155,7 @@
             </span>
             <span class="droite">
               <strong>{{ c.total | number: '1.0-0' }} F</strong>
+              @if (enRetard(c)) { <small class="retard">Attend {{ attente(c) }}</small> }
               @if (c.pretes > 0) { <small class="alerte-pret">{{ c.pretes }} pret(s)</small> }
             </span>
           </a>
@@ -145,6 +174,14 @@
               [sousTitre]="o.table ? o.table.table.places + ' places' : 'Sur place au comptoir ou a emporter'"
               largeur="440px" [erreur]="erreur()" (ferme)="ouverture.set(null)">
     <form (ngSubmit)="confirmerOuverture()">
+      @if (o.reservation; as r) {
+        <label class="client-attendu">
+          <input type="checkbox" name="clientAttendu" [(ngModel)]="clientAttendu" />
+          <span>C'est <strong>{{ r.nom }}</strong>, attendu(e) a {{ r.dateHeure | date: 'HH:mm' }} ({{ r.couverts }} pers.)
+            @if (r.note) { <small>{{ r.note }}</small> }</span>
+        </label>
+        @if (!clientAttendu) { <p class="aide-reservation">La table reste reservee pour {{ r.nom }} : pensez a la liberer a temps.</p> }
+      }
       @if (o.table) {
         <div class="champ">
           <label for="couverts">Nombre de personnes</label>
@@ -171,4 +208,8 @@
       </div>
     </form>
   </app-modale>
+}
+
+@if (reservationsOuvertes() && plan()) {
+  <app-reservations-pdv [plan]="plan()!" (ferme)="reservationsOuvertes.set(false)" (arrivee)="arrivee($event)" (change)="charger()" />
 }

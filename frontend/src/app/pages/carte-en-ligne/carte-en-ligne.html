@@ -74,9 +74,10 @@
             <div class="infos">
               <h2>{{ a.nom }}</h2>
               <strong>{{ a.prix | number: '1.0-0' }} F</strong>
+              @if (q > 0 && optionsDe(a.id).length) { <small>{{ q }} dans le panier</small> }
             </div>
             @if (c.commandeOuverte && a.disponible) {
-              @if (q > 0) {
+              @if (q > 0 && !optionsDe(a.id).length) {
                 <div class="compteur">
                   <button type="button" aria-label="Retirer un" (click)="changer(a.id, -1)">−</button>
                   <span>{{ q }}</span>
@@ -144,6 +145,28 @@
       </button>
     }
 
+    @if (composition(); as a) {
+      <div class="voile" (click)="composition.set(null)"></div>
+      <section class="feuille" role="dialog" aria-modal="true" [attr.aria-label]="'Options de ' + a.nom">
+        <header>
+          <h2>{{ a.nom }}</h2>
+          <button type="button" aria-label="Fermer" (click)="composition.set(null)">×</button>
+        </header>
+        @for (g of optionsDe(a.id); track g.id) {
+          <div class="groupe-options" role="group" [attr.aria-label]="g.nom">
+            <strong>{{ g.nom }}</strong>
+            @for (o of g.choix; track o.libelle) {
+              <button type="button" class="puce" [class.actif]="estChoisie(g, o.libelle)" [attr.aria-pressed]="estChoisie(g, o.libelle)"
+                      (click)="basculerOption(g, o)">{{ o.libelle }}{{ o.prix ? ' + ' + (o.prix | number: '1.0-0') + ' F' : '' }}</button>
+            }
+          </div>
+        }
+        <button type="button" class="bouton-vert large" (click)="ajouterCompose(a)">
+          Ajouter · {{ prix({ articleId: a.id, options: options() }) | number: '1.0-0' }} F
+        </button>
+      </section>
+    }
+
     @if (panierOuvert()) {
       <div class="voile" (click)="panierOuvert.set(false)"></div>
       <section class="feuille" role="dialog" aria-modal="true" aria-label="Mon panier">
@@ -152,16 +175,16 @@
           <button type="button" aria-label="Fermer" (click)="panierOuvert.set(false)">×</button>
         </header>
         <ul class="panier">
-          @for (l of panier(); track l.articleId) {
+          @for (l of panier(); track cleLigne(l.articleId, l.options)) {
             <li>
               <div class="ligne">
-                <span class="libelle">{{ article(l.articleId)?.nom }}</span>
+                <span class="libelle">{{ article(l.articleId)?.nom }} @if (l.options?.length) { <small>{{ nomsOptions(l) }}</small> }</span>
                 <div class="compteur petit">
-                  <button type="button" aria-label="Retirer un" (click)="changer(l.articleId, -1)">−</button>
+                  <button type="button" aria-label="Retirer un" (click)="changer(l.articleId, -1, l.options)">−</button>
                   <span>{{ l.quantite }}</span>
-                  <button type="button" aria-label="Ajouter un" (click)="changer(l.articleId, 1)">+</button>
+                  <button type="button" aria-label="Ajouter un" (click)="changer(l.articleId, 1, l.options)">+</button>
                 </div>
-                <strong>{{ (article(l.articleId)?.prix ?? 0) * l.quantite | number: '1.0-0' }} F</strong>
+                <strong>{{ prix(l) * l.quantite | number: '1.0-0' }} F</strong>
               </div>
               <input class="consigne" type="text" maxlength="120" placeholder="Une precision ? (ex. sans piment)"
                      [ngModel]="l.note" (ngModelChange)="changerNote(l, $event)" [attr.aria-label]="'Precision pour ' + article(l.articleId)?.nom" />

@@ -71,7 +71,7 @@ public class OffreService {
         Set<Long> camionsPublies = offres.stream().map(Offre::getCamionId).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         List<MarketplaceDto.SourceArticle> articles = !pdv ? List.of() : articleRepository.findAll().stream()
-                .filter(Article::isActif)
+                .filter(a -> a.isActif() && !a.isIngredient())
                 .sorted(Comparator.comparing(a -> a.getNom().toLowerCase()))
                 .map(a -> new MarketplaceDto.SourceArticle(a.getId(), a.getCode(), a.getNom(),
                         a.getCategorie() == null ? null : a.getCategorie().getNom(), a.getPrixVente(), a.getImage(),
@@ -110,7 +110,7 @@ public class OffreService {
             }
         });
         List<Offre> creees = articleRepository.findAllById(articleIds).stream()
-                .filter(a -> a.isActif() && !dejaPublies.contains(a.getId()))
+                .filter(a -> a.isActif() && !a.isIngredient() && !dejaPublies.contains(a.getId()))
                 .map(a -> {
                     Offre offre = new Offre();
                     offre.setType(Offre.Type.ARTICLE);
@@ -427,7 +427,7 @@ public class OffreService {
         return switch (o.getType()) {
             case ARTICLE -> {
                 Article a = s.article(o);
-                yield a != null && a.isActif() && (!a.isSuiviStock() || lieux.disponibleEnLigne(a).signum() > 0);
+                yield a != null && a.isActif() && !a.isIngredient() && (!a.isSuiviStock() || lieux.disponibleEnLigne(a).signum() > 0);
             }
             case VEHICULE -> {
                 Camion c = s.camion(o);
@@ -473,7 +473,7 @@ public class OffreService {
         /** Une offre dont l'article ou le vehicule a disparu n'est plus montree. */
         boolean existe(Offre o) {
             return switch (o.getType()) {
-                case ARTICLE -> article(o) != null && article(o).isActif();
+                case ARTICLE -> article(o) != null && article(o).isActif() && !article(o).isIngredient();
                 case VEHICULE -> camion(o) != null && camion(o).isActif();
                 case LIBRE -> true;
             };

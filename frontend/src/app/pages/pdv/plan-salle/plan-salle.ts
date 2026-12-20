@@ -5,6 +5,7 @@ import {
   FormeTable,
   HAUTEUR_PLAN,
   LARGEUR_PLAN,
+  ReglagesRestauration,
   Salle,
   TableRequete,
   TableRestaurant
@@ -12,6 +13,7 @@ import {
 import { RestaurationService } from '../../../core/services/restauration.service';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { DessinTable } from '../salle/dessin-table';
 
 /** Gabarits proposes a l'ajout d'une table, en unites du plan. */
 const GABARITS: Record<FormeTable, { largeur: number; hauteur: number; places: number; libelle: string }> = {
@@ -37,7 +39,7 @@ interface Glisse {
  */
 @Component({
   selector: 'app-plan-salle-pdv',
-  imports: [SaisieNombre, FormsModule, RouterLink, Modale],
+  imports: [DessinTable, SaisieNombre, FormsModule, RouterLink, Modale],
   templateUrl: './plan-salle.html',
   styleUrls: ['../salle/salle.scss', './plan-salle.scss']
 })
@@ -74,8 +76,16 @@ export class PlanSallePdv implements OnInit {
     this.tables().filter((t) => t.actif && t.salleId === this.salle()?.id)
   );
 
+  /** Reglages du restaurant : seul le delai d'alerte se modifie ici. */
+  readonly reglages = signal<ReglagesRestauration | null>(null);
+  delai: number | null = null;
+
   ngOnInit(): void {
     this.charger();
+    this.service.reglages().subscribe((r) => {
+      this.reglages.set(r);
+      this.delai = r.delaiAlerteMinutes ?? 0;
+    });
   }
 
   // ------------------------------------------------------------ salles
@@ -107,6 +117,19 @@ export class PlanSallePdv implements OnInit {
         this.charger();
       },
       error: (e) => this.erreur.set(this.message(e, 'Enregistrement impossible.'))
+    });
+  }
+
+  enregistrerDelai(): void {
+    this.information.set(null);
+    this.service.modifierReglages({ ...this.reglages()!, delaiAlerteMinutes: this.delai ?? 0 }).subscribe({
+      next: (r) => {
+        this.reglages.set(r);
+        this.delai = r.delaiAlerteMinutes ?? 0;
+        this.erreur.set(null);
+        this.information.set('Delai enregistre.');
+      },
+      error: (e) => this.erreur.set(this.message(e, 'Enregistrement du delai impossible.'))
     });
   }
 

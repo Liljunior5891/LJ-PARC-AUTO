@@ -69,6 +69,14 @@ public class Article extends BaseEntity {
     @Column(nullable = false)
     private boolean actif = true;
 
+    /** Achete et stocke pour les recettes, jamais vendu : absent de la caisse et des cartes en ligne. */
+    @Column(nullable = false)
+    private boolean ingredient;
+
+    /** Plat qui a une recette : son stock et son cout sont ceux de ses ingredients. */
+    @org.hibernate.annotations.Formula("(exists (select 1 from pdv_ingredient_plat ip where ip.plat_id = id))")
+    private boolean recette;
+
     /** Photo reduite par le navigateur, en data URL (image/jpeg, image/png ou image/webp). */
     @Column(columnDefinition = "text")
     private String image;

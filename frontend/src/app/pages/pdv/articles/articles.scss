@@ -158,6 +158,47 @@
   }
 }
 
+.recette {
+  .ligne-conditionnement {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+  }
+
+  .quantite-unite {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    span {
+      flex: none;
+      color: var(--couleur-texte-doux);
+    }
+  }
+
+  output {
+    display: block;
+    line-height: 38px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bilan-recette {
+    margin: 0;
+
+    &.perte {
+      color: var(--couleur-danger);
+    }
+  }
+}
+
+.etiquette-ingredient {
+  margin-right: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+  color: var(--couleur-texte-doux);
+  font-size: 0.75rem;
+}
+
 @media (max-width: 640px) {
   .ligne-stock {
     grid-auto-flow: row;

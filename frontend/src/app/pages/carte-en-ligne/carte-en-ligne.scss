@@ -372,6 +372,23 @@
   }
 }
 
+.plat .infos small,
+.panier .libelle small {
+  display: block;
+  color: var(--doux);
+}
+
+.groupe-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+
+  strong {
+    flex-basis: 100%;
+  }
+}
+
 .panier {
   margin: 12px 0;
   padding: 0;

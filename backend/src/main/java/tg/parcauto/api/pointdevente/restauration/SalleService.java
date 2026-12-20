@@ -6,10 +6,12 @@ import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.ResourceNotFoundException;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Salles et tables du restaurant, et plan de service avec l'occupation des tables. */
@@ -21,6 +23,8 @@ public class SalleService {
     private final SalleRepository salleRepository;
     private final TableRestaurantRepository tableRepository;
     private final CommandeRepository commandeRepository;
+    private final ReglageService reglageService;
+    private final ReservationRepository reservations;
 
     // ------------------------------------------------------------ salles
 
@@ -73,6 +77,9 @@ public class SalleService {
         if (Boolean.FALSE.equals(r.actif()) && table.isActif() && occupee(id)) {
             throw new BusinessException("La table " + table.getNom() + " a une commande en cours");
         }
+        if (Boolean.FALSE.equals(r.actif()) && table.isActif()) {
+            exigerSansReservation(table);
+        }
         appliquer(table, r);
         return RestaurationDto.TableReponse.de(table);
     }
@@ -93,7 +100,14 @@ public class SalleService {
         if (occupee(id)) {
             throw new BusinessException("La table " + table.getNom() + " a une commande en cours");
         }
+        exigerSansReservation(table);
         table.setActif(false);
+    }
+
+    private void exigerSansReservation(TableRestaurant table) {
+        if (reservations.existsByTableIdAndStatutAndDateHeureAfter(table.getId(), Reservation.Statut.PREVUE, Instant.now())) {
+            throw new BusinessException("La table " + table.getNom() + " a des reservations a venir : deplacez-les d'abord");
+        }
     }
 
     // -------------------------------------------------------------- plan
@@ -109,9 +123,18 @@ public class SalleService {
         java.util.function.Predicate<Commande> sienne = c -> !serveurSeul
                 || c.getServeurId() == null || c.getServeurId().equals(utilisateur.getId());
         List<Commande> ouvertes = commandeRepository.ouvertes();
-        Map<Long, Commande> parTable = ouvertes.stream()
-                .filter(c -> c.getTable() != null)
-                .collect(Collectors.toMap(c -> c.getTable().getId(), Function.identity()));
+        Map<Long, Commande> parTable = new HashMap<>();
+        ouvertes.stream().filter(c -> c.getTable() != null).forEach(c -> {
+            parTable.put(c.getTable().getId(), c);
+            c.getTablesReunies().forEach(t -> parTable.put(t.getId(), c));
+        });
+        Instant maintenant = Instant.now();
+        Map<Long, ReservationService.Reponse> attendues = new HashMap<>();
+        reservations.entre(maintenant.minus(ReservationService.APRES), maintenant.plus(ReservationService.AVANT)).stream()
+                .filter(r -> r.getStatut() == Reservation.Statut.PREVUE)
+                // La plus proche de maintenant : un client jamais venu ne cache pas le suivant.
+                .sorted(Comparator.comparing((Reservation r) -> Duration.between(r.getDateHeure(), maintenant).abs()))
+                .forEach(r -> attendues.putIfAbsent(r.getTable().getId(), ReservationService.Reponse.de(r)));
         Map<Long, List<TableRestaurant>> tablesParSalle = tableRepository.toutes().stream()
                 .filter(TableRestaurant::isActif)
                 .collect(Collectors.groupingBy(t -> t.getSalle().getId()));
@@ -127,7 +150,8 @@ public class SalleService {
                                         !parTable.containsKey(t.getId()) ? null
                                                 : sienne.test(parTable.get(t.getId()))
                                                 ? RestaurationDto.CommandeResume.de(parTable.get(t.getId()))
-                                                : RestaurationDto.CommandeResume.masquee(parTable.get(t.getId()))))
+                                                : RestaurationDto.CommandeResume.masquee(parTable.get(t.getId())),
+                                        attendues.get(t.getId())))
                                 .toList()))
                 .toList();
         List<RestaurationDto.CommandeResume> sansTable = ouvertes.stream()
@@ -135,7 +159,7 @@ public class SalleService {
                 .filter(sienne)
                 .map(RestaurationDto.CommandeResume::de)
                 .toList();
-        return new RestaurationDto.Plan(salles, sansTable);
+        return new RestaurationDto.Plan(salles, sansTable, reglageService.courant().getDelaiAlerteMinutes());
     }
 
     // ----------------------------------------------------------- interne
@@ -154,7 +178,7 @@ public class SalleService {
     };
 
     private boolean occupee(Long tableId) {
-        return commandeRepository.existsByTableIdAndStatut(tableId, Commande.Statut.OUVERTE);
+        return commandeRepository.occupee(tableId);
     }
 
     private void appliquer(Salle s, RestaurationDto.SalleRequete r) {

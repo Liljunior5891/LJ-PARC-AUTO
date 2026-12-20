@@ -49,7 +49,16 @@ public final class CatalogueDto {
             Boolean actif,
             /** Photo en data URL ; nulle ou vide, l'article n'a pas de photo. */
             @Size(max = PHOTO_MAX) @Pattern(regexp = "^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$",
-                    message = "photo au format JPEG, PNG ou WebP") String image) {
+                    message = "photo au format JPEG, PNG ou WebP") String image,
+            /** Ingredient de recette, jamais vendu ; nul : inchange. */
+            Boolean ingredient) {
+
+        public ArticleRequete(String code, String codeBarres, String nom, Long categorieId, BigDecimal prixVente,
+                              BigDecimal prixAchat, String unite, Boolean suiviStock, BigDecimal stockInitial,
+                              BigDecimal seuilAlerte, Boolean actif, String image) {
+            this(code, codeBarres, nom, categorieId, prixVente, prixAchat, unite, suiviStock, stockInitial,
+                    seuilAlerte, actif, image, null);
+        }
     }
 
     public record ArticleReponse(
@@ -72,7 +81,10 @@ public final class CatalogueDto {
             String categorieIcone,
             /** Vendu mais pas encore remis au client ; le disponible en est deduit. */
             BigDecimal stockReserve,
-            BigDecimal stockDisponible) {
+            BigDecimal stockDisponible,
+            boolean ingredient,
+            /** Plat dont le stock et le cout viennent de sa recette. */
+            boolean recette) {
 
         public static ArticleReponse de(Article a) {
             return de(a, gestionnaire());
@@ -94,7 +106,8 @@ public final class CatalogueDto {
                     // Prix d'achat (donc la marge) : reserve au gerant et a l'administrateur.
                     a.getPrixVente(), avecPrixAchat ? a.getPrixAchat() : null, a.getUnite(), a.isSuiviStock(),
                     a.getStockActuel(), a.getSeuilAlerte(), a.stockBas(), a.isActif(),
-                    a.getImage(), c == null ? null : c.getIcone(), a.getStockReserve(), a.stockDisponible());
+                    a.getImage(), c == null ? null : c.getIcone(), a.getStockReserve(), a.stockDisponible(),
+                    a.isIngredient(), a.isRecette());
         }
     }
 

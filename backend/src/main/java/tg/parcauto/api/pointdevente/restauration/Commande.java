@@ -45,6 +45,13 @@ public class Commande extends BaseEntity {
     @JoinColumn(name = "table_id")
     private TableRestaurant table;
 
+    /** Tables jointes pour un groupe : meme commande, meme addition. Liberees a la cloture. */
+    @OneToMany
+    @JoinColumn(name = "commande_reunie_id")
+    @OrderBy("nom")
+    @org.hibernate.annotations.BatchSize(size = 50)
+    private java.util.Set<TableRestaurant> tablesReunies = new java.util.LinkedHashSet<>();
+
     /** Repere d'une commande sans table (nom du client, a emporter). */
     @Column(length = 80)
     private String libelle;
@@ -112,10 +119,21 @@ public class Commande extends BaseEntity {
         return statut == Statut.OUVERTE;
     }
 
-    /** Nom affiche : la table, a defaut le libelle ou le numero. */
+    /** Vrai si la commande est servie a cette table, seule ou reunie. */
+    public boolean occupe(Long tableId) {
+        return table != null && (table.getId().equals(tableId)
+                || tablesReunies.stream().anyMatch(t -> t.getId().equals(tableId)));
+    }
+
+    /** Nom affiche : la table et celles qui lui sont reunies (« T1 + T2 »), a defaut le libelle ou le numero. */
     public String repere() {
         if (table != null) {
-            return table.getNom();
+            if (tablesReunies.isEmpty()) {
+                return table.getNom();
+            }
+            String noms = table.getNom() + " + "
+                    + String.join(" + ", tablesReunies.stream().map(TableRestaurant::getNom).toList());
+            return noms.length() > 60 ? noms.substring(0, 57) + "..." : noms;
         }
         return libelle != null ? libelle : numero;
     }

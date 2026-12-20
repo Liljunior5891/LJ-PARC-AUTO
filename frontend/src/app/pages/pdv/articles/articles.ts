@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { Page } from '../../../core/models/models';
 import { BilanImport } from '../../../core/models/rapport';
 import {
@@ -33,6 +34,12 @@ interface LigneUniteVente {
   prixVente: number | null;
   codeBarres: string;
 }
+
+/** Ingredient d'une recette en cours de saisie. */
+interface LigneRecetteSaisie {
+  ingredientId: number | null;
+  quantite: number | null;
+}
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
 
@@ -51,11 +58,13 @@ interface FormulaireArticle {
   image: string | null;
   /** Point de vente avec Marketplace : vendu aussi dans la boutique en ligne. */
   venteEnLigne: boolean;
+  /** Restaurant : achete pour les recettes, jamais vendu. */
+  ingredient: boolean;
 }
 
 const VIDE: FormulaireArticle = {
   code: '', codeBarres: '', nom: '', categorieId: null, prixVente: null, prixAchat: null,
-  unite: '', suiviStock: true, stockInitial: null, seuilAlerte: null, image: null, venteEnLigne: false
+  unite: '', suiviStock: true, stockInitial: null, seuilAlerte: null, image: null, venteEnLigne: false, ingredient: false
 };
 
 /**
@@ -108,6 +117,13 @@ export class ArticlesPdv implements OnInit {
   readonly conditionnementsActifs = signal(false);
   conditionnements: LigneUniteVente[] = [];
   private conditionnementsInitiaux = '[]';
+
+  // Restaurant et bar : recette du plat, dont le cout est celui des ingredients.
+  readonly restaurant = inject(AuthService).estRestauration();
+  recette: LigneRecetteSaisie[] = [];
+  private recetteInitiale = '[]';
+  readonly ingredients = signal<ArticlePdv[]>([]);
+  readonly optionsIngredients = signal<OptionSelect[]>([]);
 
   /** Valeur de la liste qui ouvre la saisie libre du nom de l'unite. */
   readonly AUTRE_UNITE = '__autre__';
@@ -170,6 +186,77 @@ export class ArticlesPdv implements OnInit {
       }));
     this.materiauxService.enregistrerConditionnements(articleId, liste).subscribe({
       error: (e) => this.erreur.set(this.message(e, 'Article enregistre, mais ses autres unites de vente n\'ont pas pu l\'etre.'))
+    });
+  }
+
+  ajouterIngredient(): void {
+    this.recette = [...this.recette, { ingredientId: null, quantite: null }];
+  }
+
+  retirerIngredient(index: number): void {
+    this.recette = this.recette.filter((_, i) => i !== index);
+  }
+
+  ingredientDe(ligne: LigneRecetteSaisie): ArticlePdv | undefined {
+    return this.ingredients().find((a) => a.id === ligne.ingredientId);
+  }
+
+  coutLigne(ligne: LigneRecetteSaisie): number {
+    return (ligne.quantite ?? 0) * (this.ingredientDe(ligne)?.prixAchat ?? 0);
+  }
+
+  coutRecette(): number {
+    return this.recette.reduce((s, l) => s + this.coutLigne(l), 0);
+  }
+
+  /** Ingredients choisis sans cout d'achat connu : le cout du plat est alors sous-estime. */
+  ingredientsSansCout(): string {
+    return this.recette.map((l) => this.ingredientDe(l)).filter((a) => a && !a.prixAchat).map((a) => a!.nom).join(', ');
+  }
+
+  private lectureRecette?: Subscription;
+
+  /** Produits suivis en stock et sans recette : ingredients, mais aussi une boisson vendue seule et en cocktail. */
+  private preparerRecette(article?: ArticlePdv): void {
+    // Une reponse en retard remplirait la fiche d'un autre article.
+    this.lectureRecette?.unsubscribe();
+    this.lectureRecette = new Subscription();
+    this.recette = [];
+    this.recetteInitiale = '[]';
+    if (!this.restaurant) {
+      return;
+    }
+    this.lectureRecette.add(this.service.articles({ actif: true, size: 1000 }).subscribe({
+      next: (p) => {
+        const choix = p.content.filter((a) => a.suiviStock && !a.recette && a.id !== article?.id);
+        this.ingredients.set(choix);
+        this.optionsIngredients.set(choix.map((a) => ({
+          valeur: a.id, libelle: a.nom, detail: a.unite ? `compte en ${a.unite}` : undefined
+        })));
+      }
+    }));
+    if (article?.recette) {
+      this.lectureRecette.add(this.service.recette(article.id).subscribe({
+        next: (lignes) => {
+          this.recette = lignes.map((l) => ({ ingredientId: l.ingredientId, quantite: l.quantite }));
+          this.recetteInitiale = JSON.stringify(this.recette);
+        },
+        error: (e) => this.erreurFormulaire.set(this.message(e, 'Chargement de la recette impossible.'))
+      }));
+    }
+  }
+
+  private sauverRecette(articleId: number): void {
+    if (JSON.stringify(this.recette) === this.recetteInitiale) {
+      return;
+    }
+    const lignes = this.recette.map((l) => ({ ingredientId: l.ingredientId!, quantite: Number(l.quantite) }));
+    this.service.enregistrerRecette(articleId, lignes).subscribe({
+      next: () => this.charger(),
+      error: (e) => {
+        this.succes.set(null);
+        this.erreur.set('Article enregistre, mais pas sa recette : ' + this.message(e, 'reessayez.'));
+      }
     });
   }
 
@@ -244,7 +331,8 @@ export class ArticlesPdv implements OnInit {
           stockInitial: null,
           seuilAlerte: article.seuilAlerte ?? null,
           image: article.image ?? null,
-          venteEnLigne: !!this.enLigne().get(article.id)
+          venteEnLigne: !!this.enLigne().get(article.id),
+          ingredient: !!article.ingredient
         }
       : { ...VIDE };
     this.preparerUnites();
@@ -252,6 +340,7 @@ export class ArticlesPdv implements OnInit {
     this.photosInitiales = '[]';
     this.conditionnements = [];
     this.conditionnementsInitiaux = '[]';
+    this.preparerRecette(article);
     if (article && this.conditionnementsActifs()) {
       this.materiauxService.conditionnementsDuProduit(article.id).subscribe({
         next: (liste) => {
@@ -284,24 +373,39 @@ export class ArticlesPdv implements OnInit {
 
   enregistrer(): void {
     const f = this.formulaire;
+    if (f.ingredient) {
+      // Jamais vendu : pas de prix a saisir.
+      f.prixVente ??= 0;
+    }
     if (!f.nom.trim() || f.prixVente === null || f.prixVente < 0) {
       this.erreurFormulaire.set('Le nom et un prix de vente positif sont obligatoires.');
       return;
     }
+    // Une ligne ajoutee puis laissee vide ne compte pas ; a moitie remplie, elle fausserait le cout.
+    this.recette = this.recette.filter((l) => l.ingredientId !== null || l.quantite !== null);
+    if (this.recette.some((l) => l.ingredientId === null || !((l.quantite ?? 0) > 0))) {
+      this.erreurFormulaire.set('Recette : choisissez chaque ingredient et indiquez sa quantite.');
+      return;
+    }
+    const avecRecette = this.recette.length > 0;
+    // Recette changee : le serveur ecrit le cout du plat avec elle, seulement s'il l'accepte.
+    const recetteInchangee = JSON.stringify(this.recette) === this.recetteInitiale;
+    const edite = this.edition();
+    const suiviStock = avecRecette && edite === 'nouveau' ? false : f.suiviStock || f.ingredient;
     const requete: ArticleRequete = {
       code: f.code.trim() || undefined,
       codeBarres: normaliserCodeBarres(f.codeBarres) || undefined,
       nom: f.nom.trim(),
       categorieId: f.categorieId,
       prixVente: f.prixVente,
-      prixAchat: f.prixAchat,
+      prixAchat: avecRecette && recetteInchangee ? Math.round(this.coutRecette() * 100) / 100 : f.prixAchat,
       unite: f.unite.trim() || undefined,
-      suiviStock: f.suiviStock,
-      stockInitial: f.suiviStock ? f.stockInitial : null,
-      seuilAlerte: f.suiviStock ? f.seuilAlerte : null,
-      image: f.image
+      suiviStock,
+      stockInitial: suiviStock ? f.stockInitial : null,
+      seuilAlerte: suiviStock ? f.seuilAlerte : null,
+      image: f.image,
+      ingredient: f.ingredient
     };
-    const edite = this.edition();
     const appel = edite && edite !== 'nouveau'
       ? this.service.modifierArticle(edite.id, requete)
       : this.service.creerArticle(requete);
@@ -310,6 +414,7 @@ export class ArticlesPdv implements OnInit {
         this.edition.set(null);
         this.succes.set(`Article ${article.nom} enregistre (${article.code}).`);
         this.sauverConditionnements(article.id);
+        this.sauverRecette(article.id);
         // Vente en ligne choisie dans la fiche : publiee ou retiree de la boutique si elle a change.
         // Les autres photos suivent la vente en ligne : envoyees seulement si elles ont change.
         const photos = JSON.stringify(this.photosEnLigne()) !== this.photosInitiales ? this.photosEnLigne() : undefined;

@@ -1,0 +1,89 @@
+/* Options des plats : reprend les listes a cocher des caisses (caisses.scss). */
+
+.groupes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  small,
+  .aide {
+    color: var(--couleur-texte-doux);
+  }
+
+  .aide {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+  }
+}
+
+.actions-groupe {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: auto;
+}
+
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.choix {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.ligne-choix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 36px;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+
+  &.titres {
+    color: var(--couleur-texte-doux);
+    font-size: 0.85rem;
+  }
+
+  .retirer {
+    height: 36px;
+    border: none;
+    background: none;
+    color: var(--couleur-danger);
+    font-size: 1.3rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  }
+}

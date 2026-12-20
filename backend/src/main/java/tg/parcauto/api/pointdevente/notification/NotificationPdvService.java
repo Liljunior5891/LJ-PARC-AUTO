@@ -78,6 +78,7 @@ public class NotificationPdvService {
     private final tg.parcauto.api.pointdevente.vente.VenteRepository ventes;
     private final tg.parcauto.api.pointdevente.materiaux.RetourClientService retoursClients;
     private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
+    private final tg.parcauto.api.pointdevente.recette.ConsommationIngredientRepository consommations;
 
     public List<Evenement> pour(UtilisateurPrincipal u) {
         List<Evenement> evenements = new ArrayList<>();
@@ -109,6 +110,7 @@ public class NotificationPdvService {
         versementsAssocies(u, evenements);
         if (aRole(u, Role.ADMIN, Role.GERANT)) {
             horsLigne(evenements);
+            ingredientsManquants(evenements);
             // Produits finances : retraits et departs de financeurs a valider (administrateur).
             if (aRole(u, Role.ADMIN)) {
                 comptesSpeciaux.demandesEnAttente().forEach(r -> evenements.add(new Evenement(
@@ -151,6 +153,18 @@ public class NotificationPdvService {
         }
         evenements.sort(Comparator.comparing(Evenement::date, Comparator.nullsLast(Comparator.reverseOrder())));
         return evenements;
+    }
+
+    /** Plats vendus alors qu'un ingredient manquait en stock : un rappel par ingredient et par jour. */
+    private void ingredientsManquants(List<Evenement> sortie) {
+        for (Object[] m : consommations.manques(Instant.now().minus(1, ChronoUnit.DAYS))) {
+            Instant derniere = (Instant) m[4];
+            sortie.add(new Evenement("ingredient-manquant-" + m[0] + "-" + derniere.truncatedTo(ChronoUnit.DAYS).getEpochSecond(),
+                    Type.RETRAIT, "Ingredient vendu sans etre en stock",
+                    m[1] + " : il manquait " + ((BigDecimal) m[3]).stripTrailingZeros().toPlainString() + " "
+                            + (m[2] == null ? "unite(s)" : m[2]) + ". Saisissez la reception ou faites l'inventaire",
+                    "/pdv/stock?commander=" + m[0], derniere));
+        }
     }
 
     /** Ventes faites sans connexion : conflits a traiter, stock manquant ou prix different a regulariser. */

@@ -93,6 +93,7 @@ public class RapportPdvService {
     private final tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository avanceFournisseurRepository;
 
     private final tg.parcauto.api.pointdevente.vente.MargeVentes marges;
+    private final tg.parcauto.api.pointdevente.recette.ConsommationIngredientRepository consommations;
 
     public record Catalogue(String type, String libelle, String famille, boolean periode, boolean parArticle,
                             boolean parEcran, boolean parFournisseur) {
@@ -167,6 +168,10 @@ public class RapportPdvService {
                 exigerRestauration();
                 yield bonsEcran(ecran(ecran), debut, fin, periode);
             }
+            case INGREDIENTS -> {
+                exigerRestauration();
+                yield ingredients(debut, fin, periode);
+            }
             case PREPARATION_PRODUITS -> {
                 exigerRestauration();
                 yield produitsEcran(ecran(ecran), debut, fin, periode);
@@ -215,6 +220,61 @@ public class RapportPdvService {
                 .indicateur("Commandes encaissees", validees, NOMBRE)
                 .indicateur("Panier moyen", validees == 0 ? BigDecimal.ZERO : ca.divide(BigDecimal.valueOf(validees), 0, RoundingMode.HALF_UP), MONTANT)
                 .indicateur("Commandes annulees", annulees, NOMBRE)
+                .construire();
+    }
+
+    /**
+     * Ce que les plats vendus ont pris a chaque ingredient, face aux pertes
+     * saisies (plats annules compris) et aux ecarts trouves a l'inventaire.
+     */
+    private Rapport ingredients(Instant debut, Instant fin, String periode) {
+        Rapport.Constructeur r = new Rapport.Constructeur("INGREDIENTS", "Consommation des ingredients", periode)
+                .colonne("ingredient", "Ingredient", TEXTE)
+                .colonne("unite", "Unite", TEXTE)
+                .colonne("utilise", "Dans les plats vendus", NOMBRE)
+                .colonne("cout", "Cout", MONTANT)
+                .colonne("manque", "Dont absent du stock", NOMBRE)
+                .colonne("pertes", "Pertes et plats annules", NOMBRE)
+                .colonne("coutPertes", "Cout des pertes", MONTANT)
+                .colonne("ecart", "Ecart d'inventaire", NOMBRE)
+                .colonne("coutEcart", "Valeur de l'ecart", MONTANT)
+                .colonne("stock", "Stock actuel", NOMBRE);
+        Map<Long, Object[]> utilises = consommations.parIngredient(debut, fin).stream()
+                .collect(Collectors.toMap(l -> (Long) l[0], l -> l));
+        BigDecimal zero = BigDecimal.ZERO;
+        // Par article : quantite perdue, son cout, ecart d'inventaire signe, sa valeur.
+        Map<Long, BigDecimal[]> autres = new TreeMap<>();
+        for (MouvementStock m : mouvementRepository
+                .findByDateMouvementGreaterThanEqualAndDateMouvementLessThanOrderByDateMouvementDescIdDesc(debut, fin)) {
+            boolean perte = m.getType() == tg.parcauto.api.pointdevente.stock.TypeMouvementStock.PERTE;
+            if (!perte && m.getType() != tg.parcauto.api.pointdevente.stock.TypeMouvementStock.INVENTAIRE) {
+                continue;
+            }
+            BigDecimal cout = m.getCoutUnitaire() != null ? m.getCoutUnitaire() : m.getArticle().getPrixAchat();
+            BigDecimal quantite = perte ? m.getQuantite().negate() : m.getQuantite();
+            BigDecimal[] t = autres.computeIfAbsent(m.getArticle().getId(), cle -> new BigDecimal[]{zero, zero, zero, zero});
+            int i = perte ? 0 : 2;
+            t[i] = t[i].add(quantite);
+            t[i + 1] = t[i + 1].add(cout == null ? zero : quantite.multiply(cout));
+        }
+        BigDecimal[] totaux = {zero, zero, zero};
+        List<Article> liste = articleRepository.findAll().stream()
+                .filter(a -> utilises.containsKey(a.getId()) || a.isIngredient() && (a.isActif() || autres.containsKey(a.getId())))
+                .sorted(Comparator.comparing(a -> a.getNom().toLowerCase()))
+                .toList();
+        for (Article a : liste) {
+            Object[] u = utilises.getOrDefault(a.getId(), new Object[]{a.getId(), zero, zero, zero});
+            BigDecimal[] t = autres.getOrDefault(a.getId(), new BigDecimal[]{zero, zero, zero, zero});
+            r.ligne(a.getNom(), a.getUnite(), u[1], u[3], u[2], t[0], t[1], t[2], t[3], a.getStockActuel());
+            totaux[0] = totaux[0].add((BigDecimal) u[3]);
+            totaux[1] = totaux[1].add(t[1]);
+            totaux[2] = totaux[2].add(t[3]);
+        }
+        return r.total("cout", totaux[0]).total("coutPertes", totaux[1]).total("coutEcart", totaux[2])
+                .indicateur("Ingredients", liste.size(), NOMBRE)
+                .indicateur("Cout des plats vendus", totaux[0], MONTANT)
+                .indicateur("Pertes", totaux[1], MONTANT)
+                .indicateur("Ecart d'inventaire", totaux[2], MONTANT)
                 .construire();
     }
 

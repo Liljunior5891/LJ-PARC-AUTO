@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Title } from '@angular/platform-browser';
-import { AppelClient, CarteEnLigne, StatutLigneCommande, SuiviClient } from '../../core/models/restauration';
+import { AppelClient, CarteEnLigne, GroupeOptions, OptionChoisie, StatutLigneCommande, SuiviClient } from '../../core/models/restauration';
 import { RestaurationService } from '../../core/services/restauration.service';
 
 type Article = CarteEnLigne['articles'][number];
@@ -12,6 +12,7 @@ interface LignePanier {
   articleId: number;
   quantite: number;
   note?: string;
+  options?: OptionChoisie[];
 }
 
 /** Etapes de la commande, dites au client avec ses mots a lui. */
@@ -60,6 +61,9 @@ export class CarteEnLignePage implements OnInit {
   readonly categorie = signal<number | null>(null);
   readonly panier = signal<LignePanier[]>([]);
   readonly panierOuvert = signal(false);
+  /** Plat dont le client choisit la cuisson et les supplements. */
+  readonly composition = signal<Article | null>(null);
+  readonly options = signal<OptionChoisie[]>([]);
   readonly envoi = signal(false);
 
   private jeton = '';
@@ -73,7 +77,7 @@ export class CarteEnLignePage implements OnInit {
 
   readonly nombreArticles = computed(() => this.panier().reduce((s, l) => s + l.quantite, 0));
   readonly totalPanier = computed(() =>
-    this.panier().reduce((s, l) => s + (this.parId().get(l.articleId)?.prix ?? 0) * l.quantite, 0)
+    this.panier().reduce((s, l) => s + this.prix(l) * l.quantite, 0)
   );
 
   ngOnInit(): void {
@@ -84,8 +88,9 @@ export class CarteEnLignePage implements OnInit {
         this.carte.set(carte);
         this.suivi.set(carte.suivi ?? null);
         this.titre.setTitle(`${carte.etablissement} — Table ${carte.table}`);
-        // Les articles retires de la carte depuis la derniere visite quittent le panier.
-        this.panier.update((p) => p.filter((l) => carte.articles.some((a) => a.id === l.articleId && a.disponible)));
+        // Les articles et options retires de la carte depuis la derniere visite quittent le panier.
+        this.panier.update((p) => p.filter((l) => carte.articles.some((a) => a.id === l.articleId && a.disponible)
+          && (l.options ?? []).every((o) => this.proposee(l.articleId, o))));
       },
       error: (e) => this.introuvable.set(this.message(e, 'Ce code QR n\'est pas reconnu.'))
     });
@@ -109,14 +114,62 @@ export class CarteEnLignePage implements OnInit {
     if (!a.disponible) {
       return;
     }
+    if (this.optionsDe(a.id).length > 0) {
+      this.options.set([]);
+      this.composition.set(a);
+      return;
+    }
     this.changer(a.id, 1);
   }
 
-  changer(articleId: number, delta: number): void {
+  optionsDe(articleId: number): GroupeOptions[] {
+    const categorie = this.article(articleId)?.categorieId;
+    return categorie ? (this.carte()?.options ?? []).filter((g) => g.categorieIds.includes(categorie)) : [];
+  }
+
+  /** L'option est toujours a la carte, au meme prix. */
+  private proposee(articleId: number, o: OptionChoisie): boolean {
+    return this.optionsDe(articleId).some((g) => g.id === o.groupeId
+      && g.choix.some((c) => c.libelle === o.libelle && c.prix === o.prix));
+  }
+
+  estChoisie(g: GroupeOptions, libelle: string): boolean {
+    return this.options().some((o) => o.groupeId === g.id && o.libelle === libelle);
+  }
+
+  basculerOption(g: GroupeOptions, choix: { libelle: string; prix: number }): void {
+    const retiree = this.estChoisie(g, choix.libelle);
+    this.options.update((liste) => [
+      ...liste.filter((o) => o.groupeId !== g.id || (!g.choixUnique && o.libelle !== choix.libelle)),
+      ...(retiree ? [] : [{ groupeId: g.id, libelle: choix.libelle, prix: choix.prix }])
+    ]);
+  }
+
+  ajouterCompose(a: Article): void {
+    this.changer(a.id, 1, this.options());
+    this.composition.set(null);
+  }
+
+  /** Prix d'un article avec ses options. */
+  prix(l: { articleId: number; options?: OptionChoisie[] }): number {
+    return (this.article(l.articleId)?.prix ?? 0) + (l.options ?? []).reduce((s, o) => s + o.prix, 0);
+  }
+
+  nomsOptions(l: LignePanier): string {
+    return (l.options ?? []).map((o) => o.libelle).join(', ');
+  }
+
+  /** Meme plat avec les memes options : meme ligne du panier. */
+  cleLigne(articleId: number, options: OptionChoisie[] = []): string {
+    return [articleId, ...options.map((o) => `${o.groupeId}:${o.libelle}`).sort()].join('|');
+  }
+
+  changer(articleId: number, delta: number, options: OptionChoisie[] = []): void {
+    const cle = this.cleLigne(articleId, options);
     this.panier.update((lignes) => {
-      const ligne = lignes.find((l) => l.articleId === articleId);
+      const ligne = lignes.find((l) => this.cleLigne(l.articleId, l.options) === cle);
       if (!ligne) {
-        return delta > 0 ? [...lignes, { articleId, quantite: 1 }] : lignes;
+        return delta > 0 ? [...lignes, { articleId, quantite: 1, options }] : lignes;
       }
       const quantite = Math.min(QUANTITE_MAX, ligne.quantite + delta);
       return quantite <= 0 ? lignes.filter((l) => l !== ligne) : lignes.map((l) => (l === ligne ? { ...l, quantite } : l));
@@ -135,7 +188,7 @@ export class CarteEnLignePage implements OnInit {
     }
     this.envoi.set(true);
     this.erreur.set(null);
-    const lignes = this.panier().map((l) => ({ articleId: l.articleId, quantite: l.quantite, note: l.note?.trim() || undefined }));
+    const lignes = this.panier().map((l) => ({ articleId: l.articleId, quantite: l.quantite, note: l.note?.trim() || undefined, options: l.options }));
     this.service.commanderEnLigne(this.jeton, lignes).subscribe({
       next: (suivi) => {
         this.envoi.set(false);

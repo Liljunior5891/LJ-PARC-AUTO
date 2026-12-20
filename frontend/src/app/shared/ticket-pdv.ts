@@ -141,8 +141,8 @@ export function imprimerAddition(commande: CommandeDetail, societe: Societe | nu
   // Une ligne par article et par prix : l'addition se lit d'un coup d'oeil.
   const regroupees = new Map<string, { libelle: string; prix: number; quantite: number; total: number }>();
   for (const l of facturables) {
-    const cle = `${l.articleId}|${l.prixUnitaire}|${l.note ?? ''}`;
-    const libelle = l.note ? `${l.libelle} (${l.note})` : l.libelle;
+    const cle = `${l.articleId}|${l.prixUnitaire}|${l.consigne ?? ''}`;
+    const libelle = l.consigne ? `${l.libelle} (${l.consigne})` : l.libelle;
     const existante = regroupees.get(cle) ?? { libelle, prix: l.prixUnitaire, quantite: 0, total: 0 };
     existante.quantite += l.quantite;
     existante.total += l.total;

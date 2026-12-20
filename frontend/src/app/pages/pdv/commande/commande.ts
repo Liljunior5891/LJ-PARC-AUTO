@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,8 +14,10 @@ import {
 import {
   CommandeDetail,
   CommandeResume,
+  GroupeOptions,
   LIBELLES_STATUT_LIGNE,
   LigneCommande,
+  OptionChoisie,
   TablePlan
 } from '../../../core/models/restauration';
 import { PdvService } from '../../../core/services/pdv.service';
@@ -61,7 +63,7 @@ const RAFRAICHISSEMENT_MS = 8000;
 @Component({
   selector: 'app-commande-pdv',
   host: { '(document:keydown.escape)': 'tiroir.set(false)', '(document:keydown)': 'captureDouchette($event)' },
-  imports: [SaisieNombre, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise],
   templateUrl: './commande.html',
   styleUrl: './commande.scss'
 })
@@ -123,12 +125,17 @@ export class CommandePdv implements OnInit {
   ];
   private readonly champRechercheTiroir = viewChild<ElementRef<HTMLInputElement>>('rechercheTiroir');
 
-  // Consigne d'une ligne en attente
-  readonly ligneNote = signal<LigneCommande | null>(null);
+  /** Cuissons et supplements regles par le gerant. */
+  readonly groupesOptions = signal<GroupeOptions[]>([]);
+  // Options et consigne : d'une ligne en attente, ou d'un plat pas encore ajoute (sans ligne)
+  readonly ligneNote = signal<{ ligne?: LigneCommande; articleId: number; libelle: string } | null>(null);
+  readonly options = signal<OptionChoisie[]>([]);
   note = '';
 
   // Transfert, couverts, annulation
   readonly transfert = signal<TablePlan[] | null>(null);
+  /** La table choisie se joint a la commande, au lieu de la recevoir. */
+  readonly reunion = signal(false);
   readonly reglages = signal(false);
   couverts: number | null = null;
 
@@ -156,6 +163,8 @@ export class CommandePdv implements OnInit {
   readonly salleFermee = computed(() => this.sessions.ouvertes()?.length === 0);
 
   private id = 0;
+  /** Article refuse a l'ouverture de cette vente au comptoir : l'ecran precedent transmet le message. */
+  private refus: string | null = this.router.getCurrentNavigation()?.extras.state?.['refus'] ?? null;
 
   readonly articlesAffiches = computed(() => {
     const motif = normaliserCodeBarres(this.recherche()).toLowerCase();
@@ -183,12 +192,18 @@ export class CommandePdv implements OnInit {
   readonly quantitesAttente = computed(() => {
     const quantites = new Map<number, LigneCommande>();
     for (const l of this.enAttente()) {
-      if (!l.note && !quantites.has(l.articleId)) {
+      // Un plat a options se compose a chaque ajout : pas de compteur, qui ne saurait pas laquelle augmenter.
+      if (!l.consigne && this.optionsDe(l.articleId).length === 0 && !quantites.has(l.articleId)) {
         quantites.set(l.articleId, l);
       }
     }
     return quantites;
   });
+
+  optionsDe(articleId: number): GroupeOptions[] {
+    const categorie = this.article(articleId)?.categorieId;
+    return categorie ? this.groupesOptions().filter((g) => g.categorieIds.includes(categorie)) : [];
+  }
 
   private readonly parArticle = computed(() => new Map(this.articles().map((a) => [a.id, a])));
 
@@ -243,7 +258,8 @@ export class CommandePdv implements OnInit {
       this.id = Number(params.get('id') ?? 0);
       this.comptoir.set(this.id === 0);
       this.commande.set(this.id === 0 ? this.nouvelleVente() : null);
-      this.erreur.set(null);
+      this.erreur.set(this.refus);
+      this.refus = null;
       this.information.set(null);
       this.clientComptoir = '';
       this.charger();
@@ -254,6 +270,8 @@ export class CommandePdv implements OnInit {
     this.horsLigne.avecCopie('catalogue', this.pdv.catalogueCaisse()).subscribe({ next: (a) => this.articles.set(a) });
     this.horsLigne.avecCopie('categories', this.pdv.categories())
       .subscribe({ next: (c) => this.categories.set(c.filter((x) => x.actif)) });
+    // Sans elles la commande se prend quand meme, avec une consigne ecrite.
+    this.service.options().subscribe({ next: (g) => this.groupesOptions.set(g), error: () => undefined });
     this.horsLigne.avecCopie('societe', this.societeService.lire()).subscribe({ error: () => undefined });
     void import('../caisse/caisse').catch(() => undefined);
     // La cuisine fait avancer les lignes : la commande se relit regulierement.
@@ -408,15 +426,27 @@ export class CommandePdv implements OnInit {
       this.erreur.set('Caisse fermee : un gerant doit ouvrir la session avant toute commande.');
       return;
     }
-    if (this.id === 0) {
-      this.ouvrirAuComptoir(article);
+    if (this.optionsDe(article.id).length > 0) {
+      this.composer({ articleId: article.id, libelle: article.nom });
       return;
     }
-    this.executer(this.service.ajouter(this.id, article.id), () => this.information.set(null));
+    this.poser(article.id);
+  }
+
+  private poser(articleId: number, note?: string, options?: OptionChoisie[]): void {
+    const apres = () => {
+      this.information.set(null);
+      this.ligneNote.set(null);
+    };
+    if (this.id === 0) {
+      this.ouvrirAuComptoir(articleId, note, options, apres);
+      return;
+    }
+    this.executer(this.service.ajouter(this.id, articleId, 1, note, options), apres);
   }
 
   /** Premier article d'une vente au comptoir : la commande sans table nait avec lui. */
-  private ouvrirAuComptoir(article: ArticlePdv): void {
+  private ouvrirAuComptoir(articleId: number, note: string | undefined, options: OptionChoisie[] | undefined, apres: () => void): void {
     if (this.occupe()) {
       return;
     }
@@ -424,17 +454,28 @@ export class CommandePdv implements OnInit {
     const libelle = this.clientComptoir.trim() || `Comptoir ${heure}`;
     this.occupe.set(true);
     this.erreur.set(null);
+    let ouverte = 0;
     this.service
       .ouvrir({ libelle, sessionId: this.session()?.id })
-      .pipe(switchMap((c) => this.service.ajouter(c.resume.id, article.id)))
+      .pipe(switchMap((c) => {
+        ouverte = c.resume.id;
+        return this.service.ajouter(ouverte, articleId, 1, note, options);
+      }))
       .subscribe({
         next: (commande) => {
           this.occupe.set(false);
+          apres();
           void this.router.navigate(['/pdv/commandes', commande.resume.id], { replaceUrl: true });
         },
         error: (e) => {
           this.occupe.set(false);
-          this.erreur.set(this.message(e, 'Ouverture de la vente impossible.'));
+          const message = this.message(e, 'Ouverture de la vente impossible.');
+          if (!ouverte) {
+            this.erreur.set(message);
+            return;
+          }
+          // La commande existe deja, l'article seul est refuse : on y reste, sinon chaque essai en ouvrirait une autre.
+          void this.router.navigate(['/pdv/commandes', ouverte], { replaceUrl: true, state: { refus: message } });
         }
       });
   }
@@ -502,8 +543,37 @@ export class CommandePdv implements OnInit {
   }
 
   ouvrirNote(ligne: LigneCommande): void {
-    this.note = ligne.note ?? '';
-    this.ligneNote.set(ligne);
+    this.composer({ ligne, articleId: ligne.articleId, libelle: ligne.libelle });
+  }
+
+  private composer(plat: { ligne?: LigneCommande; articleId: number; libelle: string }): void {
+    this.note = plat.ligne?.note ?? '';
+    this.options.set(plat.ligne?.options ?? []);
+    this.erreur.set(null);
+    this.ligneNote.set(plat);
+  }
+
+  estChoisie(g: GroupeOptions, libelle: string): boolean {
+    return this.options().some((o) => o.groupeId === g.id && o.libelle === libelle);
+  }
+
+  /** Un toucher choisit, un second retire ; dans une cuisson, le nouveau choix remplace l'ancien. */
+  basculerOption(g: GroupeOptions, choix: { libelle: string; prix: number }): void {
+    const retiree = this.estChoisie(g, choix.libelle);
+    this.options.update((liste) => [
+      ...liste.filter((o) => o.groupeId !== g.id || (!g.choixUnique && o.libelle !== choix.libelle)),
+      ...(retiree ? [] : [{ groupeId: g.id, libelle: choix.libelle, prix: choix.prix }])
+    ]);
+  }
+
+  /** Prix du plat avec les options choisies. */
+  prixCompose(): number {
+    const plat = this.ligneNote();
+    const prixOptions = (liste: OptionChoisie[]) => liste.reduce((s, o) => s + o.prix, 0);
+    const base = plat?.ligne
+      ? plat.ligne.prixUnitaire - prixOptions(plat.ligne.options ?? [])
+      : this.article(plat?.articleId ?? 0)?.prixVente ?? 0;
+    return base + prixOptions(this.options());
   }
 
   ajouterConsigne(consigne: string): void {
@@ -511,11 +581,17 @@ export class CommandePdv implements OnInit {
   }
 
   enregistrerNote(): void {
-    const ligne = this.ligneNote();
-    if (!ligne) {
+    const plat = this.ligneNote();
+    if (!plat) {
       return;
     }
-    this.executer(this.service.modifierLigne(this.id, ligne.id, ligne.quantite, this.note.trim() || undefined), () =>
+    const note = this.note.trim() || undefined;
+    const ligne = plat.ligne;
+    if (!ligne) {
+      this.poser(plat.articleId, note, this.options());
+      return;
+    }
+    this.executer(this.service.modifierLigne(this.id, ligne.id, ligne.quantite, note, this.options()), () =>
       this.ligneNote.set(null)
     );
   }
@@ -590,7 +666,8 @@ export class CommandePdv implements OnInit {
     );
   }
 
-  demanderTransfert(): void {
+  demanderTransfert(reunion = false): void {
+    this.reunion.set(reunion);
     this.reglages.set(false);
     this.service.plan().subscribe({
       next: (plan) => this.transfert.set(plan.salles.flatMap((s) => s.tables).filter((t) => !t.commande)),
@@ -598,7 +675,18 @@ export class CommandePdv implements OnInit {
     });
   }
 
+  separer(tableId: number): void {
+    this.executer(this.service.separerTable(this.id, tableId));
+  }
+
   async transferer(t: TablePlan): Promise<void> {
+    if (this.reunion()) {
+      this.executer(this.service.reunirTable(this.id, t.table.id), () => {
+        this.transfert.set(null);
+        this.information.set(`Table ${t.table.nom} reunie : une seule commande et une seule addition.`);
+      });
+      return;
+    }
     const accepte = await this.operation.demander({ titre: `Deplacer la commande sur la table ${t.table.nom} ?`,
       libelleAction: 'Deplacer' });
     if (!accepte) {
@@ -738,7 +826,9 @@ export class CommandePdv implements OnInit {
   private chargerEnCours(): void {
     this.service.plan().subscribe({
       next: (plan) => this.enCours.set([
-        ...plan.salles.flatMap((s) => s.tables).map((t) => t.commande).filter((c): c is CommandeResume => !!c?.id),
+        // Des tables reunies partagent une commande : elle ne figure qu'une fois.
+        ...plan.salles.flatMap((s) => s.tables).filter((t) => t.commande?.tableId === t.table.id)
+          .map((t) => t.commande).filter((c): c is CommandeResume => !!c?.id),
         ...plan.sansTable
       ]),
       error: () => undefined

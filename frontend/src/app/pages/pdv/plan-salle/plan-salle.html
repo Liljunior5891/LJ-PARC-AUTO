@@ -46,6 +46,7 @@
            [style.left.%]="t.posX / largeurPlan * 100" [style.top.%]="t.posY / hauteurPlan * 100"
            [style.width.%]="t.largeur / largeurPlan * 100" [style.height.%]="t.hauteur / hauteurPlan * 100"
            (pointerdown)="saisir(t, $event)">
+        <app-dessin-table [forme]="t.forme" [largeur]="t.largeur" [hauteur]="t.hauteur" [places]="t.places" />
         <strong class="nom">{{ t.nom }}</strong>
         <span class="detail">{{ t.places }} places</span>
       </div>
@@ -61,6 +62,14 @@
       Enregistrer le plan
     </button>
   </div>
+
+  @if (reglages()) {
+    <form class="barre-enregistrement" (ngSubmit)="enregistrerDelai()">
+      <label for="delai-alerte">Signaler une table qui attend d'etre servie depuis (minutes, 0 : jamais)</label>
+      <input id="delai-alerte" name="delai" type="number" min="0" max="600" [(ngModel)]="delai" />
+      <button class="bouton secondaire" type="submit">Enregistrer le delai</button>
+    </form>
+  }
 }
 
 @if (editionSalle(); as edition) {
@@ -89,7 +98,8 @@
           @for (f of formes; track f) {
             <button type="button" class="forme {{ f.toLowerCase() }}" [class.actif]="formulaire.forme === f"
                     (click)="choisirForme(f)">
-              <span class="apercu" aria-hidden="true"></span>{{ gabarits[f].libelle }}
+              <app-dessin-table class="apercu" [forme]="f" [largeur]="gabarits[f].largeur"
+                                [hauteur]="gabarits[f].hauteur" [places]="gabarits[f].places" />{{ gabarits[f].libelle }}
             </button>
           }
         </div>

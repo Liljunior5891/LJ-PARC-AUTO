@@ -177,7 +177,7 @@
           <ul>
             @for (l of proposees(); track l.id) {
               <li>
-                <span>{{ l.quantite | number: '1.0-3' }} × {{ l.libelle }} @if (l.note) { <em>· {{ l.note }}</em> }</span>
+                <span>{{ l.quantite | number: '1.0-3' }} × {{ l.libelle }} @if (l.consigne) { <em>· {{ l.consigne }}</em> }</span>
                 <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + l.libelle" (click)="retirer(l)">Retirer</button>
               </li>
             }
@@ -209,7 +209,7 @@
             <div class="texte">
               <strong>{{ l.libelle }}</strong>
               <small>{{ l.prixUnitaire | number: '1.0-0' }} F · {{ l.quantite | number: '1.0-3' }}×</small>
-              <button type="button" class="consigne" [disabled]="salleFermee()" (click)="ouvrirNote(l)">{{ l.note ? '✎ ' + l.note : '+ consigne' }}</button>
+              <button type="button" class="consigne" [disabled]="salleFermee()" (click)="ouvrirNote(l)">{{ l.consigne ? '✎ ' + l.consigne : optionsDe(l.articleId).length ? '+ options' : '+ consigne' }}</button>
             </div>
             <div class="droite">
               <strong>{{ l.total | number: '1.0-0' }} F</strong>
@@ -230,7 +230,7 @@
             <div class="texte">
               <strong>{{ l.libelle }}</strong>
               <small>{{ l.prixUnitaire | number: '1.0-0' }} F · {{ l.quantite | number: '1.0-3' }}×
-                @if (l.note) { · {{ l.note }} }</small>
+                @if (l.consigne) { · {{ l.consigne }} }</small>
               @if (l.statut === 'A_PREPARER' || l.statut === 'EN_PREPARATION') {
                 <small class="attente-cuisine">depuis {{ depuis(l.envoyeeLe) }}</small>
               }
@@ -396,20 +396,32 @@
 
   <!-- Consigne pour la preparation -->
   @if (ligneNote(); as l) {
-    <app-modale titre="Consigne" [sousTitre]="l.libelle" largeur="460px" [erreur]="erreur()" (ferme)="ligneNote.set(null)">
+    <app-modale [titre]="l.libelle" [sousTitre]="(prixCompose() | number: '1.0-0') + ' F'" largeur="460px" [erreur]="erreur()" (ferme)="ligneNote.set(null)">
       <form (ngSubmit)="enregistrerNote()">
-        <div class="puces">
-          @for (consigne of consignes; track consigne) {
-            <button type="button" class="puce" (click)="ajouterConsigne(consigne)">{{ consigne }}</button>
-          }
-        </div>
+        @for (g of optionsDe(l.articleId); track g.id) {
+          <div class="groupe-options" role="group" [attr.aria-label]="g.nom">
+            <strong>{{ g.nom }}</strong>
+            <div class="puces">
+              @for (o of g.choix; track o.libelle) {
+                <button type="button" class="puce" [class.actif]="estChoisie(g, o.libelle)" [attr.aria-pressed]="estChoisie(g, o.libelle)"
+                        (click)="basculerOption(g, o)">{{ o.libelle }}{{ o.prix ? ' + ' + (o.prix | number: '1.0-0') + ' F' : '' }}</button>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="puces">
+            @for (consigne of consignes; track consigne) {
+              <button type="button" class="puce" (click)="ajouterConsigne(consigne)">{{ consigne }}</button>
+            }
+          </div>
+        }
         <div class="champ">
           <label for="note">Consigne pour la cuisine ou le bar</label>
           <input id="note" name="note" maxlength="255" [(ngModel)]="note" />
         </div>
         <div class="actions-formulaire">
           <button class="bouton secondaire annuler" type="button" (click)="ligneNote.set(null)">Annuler</button>
-          <button class="bouton" type="submit" [disabled]="occupe()">Enregistrer</button>
+          <button class="bouton" type="submit" [disabled]="occupe()">{{ l.ligne ? 'Enregistrer' : 'Ajouter' }}</button>
         </div>
       </form>
     </app-modale>
@@ -417,7 +429,7 @@
 
   <!-- Reglages de la table -->
   @if (reglages()) {
-    <app-modale [titre]="c.resume.repere" sousTitre="Couverts, changement de table, annulation" largeur="460px"
+    <app-modale [titre]="c.resume.repere" sousTitre="Couverts, tables, annulation" largeur="460px"
                 [erreur]="erreur()" (ferme)="reglages.set(false)">
       <form (ngSubmit)="enregistrerCouverts()">
         <div class="champ">
@@ -428,8 +440,19 @@
           <button class="bouton" type="submit" [disabled]="occupe()">Enregistrer</button>
         </div>
       </form>
+      @if (c.resume.tablesReunies?.length) {
+        <div class="puces" style="margin-top: 1rem">
+          @for (t of c.resume.tablesReunies; track t.id) {
+            <button type="button" class="puce" [disabled]="occupe()" (click)="separer(t.id)"
+                    [attr.aria-label]="'Separer la table ' + t.nom">{{ t.nom }} <small>· separer ×</small></button>
+          }
+        </div>
+      }
       <div class="actions-table">
         <button class="bouton secondaire" type="button" (click)="demanderTransfert()">Changer de table</button>
+        @if (c.resume.tableId) {
+          <button class="bouton secondaire" type="button" (click)="demanderTransfert(true)">Reunir une table</button>
+        }
         <button class="bouton danger" type="button" [disabled]="occupe()" (click)="annulerCommande()"
                 title="Possible tant que rien n'est regle ; un gerant si des articles sont partis en preparation">
           Annuler la commande
@@ -440,12 +463,13 @@
 
   <!-- Transfert sur une table libre -->
   @if (transfert(); as tables) {
-    <app-modale titre="Changer de table" sousTitre="Choisissez une table libre" largeur="560px"
+    <app-modale [titre]="reunion() ? 'Reunir une table' : 'Changer de table'"
+                [sousTitre]="reunion() ? 'Choisissez une table libre : meme commande, meme addition' : 'Choisissez une table libre'" largeur="560px"
                 [erreur]="erreur()" (ferme)="transfert.set(null)">
       <div class="puces">
         @for (t of tables; track t.table.id) {
           <button type="button" class="puce" [disabled]="occupe()" (click)="transferer(t)">
-            {{ t.table.nom }} <small>· {{ t.table.places }} pl.</small>
+            {{ t.table.nom }} <small>· {{ t.table.places }} pl.{{ t.reservation ? ' · reservee ' + (t.reservation.dateHeure | date: 'HH:mm') : '' }}</small>
           </button>
         } @empty {
           <p class="vide">Aucune table libre.</p>

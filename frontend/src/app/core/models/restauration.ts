@@ -87,6 +87,48 @@ export interface CommandeResume {
   appelLe?: string | null;
   /** Passee dans la boutique en ligne. */
   enLigne?: boolean;
+  /** Depuis quand le client attend d'etre servi ; nul s'il n'attend rien. */
+  attendDepuis?: string | null;
+  /** Tables jointes pour un groupe : meme commande, meme addition. */
+  tablesReunies?: { id: number; nom: string }[];
+}
+
+/** Cuisson, piment, supplements : choix proposes pour les plats de certaines categories. */
+export interface GroupeOptions {
+  id: number;
+  nom: string;
+  choixUnique: boolean;
+  categorieIds: number[];
+  choix: { libelle: string; prix: number }[];
+}
+
+export interface OptionChoisie {
+  groupeId: number;
+  libelle: string;
+  prix: number;
+}
+
+export type StatutReservation = 'PREVUE' | 'ARRIVEE' | 'ABSENTE' | 'ANNULEE';
+
+export interface Reservation {
+  id: number;
+  tableId: number;
+  tableNom: string;
+  nom: string;
+  telephone?: string;
+  couverts: number;
+  dateHeure: string;
+  note?: string;
+  statut: StatutReservation;
+}
+
+export interface ReservationRequete {
+  tableId: number;
+  nom: string;
+  telephone: string | null;
+  couverts: number;
+  dateHeure: string;
+  note: string | null;
 }
 
 export interface LigneCommande {
@@ -106,6 +148,9 @@ export interface LigneCommande {
   payee: boolean;
   annuleePar?: string;
   origine: 'SERVEUR' | 'CLIENT';
+  options?: OptionChoisie[];
+  /** Options et note reunies, comme la cuisine les lit. */
+  consigne?: string;
 }
 
 export interface CommandeDetail {
@@ -118,11 +163,15 @@ export interface CommandeDetail {
 export interface TablePlan {
   table: TableRestaurant;
   commande?: CommandeResume | null;
+  /** Client attendu dans les heures qui viennent. */
+  reservation?: Reservation | null;
 }
 
 export interface PlanSalles {
   salles: { salle: Salle; tables: TablePlan[] }[];
   sansTable: CommandeResume[];
+  /** Minutes d'attente avant l'alerte ; 0 : jamais. */
+  delaiAlerteMinutes?: number;
 }
 
 export interface EncaissementCommande {
@@ -269,6 +318,8 @@ export interface ReglagesRestauration {
   qrActif: boolean;
   qrValidation: boolean;
   messageAccueil?: string | null;
+  /** Minutes d'attente avant l'alerte sur le plan de salle ; 0 : jamais. */
+  delaiAlerteMinutes?: number;
 }
 
 /** Carte en ligne vue par le client qui a scanne le code QR de sa table. */
@@ -284,6 +335,7 @@ export interface CarteEnLigne {
   categories: { id: number; nom: string; couleur?: string; icone?: string }[];
   articles: { id: number; nom: string; categorieId?: number; prix: number; image?: string | null; disponible: boolean }[];
   suivi?: SuiviClient | null;
+  options: GroupeOptions[];
 }
 
 export interface SuiviClient {

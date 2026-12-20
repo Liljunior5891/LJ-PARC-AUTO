@@ -741,6 +741,18 @@
     border-color: var(--vert);
     color: var(--vert-fonce);
   }
+
+  &.actif,
+  &.actif:hover:not(:disabled) {
+    border-color: var(--vert-fonce);
+    background: var(--vert-fonce);
+    color: #fff;
+  }
+}
+
+.groupe-options strong {
+  display: block;
+  margin-bottom: 0.4rem;
 }
 
 .actions-table {
@@ -748,7 +760,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-top: 1rem;
+  margin: 1rem 0;
   padding-top: 1rem;
   border-top: 1px solid var(--couleur-bordure);
 }

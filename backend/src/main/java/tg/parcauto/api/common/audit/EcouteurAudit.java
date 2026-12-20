@@ -55,7 +55,7 @@ public class EcouteurAudit implements PostCommitInsertEventListener, PostCommitU
     private static final String RACINE = "tg.parcauto.api.";
 
     /** Entites non tracees : techniques, recalculees ou deja tracees ailleurs. */
-    private static final Set<String> ENTITES_IGNOREES = Set.of(
+    private static final Set<String> ENTITES_IGNOREES = Set.of("ConsommationIngredient", 
             "PositionGps", "AlerteGps", "StockLieu", "MouvementStock", "JournalActivite", "OffrePhoto");
 
     /** Champs ignores dans les comparaisons. */
@@ -83,7 +83,8 @@ public class EcouteurAudit implements PostCommitInsertEventListener, PostCommitU
             Map.entry("Societe", "Societe"), Map.entry("Entreprise", "Entreprise"), Map.entry("EntrepriseModule", "Module"),
             Map.entry("Utilisateur", "Utilisateur"), Map.entry("CommandeFournisseur", "Commande fournisseur"),
             Map.entry("AssociePart", "Part d'associe"), Map.entry("Caisse", "Caisse"), Map.entry("MouvementCaisse", "Mouvement de caisse"),
-            Map.entry("SessionCaisse", "Session de caisse"), Map.entry("Article", "Produit"), Map.entry("Categorie", "Categorie"),
+            Map.entry("SessionCaisse", "Session de caisse"), Map.entry("Article", "Produit"), Map.entry("IngredientPlat", "Recette du plat"),
+            Map.entry("Reservation", "Reservation de table"), Map.entry("GroupeOptions", "Options des plats"), Map.entry("Categorie", "Categorie"),
             Map.entry("Conditionnement", "Conditionnement"), Map.entry("CategorieDepensePdv", "Categorie de depense"),
             Map.entry("DepensePdv", "Depense"), Map.entry("DepenseRecurrente", "Depense recurrente"),
             Map.entry("Fournisseur", "Fournisseur"), Map.entry("ReglementFournisseur", "Reglement fournisseur"),

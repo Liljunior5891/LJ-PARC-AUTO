@@ -253,6 +253,7 @@ export class Shell {
           enfants: [
             { libelle: 'Produits', route: '/pdv/articles' },
             { libelle: 'Categories', route: '/pdv/categories' },
+            { libelle: 'Options des plats', route: '/pdv/options-plats', variante: 'RESTAURATION' },
             { libelle: 'Inventaire', route: '/pdv/inventaire' },
             // Quincaillerie : magasins, entrepots, retraits et transferts (sans entrepot, seul le premier apparait).
             { libelle: 'Magasins et entrepots', route: '/pdv/lieux', variante: 'MATERIAUX' },

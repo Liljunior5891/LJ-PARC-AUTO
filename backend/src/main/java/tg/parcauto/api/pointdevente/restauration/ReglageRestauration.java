@@ -27,4 +27,8 @@ public class ReglageRestauration extends BaseEntity {
     /** Mot d'accueil affiche en tete de la carte en ligne. */
     @Column(name = "message_accueil", length = 255)
     private String messageAccueil;
+
+    /** Minutes d'attente au-dela desquelles une table s'affiche en alerte sur le plan ; 0 : jamais. */
+    @Column(name = "delai_alerte_minutes", nullable = false)
+    private int delaiAlerteMinutes = 20;
 }

@@ -228,7 +228,7 @@ public class ImpressionService {
         repartir(lignes, LigneCommande::getArticle).forEach((imprimante, siennes) -> {
             BonCuisine bon = new BonCuisine(imprimante.getNom(), TravailImpression.Type.BON, commande.repere(),
                     commande.getNumero(), envoi, Instant.now(), commande.getServeurNom(), caissier,
-                    siennes.stream().map(l -> new BonCuisine.Ligne(l.getQuantite(), l.getLibelle(), l.getNote())).toList(),
+                    siennes.stream().map(l -> new BonCuisine.Ligne(l.getQuantite(), l.getLibelle(), l.consigne())).toList(),
                     envoi == 1 ? commande.getNote() : null, imprimante.getLargeurPapier(), imprimante.getCopies());
             enregistrer(imprimante, bon, TravailImpression.Type.BON,
                     commande.repere() + " · envoi " + envoi, commande.getId(), envoi, null);
@@ -247,7 +247,7 @@ public class ImpressionService {
             Integer envoi = siennes.size() == 1 ? siennes.get(0).getEnvoi() : null;
             BonCuisine bon = new BonCuisine(imprimante.getNom(), TravailImpression.Type.ANNULATION, commande.repere(),
                     commande.getNumero(), envoi, Instant.now(), commande.getServeurNom(), auteur,
-                    siennes.stream().map(l -> new BonCuisine.Ligne(l.getQuantite(), l.getLibelle(), l.getNote())).toList(),
+                    siennes.stream().map(l -> new BonCuisine.Ligne(l.getQuantite(), l.getLibelle(), l.consigne())).toList(),
                     null, imprimante.getLargeurPapier(), imprimante.getCopies());
             enregistrer(imprimante, bon, TravailImpression.Type.ANNULATION,
                     "Annulation · " + commande.repere(), commande.getId(), envoi, null);

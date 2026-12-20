@@ -19,7 +19,11 @@ public interface CommandeRepository extends JpaRepository<Commande, Long> {
     @Query("select c from Commande c left join fetch c.table left join fetch c.lignes where c.id = :id")
     Optional<Commande> detail(@Param("id") Long id);
 
-    boolean existsByTableIdAndStatut(Long tableId, Commande.Statut statut);
+    /** La table porte une commande ouverte, ou est reunie a une table qui en porte une. */
+    @Query("select count(c) > 0 from Commande c left join c.tablesReunies t "
+            + "where c.statut = tg.parcauto.api.pointdevente.restauration.Commande.Statut.OUVERTE "
+            + "and (c.table.id = :tableId or t.id = :tableId)")
+    boolean occupee(@Param("tableId") Long tableId);
 
     long countByStatut(Commande.Statut statut);
 

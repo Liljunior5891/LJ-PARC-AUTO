@@ -38,6 +38,9 @@ public class ReglageService {
         reglage.setQrValidation(r.qrValidation());
         reglage.setMessageAccueil(r.messageAccueil() == null || r.messageAccueil().isBlank()
                 ? null : r.messageAccueil().trim());
+        if (r.delaiAlerteMinutes() != null) {
+            reglage.setDelaiAlerteMinutes(r.delaiAlerteMinutes());
+        }
         return RestaurationDto.Reglages.de(repository.save(reglage));
     }
 

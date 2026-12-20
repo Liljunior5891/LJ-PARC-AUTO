@@ -453,6 +453,12 @@ export const routes: Routes = [
                 title: 'Postes et imprimantes — Nova'
               },
               {
+                path: 'options-plats',
+                canActivate: [roleGuard('ADMIN', 'GERANT')],
+                loadComponent: () => import('./pages/pdv/options-plats/options-plats').then((m) => m.OptionsPlatsPdv),
+                title: 'Options des plats — Nova'
+              },
+              {
                 path: 'codes-qr',
                 canActivate: [roleGuard('ADMIN', 'GERANT')],
                 loadComponent: () => import('./pages/pdv/codes-qr/codes-qr').then((m) => m.CodesQrPdv),

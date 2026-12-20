@@ -82,6 +82,10 @@ public class LigneCommande extends BaseEntity {
     @Column(length = 255)
     private String note;
 
+    /** Cuisson et supplements choisis ; leur prix est compris dans le prix unitaire. */
+    @jakarta.persistence.Convert(converter = OptionChoisie.EnJson.class)
+    private java.util.List<OptionChoisie> options = java.util.List.of();
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private PostePreparation poste;
@@ -116,6 +120,25 @@ public class LigneCommande extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vente_id")
     private Vente vente;
+
+    /** Remplace les options : le prix unitaire perd celui des anciennes et prend celui des nouvelles. */
+    public void choisir(java.util.List<OptionChoisie> nouvelles) {
+        prixUnitaire = prixUnitaire.subtract(prix(options)).add(prix(nouvelles));
+        options = nouvelles;
+    }
+
+    private static BigDecimal prix(java.util.List<OptionChoisie> options) {
+        return options.stream().map(OptionChoisie::prix).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Ce que la cuisine et l'addition doivent lire : options puis consigne libre ; nul s'il n'y a rien. */
+    public String consigne() {
+        if (options.isEmpty()) {
+            return note;
+        }
+        String choix = String.join(", ", options.stream().map(OptionChoisie::texte).toList());
+        return note == null ? choix : choix + ", " + note;
+    }
 
     public BigDecimal total() {
         return prixUnitaire.multiply(quantite);

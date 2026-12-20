@@ -12,9 +12,14 @@ import {
   EcranRequete,
   ListeEcrans,
   EncaissementCommande,
+  GroupeOptions,
   LigneBon,
+  OptionChoisie,
   PlanSalles,
   ReglagesRestauration,
+  Reservation,
+  ReservationRequete,
+  StatutReservation,
   ResultatEncaissement,
   Salle,
   SuiviClient,
@@ -96,7 +101,7 @@ export class RestaurationService {
 
   // -------------------------------------------------------- commandes
 
-  ouvrir(ouverture: { tableId?: number; libelle?: string; couverts?: number | null; sessionId?: number | null }): Observable<CommandeDetail> {
+  ouvrir(ouverture: { tableId?: number; libelle?: string; couverts?: number | null; sessionId?: number | null; reservationId?: number | null }): Observable<CommandeDetail> {
     return this.http.post<CommandeDetail>(`${this.base}/commandes`, ouverture, this.direct);
   }
 
@@ -108,12 +113,12 @@ export class RestaurationService {
     return this.http.put<CommandeDetail>(`${this.base}/commandes/${id}`, infos, this.direct);
   }
 
-  ajouter(id: number, articleId: number, quantite = 1, note?: string): Observable<CommandeDetail> {
-    return this.http.post<CommandeDetail>(`${this.base}/commandes/${id}/lignes`, { articleId, quantite, note }, this.direct);
+  ajouter(id: number, articleId: number, quantite = 1, note?: string, options?: OptionChoisie[]): Observable<CommandeDetail> {
+    return this.http.post<CommandeDetail>(`${this.base}/commandes/${id}/lignes`, { articleId, quantite, note, options }, this.direct);
   }
 
-  modifierLigne(id: number, ligneId: number, quantite: number, note?: string): Observable<CommandeDetail> {
-    return this.http.put<CommandeDetail>(`${this.base}/commandes/${id}/lignes/${ligneId}`, { quantite, note }, this.direct);
+  modifierLigne(id: number, ligneId: number, quantite: number, note?: string, options?: OptionChoisie[]): Observable<CommandeDetail> {
+    return this.http.put<CommandeDetail>(`${this.base}/commandes/${id}/lignes/${ligneId}`, { quantite, note, options }, this.direct);
   }
 
   retirerLigne(id: number, ligneId: number): Observable<CommandeDetail> {
@@ -139,6 +144,47 @@ export class RestaurationService {
 
   transferer(id: number, tableId: number): Observable<CommandeDetail> {
     return this.http.post<CommandeDetail>(`${this.base}/commandes/${id}/transfert`, { tableId }, this.direct);
+  }
+
+  /** Joint une table libre a celle de la commande, pour un groupe. */
+  reunirTable(id: number, tableId: number): Observable<CommandeDetail> {
+    return this.http.post<CommandeDetail>(`${this.base}/commandes/${id}/tables/${tableId}`, {}, this.direct);
+  }
+
+  separerTable(id: number, tableId: number): Observable<CommandeDetail> {
+    return this.http.delete<CommandeDetail>(`${this.base}/commandes/${id}/tables/${tableId}`, this.direct);
+  }
+
+  // ---------------------------------------------------- reservations
+
+  reservations(debut: string, fin: string): Observable<Reservation[]> {
+    return this.http.get<Reservation[]>(`${this.base}/reservations`, { params: new HttpParams().set('debut', debut).set('fin', fin) });
+  }
+
+  reserver(requete: ReservationRequete, id?: number): Observable<Reservation> {
+    return id
+      ? this.http.put<Reservation>(`${this.base}/reservations/${id}`, requete, this.direct)
+      : this.http.post<Reservation>(`${this.base}/reservations`, requete, this.direct);
+  }
+
+  statuerReservation(id: number, statut: StatutReservation): Observable<Reservation> {
+    return this.http.put<Reservation>(`${this.base}/reservations/${id}/statut`, { statut });
+  }
+
+  // ------------------------------------------------ options des plats
+
+  options(): Observable<GroupeOptions[]> {
+    return this.http.get<GroupeOptions[]>(`${this.base}/options`);
+  }
+
+  enregistrerOptions(requete: Omit<GroupeOptions, 'id'>, id?: number): Observable<GroupeOptions> {
+    return id
+      ? this.http.put<GroupeOptions>(`${this.base}/options/${id}`, requete)
+      : this.http.post<GroupeOptions>(`${this.base}/options`, requete);
+  }
+
+  supprimerOptions(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/options/${id}`);
   }
 
   addition(id: number): Observable<CommandeDetail> {
@@ -172,7 +218,7 @@ export class RestaurationService {
     return this.http.get<SuiviClient | null>(`${environment.apiUrl}/public/qr/${jeton}/suivi`);
   }
 
-  commanderEnLigne(jeton: string, lignes: { articleId: number; quantite: number; note?: string }[]): Observable<SuiviClient> {
+  commanderEnLigne(jeton: string, lignes: { articleId: number; quantite: number; note?: string; options?: OptionChoisie[] }[]): Observable<SuiviClient> {
     return this.http.post<SuiviClient>(`${environment.apiUrl}/public/qr/${jeton}/commande`, { lignes });
   }
 

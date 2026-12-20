@@ -60,16 +60,19 @@ public class CommandeService {
     private final tg.parcauto.api.pointdevente.impression.ImpressionService impression;
     private final tg.parcauto.api.pointdevente.lieu.LieuStockService lieux;
     private final tg.parcauto.api.pointdevente.caisse.PerimetreCaisse perimetreCaisse;
+    private final tg.parcauto.api.pointdevente.recette.RecettePlatService recettes;
+    private final OptionsPlatService options;
+    private final ReservationRepository reservations;
 
     public RestaurationDto.CommandeDetail ouvrir(RestaurationDto.Ouverture o, UtilisateurPrincipal serveur) {
         Commande commande = new Commande();
         if (o.tableId() != null) {
-            TableRestaurant table = tableRepository.findById(o.tableId())
+            TableRestaurant table = tableRepository.verrouiller(o.tableId())
                     .orElseThrow(() -> ResourceNotFoundException.of("Table", o.tableId()));
             if (!table.isActif()) {
                 throw new BusinessException("La table " + table.getNom() + " n'est plus au plan");
             }
-            if (repository.existsByTableIdAndStatut(table.getId(), Commande.Statut.OUVERTE)) {
+            if (repository.occupee(table.getId())) {
                 throw new BusinessException("La table " + table.getNom() + " est deja occupee");
             }
             commande.setTable(table);
@@ -79,6 +82,9 @@ public class CommandeService {
         commande.setLibelle(vide(o.libelle()));
         commande.setCouverts(o.couverts());
         commande.setNote(vide(o.note()));
+        if (o.reservationId() != null) {
+            arrivee(commande, o.reservationId());
+        }
         commande.setServeurId(serveur.getId());
         commande.setServeurNom(serveur.getNomComplet());
         // Rattachee a la session du poste : celle-ci ne fermera pas avant son reglement.
@@ -86,6 +92,23 @@ public class CommandeService {
         commande.setOuverteLe(Instant.now());
         commande.setNumero(numerotation.prochainNumero("CMD"));
         return RestaurationDto.CommandeDetail.de(repository.save(commande));
+    }
+
+    /** Le client attendu est la : sa reservation est honoree, a la table ou il s'assoit vraiment. */
+    private void arrivee(Commande commande, Long reservationId) {
+        Reservation reservation = reservations.findById(reservationId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Reservation", reservationId));
+        if (reservation.getStatut() != Reservation.Statut.PREVUE || commande.getTable() == null) {
+            throw new BusinessException("Cette reservation n'est plus attendue");
+        }
+        reservation.setStatut(Reservation.Statut.ARRIVEE);
+        reservation.setTable(commande.getTable());
+        if (commande.getCouverts() == null) {
+            commande.setCouverts(reservation.getCouverts());
+        }
+        if (commande.getNote() == null) {
+            commande.setNote(reservation.getNote());
+        }
     }
 
     /**
@@ -127,20 +150,22 @@ public class CommandeService {
 
     // ------------------------------------------------------------ lignes
 
-    /** Ajout en brouillon ; le meme article sans consigne s'additionne a la ligne en attente. */
+    /** Ajout en brouillon ; le meme article avec les memes options et consigne s'additionne a la ligne en attente. */
     public RestaurationDto.CommandeDetail ajouter(Long id, RestaurationDto.AjoutLigne ajout) {
         Commande commande = chargerOuverte(id);
         Article article = articleRepository.findById(ajout.articleId())
                 .orElseThrow(() -> ResourceNotFoundException.of("Article", ajout.articleId()));
-        if (!article.isActif()) {
+        if (!article.isActif() || article.isIngredient()) {
             throw new BusinessException("L'article " + article.getNom() + " n'est plus a la carte");
         }
         String note = vide(ajout.note());
+        List<OptionChoisie> choisies = options.choisir(article, ajout.options(), List.of());
         LigneCommande existante = commande.getLignes().stream()
                 .filter(l -> l.getStatut() == LigneCommande.Statut.BROUILLON
                         && l.getOrigine() == LigneCommande.Origine.SERVEUR
                         && l.getArticle().getId().equals(article.getId())
-                        && Objects.equals(l.getNote(), note))
+                        && Objects.equals(l.getNote(), note)
+                        && new java.util.HashSet<>(l.getOptions()).equals(new java.util.HashSet<>(choisies)))
                 .findFirst()
                 .orElse(null);
         if (existante != null) {
@@ -153,6 +178,7 @@ public class CommandeService {
             ligne.setPrixAchat(article.getPrixAchat());
             ligne.setQuantite(ajout.quantite());
             ligne.setNote(note);
+            ligne.choisir(choisies);
             ligne.setPoste(article.getCategorie() == null ? PostePreparation.AUCUN : article.getCategorie().getPoste());
             commande.ajouter(ligne);
         }
@@ -167,6 +193,9 @@ public class CommandeService {
         }
         ligne.setQuantite(m.quantite());
         ligne.setNote(vide(m.note()));
+        if (m.options() != null) {
+            ligne.choisir(options.choisir(ligne.getArticle(), m.options(), ligne.getOptions()));
+        }
         return RestaurationDto.CommandeDetail.de(commande);
     }
 
@@ -293,10 +322,14 @@ public class CommandeService {
      * en cours s'il y en a une, sinon une nouvelle. Avec validation, les
      * articles attendent un serveur ; sans, ils partent aussitot en preparation.
      */
+    /** Lignes qu'une table peut commander elle-meme par son code QR ; au-dela, un serveur prend la main. */
+    static final int MAX_LIGNES_CLIENT = 60;
+
     public Commande commandeClient(TableRestaurant table, List<RestaurationDto.AjoutLigne> demandes,
                                    boolean validation) {
+        tableRepository.verrouiller(table.getId());
         Commande commande = repository.ouvertes().stream()
-                .filter(c -> c.getTable() != null && c.getTable().getId().equals(table.getId()))
+                .filter(c -> c.occupe(table.getId()))
                 .findFirst()
                 .orElseGet(() -> {
                     Commande nouvelle = new Commande();
@@ -306,10 +339,16 @@ public class CommandeService {
                     nouvelle.setNumero(numerotation.prochainNumero("CMD"));
                     return nouvelle;
                 });
+        long dejaCommandees = commande.getLignes().stream()
+                .filter(l -> l.getOrigine() == LigneCommande.Origine.CLIENT && l.getStatut() != LigneCommande.Statut.ANNULEE)
+                .count();
+        if (dejaCommandees + demandes.size() > MAX_LIGNES_CLIENT) {
+            throw new BusinessException("Votre table a deja beaucoup commande depuis le code QR : appelez un serveur");
+        }
         List<LigneCommande> nouvelles = new ArrayList<>();
         for (RestaurationDto.AjoutLigne demande : demandes) {
             Article article = articleRepository.findById(demande.articleId())
-                    .filter(Article::isActif)
+                    .filter(a -> a.isActif() && !a.isIngredient())
                     .orElseThrow(() -> new BusinessException("Un article de votre commande n'est plus a la carte"));
             LigneCommande ligne = new LigneCommande();
             ligne.setArticle(article);
@@ -318,6 +357,7 @@ public class CommandeService {
             ligne.setPrixAchat(article.getPrixAchat());
             ligne.setQuantite(demande.quantite());
             ligne.setNote(vide(demande.note()));
+            ligne.choisir(options.choisir(article, demande.options(), List.of()));
             ligne.setPoste(article.getCategorie() == null ? PostePreparation.AUCUN : article.getCategorie().getPoste());
             ligne.setOrigine(LigneCommande.Origine.CLIENT);
             ligne.setStatut(LigneCommande.Statut.PROPOSEE);
@@ -354,7 +394,7 @@ public class CommandeService {
         commande.setCommandeEnLigneId(commandeEnLigneId);
         for (RestaurationDto.AjoutLigne demande : demandes) {
             Article article = articleRepository.findById(demande.articleId())
-                    .filter(Article::isActif)
+                    .filter(a -> a.isActif() && !a.isIngredient())
                     .orElseThrow(() -> new BusinessException("Un article de votre commande n'est plus a la carte"));
             LigneCommande ligne = new LigneCommande();
             ligne.setArticle(article);
@@ -373,8 +413,9 @@ public class CommandeService {
 
     /** Appel du client depuis sa table ; une commande vide s'ouvre au besoin pour porter l'appel. */
     public Commande appelClient(TableRestaurant table, Commande.Appel motif) {
+        tableRepository.verrouiller(table.getId());
         Commande commande = repository.ouvertes().stream()
-                .filter(c -> c.getTable() != null && c.getTable().getId().equals(table.getId()))
+                .filter(c -> c.occupe(table.getId()))
                 .findFirst()
                 .orElseGet(() -> {
                     if (motif == Commande.Appel.ADDITION) {
@@ -423,6 +464,12 @@ public class CommandeService {
             // Les lots pris sont rattaches a la ligne : elle doit exister pour qu'une annulation les retrouve.
             repository.saveAndFlush(commande);
         }
+        List<Article> vendus = lignes.stream().map(LigneCommande::getArticle).toList();
+        List<Article> ingredients = recettes.ingredientsDe(vendus);
+        if (!ingredients.isEmpty()) {
+            // Un autre envoi qui prend les memes ingredients attend la fin de celui-ci.
+            stockService.verrouiller(java.util.stream.Stream.concat(vendus.stream(), ingredients.stream()).toList());
+        }
         for (LigneCommande ligne : lignes) {
             ligne.setEnvoi(envoi);
             ligne.setEnvoyeeLe(maintenant);
@@ -442,6 +489,13 @@ public class CommandeService {
                 ligne.setPrixAchat(tg.parcauto.api.pointdevente.stock.LotService.unitaire(cout, ligne.getQuantite()));
                 ligne.setStockSorti(true);
                 ligne.setLieu(magasin);
+            } else {
+                var sortie = recettes.sortir(ligne.getArticle(), ligne.getQuantite(), magasin,
+                        tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE, ligne.getId(),
+                        "Commande " + commande.getNumero(), null);
+                if (sortie != null) {
+                    ligne.setPrixAchat(tg.parcauto.api.pointdevente.stock.LotService.unitaire(sortie.cout(), ligne.getQuantite()));
+                }
             }
         }
     }
@@ -460,9 +514,10 @@ public class CommandeService {
         return RestaurationDto.CommandeDetail.de(commande);
     }
 
+    /** Toute la commande passe sur une seule table ; celles qui lui etaient reunies se liberent. */
     public RestaurationDto.CommandeDetail transferer(Long id, Long tableId) {
         Commande commande = chargerOuverte(id);
-        TableRestaurant table = tableRepository.findById(tableId)
+        TableRestaurant table = tableRepository.verrouiller(tableId)
                 .orElseThrow(() -> ResourceNotFoundException.of("Table", tableId));
         if (!table.isActif()) {
             throw new BusinessException("La table " + table.getNom() + " n'est plus au plan");
@@ -470,10 +525,39 @@ public class CommandeService {
         if (commande.getTable() != null && commande.getTable().getId().equals(tableId)) {
             return RestaurationDto.CommandeDetail.de(commande);
         }
-        if (repository.existsByTableIdAndStatut(tableId, Commande.Statut.OUVERTE)) {
+        if (!commande.occupe(tableId) && repository.occupee(tableId)) {
             throw new BusinessException("La table " + table.getNom() + " est deja occupee");
         }
+        commande.getTablesReunies().clear();
         commande.setTable(table);
+        return RestaurationDto.CommandeDetail.de(commande);
+    }
+
+    /** Joint une table libre a celle de la commande, pour un groupe : meme commande, meme addition. */
+    public RestaurationDto.CommandeDetail reunir(Long id, Long tableId) {
+        Commande commande = chargerOuverte(id);
+        if (commande.getTable() == null) {
+            throw new BusinessException("Une commande au comptoir n'a pas de table a reunir");
+        }
+        TableRestaurant table = tableRepository.verrouiller(tableId)
+                .orElseThrow(() -> ResourceNotFoundException.of("Table", tableId));
+        if (!table.isActif()) {
+            throw new BusinessException("La table " + table.getNom() + " n'est plus au plan");
+        }
+        if (commande.occupe(tableId)) {
+            return RestaurationDto.CommandeDetail.de(commande);
+        }
+        if (repository.occupee(tableId)) {
+            throw new BusinessException("La table " + table.getNom() + " a deja sa propre commande : seule une table libre peut etre reunie");
+        }
+        commande.getTablesReunies().add(table);
+        return RestaurationDto.CommandeDetail.de(commande);
+    }
+
+    /** La table jointe se libere ; la commande reste sur sa table d'origine. */
+    public RestaurationDto.CommandeDetail separer(Long id, Long tableId) {
+        Commande commande = chargerOuverte(id);
+        commande.getTablesReunies().removeIf(t -> t.getId().equals(tableId));
         return RestaurationDto.CommandeDetail.de(commande);
     }
 
@@ -502,6 +586,12 @@ public class CommandeService {
             throw new BusinessException("Des articles sont deja partis en preparation : seul un gerant peut annuler");
         }
         commande.getLignes().removeIf(l -> l.getStatut().enAttente());
+        // Tous les stocks d'un coup, dans l'ordre : ligne par ligne, un envoi simultane se bloquerait avec nous.
+        List<Article> aRendre = new ArrayList<>(recettes.ingredientsPris(
+                tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE,
+                commande.getLignes().stream().map(LigneCommande::getId).toList()));
+        commande.getLignes().stream().filter(LigneCommande::isStockSorti).map(LigneCommande::getArticle).forEach(aRendre::add);
+        stockService.verrouiller(aRendre);
         impression.bonAnnulation(commande,
                 commande.getLignes().stream().filter(CommandeService::enPreparation).toList(), auteur.getNomComplet());
         for (LigneCommande ligne : commande.getLignes()) {
@@ -511,6 +601,7 @@ public class CommandeService {
         }
         commande.setStatut(Commande.Statut.ANNULEE);
         commande.setFermeeLe(Instant.now());
+        commande.getTablesReunies().clear();
         return RestaurationDto.CommandeDetail.de(commande);
     }
 
@@ -530,6 +621,7 @@ public class CommandeService {
                     + ") : la commande doit etre preparee et servie avant l'encaissement");
         }
         List<LigneCommande> reglees = new ArrayList<>();
+        List<Scission> scissions = new ArrayList<>();
         if (demande.lignes() == null || demande.lignes().isEmpty()) {
             if (commande.getLignes().stream().anyMatch(l -> l.getStatut() == LigneCommande.Statut.BROUILLON)) {
                 throw new BusinessException("Des articles n'ont pas ete envoyes en preparation : envoyez-les ou retirez-les avant l'addition");
@@ -549,7 +641,14 @@ public class CommandeService {
                     throw new BusinessException("Seulement " + ligne.getQuantite().stripTrailingZeros().toPlainString()
                             + " " + ligne.getLibelle() + " sur l'addition");
                 }
-                reglees.add(comparaison < 0 ? scinder(commande, ligne, paiement.quantite()) : ligne);
+                if (comparaison < 0) {
+                    BigDecimal avant = ligne.getQuantite();
+                    LigneCommande part = scinder(commande, ligne, paiement.quantite());
+                    scissions.add(new Scission(ligne, part, avant));
+                    reglees.add(part);
+                } else {
+                    reglees.add(ligne);
+                }
             }
         }
         if (reglees.isEmpty()) {
@@ -564,7 +663,7 @@ public class CommandeService {
                     reglement.referencePaiement(), commande.repere(), reglement.sessionId());
         }
         Vente vente = venteService.encaisserAddition(lignesTicket, reglement, caissier,
-                commande.getId(), commande.getTable() == null ? null : commande.getTable().getNom());
+                commande.getId(), commande.getTable() == null ? null : commande.repere());
         reglees.forEach(l -> l.setVente(vente));
         // Le chiffre d'affaires d'une commande en ligne se distingue de celui du comptoir.
         vente.setEnLigne(commande.isEnLigne());
@@ -577,10 +676,14 @@ public class CommandeService {
         if (!resteAPayer) {
             commande.setStatut(Commande.Statut.ENCAISSEE);
             commande.setFermeeLe(Instant.now());
+            commande.getTablesReunies().clear();
             commande.setAppelLe(null);
             commande.setAppelMotif(null);
         }
         repository.flush();
+        // Apres l'ecriture : la part detachee a maintenant son identifiant.
+        scissions.forEach(s -> recettes.partager(tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE,
+                s.ligne().getId(), s.part().getId(), s.part().getQuantite(), s.avant()));
         return new RestaurationDto.ResultatEncaissement(VenteDto.Ticket.de(vente),
                 RestaurationDto.CommandeDetail.de(commande));
     }
@@ -598,7 +701,7 @@ public class CommandeService {
             return;
         }
         if (commande.getTable() != null
-                && repository.existsByTableIdAndStatut(commande.getTable().getId(), Commande.Statut.OUVERTE)) {
+                && repository.occupee(commande.getTable().getId())) {
             commande.setLibelle(commande.getTable().getNom() + " (reouverte)");
             commande.setTable(null);
         }
@@ -607,6 +710,9 @@ public class CommandeService {
     }
 
     // ----------------------------------------------------------- interne
+
+    private record Scission(LigneCommande ligne, LigneCommande part, BigDecimal avant) {
+    }
 
     /** Detache une quantite d'une ligne pour la regler a part ; le reste attend un autre convive. */
     private static LigneCommande scinder(Commande commande, LigneCommande ligne, BigDecimal quantite) {
@@ -618,6 +724,10 @@ public class CommandeService {
         part.setPrixAchat(ligne.getPrixAchat());
         part.setQuantite(quantite);
         part.setNote(ligne.getNote());
+        part.setOptions(ligne.getOptions());
+        // La part a quitte le stock avec la ligne : annulee, elle doit y revenir, au meme lieu.
+        part.setStockSorti(ligne.isStockSorti());
+        part.setLieu(ligne.getLieu());
         part.setPoste(ligne.getPoste());
         part.setStatut(ligne.getStatut());
         part.setEnvoi(ligne.getEnvoi());
@@ -631,7 +741,8 @@ public class CommandeService {
     private static LigneVente versTicket(LigneCommande l) {
         LigneVente ligne = new LigneVente();
         ligne.setArticle(l.getArticle());
-        ligne.setLibelle(l.getNote() == null ? l.getLibelle() : l.getLibelle() + " (" + l.getNote() + ")");
+        String libelle = l.consigne() == null ? l.getLibelle() : l.getLibelle() + " (" + l.consigne() + ")";
+        ligne.setLibelle(libelle.length() > 150 ? libelle.substring(0, 147) + "..." : libelle);
         ligne.setPrixUnitaire(l.getPrixUnitaire());
         ligne.setPrixAchat(l.getPrixAchat());
         ligne.setQuantite(l.getQuantite());
@@ -641,6 +752,9 @@ public class CommandeService {
     }
 
     private void annuler(LigneCommande ligne, Commande commande, UtilisateurPrincipal auteur) {
+        // Sans preparation, un article « pret » n'a pas ete entame ; sinon la cuisine a deja pris les ingredients.
+        boolean entame = !(ligne.getStatut() == LigneCommande.Statut.A_PREPARER
+                || ligne.getStatut() == LigneCommande.Statut.PRETE && ligne.getPoste() == PostePreparation.AUCUN);
         ligne.setStatut(LigneCommande.Statut.ANNULEE);
         ligne.setAnnuleeLe(Instant.now());
         ligne.setAnnuleePar(auteur.getNomComplet());
@@ -652,6 +766,8 @@ public class CommandeService {
                     tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE, ligne.getId(), ligne.getPrixAchat());
             ligne.setStockSorti(false);
         }
+        recettes.annuler(tg.parcauto.api.pointdevente.stock.SortieLot.Source.LIGNE_COMMANDE, ligne.getId(), entame,
+                "Annulation sur la commande " + commande.getNumero());
     }
 
     /**

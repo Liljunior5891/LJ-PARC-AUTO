@@ -261,7 +261,8 @@ public class TableauBordPdvService {
         }
         List<Commande> ouvertes = commandeRepository.ouvertes();
         long tables = tableRepository.toutes().stream().filter(TableRestaurant::isActif).count();
-        long occupees = ouvertes.stream().filter(c -> c.getTable() != null).count();
+        long occupees = ouvertes.stream().filter(c -> c.getTable() != null)
+                .mapToLong(c -> 1 + c.getTablesReunies().size()).sum();
         long enPreparation = 0;
         long pretes = 0;
         long demandes = 0;

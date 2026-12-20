@@ -113,6 +113,12 @@ export class StockPdv implements OnInit {
           const produits = commander === 'tout' ? this.alertes() : this.alertes().filter((a) => a.id === Number(commander));
           if (produits.length > 0) {
             this.nouvelleCommande.set(produits);
+          } else if (commander !== 'tout') {
+            // Ingredient manquant sans seuil d'alerte : il n'est pas dans la liste des stocks bas.
+            this.service.article(Number(commander)).subscribe({
+              next: (a) => this.nouvelleCommande.set([a]),
+              error: () => this.erreur.set('Cet article est introuvable.')
+            });
           }
           void this.router.navigate([], { queryParams: {}, replaceUrl: true });
         });

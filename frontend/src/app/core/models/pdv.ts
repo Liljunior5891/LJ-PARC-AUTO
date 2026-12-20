@@ -97,6 +97,20 @@ export interface ArticlePdv {
   /** Photo en data URL, reduite avant l'envoi. */
   image?: string | null;
   categorieIcone?: string;
+  /** Achete pour les recettes, jamais vendu (restaurant). */
+  ingredient?: boolean;
+  /** Plat dont le stock et le cout viennent de ses ingredients. */
+  recette?: boolean;
+}
+
+/** Ce qu'un plat prend a un ingredient, dans l'unite de stock de celui-ci. */
+export interface LigneRecette {
+  ingredientId: number;
+  nom: string;
+  unite?: string;
+  quantite: number;
+  /** Dernier cout d'achat connu. */
+  coutUnitaire?: number;
 }
 
 export interface ArticleRequete {
@@ -112,6 +126,8 @@ export interface ArticleRequete {
   seuilAlerte?: number | null;
   actif?: boolean;
   image?: string | null;
+  /** Absent : inchange. */
+  ingredient?: boolean;
 }
 
 export type TypeMouvementStock = 'ENTREE' | 'SORTIE' | 'PERTE' | 'INVENTAIRE' | 'VENTE' | 'RETOUR';

@@ -70,14 +70,18 @@ public final class RestaurationDto {
     }
 
     /** Une table du plan et la commande qui l'occupe, s'il y en a une. */
-    public record TablePlan(TableReponse table, CommandeResume commande) {
+    public record TablePlan(TableReponse table, CommandeResume commande,
+                            /** Prochaine reservation attendue, dans les heures qui viennent. */
+                            ReservationService.Reponse reservation) {
     }
 
     public record SallePlan(SalleReponse salle, List<TablePlan> tables) {
     }
 
     /** Plan de service : les salles et leurs tables, puis les commandes au comptoir. */
-    public record Plan(List<SallePlan> salles, List<CommandeResume> sansTable) {
+    public record Plan(List<SallePlan> salles, List<CommandeResume> sansTable,
+                       /** Minutes d'attente avant l'alerte ; 0 : jamais. */
+                       int delaiAlerteMinutes) {
     }
 
     // ---------------------------------------------------------- commandes
@@ -88,19 +92,28 @@ public final class RestaurationDto {
             @Min(1) @Max(200) Integer couverts,
             @Size(max = 255) String note,
             /** Session de caisse du poste, a laquelle la commande se rattache. */
-            Long sessionId) {
+            Long sessionId,
+            /** Client attendu qui vient d'arriver. */
+            Long reservationId) {
     }
 
     public record AjoutLigne(
             @NotNull Long articleId,
-            @NotNull @Positive BigDecimal quantite,
-            @Size(max = 255) String note) {
+            @NotNull @Positive @jakarta.validation.constraints.DecimalMax("1000") BigDecimal quantite,
+            @Size(max = 255) String note,
+            @Size(max = 20) List<OptionsPlatService.@NotNull @Valid Demande> options) {
+
+        public AjoutLigne(Long articleId, BigDecimal quantite, String note) {
+            this(articleId, quantite, note, null);
+        }
     }
 
     /** Modification d'une ligne pas encore envoyee. */
     public record ModificationLigne(
-            @NotNull @Positive BigDecimal quantite,
-            @Size(max = 255) String note) {
+            @NotNull @Positive @jakarta.validation.constraints.DecimalMax("1000") BigDecimal quantite,
+            @Size(max = 255) String note,
+            /** Nul : options inchangees ; vide : toutes retirees. */
+            @Size(max = 20) List<OptionsPlatService.@NotNull @Valid Demande> options) {
     }
 
     public record Informations(
@@ -141,14 +154,20 @@ public final class RestaurationDto {
             Long id, Long articleId, String libelle, BigDecimal prixUnitaire, BigDecimal quantite,
             BigDecimal total, String note, PostePreparation poste, LigneCommande.Statut statut,
             Integer envoi, Instant envoyeeLe, Instant preteLe, Instant servieLe,
-            boolean payee, String annuleePar, LigneCommande.Origine origine) {
+            boolean payee, String annuleePar, LigneCommande.Origine origine,
+            List<OptionChoisie> options,
+            /** Options et note reunies, comme la cuisine les lit. */
+            String consigne) {
 
         public static LigneReponse de(LigneCommande l) {
             return new LigneReponse(l.getId(), l.getArticle().getId(), l.getLibelle(), l.getPrixUnitaire(),
                     l.getQuantite(), montant(l.total()), l.getNote(), l.getPoste(), l.getStatut(),
                     l.getEnvoi(), l.getEnvoyeeLe(), l.getPreteLe(), l.getServieLe(),
-                    l.getVente() != null, l.getAnnuleePar(), l.getOrigine());
+                    l.getVente() != null, l.getAnnuleePar(), l.getOrigine(), l.getOptions(), l.consigne());
         }
+    }
+
+    public record TableCourte(Long id, String nom) {
     }
 
     public record CommandeResume(
@@ -162,7 +181,11 @@ public final class RestaurationDto {
             long aValider,
             Commande.Appel appel, Instant appelLe,
             /** Passee dans la boutique en ligne. */
-            boolean enLigne) {
+            boolean enLigne,
+            /** Depuis quand le client attend d'etre servi ; nul s'il n'attend rien. */
+            Instant attendDepuis,
+            /** Tables jointes a celle de la commande. */
+            List<TableCourte> tablesReunies) {
 
         /**
          * Table tenue par un autre serveur : le serveur la voit occupee, sans
@@ -171,7 +194,7 @@ public final class RestaurationDto {
         public static CommandeResume masquee(Commande c) {
             return new CommandeResume(null, null, c.getTable() == null ? null : c.getTable().getId(),
                     c.repere(), c.getServeurNom(), null, c.getStatut(), c.getOuverteLe(), null,
-                    BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0, 0, null, null, c.isEnLigne());
+                    BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0, 0, null, null, c.isEnLigne(), null, reunies(c));
         }
 
         public static CommandeResume de(Commande c) {
@@ -200,7 +223,29 @@ public final class RestaurationDto {
             return new CommandeResume(c.getId(), c.getNumero(), c.getTable() == null ? null : c.getTable().getId(),
                     c.repere(), c.getServeurNom(), c.getCouverts(), c.getStatut(), c.getOuverteLe(),
                     c.getAdditionLe(), montant(total), montant(reste), aEnvoyer, enPreparation, pretes,
-                    aValider, c.getAppelMotif(), c.getAppelLe(), c.isEnLigne());
+                    aValider, c.getAppelMotif(), c.getAppelLe(), c.isEnLigne(), attendDepuis(c), reunies(c));
+        }
+
+        private static List<TableCourte> reunies(Commande c) {
+            return c.getTablesReunies().stream().map(t -> new TableCourte(t.getId(), t.getNom())).toList();
+        }
+
+        /**
+         * L'article non servi le plus ancien, ou l'ouverture tant que rien n'est commande.
+         * Apres l'addition, seul ce qui est commande depuis compte.
+         */
+        private static Instant attendDepuis(Commande c) {
+            List<LigneCommande> lignes = c.getLignes().stream()
+                    .filter(l -> l.getStatut() != LigneCommande.Statut.ANNULEE).toList();
+            if (lignes.isEmpty()) {
+                return c.getAdditionLe() == null ? c.getOuverteLe() : null;
+            }
+            return lignes.stream()
+                    .filter(l -> l.getStatut() != LigneCommande.Statut.SERVIE)
+                    .map(l -> l.getEnvoyeeLe() != null ? l.getEnvoyeeLe() : l.getCreeLe())
+                    .filter(d -> d != null && (c.getAdditionLe() == null || d.isAfter(c.getAdditionLe())))
+                    .min(java.util.Comparator.naturalOrder())
+                    .orElse(null);
         }
     }
 
@@ -221,7 +266,7 @@ public final class RestaurationDto {
     public record LigneBon(Long id, String libelle, BigDecimal quantite, String note, LigneCommande.Statut statut) {
 
         public static LigneBon de(LigneCommande l) {
-            return new LigneBon(l.getId(), l.getLibelle(), l.getQuantite(), l.getNote(), l.getStatut());
+            return new LigneBon(l.getId(), l.getLibelle(), l.getQuantite(), l.consigne(), l.getStatut());
         }
     }
 
@@ -240,10 +285,11 @@ public final class RestaurationDto {
 
     // ------------------------------------------------------------ reglages
 
-    public record Reglages(boolean qrActif, boolean qrValidation, @Size(max = 255) String messageAccueil) {
+    public record Reglages(boolean qrActif, boolean qrValidation, @Size(max = 255) String messageAccueil,
+                           @Min(0) @Max(600) Integer delaiAlerteMinutes) {
 
         public static Reglages de(ReglageRestauration r) {
-            return new Reglages(r.isQrActif(), r.isQrValidation(), r.getMessageAccueil());
+            return new Reglages(r.isQrActif(), r.isQrValidation(), r.getMessageAccueil(), r.getDelaiAlerteMinutes());
         }
     }
 

@@ -24,7 +24,7 @@
     }
 
     &.modifiee {
-      border-style: dashed;
+      --pointille: 0.8 0.5;
     }
   }
 }
@@ -48,6 +48,21 @@
   color: var(--couleur-texte-doux);
 }
 
+form.barre-enregistrement {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+
+  input {
+    width: 90px;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+    background: var(--couleur-surface);
+    color: inherit;
+    font: inherit;
+  }
+}
+
 .formes {
   display: flex;
   gap: 0.5rem;
@@ -65,18 +80,16 @@
   cursor: pointer;
 
   .apercu {
-    width: 28px;
-    height: 28px;
-    border: 3px solid currentColor;
-    border-radius: 6px;
-  }
-
-  &.ronde .apercu {
-    border-radius: 50%;
+    --plateau: var(--bois);
+    --chaise: var(--bois-chaise);
+    --teinte: currentColor;
+    width: 44px;
+    height: 44px;
+    margin: 4px;
   }
 
   &.rectangle .apercu {
-    width: 46px;
+    width: 79px;
   }
 
   &.actif {
