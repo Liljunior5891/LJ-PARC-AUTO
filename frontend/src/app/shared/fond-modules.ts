@@ -18,7 +18,7 @@ interface Diapositive {
  * qu'il fait. Une photo renseignee dans « photo » la remplace ; le formulaire occupe
  * la gauche de l'ecran, un sujet place a droite de la photo reste visible.
  */
-const DIAPOSITIVES: Diapositive[] = [
+export const DIAPOSITIVES: Diapositive[] = [
   {
     code: 'GESTION_PARC',
     nom: 'Gestion de parc',

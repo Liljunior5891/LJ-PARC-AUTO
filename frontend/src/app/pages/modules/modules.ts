@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -6,6 +6,8 @@ import { CodeModule } from '../../core/models/models';
 import { FONCTIONNALITES_VARIANTES, ICONES_VARIANTES, ModuleCatalogue, PRESENTATION_MODULES } from '../../core/models/plateforme';
 import { PlateformeService } from '../../core/services/plateforme.service';
 import { Modale } from '../../shared/modale';
+import { DIAPOSITIVES } from '../../shared/fond-modules';
+import { SceneModule } from '../../shared/scene-module';
 
 /**
  * Catalogue des modules de la plateforme et etat de souscription de l'entreprise.
@@ -16,11 +18,11 @@ import { Modale } from '../../shared/modale';
  * ensuite. La session est mise a jour aussitot : le menu suit sans
  * reconnexion.
  */
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { InstallationPriveeService, LicenceInstallation } from '../../core/services/installation-privee.service';
 @Component({
   selector: 'app-modules',
-  imports: [FormsModule, Modale, DatePipe],
+  imports: [FormsModule, Modale, DatePipe, SceneModule, NgTemplateOutlet],
   templateUrl: './modules.html',
   styleUrl: './modules.scss'
 })
@@ -64,6 +66,17 @@ export class Modules implements OnInit {
     });
   }
 
+  readonly actifs = computed(() => this.modules().filter((m) => m.actif));
+  readonly autres = computed(() => this.modules().filter((m) => !m.actif));
+
+  /** Couleurs, accroche et points forts du module, repris de la page de connexion. */
+  habillage(code: CodeModule): { accroche: string; points: string[]; degrade: string; accent: string; scene: boolean } {
+    const d = DIAPOSITIVES.find((x) => x.code === code);
+    return d
+      ? { ...d, scene: true }
+      : { accroche: '', points: [], degrade: 'linear-gradient(135deg, #1e1b4b 0%, #9d174d 100%)', accent: '#f9a8d4', scene: false };
+  }
+
   aucunActif(): boolean {
     return !this.chargement() && this.modules().every((m) => !m.actif);
   }
@@ -81,11 +94,12 @@ export class Modules implements OnInit {
       this.demanderVariante(module, true);
       return;
     }
-    this.executer(module, this.service.activer(module.code), () => this.ouvrir(module));
+    this.executer(module, this.service.activer(module.code));
   }
 
   demanderVariante(module: ModuleCatalogue, activation: boolean): void {
     this.erreur.set(null);
+    this.detail.set(null);
     this.varianteChoisie.set(module.variante ?? null);
     this.choix.set({ module, activation });
   }
@@ -100,12 +114,7 @@ export class Modules implements OnInit {
     const appel = activation
       ? this.service.activer(module.code, variante)
       : this.service.changerVariante(module.code, variante);
-    this.executer(module, appel, () => {
-      this.choix.set(null);
-      if (activation) {
-        this.ouvrir(module);
-      }
-    });
+    this.executer(module, appel, () => this.choix.set(null));
   }
 
   desactiver(module: ModuleCatalogue): void {

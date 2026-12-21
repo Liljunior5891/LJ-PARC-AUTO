@@ -231,7 +231,7 @@ export const GUIDE_PARC: GuideModule = {
         {
           titre: 'Sortir un rapport',
           etapes: [
-            'Administration > Rapports : choisissez le rapport dans la liste (global, par véhicule, financier, recettes, dépenses, carburant…).',
+            'Parc automobile > Rapports : choisissez le rapport dans la liste (global, par véhicule, financier, recettes, dépenses, carburant…).',
             "Choisissez la période et, pour les rapports qui le permettent, un véhicule (sinon tout le parc) : le rapport s'affiche aussitôt.",
             "« Excel » et « CSV » reprennent le tableau affiché ; « PDF » donne l'édition détaillée, prête à imprimer."
           ],

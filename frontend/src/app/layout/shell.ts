@@ -176,42 +176,46 @@ export class Shell {
    */
   private readonly menu: Onglet[] = [
     {
-      id: 'accueil', module: 'GESTION_PARC', libelle: 'Accueil',
-      entrees: [
-        { libelle: 'Tableau de bord', route: '/tableau-bord', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Direction', route: '/direction', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Rentabilite', route: '/rentabilite', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] }
-      ]
-    },
-    {
-      id: 'parc', module: 'GESTION_PARC', libelle: 'Parc',
-      autresRoutes: ['/camions'],
-      entrees: [
-        { libelle: 'Vue du parc', route: '/vue-parc', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Affectations', route: '/affectations', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Documents', route: '/documents', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Maintenance', route: '/maintenance', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Carte du parc', route: '/gps', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] }
-      ]
-    },
-    {
-      id: 'exploitation', module: 'GESTION_PARC', libelle: 'Exploitation',
-      autresRoutes: ['/missions', '/livraisons'],
+      // Un seul grand menu par module : ses rubriques se deplient sur la seconde rangee.
+      id: 'parc', module: 'GESTION_PARC', libelle: 'Parc automobile',
+      autresRoutes: ['/camions', '/missions', '/livraisons'],
       entrees: [
         { libelle: 'Mes missions', route: '/missions', roles: ['CHAUFFEUR'] },
-        { libelle: 'Chauffeurs', route: '/chauffeurs', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Clients', route: '/clients', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-      ]
-    },
-    {
-      id: 'finances', module: 'GESTION_PARC', libelle: 'Finances',
-      entrees: [
-        { libelle: 'Recettes', route: '/recettes', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Depenses', route: '/depenses', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Fournisseurs', route: '/fournisseurs-parc', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Facturation', route: '/facturation', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
-        // Gestion de parc avec Marketplace : les vehicules reserves en ligne, a valider.
-        { libelle: 'Demandes en ligne', route: '/marketplace/locations', module: 'MARKETPLACE', roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] }
+        {
+          libelle: 'Accueil', roles: ['ADMIN', 'GESTIONNAIRE_PARC'],
+          enfants: [
+            { libelle: 'Tableau de bord', route: '/tableau-bord' },
+            { libelle: 'Direction', route: '/direction' },
+            { libelle: 'Rentabilite', route: '/rentabilite' }
+          ]
+        },
+        {
+          libelle: 'Parc', roles: ['ADMIN', 'GESTIONNAIRE_PARC'],
+          enfants: [
+            { libelle: 'Vue du parc', route: '/vue-parc' },
+            { libelle: 'Affectations', route: '/affectations' },
+            { libelle: 'Documents', route: '/documents' },
+            { libelle: 'Maintenance', route: '/maintenance' },
+            { libelle: 'Carte du parc', route: '/gps' }
+          ]
+        },
+        {
+          libelle: 'Exploitation', roles: ['ADMIN', 'GESTIONNAIRE_PARC'],
+          enfants: [
+            { libelle: 'Chauffeurs', route: '/chauffeurs' },
+            { libelle: 'Clients', route: '/clients' }
+          ]
+        },
+        {
+          libelle: 'Finances', roles: ['ADMIN', 'GESTIONNAIRE_PARC'],
+          enfants: [
+            { libelle: 'Recettes', route: '/recettes' },
+            { libelle: 'Depenses', route: '/depenses' },
+            { libelle: 'Fournisseurs', route: '/fournisseurs-parc' },
+            { libelle: 'Facturation', route: '/facturation' }
+          ]
+        },
+        { libelle: 'Rapports', route: '/rapports', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] }
       ]
     },
     {
@@ -379,24 +383,20 @@ export class Shell {
       ]
     },
     {
-      // Seul pour une entreprise qui n'a que la Marketplace ; sinon ses ecrans rejoignent le module de base.
-      id: 'marketplace', libelle: 'Marketplace', module: 'MARKETPLACE', sansModules: ['POINT_DE_VENTE', 'GESTION_PARC'],
+      // Marketplace : toujours son propre grand menu, quels que soient les autres modules.
+      id: 'marketplace', libelle: 'Marketplace', module: 'MARKETPLACE',
       entrees: [
         { libelle: 'Commandes', route: '/marketplace/commandes', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Demandes de location', route: '/marketplace/locations', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Offres', route: '/marketplace/offres', roles: ['ADMIN', 'GERANT'] },
-        { libelle: 'Ma boutique', route: '/marketplace/boutique', roles: ['ADMIN', 'GERANT'] },
+        { libelle: 'Demandes de location', route: '/marketplace/locations', roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Offres', route: '/marketplace/offres', roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
+        { libelle: 'Ma boutique', route: '/marketplace/boutique', roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
         { libelle: 'Reversements', route: '/reversements', roles: ['ADMIN'] }
       ]
     },
     {
       id: 'administration', libelle: 'Administration',
       entrees: [
-        { libelle: 'Rapports', route: '/rapports', module: 'GESTION_PARC', roles: ['ADMIN', 'GESTIONNAIRE_PARC'] },
         { libelle: 'Modules', route: '/modules', roles: ['ADMIN'] },
-        // Point de vente + Marketplace : la boutique se regle ici ; ventes et produits en ligne sont dans le point de vente.
-        { libelle: 'Ma boutique', route: '/marketplace/boutique', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'] },
-        { libelle: 'Reversements en ligne', route: '/reversements', module: 'MARKETPLACE', avecUnDesModules: ['POINT_DE_VENTE', 'GESTION_PARC'], roles: ['ADMIN'] },
         { libelle: 'Utilisateurs', route: '/utilisateurs', roles: ['ADMIN'] },
         { libelle: 'Parametrage', route: '/parametrage', roles: ['ADMIN'] },
         { libelle: 'Notifications', route: '/notifications', roles: ['ADMIN'] },

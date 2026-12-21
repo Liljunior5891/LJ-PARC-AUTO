@@ -115,7 +115,7 @@ export const GUIDE_MARKETPLACE: GuideModule = {
         },
         {
           titre: 'La boutique',
-          texte: 'Administration > Ma boutique règle l\'adresse, la vitrine, le retrait et la livraison, comme décrit au chapitre « Ouvrir sa boutique ».',
+          texte: 'Marketplace > Ma boutique règle l\'adresse, la vitrine, le retrait et la livraison, comme décrit au chapitre « Ouvrir sa boutique ».',
           image: { src: IMG + 'pdv-boutique.webp', legende: 'Ma boutique, dans l\'onglet Administration.' }
         }
       ]
@@ -139,7 +139,7 @@ export const GUIDE_MARKETPLACE: GuideModule = {
         {
           titre: 'Répondre aux demandes',
           etapes: [
-            'Finances > Demandes en ligne (l\'icône 🌐 à côté de la cloche signale les nouvelles).',
+            'Marketplace > Demandes de location (l\'icône 🌐 à côté de la cloche signale les nouvelles).',
             '« Accepter » réserve le véhicule sur ces dates ; vous pouvez ajuster le tarif par jour. Ou « Refuser », avec un motif que le client voit.',
             'Quand le client se présente, « Enregistrer la recette » ouvre une recette pré-remplie : sa fiche client est créée à ce moment. La demande passe à « Conclue ».'
           ],
