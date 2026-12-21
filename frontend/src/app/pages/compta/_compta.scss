@@ -1,0 +1,102 @@
+/* Commun aux ecrans de la comptabilite. */
+@use '../paie/paie';
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+
+  .champ { margin: 0; }
+  input[type='search'] { min-width: 220px; }
+}
+
+.journal {
+  display: inline-block;
+  min-width: 2.2rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: var(--couleur-fond-doux, #eef1f6);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.compte { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.auto {
+  color: var(--couleur-texte-doux);
+  font-size: 0.75rem;
+}
+
+tr.total td {
+  border-top: 2px solid var(--couleur-bordure);
+  font-weight: 700;
+}
+
+tr.titre-compte td {
+  background: var(--couleur-fond-doux, #f4f6fa);
+  font-weight: 700;
+}
+
+tr.sous-total td {
+  font-style: italic;
+  color: var(--couleur-texte-doux);
+}
+
+.ecart {
+  font-weight: 700;
+
+  &.ok { color: #1b7a4b; }
+  &.ko { color: var(--couleur-danger); }
+}
+
+.onglets-simple {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+
+  button {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      border-color: var(--couleur-primaire);
+      background: var(--couleur-primaire);
+      color: #fff;
+    }
+  }
+}
+
+tr.cliquable { cursor: pointer; }
+
+.lignes-editables .ligne {
+  grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 1fr) 120px 120px 32px;
+
+  input {
+    min-height: 38px;
+    padding: 0 0.6rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.grille-bilan {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 820px) {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,89 @@
+<div class="entete-page">
+  <div>
+    <h1>Grand livre et balance</h1>
+    <p class="sous-titre">Soldes de chaque compte sur la période, et le détail de ses mouvements.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="exporter('xlsx')">Excel</button>
+    <button class="bouton secondaire" type="button" (click)="exporter('pdf')">PDF</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="onglets-simple" role="tablist">
+  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'balance'" (click)="choisir('balance')">Balance</button>
+  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'livre'" (click)="choisir('livre')">Grand livre</button>
+</div>
+
+<div class="carte">
+  <div class="filtres">
+    <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" />
+    @if (onglet() === 'livre') {
+      <div class="champ"><label for="gl-compte">Compte (ou début du numéro)</label>
+        <input id="gl-compte" type="search" inputmode="numeric" placeholder="ex. 57 ou 4111" [(ngModel)]="compte" (keyup.enter)="charger()" /></div>
+      <button class="bouton secondaire" type="button" (click)="charger()">Afficher</button>
+    }
+  </div>
+
+  @if (onglet() === 'balance') {
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead>
+          <tr><th rowspan="2">Compte</th><th colspan="2" class="n">Ouverture</th><th colspan="2" class="n">Mouvements</th><th colspan="2" class="n">Solde</th></tr>
+          <tr><th class="n">Débit</th><th class="n">Crédit</th><th class="n">Débit</th><th class="n">Crédit</th><th class="n">Débiteur</th><th class="n">Créditeur</th></tr>
+        </thead>
+        <tbody>
+          @for (b of balance(); track b.compte) {
+            <tr class="cliquable" (click)="voirCompte(b.compte)">
+              <td><span class="compte">{{ b.compte }}</span><span class="sous-ligne">{{ b.libelle || 'Compte hors plan' }}</span></td>
+              <td class="n">{{ b.ouvertureDebit ? (b.ouvertureDebit | number: '1.0-2') : '' }}</td>
+              <td class="n">{{ b.ouvertureCredit ? (b.ouvertureCredit | number: '1.0-2') : '' }}</td>
+              <td class="n">{{ b.mouvementDebit ? (b.mouvementDebit | number: '1.0-2') : '' }}</td>
+              <td class="n">{{ b.mouvementCredit ? (b.mouvementCredit | number: '1.0-2') : '' }}</td>
+              <td class="n">{{ b.soldeDebit ? (b.soldeDebit | number: '1.0-2') : '' }}</td>
+              <td class="n">{{ b.soldeCredit ? (b.soldeCredit | number: '1.0-2') : '' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><p class="message vide">Aucun mouvement sur la période.</p></td></tr>
+          }
+          @if (balance().length) {
+            <tr class="total">
+              <td>Total</td>
+              <td class="n">{{ totaux().od | number: '1.0-2' }}</td><td class="n">{{ totaux().oc | number: '1.0-2' }}</td>
+              <td class="n">{{ totaux().md | number: '1.0-2' }}</td><td class="n">{{ totaux().mc | number: '1.0-2' }}</td>
+              <td class="n">{{ totaux().sd | number: '1.0-2' }}</td><td class="n">{{ totaux().sc | number: '1.0-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Date</th><th>Jnl</th><th>N°</th><th>Libellé</th><th class="n">Débit</th><th class="n">Crédit</th><th class="n">Solde</th></tr></thead>
+        <tbody>
+          @for (g of livre(); track g.compte) {
+            <tr class="titre-compte"><td colspan="7">{{ g.compte }} · {{ g.libelle || 'Compte hors plan' }}</td></tr>
+            <tr class="sous-total"><td colspan="6">Solde au début de la période</td><td class="n">{{ g.ouverture | number: '1.0-2' }}</td></tr>
+            @for (m of g.mouvements; track $index) {
+              <tr>
+                <td>{{ m.date | date: 'dd/MM/yyyy' }}</td>
+                <td><span class="journal">{{ m.journal }}</span></td>
+                <td>{{ m.numero }}</td>
+                <td>{{ m.libelle }}</td>
+                <td class="n">{{ m.debit ? (m.debit | number: '1.0-2') : '' }}</td>
+                <td class="n">{{ m.credit ? (m.credit | number: '1.0-2') : '' }}</td>
+                <td class="n">{{ m.solde | number: '1.0-2' }}</td>
+              </tr>
+            }
+            <tr class="total"><td colspan="4">Total {{ g.compte }}</td><td class="n">{{ g.debit | number: '1.0-2' }}</td>
+              <td class="n">{{ g.credit | number: '1.0-2' }}</td><td class="n">{{ g.cloture | number: '1.0-2' }}</td></tr>
+          } @empty {
+            <tr><td colspan="7"><p class="message vide">Aucun mouvement sur la période.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

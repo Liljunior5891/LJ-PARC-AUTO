@@ -1,0 +1,127 @@
+<div class="entete-page">
+  <div>
+    <h1>Écritures</h1>
+    <p class="sous-titre">Les ventes, achats, dépenses, règlements et salaires arrivent ici dès leur validation. Saisissez le reste en opérations diverses.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="exporter('xlsx')">Excel</button>
+    <button class="bouton secondaire" type="button" (click)="exporter('pdf')">PDF</button>
+    <button class="bouton" type="button" (click)="nouvelle()">+ Nouvelle écriture</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<div class="cartes-apercu tete-ecran">
+  <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Écritures</span>
+    <strong>{{ resume().nombre }}</strong><small>{{ resume().automatiques }} venues des modules</small></span></div>
+  <div class="carte-apercu vert"><span class="textes"><span class="libelle">Total mouvementé</span>
+    <strong>{{ resume().total | number: '1.0-0' }}<em> F</em></strong><small>Débit = crédit</small></span></div>
+</div>
+
+<div class="carte">
+  <div class="filtres">
+    <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" />
+    <div class="champ"><label for="ec-jnl">Journal</label>
+      <select id="ec-jnl" [(ngModel)]="journal" (ngModelChange)="charger()">
+        <option value="">Tous</option>
+        @for (j of journaux; track j.code) { <option [value]="j.code">{{ j.code }} · {{ j.libelle }}</option> }
+      </select></div>
+    <div class="champ"><label for="ec-q">Rechercher</label>
+      <input id="ec-q" type="search" placeholder="Libellé, numéro, pièce" [(ngModel)]="recherche" (keyup.enter)="charger()" /></div>
+    <button class="bouton secondaire" type="button" [disabled]="enCours()" (click)="rattraper()"
+      title="Repasse les opérations des modules de la période et ajoute les écritures qui manquent">Rattraper la période</button>
+  </div>
+
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Date</th><th>Jnl</th><th>N°</th><th>Libellé</th><th>Pièce</th><th class="n">Montant</th><th></th></tr></thead>
+      <tbody>
+        @for (e of ecritures(); track e.id) {
+          <tr class="cliquable" (click)="basculer(e)">
+            <td>{{ e.date | date: 'dd/MM/yyyy' }}</td>
+            <td><span class="journal" [title]="libelleJournal(e.journal)">{{ e.journal }}</span></td>
+            <td>{{ e.numero }}</td>
+            <td><strong>{{ e.libelle }}</strong>
+              <span class="sous-ligne">{{ e.automatique ? 'Automatique' : 'Saisie par ' + (e.auteur || '—') }}</span></td>
+            <td>{{ e.piece || '—' }}</td>
+            <td class="n">{{ e.total | number: '1.0-2' }} F</td>
+            <td class="actions-ligne">
+              <button class="bouton secondaire petit" type="button" [attr.aria-expanded]="ouverte() === e.id"
+                (click)="$event.stopPropagation(); basculer(e)">{{ ouverte() === e.id ? 'Masquer' : 'Détail' }}</button>
+            </td>
+          </tr>
+          @if (ouverte() === e.id) {
+            <tr><td colspan="7">
+              <table class="tableau">
+                <thead><tr><th>Compte</th><th>Libellé</th><th class="n">Débit</th><th class="n">Crédit</th></tr></thead>
+                <tbody>
+                  @for (l of e.lignes; track l.id) {
+                    <tr>
+                      <td><span class="compte">{{ l.compte }}</span><span class="sous-ligne">{{ l.libelleCompte || '' }}</span></td>
+                      <td>{{ l.libelle || '' }}</td>
+                      <td class="n">{{ l.debit ? (l.debit | number: '1.0-2') : '' }}</td>
+                      <td class="n">{{ l.credit ? (l.credit | number: '1.0-2') : '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              @if (!e.automatique) {
+                <div class="actions-formulaire">
+                  <button class="bouton secondaire petit danger" type="button" (click)="extourner(e)">Extourner (contre-passer)</button>
+                </div>
+              }
+            </td></tr>
+          }
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucune écriture sur la période.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (formulaireOuvert()) {
+  <app-modale titre="Nouvelle écriture" largeur="860px" [erreur]="erreurFormulaire()" (ferme)="formulaireOuvert.set(false)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="se-jnl">Journal</label>
+          <select id="se-jnl" name="journal" [(ngModel)]="formulaire.journal">
+            @for (j of journaux; track j.code) { <option [value]="j.code">{{ j.code }} · {{ j.libelle }}</option> }
+          </select></div>
+        <div class="champ"><label for="se-date">Date</label>
+          <input id="se-date" name="date" type="date" required [(ngModel)]="formulaire.date" /></div>
+        <div class="champ"><label for="se-piece">Pièce</label>
+          <input id="se-piece" name="piece" maxlength="60" [(ngModel)]="formulaire.piece" /></div>
+        <div class="champ champ-pleine"><label for="se-lib">Libellé <span class="requis">*</span></label>
+          <input id="se-lib" name="libelle" maxlength="200" required [(ngModel)]="formulaire.libelle" /></div>
+      </div>
+
+      <p class="section-formulaire">Lignes</p>
+      <div class="lignes-editables">
+        @for (l of lignes(); track $index; let i = $index) {
+          <div class="ligne">
+            <select [name]="'c' + i" [attr.aria-label]="'Compte de la ligne ' + (i + 1)" [(ngModel)]="l.compte">
+              <option value="" disabled>Compte...</option>
+              @for (c of comptesActifs(); track c.id) { <option [value]="c.numero">{{ c.numero }} · {{ c.libelle }}</option> }
+            </select>
+            <input [name]="'l' + i" placeholder="Libellé de la ligne" maxlength="200" [(ngModel)]="l.libelle" />
+            <input [name]="'d' + i" appMontant [attr.aria-label]="'Débit ligne ' + (i + 1)" placeholder="Débit" [(ngModel)]="l.debit" (ngModelChange)="rafraichir()" />
+            <input [name]="'k' + i" appMontant [attr.aria-label]="'Crédit ligne ' + (i + 1)" placeholder="Crédit" [(ngModel)]="l.credit" (ngModelChange)="rafraichir()" />
+            <button class="retirer" type="button" [attr.aria-label]="'Retirer la ligne ' + (i + 1)" [disabled]="lignes().length <= 2" (click)="retirerLigne(i)">×</button>
+          </div>
+        }
+      </div>
+      <button class="bouton secondaire petit" type="button" (click)="ajouterLigne()">+ Ligne</button>
+      <p>Débit {{ totaux().debit | number: '1.0-2' }} F · Crédit {{ totaux().credit | number: '1.0-2' }} F ·
+        <span class="ecart" [class.ok]="totaux().ecart === 0 && totaux().debit" [class.ko]="totaux().ecart !== 0">
+          {{ !totaux().debit ? 'Saisissez les montants' : totaux().ecart === 0 ? 'Équilibrée' : 'Écart ' + (totaux().ecart | number: '1.0-2') + ' F' }}</span></p>
+
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours() || !formulaire.libelle.trim() || totaux().ecart !== 0 || !totaux().debit">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

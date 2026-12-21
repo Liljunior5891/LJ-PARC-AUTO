@@ -77,6 +77,9 @@ export function moduleDeLaPage(url: string): CodeModule | null {
   if (sous('/paie')) {
     return 'PAIE';
   }
+  if (sous('/compta')) {
+    return 'COMPTABILITE';
+  }
   if (sous('/examen') || sous('/eleve')) {
     return 'EXAMEN';
   }

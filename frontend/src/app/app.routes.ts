@@ -688,6 +688,50 @@ export const routes: Routes = [
         title: 'Mes bulletins de paie — Nova'
       },
 
+      // --- Module Comptabilite -------------------------------------------------
+      {
+        path: 'compta',
+        canActivate: [moduleGuard('COMPTABILITE')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'ecritures' },
+          {
+            path: 'ecritures',
+            loadComponent: () => import('./pages/compta/ecritures/ecritures-compta').then((m) => m.EcrituresCompta),
+            title: 'Écritures — Nova'
+          },
+          {
+            path: 'grand-livre',
+            loadComponent: () => import('./pages/compta/grand-livre/grand-livre-compta').then((m) => m.GrandLivreCompta),
+            title: 'Grand livre et balance — Nova'
+          },
+          {
+            path: 'etats',
+            loadComponent: () => import('./pages/compta/etats/etats-compta').then((m) => m.EtatsCompta),
+            title: 'Bilan et résultat — Nova'
+          },
+          {
+            path: 'tva',
+            loadComponent: () => import('./pages/compta/tva/tva-compta').then((m) => m.TvaCompta),
+            title: 'TVA — Nova'
+          },
+          {
+            path: 'rapprochement',
+            loadComponent: () => import('./pages/compta/rapprochement/rapprochement-compta').then((m) => m.RapprochementCompta),
+            title: 'Rapprochement bancaire — Nova'
+          },
+          {
+            path: 'cloture',
+            loadComponent: () => import('./pages/compta/cloture/cloture-compta').then((m) => m.ClotureCompta),
+            title: 'Clôture des mois — Nova'
+          },
+          {
+            path: 'plan',
+            loadComponent: () => import('./pages/compta/plan/plan-compta').then((m) => m.PlanCompta),
+            title: 'Plan comptable — Nova'
+          }
+        ]
+      },
+
       // --- Module Nova Examen ---------------------------------------------------
       {
         path: 'examen',

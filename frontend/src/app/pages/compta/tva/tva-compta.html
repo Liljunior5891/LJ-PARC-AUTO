@@ -1,0 +1,48 @@
+<div class="entete-page">
+  <div>
+    <h1>TVA</h1>
+    <p class="sous-titre">Montants du mois tirés des comptes 443 (collectée) et 445 (déductible).</p>
+  </div>
+  <div class="actions-entete">
+    <input class="choix-mois" type="month" aria-label="Mois de TVA" [(ngModel)]="mois" (ngModelChange)="charger()" />
+    <button class="bouton secondaire" type="button" (click)="exporter('xlsx')">Excel</button>
+    <button class="bouton secondaire" type="button" (click)="exporter('pdf')">PDF</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (tva(); as t) {
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu"><span class="textes"><span class="libelle">TVA collectée</span>
+      <strong>{{ t.collectee | number: '1.0-0' }}<em> F</em></strong><small>Sur les ventes de {{ libelleMois(t.mois) }}</small></span></div>
+    <div class="carte-apercu violet"><span class="textes"><span class="libelle">TVA déductible</span>
+      <strong>{{ t.deductible | number: '1.0-0' }}<em> F</em></strong><small>Sur les achats et services</small></span></div>
+    @if (t.credit) {
+      <div class="carte-apercu vert"><span class="textes"><span class="libelle">Crédit de TVA</span>
+        <strong>{{ t.credit | number: '1.0-0' }}<em> F</em></strong><small>À reporter sur le mois suivant</small></span></div>
+    } @else {
+      <div class="carte-apercu orange"><span class="textes"><span class="libelle">TVA à payer</span>
+        <strong>{{ t.aPayer | number: '1.0-0' }}<em> F</em></strong><small>À déclarer aux impôts</small></span></div>
+    }
+  </div>
+
+  @for (bloc of [{ titre: 'TVA collectée', lignes: t.collectees }, { titre: 'TVA déductible', lignes: t.deductibles }]; track bloc.titre) {
+    <div class="carte">
+      <h2>{{ bloc.titre }}</h2>
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead><tr><th>Date</th><th>N°</th><th>Libellé</th><th>Compte</th><th class="n">TVA</th></tr></thead>
+          <tbody>
+            @for (l of bloc.lignes; track $index) {
+              <tr><td>{{ l.date | date: 'dd/MM/yyyy' }}</td><td>{{ l.numero }}</td><td>{{ l.libelle }}</td>
+                <td><span class="compte">{{ l.compte }}</span></td><td class="n">{{ l.montant | number: '1.0-0' }}</td></tr>
+            } @empty {
+              <tr><td colspan="5"><p class="message vide">Rien ce mois-ci.</p></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}

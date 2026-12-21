@@ -1,0 +1,35 @@
+<div class="entete-page">
+  <div>
+    <h1>Clôture des mois</h1>
+    <p class="sous-titre">Un mois clôturé ne reçoit plus d'écriture. Une opération validée plus tard est passée au premier jour du mois ouvert suivant.</p>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Mois</th><th class="n">Écritures</th><th class="n">Total mouvementé</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        @for (m of mois(); track m.mois) {
+          <tr>
+            <td><strong>{{ libelleMois(m.mois) }}</strong></td>
+            <td class="n">{{ m.ecritures }}</td>
+            <td class="n">{{ m.total | number: '1.0-0' }} F</td>
+            <td><span class="statut" [class.paye]="m.cloture" [class.brouillon]="!m.cloture">{{ m.cloture ? 'Clôturé' : m.mois === courant ? 'En cours' : 'Ouvert' }}</span></td>
+            <td class="actions-ligne">
+              @if (!m.cloture && m.mois < courant) {
+                <button class="bouton petit" type="button" (click)="cloturer(m)">Clôturer</button>
+              }
+              @if (m.cloture && admin) {
+                <button class="bouton secondaire petit" type="button" (click)="rouvrir(m)">Rouvrir</button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

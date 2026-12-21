@@ -9,7 +9,8 @@ export const MODULES_FACTURABLES: { code: CodeModule; libelle: string }[] = [
   { code: 'AGENCES', libelle: 'Agences multiservices' },
   { code: 'PRESENCE', libelle: 'Gestion de presence' },
   { code: 'EXAMEN', libelle: 'Nova Examen' },
-  { code: 'PAIE', libelle: 'Paie et RH' }
+  { code: 'PAIE', libelle: 'Paie et RH' },
+  { code: 'COMPTABILITE', libelle: 'Comptabilité' }
 ];
 
 export type Periodicite = 'MENSUEL' | 'TRIMESTRIEL' | 'SEMESTRIEL' | 'ANNUEL';

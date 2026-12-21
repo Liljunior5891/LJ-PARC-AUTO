@@ -343,6 +343,19 @@ export class Shell {
       ]
     },
     {
+      // Comptabilite SYSCOHADA : ecritures des modules, etats, TVA et cloture.
+      id: 'compta', libelle: 'Comptabilité', module: 'COMPTABILITE',
+      entrees: [
+        { libelle: 'Écritures', route: '/compta/ecritures' },
+        { libelle: 'Grand livre et balance', route: '/compta/grand-livre' },
+        { libelle: 'Bilan et résultat', route: '/compta/etats' },
+        { libelle: 'TVA', route: '/compta/tva' },
+        { libelle: 'Rapprochement bancaire', route: '/compta/rapprochement' },
+        { libelle: 'Clôture des mois', route: '/compta/cloture' },
+        { libelle: 'Plan comptable', route: '/compta/plan' }
+      ]
+    },
+    {
       // Nova Examen : examens en ligne surveilles.
       id: 'examen', libelle: 'Examen', module: 'EXAMEN',
       entrees: [

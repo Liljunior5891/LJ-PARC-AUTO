@@ -197,6 +197,9 @@ export class AuthService {
     if (module === 'PAIE') {
       return '/paie/bulletins';
     }
+    if (module === 'COMPTABILITE') {
+      return '/compta/ecritures';
+    }
     if (module === 'GESTION_PARC') {
       // Le chauffeur n'a ni les chiffres ni le parc entier : il arrive a ses missions.
       return this.aRole('ADMIN', 'GESTIONNAIRE_PARC') ? '/tableau-bord' : '/missions';
@@ -242,7 +245,7 @@ export class AuthService {
     if (this.estSuperAdmin()) {
       return '/plateforme/tableau-bord';
     }
-    const module = (['GESTION_PARC', 'POINT_DE_VENTE', 'AGENCES', 'PRESENCE', 'EXAMEN', 'PAIE'] as CodeModule[]).find((m) => this.peutUtiliser(m));
+    const module = (['GESTION_PARC', 'POINT_DE_VENTE', 'AGENCES', 'PRESENCE', 'EXAMEN', 'PAIE', 'COMPTABILITE'] as CodeModule[]).find((m) => this.peutUtiliser(m));
     if (module) {
       return this.accueilModule(module);
     }

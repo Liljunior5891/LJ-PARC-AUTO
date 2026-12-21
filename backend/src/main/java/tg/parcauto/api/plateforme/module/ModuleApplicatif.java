@@ -84,6 +84,14 @@ public enum ModuleApplicatif {
                     + "absences et retards de la presence proposes en retenue, paiement des salaires.",
             true,
             EnumSet.of(Role.ADMIN, Role.RESPONSABLE_RH),
+            List.of()),
+    COMPTABILITE(
+            "Comptabilite",
+            "Comptabilite SYSCOHADA tenue toute seule : ventes, achats, depenses, reglements et salaires passent leurs "
+                    + "ecritures des leur validation. Journaux, grand livre, balance, bilan, compte de resultat, TVA, "
+                    + "cloture des mois et rapprochement bancaire.",
+            true,
+            EnumSet.of(Role.ADMIN, Role.COMPTABLE),
             List.of());
 
     /** Declinaison d'un module, choisie par l'entreprise. */

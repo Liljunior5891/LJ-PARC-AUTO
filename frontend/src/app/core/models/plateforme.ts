@@ -114,6 +114,19 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
       'Validation, paiement des salaires (especes, virement, mobile money), bulletins imprimes',
       'Chaque employe relie a un compte lit ses propres bulletins'
     ]
+  },
+  COMPTABILITE: {
+    icone: '📒',
+    accueil: '/compta/ecritures',
+    fonctionnalites: [
+      'Plan comptable SYSCOHADA revise precharge, comptes a ajouter',
+      'Ventes, achats, depenses, reglements et salaires passes en ecriture des leur validation',
+      'Annulation d\'une operation : ecriture inverse passee toute seule',
+      'Saisie des operations diverses, journaux, grand livre et balance',
+      'Bilan et compte de resultat SYSCOHADA, en Excel ou PDF',
+      'TVA collectee et deductible du mois, montant a payer',
+      'Cloture des mois et rapprochement bancaire'
+    ]
   }
 };
 
@@ -146,7 +159,8 @@ export const PROFILS_MODULES: Record<CodeModule, Role[]> = {
   AGENCES: ['ADMIN', 'SUPERVISEUR_AGENCE', 'CAISSIER_AGENCE'],
   PRESENCE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC', 'SUPERVISEUR_AGENCE'],
   EXAMEN: ['ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR'],
-  PAIE: ['ADMIN', 'RESPONSABLE_RH']
+  PAIE: ['ADMIN', 'RESPONSABLE_RH'],
+  COMPTABILITE: ['ADMIN', 'COMPTABLE']
 };
 
 export interface DemandeInscription {

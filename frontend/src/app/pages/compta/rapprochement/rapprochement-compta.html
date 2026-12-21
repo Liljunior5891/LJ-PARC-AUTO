@@ -1,0 +1,61 @@
+<div class="entete-page">
+  <div>
+    <h1>Rapprochement bancaire</h1>
+    <p class="sous-titre">Cochez les mouvements qui figurent sur le relevé, pointez-les, puis comparez avec le solde du relevé.</p>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<div class="carte">
+  <div class="filtres">
+    <div class="champ"><label for="rp-compte">Compte</label>
+      <select id="rp-compte" [(ngModel)]="compte" (ngModelChange)="charger()">
+        @for (c of tresorerie(); track c.id) { <option [value]="c.numero">{{ c.numero }} · {{ c.libelle }}</option> }
+      </select></div>
+    <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" />
+    <div class="champ"><label for="rp-date">Date du relevé</label>
+      <input id="rp-date" type="date" [(ngModel)]="dateReleve" (change)="charger()" /></div>
+    <div class="champ"><label for="rp-solde">Solde du relevé</label>
+      <input id="rp-solde" appMontant [(ngModel)]="soldeReleve" /></div>
+  </div>
+
+  @if (solde(); as s) {
+    <div class="cartes-apercu">
+      <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Solde comptable</span>
+        <strong>{{ s.solde | number: '1.0-2' }}<em> F</em></strong><small>Au {{ dateReleve | date: 'dd/MM/yyyy' }}</small></span></div>
+      <div class="carte-apercu vert"><span class="textes"><span class="libelle">Solde pointé</span>
+        <strong>{{ s.soldePointe | number: '1.0-2' }}<em> F</em></strong><small>Mouvements vus sur les relevés</small></span></div>
+      <div class="carte-apercu" [class.orange]="ecart() !== 0" [class.vert]="ecart() === 0"><span class="textes"><span class="libelle">Écart avec le relevé</span>
+        <strong>{{ ecart() | number: '1.0-2' }}<em> F</em></strong><small>{{ ecart() === 0 ? 'Rapproché' : 'Frais, agios ou mouvement à saisir' }}</small></span></div>
+    </div>
+  }
+
+  <div class="actions-formulaire">
+    <span>{{ choisis().size }} coché(s) · {{ nonPointes().length }} non pointé(s)</span>
+    <button class="bouton secondaire" type="button" [disabled]="!choisis().size" (click)="pointer(true)">Dépointer</button>
+    <button class="bouton" type="button" [disabled]="!choisis().size || !dateReleve" (click)="pointer()">Pointer au relevé</button>
+  </div>
+
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th></th><th>Date</th><th>N°</th><th>Libellé</th><th class="n">Entrée</th><th class="n">Sortie</th><th>Pointé</th></tr></thead>
+      <tbody>
+        @for (m of mouvements(); track m.id) {
+          <tr class="cliquable" (click)="basculer(m)">
+            <td><input type="checkbox" [attr.aria-label]="'Cocher ' + m.libelle" [checked]="choisis().has(m.id)" (click)="$event.stopPropagation(); basculer(m)" /></td>
+            <td>{{ m.date | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ m.numero }}</td>
+            <td>{{ m.libelle }}</td>
+            <td class="n">{{ m.debit ? (m.debit | number: '1.0-2') : '' }}</td>
+            <td class="n">{{ m.credit ? (m.credit | number: '1.0-2') : '' }}</td>
+            <td>@if (m.rapprocheLe) { <span class="statut paye">{{ m.rapprocheLe | date: 'dd/MM/yyyy' }}</span> } @else { — }</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucun mouvement sur ce compte pendant la période.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

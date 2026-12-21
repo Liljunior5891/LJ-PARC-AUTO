@@ -1,0 +1,67 @@
+<div class="entete-page">
+  <div>
+    <h1>Bilan et compte de résultat</h1>
+    <p class="sous-titre">États SYSCOHADA tirés des écritures. Le résultat qui n'a pas encore été affecté figure au passif du bilan.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="exporter('xlsx')">Excel</button>
+    <button class="bouton secondaire" type="button" (click)="exporter('pdf')">PDF</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="onglets-simple" role="tablist">
+  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'resultat'" (click)="choisir('resultat')">Compte de résultat</button>
+  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'bilan'" (click)="choisir('bilan')">Bilan</button>
+</div>
+
+<div class="carte">
+  <div class="filtres">
+    @if (onglet() === 'resultat') {
+      <div class="champ"><label for="et-du">Du</label><input id="et-du" type="date" [(ngModel)]="du" (change)="charger()" /></div>
+    }
+    <div class="champ"><label for="et-au">{{ onglet() === 'bilan' ? 'Bilan au' : 'Au' }}</label>
+      <input id="et-au" type="date" [(ngModel)]="au" (change)="charger()" /></div>
+  </div>
+
+  @if (onglet() === 'resultat') {
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Réf</th><th>Rubrique</th><th class="n">Montant</th></tr></thead>
+        <tbody>
+          @for (l of resultat(); track l.code) {
+            <!-- Les rubriques vides sont masquees a l'ecran ; l'export les garde toutes. -->
+            @if (l.total || l.montant !== 0) {
+              <tr [class.total]="l.total">
+                <td>{{ l.code }}</td><td>{{ l.libelle }}</td>
+                <td class="n">{{ l.montant | number: '1.0-0' }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (bilan(); as b) {
+    <div class="grille-bilan">
+      <table class="tableau">
+        <thead><tr><th>Réf</th><th>Actif</th><th class="n">Net</th></tr></thead>
+        <tbody>
+          @for (l of b.actif; track l.code) {
+            <tr><td>{{ l.code }}</td><td>{{ l.libelle }}</td><td class="n">{{ l.montant | number: '1.0-0' }}</td></tr>
+          }
+          <tr class="total"><td>BZ</td><td>Total actif</td><td class="n">{{ b.totalActif | number: '1.0-0' }}</td></tr>
+        </tbody>
+      </table>
+      <table class="tableau">
+        <thead><tr><th>Réf</th><th>Passif</th><th class="n">Net</th></tr></thead>
+        <tbody>
+          @for (l of b.passif; track l.code) {
+            <tr><td>{{ l.code }}</td><td>{{ l.libelle }}</td><td class="n">{{ l.montant | number: '1.0-0' }}</td></tr>
+          }
+          <tr class="total"><td>DZ</td><td>Total passif</td><td class="n">{{ b.totalPassif | number: '1.0-0' }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

@@ -44,7 +44,9 @@ public enum Role {
     /** Nova Examen : corrige les copies des examens. */
     CORRECTEUR("Correcteur"),
     /** Paie et RH : fiches du personnel, avances, bulletins et leur paiement. */
-    RESPONSABLE_RH("Responsable RH");
+    RESPONSABLE_RH("Responsable RH"),
+    /** Comptabilite : ecritures, etats, TVA et rapprochement. */
+    COMPTABLE("Comptable");
 
     private final String libelle;
 
