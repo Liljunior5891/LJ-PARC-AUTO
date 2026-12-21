@@ -429,10 +429,9 @@ table.tableau select {
 /* Les donnees defilent a l'interieur du tableau : la page garde ses filtres et
    ses boutons en vue, et l'entete des colonnes reste fige en haut. */
 .tableau-conteneur {
-  /* Pas de defilement dans les tableaux : toutes les lignes s'affichent et c'est la page qui defile.
-     clip (et non hidden) laisse l'entete des colonnes se figer en haut de la fenetre. */
-  overflow-x: clip;
-  overflow-y: visible;
+  --hauteur-compteur: 1.9rem;
+  /* Defilement interne : la hauteur restante dans la fenetre est posee par shared/defilement-tableaux.ts. */
+  overflow: auto;
   border: 1px solid var(--couleur-bordure);
   border-radius: 10px;
   overscroll-behavior: contain;
@@ -455,6 +454,14 @@ table.tableau select {
   &::after {
     content: 'Nombre de lignes : ' counter(lignes);
     display: block;
+    /* Le compteur reste visible au bas du tableau pendant le defilement. */
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    height: var(--hauteur-compteur);
+    box-sizing: border-box;
+    background: var(--couleur-surface, #fff);
     padding: 0.35rem 0.75rem;
     border-top: 1px solid var(--couleur-bordure);
     color: var(--couleur-texte-doux);
@@ -466,6 +473,10 @@ table.tableau select {
     display: none;
   }
 
+  &.total-serveur table.tableau tfoot td {
+    bottom: 0;
+  }
+
   table.tableau tbody tr:last-child td {
     border-bottom: none;
   }
@@ -473,7 +484,7 @@ table.tableau select {
   /* Le total reste visible sous les lignes qui defilent. */
   table.tableau tfoot td {
     position: sticky;
-    bottom: 0;
+    bottom: var(--hauteur-compteur);
     z-index: 2;
     background: #fafbfc;
     box-shadow: inset 0 1px 0 var(--couleur-bordure);
@@ -481,9 +492,19 @@ table.tableau select {
   }
 }
 
-/* Sous la barre fine d'un poste (sticky, 52 px), l'entete des colonnes se fige juste dessous. */
-.coquille.poste .tableau-conteneur table.tableau thead th {
-  top: 52px;
+/* Dans une fenetre, la hauteur n'est pas calculee : le tableau defile dans une hauteur fixe,
+   entete et total figes. */
+.modale .tableau-conteneur {
+  max-height: 60vh;
+}
+
+/* A l'impression, toutes les lignes : la hauteur d'ecran ne s'applique pas. */
+@media print {
+  .tableau-conteneur,
+  .liste-defilante {
+    max-height: none !important;
+    overflow: visible !important;
+  }
 }
 
 /* Listes en cartes (caisses, ecrans, codes QR) : elles defilent dans la hauteur restante, comme les tableaux. */
@@ -494,12 +515,6 @@ table.tableau select {
   margin: -0.25rem -0.25rem 0;
 }
 
-/* Telephone : un tableau trop large pour l'ecran se fait glisser plutot que d'etre coupe. */
-@media (max-width: 640px) {
-  .tableau-conteneur {
-    overflow-x: auto;
-  }
-}
 
 table.tableau {
   width: 100%;
