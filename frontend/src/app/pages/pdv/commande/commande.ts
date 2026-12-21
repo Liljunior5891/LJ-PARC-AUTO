@@ -37,11 +37,13 @@ import { TravailImpression } from '../../../core/models/restauration';
 import { PdvHorsLigneService } from '../../../core/services/pdv-hors-ligne.service';
 import { erreurReseau } from '../../../core/services/agences-hors-ligne.service';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
+import { AffichageCaisseService } from '../../../core/services/affichage-caisse.service';
 
 /** Consignes proposees en un geste pour la cuisine ou le bar. */
 const CONSIGNES = ['Sans piment', 'Peu pimente', 'Bien cuit', 'A point', 'Sans glace', 'Bien frais', 'A emporter'];
 
 const BILLETS = [500, 1000, 2000, 5000, 10000];
+const MODES_PAR_TOUCHE: Record<string, ModePaiementPdv> = { F6: 'ESPECES', F7: 'MOBILE_MONEY', F8: 'CARTE' };
 const RAFRAICHISSEMENT_MS = 8000;
 
 /**
@@ -65,7 +67,8 @@ const RAFRAICHISSEMENT_MS = 8000;
   host: { '(document:keydown.escape)': 'tiroir.set(false)', '(document:keydown)': 'captureDouchette($event)' },
   imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise],
   templateUrl: './commande.html',
-  styleUrl: './commande.scss'
+  // Meme presentation que la caisse boutique : ses styles s'ajoutent a ceux du restaurant.
+  styleUrls: ['./commande.scss', '../caisse/caisse.scss']
 })
 export class CommandePdv implements OnInit {
   private readonly service = inject(RestaurationService);
@@ -149,6 +152,10 @@ export class CommandePdv implements OnInit {
   readonly remise = signal(0);
   reference = '';
   readonly dernierTicket = signal<Ticket | null>(null);
+  /** Impression automatique du recu, reglee par poste comme a la caisse boutique. */
+  readonly affichage = inject(AffichageCaisseService);
+  private readonly champRecu = viewChild<ElementRef<HTMLInputElement>>('champRecu');
+  private readonly boutonContinuer = viewChild<ElementRef<HTMLButtonElement>>('continuer');
 
   // Vente au comptoir : pas encore de commande tant qu'aucun article n'est choisi
   readonly comptoir = signal(false);
@@ -242,6 +249,9 @@ export class CommandePdv implements OnInit {
     BILLETS.filter((b) => b > total).forEach((b) => suggestions.add(b));
     return [...suggestions].filter((v) => v >= total).sort((a, b) => a - b).slice(0, 5);
   });
+  /** Part de la somme due deja recue, pour la jauge de la fenetre d'encaissement. */
+  readonly progression = computed(() =>
+    this.montantAPayer() <= 0 ? 100 : Math.min(100, Math.round(((this.montantRecu() ?? 0) / this.montantAPayer()) * 100)));
   readonly paiementPossible = computed(
     () =>
       this.montantAPayer() > 0 &&
@@ -495,6 +505,29 @@ export class CommandePdv implements OnInit {
   captureDouchette(e: KeyboardEvent): void {
     const fenetreOuverte = this.tiroir() || this.paiement() || this.reglages() ||
       this.ligneNote() !== null || this.transfert() !== null;
+    // Comme a la caisse boutique : F9 ouvre puis valide l'encaissement, F6/F7/F8 choisissent le moyen.
+    const modeTouche = MODES_PAR_TOUCHE[e.key];
+    if (this.dernierTicket() && (e.key === 'F9' || e.key === 'Escape')) {
+      e.preventDefault();
+      this.fermerTicket();
+      return;
+    }
+    if (this.paiement() && (e.key === 'F9' || modeTouche)) {
+      e.preventDefault();
+      if (modeTouche) {
+        this.choisirMode(modeTouche);
+      } else {
+        void this.encaisser();
+      }
+      return;
+    }
+    if (!fenetreOuverte && !this.dernierTicket() && (e.key === 'F9' || modeTouche)) {
+      e.preventDefault();
+      if (this.peutEncaisser && this.ouverte() && this.encaissable() && (this.commande()?.resume.resteAPayer ?? 0) > 0) {
+        this.ouvrirPaiement(modeTouche ?? 'ESPECES');
+      }
+      return;
+    }
     this.douchette.touche(e, !fenetreOuverte);
   }
 
@@ -736,6 +769,24 @@ export class CommandePdv implements OnInit {
     this.erreur.set(null);
     this.montantRecu.set(this.commande()?.resume.resteAPayer ?? 0);
     this.paiement.set(true);
+    this.selectionnerRecu();
+  }
+
+  /** Touche affichee sur la tuile d'un moyen de paiement. */
+  toucheDuMode(mode: ModePaiementPdv): string | null {
+    return Object.keys(MODES_PAR_TOUCHE).find((t) => MODES_PAR_TOUCHE[t] === mode) ?? null;
+  }
+
+  choisirMode(mode: ModePaiementPdv): void {
+    this.mode.set(mode);
+    this.selectionnerRecu();
+  }
+
+  /** Le montant recu est pret a etre retape ; sur telephone, le clavier ne surgit pas tout seul. */
+  private selectionnerRecu(): void {
+    if (window.matchMedia('(min-width: 821px)').matches) {
+      setTimeout(() => this.champRecu()?.nativeElement.select());
+    }
   }
 
   basculerConvive(actif: boolean): void {
@@ -753,14 +804,6 @@ export class CommandePdv implements OnInit {
 
   async encaisser(): Promise<void> {
     if (this.occupe() || !this.paiementPossible()) {
-      return;
-    }
-    const accepte = await this.operation.demander({
-      titre: `Encaisser ${Math.round(this.montantAPayer()).toLocaleString('fr-FR')} F ?`,
-      message: 'Verifiez le montant et le moyen de paiement avant de valider.',
-      libelleAction: 'Encaisser'
-    });
-    if (!accepte || this.occupe()) {
       return;
     }
     const lignes = this.parConvive()
@@ -786,6 +829,11 @@ export class CommandePdv implements OnInit {
           this.commande.set(resultat.commande);
           this.dernierTicket.set(resultat.ticket);
           this.sessions.rafraichir();
+          if (this.affichage.impressionAuto()) {
+            this.imprimerTicket(resultat.ticket);
+          }
+          // Entree ferme l'ecran du paiement, comme « Client suivant » a la boutique.
+          setTimeout(() => this.boutonContinuer()?.nativeElement.focus(), 50);
         },
         error: (e) => {
           this.occupe.set(false);

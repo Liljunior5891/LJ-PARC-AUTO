@@ -63,37 +63,39 @@
           @for (a of articlesAffiches(); track a.id) {
             @let enAttente = quantitesAttente().get(a.id);
             @let epuise = a.suiviStock && a.stockActuel <= 0;
+            @let niveau = !a.suiviStock ? '' : epuise ? 'rouge' : a.stockBas ? 'orange' : 'vert';
             <article class="plat" [class.choisi]="!!enAttente" [class.epuise]="epuise">
-              <button type="button" class="visuel" [disabled]="epuise" (click)="ajouter(a)"
-                      [attr.aria-label]="'Ajouter ' + a.nom">
-                @if (a.image) {
-                  <img [src]="a.image" [alt]="a.nom" loading="lazy" />
-                } @else {
-                  <span class="sans-photo" [style.--teinte]="a.categorieCouleur || '#1e9e4a'" aria-hidden="true">
-                    {{ a.categorieIcone || '🍽️' }}
-                  </span>
-                }
-                @if (epuise) {
-                  <span class="badge rupture">Epuise</span>
-                } @else if (a.suiviStock && a.stockBas) {
-                  <span class="badge">Plus que {{ a.stockActuel | number: '1.0-0' }}</span>
-                }
+              <button type="button" class="tuile-produit" [disabled]="epuise" (click)="ajouter(a)" [attr.aria-label]="'Ajouter ' + a.nom">
+                <span class="visuel">
+                  @if (a.image) {
+                    <img [src]="a.image" [alt]="a.nom" loading="lazy" />
+                  } @else {
+                    <span class="sans-photo" [style.--teinte]="a.categorieCouleur || '#1e9e4a'" aria-hidden="true">
+                      {{ a.categorieIcone || '🍽️' }}
+                    </span>
+                  }
+                  @if (enAttente) {
+                    <span class="quantite-prise" aria-hidden="true">×{{ enAttente.quantite | number: '1.0-3' }}</span>
+                  }
+                </span>
+                <span class="nom-produit">{{ a.nom }}</span>
+                <span class="prix-produit">{{ a.prixVente | number: '1.0-0' }} F</span>
+                <span class="pied-produit">
+                  @if (niveau) {
+                    <span [class]="'stock-pastille ' + niveau">
+                      @if (epuise) { Epuise } @else { {{ a.stockActuel | number: '1.0-3' }} en stock }
+                    </span>
+                  } @else if (a.categorieNom) {
+                    <small class="pastille-cat" [style.--teinte]="a.categorieCouleur || '#1e9e4a'">{{ a.categorieNom }}</small>
+                  }
+                </span>
               </button>
-              <h3>{{ a.nom }}</h3>
-              <div class="prix-ligne">
-                <strong>{{ a.prixVente | number: '1.0-0' }} F</strong>
-                @if (a.categorieNom) {
-                  <small class="pastille-cat" [style.--teinte]="a.categorieCouleur || '#1e9e4a'">{{ a.categorieNom }}</small>
-                }
-              </div>
               @if (enAttente) {
                 <div class="compteur">
                   <button type="button" aria-label="Retirer un" (click)="changerQuantite(enAttente, enAttente.quantite - 1)">−</button>
                   <span>{{ enAttente.quantite | number: '1.0-3' }}</span>
                   <button type="button" aria-label="Ajouter un" (click)="changerQuantite(enAttente, enAttente.quantite + 1)">+</button>
                 </div>
-              } @else {
-                <button type="button" class="ajouter" [disabled]="epuise" (click)="ajouter(a)">Ajouter</button>
               }
             </article>
           } @empty {
@@ -115,10 +117,17 @@
             @if (c.resume.couverts) { · {{ c.resume.couverts }} pers. }
             @if (c.resume.id) { · {{ depuis(c.resume.ouverteLe) }} }</small>
         </div>
-        @if (ouverte() && c.resume.id) {
-          <button type="button" class="carre" [disabled]="salleFermee()" (click)="ouvrirReglages()" aria-label="Reglages de la table"
-                  title="Couverts, changement de table, annulation">✎</button>
-        }
+        <span class="outils-affichage">
+          @if (ouverte() && peutEncaisser && c.resume.resteAPayer > 0) {
+            <!-- L'addition depuis l'en-tete : les moyens de paiement sont dans la fenetre d'encaissement. -->
+            <button type="button" class="carre" [disabled]="occupe() || salleFermee()" (click)="imprimerAddition()"
+                    aria-label="Imprimer l'addition" title="Imprimer l'addition">🧾</button>
+          }
+          @if (ouverte() && c.resume.id) {
+            <button type="button" class="carre" [disabled]="salleFermee()" (click)="ouvrirReglages()" aria-label="Reglages de la table"
+                    title="Couverts, changement de table, annulation">✎</button>
+          }
+        </span>
       </header>
 
       @if (peutEncaisser) {
@@ -285,21 +294,6 @@
         </div>
       </div>
 
-      @if (ouverte() && peutEncaisser) {
-        <div class="moyens">
-          @for (m of modes.slice(0, 3); track m.valeur) {
-            <button type="button" class="moyen" [disabled]="occupe() || !peutEncaisser || !encaissable() || c.resume.resteAPayer <= 0"
-                    (click)="ouvrirPaiement(m.valeur)">
-              <span class="icone" aria-hidden="true">{{ m.icone }}</span>
-              <small>{{ m.libelle }}</small>
-            </button>
-          }
-          <button type="button" class="moyen" [disabled]="occupe() || salleFermee() || c.resume.resteAPayer <= 0" (click)="imprimerAddition()">
-            <span class="icone" aria-hidden="true">🧾</span>
-            <small>Addition</small>
-          </button>
-        </div>
-      }
       @if (ouverte()) {
 
         @if (enAttente().length > 0) {
@@ -478,77 +472,129 @@
     </app-modale>
   }
 
-  <!-- Encaissement -->
+  <!-- Encaissement : la commande a gauche, le reglement a droite, comme a la caisse boutique. -->
   @if (paiement()) {
-    <app-modale titre="Encaissement" [sousTitre]="c.resume.repere + ' · a payer : ' + (montantAPayer() | number: '1.0-0') + ' F'"
-                largeur="620px" [erreur]="erreur()" (ferme)="paiement.set(false)">
-      <form class="paiement" (ngSubmit)="encaisser()">
-        <div class="segments">
-          <button type="button" [class.actif]="!parConvive()" (click)="basculerConvive(false)">Toute l'addition</button>
-          <button type="button" [class.actif]="parConvive()" (click)="basculerConvive(true)">Par convive</button>
-        </div>
+    <app-modale titre="Encaissement" [sousTitre]="c.resume.repere + ' · ' + aPayer().length + ' article(s)'"
+                largeur="1080px" [erreur]="erreur()" (ferme)="paiement.set(false)">
+      <form class="encaissement" (ngSubmit)="encaisser()">
+        <div class="colonnes-encaissement">
+          <section class="recap">
+            <div class="titre-recap">
+              <h3>Commande</h3>
+              <span class="puce-client">{{ c.resume.tableId ? 'Table ' + c.resume.repere : c.resume.repere }}</span>
+            </div>
 
-        @if (parConvive()) {
-          <div class="parts">
-            @for (l of aPayer(); track l.id) {
-              <div class="part" [class.choisie]="(parts()[l.id] || 0) > 0">
-                <span class="libelle">{{ l.libelle }} <small>{{ l.prixUnitaire | number: '1.0-0' }} F</small></span>
-                <div class="compteur">
-                  <button type="button" aria-label="Moins" (click)="changerPart(l, -1)">−</button>
-                  <span>{{ parts()[l.id] || 0 }}/{{ l.quantite | number: '1.0-3' }}</span>
-                  <button type="button" aria-label="Plus" (click)="changerPart(l, 1)">+</button>
+            <div class="choix-credit" role="radiogroup" aria-label="Ce qui est regle">
+              <button type="button" [class.actif]="!parConvive()" (click)="basculerConvive(false)">Toute l'addition</button>
+              <button type="button" [class.actif]="parConvive()" (click)="basculerConvive(true)">Par convive</button>
+            </div>
+
+            <ul class="lignes-recap">
+              @for (l of aPayer(); track l.id; let i = $index) {
+                <li [style.--rang]="i">
+                  <div class="entete-ligne-recap">
+                    <span class="vignette-recap">
+                      @if (article(l.articleId)?.image; as image) { <img [src]="image" alt="" /> } @else { <span aria-hidden="true">{{ article(l.articleId)?.categorieIcone || '🍽️' }}</span> }
+                    </span>
+                    <span class="nom-recap">
+                      <strong>{{ l.libelle }}</strong>
+                      <small>{{ l.quantite | number: '1.0-3' }} × {{ l.prixUnitaire | number: '1.0-0' }} F</small>
+                    </span>
+                    @if (parConvive()) {
+                      <div class="compteur petit">
+                        <button type="button" [attr.aria-label]="'Un ' + l.libelle + ' de moins'" (click)="changerPart(l, -1)">−</button>
+                        <span>{{ parts()[l.id] || 0 }}/{{ l.quantite | number: '1.0-3' }}</span>
+                        <button type="button" [attr.aria-label]="'Un ' + l.libelle + ' de plus'" (click)="changerPart(l, 1)">+</button>
+                      </div>
+                    } @else {
+                      <strong class="total-recap">{{ l.total | number: '1.0-0' }} F</strong>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+
+            <div class="totaux-recap">
+              <div><span>{{ parConvive() ? 'Part choisie' : 'Reste a payer' }}</span><span>{{ montantAPayer() + (remise() || 0) | number: '1.0-0' }} F</span></div>
+              @if (estGestionnaire) {
+                <div class="ligne-remise">
+                  <label for="remise">Remise</label>
+                  <span class="champ-remise">
+                    <input id="remise" name="remise" type="number" min="0" step="any" [ngModel]="remise()"
+                           (ngModelChange)="remise.set($event); montantRecu.set(montantAPayer())" />
+                    <span>F</span>
+                  </span>
+                </div>
+              }
+              <div class="ligne-total"><span>Total</span><strong>{{ montantAPayer() | number: '1.0-0' }} F</strong></div>
+            </div>
+          </section>
+
+          <section class="reglement">
+            <div class="montant-du" [class.solde]="mode() === 'ESPECES' && (montantRecu() ?? 0) >= montantAPayer()">
+              <span>A payer</span>
+              @for (v of [montantAPayer()]; track v) { <strong class="vif">{{ v | number: '1.0-0' }} <small>F CFA</small></strong> }
+            </div>
+
+            <div class="tuiles-modes" role="radiogroup" aria-label="Moyen de paiement">
+              @for (m of modes; track m.valeur) {
+                <button type="button" class="tuile-mode" role="radio" [attr.data-mode]="m.valeur" [class.actif]="mode() === m.valeur"
+                        [attr.aria-checked]="mode() === m.valeur" (click)="choisirMode(m.valeur)">
+                  <span class="pictogramme-mode" aria-hidden="true">
+                    @switch (m.valeur) {
+                      @case ('ESPECES') { <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.8" /><path d="M6 9.5v5M18 9.5v5" /></svg> }
+                      @case ('MOBILE_MONEY') { <svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2" /><path d="M10.5 18.5h3" /><path d="M9.5 9.5l2 2 3.5-3.5" /></svg> }
+                      @case ('CARTE') { <svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2" /><path d="M2.5 9.5h19" /><path d="M6 14.5h4" /></svg> }
+                      @default { <svg viewBox="0 0 24 24"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L8.4 21.5 6 19.9z" /><path d="M9 7.5h6M9 11h6M9 14.5h4" /></svg> }
+                    }
+                  </span>
+                  <small>{{ m.libelle }}</small>
+                  @if (toucheDuMode(m.valeur); as t) { <kbd class="touche-mode">{{ t }}</kbd> }
+                  @if (mode() === m.valeur) {
+                    <span class="coche-mode" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></span>
+                  }
+                </button>
+              }
+            </div>
+
+            @if (mode() === 'ESPECES') {
+              <div class="bloc-apparition">
+                <div class="champ">
+                  <label for="recu">Montant recu</label>
+                  <input #champRecu id="recu" name="recu" type="number" min="0" step="any" class="saisie-recu" autocomplete="off"
+                         [ngModel]="montantRecu()" (ngModelChange)="montantRecu.set($event)" />
+                </div>
+                <div class="billets">
+                  @for (b of billets(); track b) {
+                    <button type="button" [class.actif]="montantRecu() === b" (click)="montantRecu.set(b)">{{ b | number: '1.0-0' }}</button>
+                  }
+                </div>
+                <div class="jauge" role="progressbar" [attr.aria-valuenow]="progression()" aria-valuemin="0" aria-valuemax="100">
+                  <span [style.width.%]="progression()"></span>
+                </div>
+                <div class="resultat-especes" [class.manque]="(montantRecu() ?? 0) < montantAPayer()">
+                  <span>{{ (montantRecu() ?? 0) >= montantAPayer() ? 'Monnaie a rendre' : 'Il manque' }}</span>
+                  @for (v of [(montantRecu() ?? 0) >= montantAPayer() ? monnaie() : montantAPayer() - (montantRecu() ?? 0)]; track v) {
+                    <strong class="vif">{{ v | number: '1.0-0' }} F</strong>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="bloc-apparition">
+                <div class="champ">
+                  <label for="reference">Reference de la transaction (facultatif)</label>
+                  <input id="reference" name="reference" [(ngModel)]="reference" placeholder="Ex. ID mobile money" />
                 </div>
               </div>
             }
-          </div>
-        }
-
-        <div class="moyens">
-          @for (m of modes; track m.valeur) {
-            <button type="button" class="moyen" [class.actif]="mode() === m.valeur" (click)="mode.set(m.valeur)">
-              <span class="icone" aria-hidden="true">{{ m.icone }}</span>
-              <small>{{ m.libelle }}</small>
-            </button>
-          }
+          </section>
         </div>
-
-        @if (mode() === 'ESPECES') {
-          <div class="champ">
-            <label for="recu">Montant recu</label>
-            <input id="recu" name="recu" type="number" min="0" step="any" class="grand"
-                   [ngModel]="montantRecu()" (ngModelChange)="montantRecu.set($event)" />
-          </div>
-          <div class="puces">
-            @for (b of billets(); track b) {
-              <button type="button" class="puce" (click)="montantRecu.set(b)">{{ b | number: '1.0-0' }}</button>
-            }
-          </div>
-          <div class="monnaie" [class.insuffisant]="(montantRecu() ?? 0) < montantAPayer()">
-            @if ((montantRecu() ?? 0) >= montantAPayer()) {
-              Monnaie a rendre : <strong>{{ monnaie() | number: '1.0-0' }} F</strong>
-            } @else {
-              Il manque <strong>{{ montantAPayer() - (montantRecu() ?? 0) | number: '1.0-0' }} F</strong>
-            }
-          </div>
-        } @else {
-          <div class="champ">
-            <label for="reference">Reference de la transaction (facultatif)</label>
-            <input id="reference" name="reference" [(ngModel)]="reference" placeholder="Ex. ID mobile money" />
-          </div>
-        }
-
-        @if (estGestionnaire) {
-          <div class="champ">
-            <label for="remise">Remise (F CFA)</label>
-            <input id="remise" name="remise" type="number" min="0" step="any" [ngModel]="remise()"
-                   (ngModelChange)="remise.set($event)" />
-          </div>
-        }
 
         <div class="actions-formulaire">
           <button class="bouton secondaire annuler" type="button" (click)="paiement.set(false)">Retour</button>
-          <button class="bouton-vert" type="submit" [disabled]="occupe() || !paiementPossible()">
-            {{ occupe() ? 'Enregistrement...' : 'Valider ' + (montantAPayer() | number: '1.0-0') + ' F' }}
+          <button class="bouton-vert valider-encaissement" type="submit" [disabled]="occupe() || !paiementPossible()">
+            {{ occupe() ? 'Enregistrement...' : 'Encaisser ' + (montantAPayer() | number: '1.0-0') + ' F' }}
+            @if (!occupe()) { <kbd>Entree</kbd> }
           </button>
         </div>
       </form>
@@ -557,22 +603,44 @@
 
   <!-- Paiement enregistre -->
   @if (dernierTicket(); as t) {
-    <app-modale titre="Paiement enregistre" [sousTitre]="'Commande ' + t.numero" largeur="460px" (ferme)="fermerTicket()">
-      <div class="ticket-emis">
-        <div class="coche" aria-hidden="true">✓</div>
-        <p class="total-emis">{{ t.total | number: '1.0-0' }} F</p>
-        <p>{{ t.modePaiementLibelle }}
-          @if (t.monnaieRendue) { · monnaie rendue <strong>{{ t.monnaieRendue | number: '1.0-0' }} F</strong> }
-        </p>
-        @if (ouverte()) {
-          <p>Reste a payer sur la table : <strong>{{ c.resume.resteAPayer | number: '1.0-0' }} F</strong></p>
-        }
-        <div class="actions-formulaire">
-          <button class="bouton secondaire info" type="button" (click)="imprimerTicket(t)">Imprimer le recu</button>
-          <button class="bouton-vert" type="button" (click)="fermerTicket()">
-            {{ ouverte() ? 'Continuer' : 'Retour au plan' }}
+    <app-modale titre="Paiement enregistre" [sousTitre]="'Commande ' + t.numero + ' · ' + (t.dateVente | date: 'dd/MM/yyyy HH:mm')"
+                largeur="520px" (ferme)="fermerTicket()">
+      <div class="vente-terminee">
+        <div class="sceau" aria-hidden="true">
+          <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="M15 27l7.5 7.5L37.5 19" /></svg>
+        </div>
+        <p class="montant-encaisse">{{ t.total | number: '1.0-0' }} <small>F</small></p>
+        <p class="libelle-encaisse">Paiement recu</p>
+
+        <dl class="details-vente">
+          <div><dt>Moyen de paiement</dt><dd>{{ t.modePaiementLibelle }}</dd></div>
+          @if (t.montantRecu && t.monnaieRendue) {
+            <div><dt>Montant recu</dt><dd>{{ t.montantRecu | number: '1.0-0' }} F</dd></div>
+            <div class="fort"><dt>Monnaie a rendre</dt><dd>{{ t.monnaieRendue | number: '1.0-0' }} F</dd></div>
+          }
+          @if (ouverte()) {
+            <div class="alerte"><dt>Reste a payer sur la table</dt><dd>{{ c.resume.resteAPayer | number: '1.0-0' }} F</dd></div>
+          }
+        </dl>
+
+        <p class="titre-documents">Documents a imprimer</p>
+        <div class="documents-vente">
+          <button type="button" class="document-vente" (click)="imprimerTicket(t)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L8.4 21.5 6 19.9z" /><path d="M9 7.5h6M9 11h6M9 14.5h4" /></svg>
+            <span>Recu<small>ticket de caisse</small></span>
           </button>
         </div>
+
+        <label class="impression-auto">
+          <input type="checkbox" [checked]="affichage.impressionAuto()" (change)="affichage.basculerImpressionAuto()" />
+          <span>Imprimer le recu a chaque vente</span>
+        </label>
+
+        <button #continuer class="bouton-vert client-suivant" type="button" (click)="fermerTicket()">
+          {{ ouverte() ? 'Continuer' : 'Retour au plan' }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></svg>
+        </button>
+        <small class="astuce-suivant">Entree ou Echap pour continuer.</small>
       </div>
     </app-modale>
   }

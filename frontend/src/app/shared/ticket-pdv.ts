@@ -173,8 +173,10 @@ export function imprimerAddition(commande: CommandeDetail, societe: Societe | nu
   .libelle { padding-top: 1mm; font-weight: bold; }
   .montant { text-align: right; white-space: nowrap; }
   .total td { padding-top: 1mm; font-size: ${RECU.total}; font-weight: bold; }
+  .logo { max-width: 40mm; max-height: 18mm; display: block; margin: 0 auto 2mm; }
 </style></head><body>
   <div class="centre">
+    ${societe?.logo ? `<img class="logo" src="${societe.logo}" alt="">` : ''}
     <h1>${echapper(societe?.nom ?? '')}</h1>
     <h2>ADDITION</h2>
   </div>
@@ -218,8 +220,10 @@ export function imprimerRecuReglement(recu: RecuReglement, societe: Societe | nu
   .montant { text-align: right; white-space: nowrap; }
   .total td { padding-top: 1mm; font-size: ${RECU.total}; font-weight: bold; }
   .annule { margin: 2mm 0; padding: 1mm; border: 2px solid #000; text-align: center; font-weight: bold; }
+  .logo { max-width: 40mm; max-height: 18mm; display: block; margin: 0 auto 2mm; }
 </style></head><body>
   <div class="centre">
+    ${societe?.logo ? `<img class="logo" src="${societe.logo}" alt="">` : ''}
     <h1>${echapper(societe?.nom ?? '')}</h1>
     ${societe?.nif ? `<div class="petit">NIF : ${echapper(societe.nif)}</div>` : ''}
     <h2>RECU DE REGLEMENT</h2>

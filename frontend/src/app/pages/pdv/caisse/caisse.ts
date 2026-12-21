@@ -738,6 +738,12 @@ export class Caisse implements OnInit, OnDestroy {
 
   basculerRemiseLigne(l: LignePanier): void {
     this.remiseOuverte.update((ouverte) => (ouverte === this.cleLigne(l) ? null : this.cleLigne(l)));
+    // Le champ s'ouvre sous la ligne, parfois hors de vue en bas du panier.
+    setTimeout(() => {
+      const champ = document.querySelector<HTMLInputElement>('.saisie-remise input');
+      champ?.scrollIntoView({ block: 'nearest' });
+      champ?.focus();
+    });
   }
 
   /** Remise telle qu'elle etait avant la rafale de touches en cours, pour la retablir si c'etait une lecture. */
@@ -1078,7 +1084,7 @@ export class Caisse implements OnInit, OnDestroy {
       return 0;
     }
     const dispo = this.stockConfirme() ? this.stockAuLieu(l.article.id, lieuId) : this.dispoAuLieu(l.article.id, lieuId);
-    const disponible = Math.floor((dispo / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
+    const disponible = dispo / (l.conditionnement?.coefficient ?? 1);
     return Math.max(0, Math.min(quantite, disponible));
   }
 
@@ -1148,8 +1154,30 @@ export class Caisse implements OnInit, OnDestroy {
 
   /** Le client n'emporte que ce qui est disponible, dans l'unite de la ligne. */
   maximumEmporte(l: LignePanier): number {
-    const disponible = Math.floor((this.limiteEmporte(l.article) / (l.conditionnement?.coefficient ?? 1)) * 1000) / 1000;
+    // Sans arrondi : 233 barres d'une tonne de 270 doivent rester emportables.
+    const disponible = this.limiteEmporte(l.article) / (l.conditionnement?.coefficient ?? 1);
     return Math.max(0, Math.min(l.quantite, disponible));
+  }
+
+  /**
+   * Vendu en tonne, botte ou carton : ce qui est emporte se compte dans l'unite du stock
+   * (233 barres d'une tonne de 270), le reste partant avec le bon.
+   */
+  enBase(l: LignePanier, quantite: number | null): number {
+    return arrondi((quantite ?? 0) * (l.conditionnement?.coefficient ?? 1));
+  }
+
+  depuisBase(l: LignePanier, base: number | null): number | null {
+    return base == null ? null : base / (l.conditionnement?.coefficient ?? 1);
+  }
+
+  /** Ce qui part avec le bon de retrait, dans l'unite du stock. */
+  resteBaseLieux(l: LignePanier): number {
+    return arrondi(this.enBase(l, l.quantite) - this.partsDe(l).reduce((s, p) => s + this.enBase(l, p.emporte), 0));
+  }
+
+  uniteBase(l: LignePanier): string {
+    return l.article.unite ?? 'unite';
   }
 
   emporte(l: LignePanier): number {

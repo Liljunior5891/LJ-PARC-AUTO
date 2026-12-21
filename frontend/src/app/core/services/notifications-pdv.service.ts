@@ -192,7 +192,7 @@ export class NotificationsPdvService {
       const notification = new Notification(e.titre, {
         body: e.message,
         tag: e.cle,
-        icon: '/favicon.ico',
+        icon: '/icones/icone-192.png',
         // Ce qui attend une action (commande a valider, bon a preparer) reste affiche jusqu'au clic.
         requireInteraction: e.type === 'VALIDATION' || e.type === 'BON'
       });

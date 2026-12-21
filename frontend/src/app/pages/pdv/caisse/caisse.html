@@ -570,11 +570,11 @@
                         </div>
                       }
                       <div class="champ champ-emporte">
-                        @if (j === 0) { <label>Emporte ici</label> }
-                        <input type="number" min="0" [max]="maximumEmportePart(l, j)" step="any"
+                        @if (j === 0) { <label>Emporte ici{{ l.conditionnement ? ' (' + uniteBase(l) + ')' : '' }}</label> }
+                        <input type="number" min="0" [max]="enBase(l, maximumEmportePart(l, j))" step="any"
                                [disabled]="p.lieuId !== magasin()?.id" [ngModelOptions]="{ standalone: true }"
-                               [attr.aria-label]="'Quantite emportee de ' + l.article.nom"
-                               [ngModel]="p.emporte" (ngModelChange)="changerEmportePart(l, j, $event)" />
+                               [attr.aria-label]="'Quantite emportee de ' + l.article.nom + ' en ' + uniteBase(l)"
+                               [ngModel]="p.emporte == null ? null : enBase(l, p.emporte)" (ngModelChange)="changerEmportePart(l, j, depuisBase(l, $event))" />
                       </div>
                       @if (parts.length > 1) {
                         <button type="button" class="retirer-part" (click)="retirerPart(l, j)"
@@ -590,18 +590,18 @@
                       <span class="reste-repartir">{{ resteARepartir(l) > 0 ? 'Reste a repartir : ' : 'En trop : ' }}{{ (resteARepartir(l) > 0 ? resteARepartir(l) : -resteARepartir(l)) | number: '1.0-3' }}</span>
                     }
                     @if (l.quantite - emporteLieux(l) > 0) {
-                      <span class="pastille-bon">🎫 {{ l.quantite - emporteLieux(l) | number: '1.0-3' }} avec {{ parts.length > 1 ? 'les bons' : 'le bon' }} de retrait</span>
+                      <span class="pastille-bon">🎫 {{ resteBaseLieux(l) | number: '1.0-3' }}{{ l.conditionnement ? ' ' + uniteBase(l) : '' }} avec {{ parts.length > 1 ? 'les bons' : 'le bon' }} de retrait</span>
                     }
                   </div>
                 } @else if (resteALivrer() && l.article.suiviStock) {
                   <div class="retrait-ligne">
                     <div class="champ champ-emporte">
-                      <label>Emporte maintenant</label>
-                      <input type="number" min="0" [max]="maximumEmporte(l)" step="any" [ngModelOptions]="{ standalone: true }"
-                             [attr.aria-label]="'Quantite emportee de ' + l.article.nom"
-                             [ngModel]="emporte(l)" (ngModelChange)="changerEmporte(l, $event)" />
+                      <label>Emporte maintenant{{ l.conditionnement ? ' (' + uniteBase(l) + ')' : '' }}</label>
+                      <input type="number" min="0" [max]="enBase(l, maximumEmporte(l))" step="any" [ngModelOptions]="{ standalone: true }"
+                             [attr.aria-label]="'Quantite emportee de ' + l.article.nom + ' en ' + uniteBase(l)"
+                             [ngModel]="enBase(l, emporte(l))" (ngModelChange)="changerEmporte(l, depuisBase(l, $event))" />
                     </div>
-                    <span class="pastille-bon">🚚 {{ l.quantite - emporte(l) | number: '1.0-3' }} a livrer</span>
+                    <span class="pastille-bon">🚚 {{ enBase(l, l.quantite - emporte(l)) | number: '1.0-3' }}{{ l.conditionnement ? ' ' + uniteBase(l) : '' }} a livrer</span>
                   </div>
                 }
               </li>
