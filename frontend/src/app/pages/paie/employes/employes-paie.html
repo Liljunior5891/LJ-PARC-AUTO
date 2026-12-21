@@ -1,0 +1,161 @@
+<div class="entete-page">
+  <div>
+    <h1>Personnel</h1>
+    <p class="sous-titre">Contrat, salaire et primes de chaque employe : les bulletins du mois partent de ces fiches.</p>
+  </div>
+  <div class="actions-entete">
+    @if (fiches().length) {
+      <button class="bouton secondaire" type="button" (click)="ouvrirImport()">Reprendre de la Presence ({{ fiches().length }})</button>
+    }
+    <button class="bouton" type="button" (click)="nouvel()">+ Nouvel employe</button>
+  </div>
+</div>
+
+@if (erreur()) {
+  <div class="message erreur">{{ erreur() }}</div>
+}
+
+<div class="carte barre-filtres">
+  <div class="filtres-ligne">
+    <input class="recherche" type="search" placeholder="Nom, matricule, fonction..." aria-label="Recherche"
+           [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    <label class="case"><input type="checkbox" [checked]="voirInactifs()" (change)="voirInactifs.set(!voirInactifs())" /> Voir les inactifs</label>
+    <span class="sous-ligne">Masse salariale brute : <strong>{{ masse() | number: '1.0-0' }} F</strong> par mois</span>
+  </div>
+</div>
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead>
+        <tr><th>Employe</th><th>Fonction</th><th>Contrat</th><th class="n">Salaire de base</th><th class="n">Brut mensuel</th><th>Paiement</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (e of filtres(); track e.id) {
+          <tr [class.inactif]="!e.actif">
+            <td><strong>{{ e.nomComplet }}</strong><small class="sous-ligne">{{ e.matricule }}{{ e.numeroCnss ? ' · CNSS ' + e.numeroCnss : '' }}</small></td>
+            <td>{{ e.fonction || '—' }}@if (e.service) { <small class="sous-ligne">{{ e.service }}</small> }</td>
+            <td>{{ libelleContrat(e.typeContrat) }}</td>
+            <td class="n">{{ e.salaireBase | number: '1.0-0' }} F</td>
+            <td class="n"><strong>{{ e.brutMensuel | number: '1.0-0' }} F</strong>
+              @if (e.elements.length) { <small class="sous-ligne">{{ e.elements.length }} prime(s)</small> }</td>
+            <td>{{ libelleMode(e.modePaiement) }}@if (e.coordonneesPaiement) { <small class="sous-ligne">{{ e.coordonneesPaiement }}</small> }</td>
+            <td class="actions-ligne"><button class="bouton secondaire petit info" type="button" (click)="modifier(e)">Modifier</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucun employe. Creez une fiche{{ fiches().length ? ', ou reprenez celles de la Presence' : '' }}.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (edition(); as ed) {
+  <app-modale [titre]="ed === 'nouvel' ? 'Nouvel employe' : ed.nomComplet" [sousTitre]="ed === 'nouvel' ? '' : ed.matricule"
+              largeur="760px" [erreur]="erreurFormulaire()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      <h3 class="section-formulaire">Identite</h3>
+      <div class="grille-formulaire">
+        <div class="champ"><label for="p-nom">Nom <span class="requis">*</span></label>
+          <input id="p-nom" name="nom" required maxlength="80" [(ngModel)]="formulaire.nom" /></div>
+        <div class="champ"><label for="p-prenom">Prenom</label>
+          <input id="p-prenom" name="prenom" maxlength="80" [(ngModel)]="formulaire.prenom" /></div>
+        <div class="champ"><label for="p-tel">Telephone</label>
+          <input id="p-tel" name="telephone" maxlength="30" [(ngModel)]="formulaire.telephone" /></div>
+        <div class="champ"><label for="p-fonction">Fonction</label>
+          <input id="p-fonction" name="fonction" maxlength="80" [(ngModel)]="formulaire.fonction" /></div>
+        <div class="champ"><label for="p-service">Service</label>
+          <input id="p-service" name="service" maxlength="80" [(ngModel)]="formulaire.service" /></div>
+        <div class="champ"><label for="p-cnss">N° CNSS</label>
+          <input id="p-cnss" name="cnss" maxlength="30" [(ngModel)]="formulaire.numeroCnss" /></div>
+      </div>
+
+      <h3 class="section-formulaire">Contrat et salaire</h3>
+      <div class="grille-formulaire">
+        <div class="champ"><label for="p-contrat">Contrat</label>
+          <select id="p-contrat" name="contrat" [(ngModel)]="formulaire.typeContrat">
+            @for (c of contrats; track c.code) { <option [ngValue]="c.code">{{ c.libelle }}</option> }
+          </select></div>
+        <div class="champ"><label for="p-embauche">Date d'embauche</label>
+          <input id="p-embauche" name="embauche" type="date" [(ngModel)]="formulaire.dateEmbauche" /></div>
+        <div class="champ"><label for="p-sortie">Date de sortie</label>
+          <input id="p-sortie" name="sortie" type="date" [(ngModel)]="formulaire.dateSortie" /></div>
+        <div class="champ"><label for="p-base">Salaire de base mensuel <span class="requis">*</span></label>
+          <input id="p-base" name="base" appMontant min="0" required [(ngModel)]="formulaire.salaireBase" /></div>
+        <div class="champ"><label for="p-charges">Personnes a charge</label>
+          <input id="p-charges" name="charges" type="number" min="0" max="20" [(ngModel)]="formulaire.personnesACharge" />
+          <small>Conjoint et enfants : diminuent l'IRPP.</small></div>
+        <div class="champ">
+          <label class="case"><input type="checkbox" name="cotis" [(ngModel)]="formulaire.soumisCotisations" /> Cotisations sociales (CNSS)</label>
+          <label class="case"><input type="checkbox" name="irpp" [(ngModel)]="formulaire.soumisIrpp" /> IRPP</label>
+        </div>
+      </div>
+
+      <h3 class="section-formulaire">Primes fixes, chaque mois</h3>
+      <div class="lignes-editables">
+        @for (x of formulaire.elements; track $index) {
+          <div class="ligne">
+            <input [name]="'el-l' + $index" maxlength="80" placeholder="Ex. Prime de transport" aria-label="Libelle de la prime" [(ngModel)]="x.libelle" />
+            <input [name]="'el-m' + $index" appMontant min="0" aria-label="Montant" [(ngModel)]="x.montant" />
+            <label class="case" title="Entre dans la base de l'IRPP"><input type="checkbox" [name]="'el-i' + $index" [(ngModel)]="x.imposable" /> Imposable</label>
+            <label class="case" title="Entre dans la base des cotisations"><input type="checkbox" [name]="'el-c' + $index" [(ngModel)]="x.cotisable" /> Cotisable</label>
+            <button class="retirer" type="button" aria-label="Retirer la prime" (click)="retirerElement(x)">✕</button>
+          </div>
+        }
+        <button class="ajouter-ligne" type="button" (click)="ajouterElement()">+ Ajouter une prime</button>
+      </div>
+
+      <h3 class="section-formulaire">Paiement et liens</h3>
+      <div class="grille-formulaire">
+        <div class="champ"><label for="p-mode">Mode de paiement</label>
+          <select id="p-mode" name="mode" [(ngModel)]="formulaire.modePaiement">
+            @for (m of modes; track m.code) { <option [ngValue]="m.code">{{ m.libelle }}</option> }
+          </select></div>
+        <div class="champ"><label for="p-coord">{{ formulaire.modePaiement === 'MOBILE_MONEY' ? 'Numero mobile money' : 'Compte bancaire' }}</label>
+          <input id="p-coord" name="coord" maxlength="60" [(ngModel)]="formulaire.coordonneesPaiement"
+                 [disabled]="formulaire.modePaiement === 'ESPECES'" /></div>
+        <div class="champ"><label for="p-compte">Compte utilisateur</label>
+          <select id="p-compte" name="compte" [(ngModel)]="formulaire.utilisateurId">
+            <option [ngValue]="null">Aucun</option>
+            @for (c of comptes(); track c.id) { <option [ngValue]="c.id">{{ c.nomComplet }} · {{ c.email }}</option> }
+          </select>
+          <small>L'employe y lit ses bulletins valides.</small></div>
+        @if (presenceActive) {
+          <div class="champ"><label for="p-presence">Fiche de presence</label>
+            <select id="p-presence" name="presence" [(ngModel)]="formulaire.employePresenceId">
+              <option [ngValue]="null">Aucune</option>
+              @if (ed !== 'nouvel' && ed.employePresenceId) { <option [ngValue]="ed.employePresenceId">Fiche actuelle</option> }
+              @for (f of fiches(); track f.id) { <option [ngValue]="f.id">{{ f.nomComplet }} · {{ f.matricule }}</option> }
+            </select>
+            <small>Ses absences et retards seront proposes en retenue.</small></div>
+        }
+      </div>
+      @if (ed !== 'nouvel') {
+        <label class="case"><input type="checkbox" name="actif" [(ngModel)]="formulaire.actif" /> Employe actif (paye chaque mois)</label>
+      }
+
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours() || !formulaire.nom.trim()">
+          {{ enCours() ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (importOuvert()) {
+  <app-modale titre="Reprendre de la Presence" sousTitre="Une fiche de paie par employe coche, salaire a completer ensuite."
+              largeur="520px" (ferme)="importOuvert.set(false)">
+    <div class="liste-import">
+      @for (f of fiches(); track f.id) {
+        <label><input type="checkbox" [checked]="aImporter().has(f.id)" (change)="basculerImport(f.id)" />
+          <span><strong>{{ f.nomComplet }}</strong> <small class="sous-ligne">{{ f.matricule }}{{ f.fonction ? ' · ' + f.fonction : '' }}</small></span></label>
+      }
+    </div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="importOuvert.set(false)">Annuler</button>
+      <button class="bouton" type="button" [disabled]="enCours() || !aImporter().size" (click)="importer()">Reprendre {{ aImporter().size }} employe(s)</button>
+    </div>
+  </app-modale>
+}

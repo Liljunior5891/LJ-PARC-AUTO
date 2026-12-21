@@ -12,7 +12,8 @@ const LIBELLES_MODULES: Record<string, string> = {
   POINT_DE_VENTE: 'Point de vente',
   MARKETPLACE: 'Marketplace',
   AGENCES: 'Agences multiservices',
-  PRESENCE: 'Gestion de presence'
+  PRESENCE: 'Gestion de presence',
+  PAIE: 'Paie et RH'
 };
 
 const LIBELLES_VARIANTES: Record<string, string> = {

@@ -653,6 +653,41 @@ export const routes: Routes = [
         ]
       },
 
+      // --- Module Paie et RH -----------------------------------------------------
+      {
+        path: 'paie',
+        canActivate: [moduleGuard('PAIE')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'bulletins' },
+          {
+            path: 'bulletins',
+            loadComponent: () => import('./pages/paie/bulletins/bulletins-paie').then((m) => m.BulletinsPaie),
+            title: 'Bulletins du mois — Nova'
+          },
+          {
+            path: 'employes',
+            loadComponent: () => import('./pages/paie/employes/employes-paie').then((m) => m.EmployesPaie),
+            title: 'Personnel — Nova'
+          },
+          {
+            path: 'avances',
+            loadComponent: () => import('./pages/paie/avances/avances-paie').then((m) => m.AvancesPaie),
+            title: 'Avances sur salaire — Nova'
+          },
+          {
+            path: 'reglages',
+            loadComponent: () => import('./pages/paie/reglages/reglages-paie').then((m) => m.ReglagesPaie),
+            title: 'Cotisations et impot — Nova'
+          }
+        ]
+      },
+      {
+        // Bulletins de l'employe connecte, quel que soit son profil.
+        path: 'mes-bulletins',
+        loadComponent: () => import('./pages/paie/mes-bulletins/mes-bulletins').then((m) => m.MesBulletins),
+        title: 'Mes bulletins de paie — Nova'
+      },
+
       // --- Module Nova Examen ---------------------------------------------------
       {
         path: 'examen',

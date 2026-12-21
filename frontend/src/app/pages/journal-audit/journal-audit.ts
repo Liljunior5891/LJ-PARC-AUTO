@@ -21,6 +21,7 @@ const MODULES: { valeur: string; libelle: string }[] = [
   { valeur: 'ADMINISTRATION', libelle: 'Administration' },
   { valeur: 'ABONNEMENT', libelle: 'Abonnement' },
   { valeur: 'PRESENCE', libelle: 'Presence' },
+  { valeur: 'PAIE', libelle: 'Paie et RH' },
   { valeur: 'CONNEXION', libelle: 'Connexions' }
 ];
 

@@ -34,6 +34,12 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" /></svg>
                 Mon compte
               </button>
+              @if (utilisateur()?.modules?.includes('PAIE')) {
+                <button type="button" role="menuitem" (click)="ouvrirMesBulletins()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></svg>
+                  Mes bulletins de paie
+                </button>
+              }
               <button type="button" role="menuitem" (click)="ouvrirGuide()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5Z" /><path d="M12 6v13.5" /></svg>
                 Guide d'utilisation
@@ -129,6 +135,12 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" /></svg>
               Mon compte
             </button>
+            @if (utilisateur()?.modules?.includes('PAIE')) {
+              <button type="button" role="menuitem" (click)="ouvrirMesBulletins()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></svg>
+                Mes bulletins de paie
+              </button>
+            }
             <button type="button" role="menuitem" (click)="ouvrirGuide()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5Z" /><path d="M12 6v13.5" /></svg>
               Guide d'utilisation

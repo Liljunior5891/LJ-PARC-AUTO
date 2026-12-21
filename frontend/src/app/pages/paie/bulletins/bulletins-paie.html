@@ -1,0 +1,192 @@
+<div class="entete-page">
+  <div>
+    <h1>Bulletins du mois</h1>
+    <p class="sous-titre">Preparez les bulletins, ajoutez les primes et retenues du mois, validez, puis payez.</p>
+  </div>
+  <div class="actions-entete">
+    <input class="choix-mois" type="month" aria-label="Mois de paie" [ngModel]="mois()" (ngModelChange)="changerMois($event)" />
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (donnees(); as d) {
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Masse salariale brute</span>
+      <strong>{{ totaux().brut | number: '1.0-0' }}<em> F</em></strong><small>{{ bulletins().length }} bulletin(s)</small></span></div>
+    <div class="carte-apercu vert"><span class="textes"><span class="libelle">Net a payer</span>
+      <strong>{{ totaux().net | number: '1.0-0' }}<em> F</em></strong><small>Deja paye : {{ totaux().paye | number: '1.0-0' }} F</small></span></div>
+    <div class="carte-apercu orange"><span class="textes"><span class="libelle">Charges patronales</span>
+      <strong>{{ totaux().patronal | number: '1.0-0' }}<em> F</em></strong><small>Cotisations de l'entreprise</small></span></div>
+    <div class="carte-apercu violet"><span class="textes"><span class="libelle">IRPP retenu</span>
+      <strong>{{ totaux().irpp | number: '1.0-0' }}<em> F</em></strong><small>A reverser aux impots</small></span></div>
+  </div>
+
+  <!-- Les trois etapes du mois, dans l'ordre. -->
+  <div class="etapes carte">
+    <div class="etape" [class.faite]="d.sansBulletin === 0 && bulletins().length">
+      <span class="numero">1</span>
+      <div><strong>Preparer</strong><small>{{ d.sansBulletin ? d.sansBulletin + ' employe(s) sans bulletin' : 'Tous les employes ont leur bulletin' }}</small></div>
+      @if (d.sansBulletin) {
+        <button class="bouton" type="button" [disabled]="enCours() || moisAVenir()" (click)="preparer()">Preparer {{ d.sansBulletin }}</button>
+      }
+    </div>
+    <div class="etape" [class.faite]="bulletins().length && !brouillons().length">
+      <span class="numero">2</span>
+      <div><strong>Valider</strong><small>{{ brouillons().length }} brouillon(s) a verifier</small></div>
+      @if (brouillons().length) {
+        <button class="bouton" type="button" [disabled]="enCours()" (click)="validerTout()">Valider {{ brouillons().length }}</button>
+      }
+    </div>
+    <div class="etape" [class.faite]="bulletins().length && !brouillons().length && !valides().length">
+      <span class="numero">3</span>
+      <div><strong>Payer</strong><small>{{ valides().length }} salaire(s) a verser</small></div>
+      @if (valides().length) {
+        <button class="bouton succes" type="button" [disabled]="enCours()" (click)="ouvrirPaiement()">Payer {{ valides().length }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="carte">
+    <div class="entete-carte">
+      <h2>{{ libelleMois(mois()) }}</h2>
+      @if (bulletins().length > brouillons().length) {
+        <button class="bouton secondaire petit" type="button" (click)="imprimerTout()">🖨 Imprimer les bulletins valides</button>
+      }
+    </div>
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead>
+          <tr><th>Employe</th><th class="n">Brut</th><th class="n">Cotisations</th><th class="n">IRPP</th><th class="n">Retenues</th>
+            <th class="n">Net a payer</th><th>Etat</th><th></th></tr>
+        </thead>
+        <tbody>
+          @for (b of bulletins(); track b.id) {
+            <tr class="cliquable" (click)="ouvrir(b)">
+              <td><strong>{{ b.nom }}</strong><small class="sous-ligne">{{ b.matricule }}{{ b.fonction ? ' · ' + b.fonction : '' }}</small></td>
+              <td class="n">{{ b.brut | number: '1.0-0' }}</td>
+              <td class="n">{{ b.cotisationsSalariales | number: '1.0-0' }}</td>
+              <td class="n">{{ b.irpp | number: '1.0-0' }}</td>
+              <td class="n">{{ b.retenues | number: '1.0-0' }}</td>
+              <td class="n"><strong>{{ b.netAPayer | number: '1.0-0' }} F</strong></td>
+              <td><span class="statut" [class]="'statut ' + b.statut.toLowerCase()">{{ statuts[b.statut] }}</span>
+                @if (b.joursAbsence || b.minutesRetard) { <small class="sous-ligne alerte-presence">{{ b.joursAbsence }} j abs. · {{ b.minutesRetard }} min</small> }</td>
+              <td class="actions-ligne"><button class="bouton secondaire petit info" type="button" (click)="ouvrir(b); $event.stopPropagation()">Ouvrir</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8"><p class="message vide">
+              Aucun bulletin pour ce mois.
+              @if (!d.sansBulletin) { Ajoutez d'abord votre <a routerLink="/paie/employes">personnel</a>. }
+            </p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (ouvert(); as b) {
+  <app-modale [titre]="b.nom" [sousTitre]="libelleMois(b.mois) + ' · ' + statuts[b.statut]" largeur="760px"
+              [erreur]="erreurBulletin()" (ferme)="ouvert.set(null)">
+    <div class="bulletin">
+      <div class="net-bandeau" [class.negatif]="b.netAPayer < 0">
+        <div><span>Net a payer</span><strong>{{ b.netAPayer | number: '1.0-0' }} F</strong></div>
+        <div class="chiffres">
+          <span>Brut <b>{{ b.brut | number: '1.0-0' }}</b></span>
+          <span>Cotisations <b>{{ b.cotisationsSalariales | number: '1.0-0' }}</b></span>
+          <span>IRPP <b>{{ b.irpp | number: '1.0-0' }}</b></span>
+          <span>Retenues <b>{{ b.retenues | number: '1.0-0' }}</b></span>
+        </div>
+      </div>
+
+      <h3 class="section-formulaire">Salaire et primes fixes</h3>
+      <table class="lignes">
+        @for (l of fixes(b, false); track $index) {
+          <tr><td>{{ l.libelle }}</td><td class="n">+ {{ l.montant | number: '1.0-0' }}</td></tr>
+        }
+      </table>
+
+      <h3 class="section-formulaire">Primes et retenues du mois</h3>
+      @if (b.statut === 'BROUILLON') {
+        <div class="lignes-editables">
+          @for (l of lignesMois; track $index) {
+            <div class="ligne ligne-mois">
+              <input [name]="'lm-l' + $index" maxlength="120" aria-label="Libelle" placeholder="Ex. Heures supplementaires"
+                     [(ngModel)]="l.libelle" (ngModelChange)="modifie.set(true)" />
+              <input [name]="'lm-m' + $index" appMontant min="0" aria-label="Montant" [(ngModel)]="l.montant" (ngModelChange)="modifie.set(true)" />
+              <select [name]="'lm-n' + $index" aria-label="Type" [(ngModel)]="l.nature" (ngModelChange)="modifie.set(true)">
+                @for (n of natures; track n.code) { <option [ngValue]="n.code">{{ n.libelle }}</option> }
+              </select>
+              <span class="origine">{{ l.origine === 'PRESENCE' ? 'Presence' : l.origine === 'AVANCE' ? 'Avance' : '' }}</span>
+              <button class="retirer" type="button" aria-label="Retirer" (click)="retirerLigne(l)">✕</button>
+            </div>
+          } @empty {
+            <p class="aide">Aucune prime ni retenue ce mois.</p>
+          }
+          <div class="ajouts">
+            <button class="ajouter-ligne" type="button" (click)="ajouterLigne('GAIN')">+ Prime</button>
+            <button class="ajouter-ligne" type="button" (click)="ajouterLigne('RETENUE')">+ Retenue</button>
+            @if (modifie()) {
+              <button class="bouton petit" type="button" [disabled]="enCours()" (click)="enregistrerLignes()">Enregistrer et recalculer</button>
+            }
+          </div>
+        </div>
+      } @else {
+        <table class="lignes">
+          @for (l of lignesMois; track $index) {
+            <tr><td>{{ l.libelle }}</td><td class="n">{{ l.nature === 'GAIN' ? '+' : '−' }} {{ l.montant | number: '1.0-0' }}</td></tr>
+          } @empty { <tr><td class="aide">Aucune</td></tr> }
+        </table>
+      }
+
+      <h3 class="section-formulaire">Cotisations et impot</h3>
+      <table class="lignes">
+        @for (l of fixes(b, true); track $index) {
+          <tr><td>{{ l.libelle }}@if (l.taux != null) { <small> · {{ l.taux }} %</small> }
+              @if (l.montantEmployeur != null) { <small class="gris"> · part employeur {{ l.montantEmployeur | number: '1.0-0' }} F</small> }</td>
+            <td class="n">− {{ l.montant | number: '1.0-0' }}</td></tr>
+        }
+      </table>
+      @if (b.statut === 'PAYE') {
+        <p class="aide">Paye le {{ b.payeLe | date: 'dd/MM/yyyy' }} · {{ libelleMode(b.modePaiement) }}{{ b.referencePaiement ? ' · Ref. ' + b.referencePaiement : '' }}</p>
+      }
+    </div>
+
+    <div class="actions-formulaire">
+      @if (b.statut === 'BROUILLON') {
+        <button class="bouton secondaire danger" type="button" [disabled]="enCours()" (click)="supprimer()">Supprimer</button>
+        <button class="bouton secondaire" type="button" [disabled]="enCours()" (click)="recalculer()"
+                title="Reprend la fiche de l'employe : les primes et retenues saisies sont perdues">Refaire depuis la fiche</button>
+        <button class="bouton" type="button" [disabled]="enCours() || modifie()" (click)="validerUn()">Valider</button>
+      } @else {
+        @if (b.statut === 'VALIDE') {
+          <button class="bouton secondaire" type="button" [disabled]="enCours()" (click)="rouvrir()">Rouvrir</button>
+        }
+        <button class="bouton" type="button" (click)="imprimer(b)">🖨 Imprimer</button>
+      }
+    </div>
+  </app-modale>
+}
+
+@if (paiement()) {
+  <app-modale titre="Payer les salaires" [sousTitre]="valides().length + ' bulletin(s) valide(s)'" largeur="480px" (ferme)="paiement.set(false)">
+    <form (ngSubmit)="payer()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="pa-date">Date du paiement</label>
+          <input id="pa-date" name="date" type="date" required [(ngModel)]="formPaiement.date" /></div>
+        <div class="champ"><label for="pa-mode">Mode</label>
+          <select id="pa-mode" name="mode" [(ngModel)]="formPaiement.mode">
+            <option [ngValue]="null">Celui de chaque fiche</option>
+            @for (m of modes; track m.code) { <option [ngValue]="m.code">{{ m.libelle }}</option> }
+          </select></div>
+        <div class="champ champ-pleine"><label for="pa-ref">Reference (virement, lot mobile money...)</label>
+          <input id="pa-ref" name="ref" maxlength="60" [(ngModel)]="formPaiement.reference" /></div>
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="paiement.set(false)">Annuler</button>
+        <button class="bouton succes" type="submit" [disabled]="enCours()">Marquer payes</button>
+      </div>
+    </form>
+  </app-modale>
+}

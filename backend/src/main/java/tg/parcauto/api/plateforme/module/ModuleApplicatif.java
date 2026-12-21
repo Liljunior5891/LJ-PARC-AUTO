@@ -77,6 +77,13 @@ public enum ModuleApplicatif {
                     + "passation sur PC ou telephone avec detection des sorties, filigrane et reponses gardees hors ligne.",
             true,
             EnumSet.of(Role.ADMIN, Role.PROF, Role.SURVEILLANT, Role.CORRECTEUR),
+            List.of()),
+    PAIE(
+            "Paie et RH",
+            "Fiches du personnel, salaires et primes, avances, bulletins de paie avec CNSS et IRPP calcules, "
+                    + "absences et retards de la presence proposes en retenue, paiement des salaires.",
+            true,
+            EnumSet.of(Role.ADMIN, Role.RESPONSABLE_RH),
             List.of());
 
     /** Declinaison d'un module, choisie par l'entreprise. */

@@ -449,7 +449,7 @@ public class PointageService {
         return historique(e, mois);
     }
 
-    Historique historique(EmployePresence e, YearMonth mois) {
+    public Historique historique(EmployePresence e, YearMonth mois) {
         LocalDate debut = mois.atDay(1);
         LocalDate fin = auPlusTardAujourdhui(mois.atEndOfMonth());
         Map<LocalDate, PointagePresence> parJour = pointages.deLEmploye(e.getId(), debut, fin).stream()

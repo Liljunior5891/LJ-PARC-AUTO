@@ -1,0 +1,27 @@
+@use '../paie';
+
+.bloc {
+  margin: 0 0 1rem;
+  border: 1px solid var(--couleur-bordure);
+
+  h2 { margin: 0 0 0.25rem; font-size: 1.02rem; }
+}
+
+.compact {
+  margin-bottom: 0.5rem;
+
+  td { padding: 0.3rem 0.4rem; }
+  input { width: 100%; min-width: 90px; }
+  input.n { text-align: right; }
+  .doux { color: var(--couleur-texte-doux); white-space: nowrap; }
+}
+
+.retirer {
+  border: none;
+  background: none;
+  color: var(--couleur-danger);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.grille-formulaire { margin-top: 0.9rem; }

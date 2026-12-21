@@ -28,7 +28,9 @@ const LIBELLES_MODULES: Record<string, string> = {
   POINT_DE_VENTE: 'Point de vente',
   MARKETPLACE: 'Marketplace',
   AGENCES: 'Agences multiservices',
-  PRESENCE: 'Gestion de presence'
+  PRESENCE: 'Gestion de presence',
+  EXAMEN: 'Nova Examen',
+  PAIE: 'Paie et RH'
 };
 
 function message(reponse: unknown, defaut: string): string {

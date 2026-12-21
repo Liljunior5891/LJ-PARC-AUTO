@@ -333,6 +333,16 @@ export class Shell {
       ]
     },
     {
+      // Paie et RH : personnel, bulletins du mois, avances et reglages.
+      id: 'paie', libelle: 'Paie et RH', module: 'PAIE',
+      entrees: [
+        { libelle: 'Bulletins du mois', route: '/paie/bulletins' },
+        { libelle: 'Personnel', route: '/paie/employes' },
+        { libelle: 'Avances sur salaire', route: '/paie/avances' },
+        { libelle: 'Cotisations et impot', route: '/paie/reglages' }
+      ]
+    },
+    {
       // Nova Examen : examens en ligne surveilles.
       id: 'examen', libelle: 'Examen', module: 'EXAMEN',
       entrees: [
@@ -696,6 +706,11 @@ export class Shell {
 
   basculerMenuCompte(): void {
     this.menuCompte.update((ouvert) => !ouvert);
+  }
+
+  ouvrirMesBulletins(): void {
+    this.menuCompte.set(false);
+    void this.router.navigate(['/mes-bulletins']);
   }
 
   ouvrirGuide(): void {

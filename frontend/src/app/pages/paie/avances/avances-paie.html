@@ -1,0 +1,63 @@
+<div class="entete-page">
+  <div>
+    <h1>Avances sur salaire</h1>
+    <p class="sous-titre">Chaque avance est retenue sur le bulletin du mois choisi.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="nouvelle()">+ Nouvelle avance</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Date</th><th>Employe</th><th class="n">Montant</th><th>Retenue sur</th><th>Motif</th><th></th></tr></thead>
+      <tbody>
+        @for (a of avances(); track a.id) {
+          <tr>
+            <td>{{ a.dateAvance | date: 'dd/MM/yyyy' }}</td>
+            <td><strong>{{ a.employe }}</strong></td>
+            <td class="n">{{ a.montant | number: '1.0-0' }} F</td>
+            <td>{{ libelleMois(a.moisRetenue) }}@if (a.retenue) { <span class="statut paye">Retenue</span> }</td>
+            <td>{{ a.motif || '—' }}</td>
+            <td class="actions-ligne">
+              @if (!a.retenue) {
+                <button class="bouton secondaire petit danger" type="button" (click)="supprimer(a)">Supprimer</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6"><p class="message vide">Aucune avance.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (formulaireOuvert()) {
+  <app-modale titre="Nouvelle avance" largeur="520px" [erreur]="erreurFormulaire()" (ferme)="formulaireOuvert.set(false)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="av-emp">Employe <span class="requis">*</span></label>
+          <select id="av-emp" name="employe" required [(ngModel)]="formulaire.employeId">
+            <option [ngValue]="null" disabled>Choisir...</option>
+            @for (e of employes(); track e.id) { <option [ngValue]="e.id">{{ e.nomComplet }}</option> }
+          </select></div>
+        <div class="champ"><label for="av-date">Date</label>
+          <input id="av-date" name="date" type="date" required [(ngModel)]="formulaire.dateAvance" /></div>
+        <div class="champ"><label for="av-montant">Montant <span class="requis">*</span></label>
+          <input id="av-montant" name="montant" appMontant min="1" required [(ngModel)]="formulaire.montant" /></div>
+        <div class="champ"><label for="av-mois">Retenue sur le salaire de</label>
+          <input id="av-mois" name="mois" type="month" required [(ngModel)]="formulaire.moisRetenue" /></div>
+        <div class="champ"><label for="av-motif">Motif</label>
+          <input id="av-motif" name="motif" maxlength="255" [(ngModel)]="formulaire.motif" /></div>
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="formulaireOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours() || !formulaire.employeId || !formulaire.montant">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

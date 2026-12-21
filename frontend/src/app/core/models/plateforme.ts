@@ -101,6 +101,19 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
       'Reponses gardees sur l\'appareil en cas de coupure et envoyees au retour du reseau',
       'Suivi en direct des copies, journal d\'incidents, deblocage et temps ajoute'
     ]
+  },
+  PAIE: {
+    icone: '💼',
+    accueil: '/paie/bulletins',
+    fonctionnalites: [
+      'Fiches du personnel : contrat, salaire de base, primes fixes, personnes a charge, numero CNSS',
+      'Bulletins du mois prepares en un clic, primes et retenues du mois a ajouter',
+      'CNSS et IRPP du Togo calcules, taux et bareme modifiables',
+      'Absences et retards de la Presence proposes en retenue, a garder ou retirer',
+      'Avances sur salaire retenues sur le mois choisi',
+      'Validation, paiement des salaires (especes, virement, mobile money), bulletins imprimes',
+      'Chaque employe relie a un compte lit ses propres bulletins'
+    ]
   }
 };
 
@@ -132,7 +145,8 @@ export const PROFILS_MODULES: Record<CodeModule, Role[]> = {
   MARKETPLACE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC'],
   AGENCES: ['ADMIN', 'SUPERVISEUR_AGENCE', 'CAISSIER_AGENCE'],
   PRESENCE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC', 'SUPERVISEUR_AGENCE'],
-  EXAMEN: ['ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR']
+  EXAMEN: ['ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR'],
+  PAIE: ['ADMIN', 'RESPONSABLE_RH']
 };
 
 export interface DemandeInscription {

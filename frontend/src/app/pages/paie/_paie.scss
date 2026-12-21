@@ -1,0 +1,77 @@
+/* Commun aux ecrans de la paie. */
+.n {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sous-ligne {
+  display: block;
+  color: var(--couleur-texte-doux);
+  font-size: 0.78rem;
+}
+
+.statut {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  &.brouillon { background: #fff4e0; color: #9a5b00; }
+  &.valide { background: #e8f1fb; color: #1f5fae; }
+  &.paye { background: #e6f6ee; color: #1b7a4b; }
+}
+
+.section-formulaire {
+  margin: 1.1rem 0 0.5rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:first-child { margin-top: 0; }
+}
+
+/* Lignes editables (primes fixes, primes et retenues du mois). */
+.lignes-editables {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+
+  .ligne {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) 130px auto auto 32px;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  input, select { width: 100%; }
+
+  .retirer {
+    border: none;
+    background: none;
+    color: var(--couleur-danger);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  @media (max-width: 640px) {
+    .ligne { grid-template-columns: 1fr 110px 32px; }
+    .ligne > label { grid-column: span 1; }
+  }
+}
+
+.ajouter-ligne {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  border: 1px dashed var(--couleur-bordure);
+  border-radius: 8px;
+  background: none;
+  padding: 0.3rem 0.7rem;
+  color: var(--couleur-primaire);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}

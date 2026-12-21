@@ -42,7 +42,9 @@ public enum Role {
     /** Nova Examen : surveille les examens en cours (sorties, deblocage des copies, temps ajoute). */
     SURVEILLANT("Surveillant"),
     /** Nova Examen : corrige les copies des examens. */
-    CORRECTEUR("Correcteur");
+    CORRECTEUR("Correcteur"),
+    /** Paie et RH : fiches du personnel, avances, bulletins et leur paiement. */
+    RESPONSABLE_RH("Responsable RH");
 
     private final String libelle;
 

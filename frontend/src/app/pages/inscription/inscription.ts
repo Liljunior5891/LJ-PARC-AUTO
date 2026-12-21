@@ -46,7 +46,8 @@ export class Inscription implements OnInit {
     MARKETPLACE: 'panier',
     AGENCES: 'banque',
     PRESENCE: 'horloge',
-    EXAMEN: 'cadenas'
+    EXAMEN: 'cadenas',
+    PAIE: 'portefeuille'
   };
   readonly iconesActivites: Record<string, string> = {
     BOUTIQUE: 'sac',
@@ -62,7 +63,8 @@ export class Inscription implements OnInit {
     MARKETPLACE: 'rouge',
     AGENCES: 'vert',
     PRESENCE: 'spectre',
-    EXAMEN: 'bleu'
+    EXAMEN: 'bleu',
+    PAIE: 'vert'
   };
 
   /** Vitrine a droite : ce qui se passe apres l'inscription. */

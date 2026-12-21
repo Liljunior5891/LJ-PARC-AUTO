@@ -31,10 +31,12 @@ export type Role =
   /** Nova Examen : surveille les examens en cours. */
   | 'SURVEILLANT'
   /** Nova Examen : corrige les copies. */
-  | 'CORRECTEUR';
+  | 'CORRECTEUR'
+  /** Paie et RH : personnel, avances, bulletins et paiement des salaires. */
+  | 'RESPONSABLE_RH';
 
 /** Modules de la plateforme ; une entreprise n'accede qu'a ceux qu'elle a actives. */
-export type CodeModule = 'GESTION_PARC' | 'POINT_DE_VENTE' | 'MARKETPLACE' | 'AGENCES' | 'PRESENCE' | 'EXAMEN';
+export type CodeModule = 'GESTION_PARC' | 'POINT_DE_VENTE' | 'MARKETPLACE' | 'AGENCES' | 'PRESENCE' | 'EXAMEN' | 'PAIE';
 
 export interface UtilisateurCourant {
   id: number;

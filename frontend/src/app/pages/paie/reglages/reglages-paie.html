@@ -1,0 +1,84 @@
+<div class="entete-page">
+  <div>
+    <h1>Cotisations et impot</h1>
+    <p class="sous-titre">Valeurs du Togo preremplies : faites-les verifier par votre comptable.</p>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+@if (!estAdmin) { <div class="message">Seul l'administrateur modifie ces reglages.</div> }
+
+@if (r(); as r) {
+  <form (ngSubmit)="enregistrer(r)">
+    <fieldset class="bloc carte" [disabled]="!estAdmin">
+      <h2>Cotisations sociales</h2>
+      <p class="aide">Prises sur la base cotisable de chaque bulletin. Plafond vide : toute la base.</p>
+      <table class="tableau compact">
+        <thead><tr><th>Cotisation</th><th class="n">Part salarie %</th><th class="n">Part employeur %</th><th class="n">Plafond mensuel</th><th></th></tr></thead>
+        <tbody>
+          @for (c of r.cotisations; track $index) {
+            <tr>
+              <td><input [name]="'c-l' + $index" maxlength="80" aria-label="Nom" [(ngModel)]="c.libelle" /></td>
+              <td><input class="n" [name]="'c-s' + $index" type="number" min="0" max="100" step="0.01" aria-label="Part salarie" [(ngModel)]="c.tauxSalarie" /></td>
+              <td><input class="n" [name]="'c-e' + $index" type="number" min="0" max="100" step="0.01" aria-label="Part employeur" [(ngModel)]="c.tauxEmployeur" /></td>
+              <td><input [name]="'c-p' + $index" appMontant min="0" aria-label="Plafond" [(ngModel)]="c.plafond" /></td>
+              <td><button class="retirer" type="button" aria-label="Retirer" (click)="r.cotisations.splice($index, 1)">✕</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <button class="ajouter-ligne" type="button" (click)="ajouterCotisation(r)">+ Cotisation</button>
+    </fieldset>
+
+    <fieldset class="bloc carte" [disabled]="!estAdmin">
+      <h2>IRPP</h2>
+      <p class="aide">Bareme annuel progressif : chaque taux s'applique a la part du revenu comprise dans sa tranche.</p>
+      <table class="tableau compact">
+        <thead><tr><th>Revenu annuel a partir de</th><th>Jusqu'a</th><th class="n">Taux %</th><th></th></tr></thead>
+        <tbody>
+          @for (t of r.tranches; track $index) {
+            <tr>
+              <td><input [name]="'t-s' + $index" appMontant min="0" aria-label="Seuil" [(ngModel)]="t.seuil" /></td>
+              <td class="doux">{{ jusqua(r, $index) !== null ? (jusqua(r, $index)! - 1).toLocaleString('fr-FR') + ' F' : 'et plus' }}</td>
+              <td><input class="n" [name]="'t-t' + $index" type="number" min="0" max="100" step="0.01" aria-label="Taux" [(ngModel)]="t.taux" /></td>
+              <td>@if (r.tranches.length > 1) { <button class="retirer" type="button" aria-label="Retirer" (click)="r.tranches.splice($index, 1)">✕</button> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <button class="ajouter-ligne" type="button" (click)="ajouterTranche(r)">+ Tranche</button>
+
+      <div class="grille-formulaire">
+        <div class="champ"><label for="g-abt">Abattement frais professionnels (%)</label>
+          <input id="g-abt" name="abt" type="number" min="0" max="100" step="0.01" [(ngModel)]="r.abattementTaux" /></div>
+        <div class="champ"><label for="g-abp">Plafond mensuel de l'abattement</label>
+          <input id="g-abp" name="abp" appMontant min="0" [(ngModel)]="r.abattementPlafond" /></div>
+        <div class="champ"><label for="g-ded">Deduction par personne a charge (par mois)</label>
+          <input id="g-ded" name="ded" appMontant min="0" [(ngModel)]="r.deductionParCharge" /></div>
+        <div class="champ"><label for="g-max">Personnes a charge retenues, au plus</label>
+          <input id="g-max" name="max" type="number" min="0" max="20" [(ngModel)]="r.chargesMax" /></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="bloc carte" [disabled]="!estAdmin">
+      <h2>Absences et retards</h2>
+      <label class="case"><input type="checkbox" name="pres" [(ngModel)]="r.retenuePresence" />
+        Proposer en retenue les absences non justifiees et les retards de la Presence</label>
+      <div class="grille-formulaire">
+        <div class="champ"><label for="g-jours">Jours de travail par mois</label>
+          <input id="g-jours" name="jours" type="number" min="1" max="31" [(ngModel)]="r.joursParMois" />
+          <small>Une journee d'absence = salaire de base / ce nombre.</small></div>
+        <div class="champ"><label for="g-heures">Heures par jour</label>
+          <input id="g-heures" name="heures" type="number" min="0.5" max="24" step="0.5" [(ngModel)]="r.heuresParJour" />
+          <small>Pour le prix d'une minute de retard.</small></div>
+      </div>
+    </fieldset>
+
+    @if (estAdmin) {
+      <div class="actions-formulaire">
+        <button class="bouton" type="submit" [disabled]="enCours()">{{ enCours() ? 'Enregistrement...' : 'Enregistrer' }}</button>
+      </div>
+    }
+  </form>
+}

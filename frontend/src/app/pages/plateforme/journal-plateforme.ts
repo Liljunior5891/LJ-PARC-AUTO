@@ -31,7 +31,8 @@ const MODULES: { valeur: string; libelle: string }[] = [
   { valeur: 'POINT_DE_VENTE', libelle: 'Point de vente' },
   { valeur: 'MARKETPLACE', libelle: 'Marketplace' },
   { valeur: 'AGENCES', libelle: 'Agences' },
-  { valeur: 'PRESENCE', libelle: 'Presence' }
+  { valeur: 'PRESENCE', libelle: 'Presence' },
+  { valeur: 'PAIE', libelle: 'Paie et RH' }
 ];
 
 const ACTIONS: { valeur: string; libelle: string; classe: string }[] = [

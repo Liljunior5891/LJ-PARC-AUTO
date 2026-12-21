@@ -1,0 +1,129 @@
+@use '../paie';
+
+.choix-mois {
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  font: inherit;
+}
+
+/* Les trois etapes du mois. */
+.etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.etape {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.2rem;
+
+  > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+
+    small { color: var(--couleur-texte-doux); font-size: 0.8rem; }
+  }
+
+  .numero {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #e8f1fb;
+    color: var(--couleur-primaire);
+    font-weight: 700;
+  }
+
+  &.faite .numero {
+    background: var(--couleur-succes);
+    color: #fff;
+  }
+}
+
+.entete-carte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h2 { margin: 0; font-size: 1.05rem; text-transform: capitalize; }
+}
+
+tr.cliquable { cursor: pointer; }
+
+.alerte-presence { color: #9a5b00; }
+
+/* Bulletin ouvert. */
+.net-bandeau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 12px;
+  background: #e6f6ee;
+
+  > div:first-child {
+    display: flex;
+    flex-direction: column;
+
+    span { color: #1b7a4b; font-size: 0.8rem; font-weight: 700; }
+    strong { font-size: 1.6rem; }
+  }
+
+  &.negatif { background: #fdecec; }
+
+  .chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    color: var(--couleur-texte-doux);
+    font-size: 0.82rem;
+
+    b { color: var(--couleur-texte); }
+  }
+}
+
+.lignes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  td {
+    padding: 0.35rem 0.2rem;
+    border-bottom: 1px solid #eef1f4;
+  }
+
+  .gris { color: var(--couleur-texte-doux); font-size: 0.8rem; }
+}
+
+.lignes-editables .ligne-mois {
+  grid-template-columns: minmax(140px, 1fr) 120px 170px 64px 32px;
+
+  .origine { color: var(--couleur-texte-doux); font-size: 0.75rem; }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr 100px 32px;
+
+    select { grid-column: 1 / 3; }
+    .origine { display: none; }
+  }
+}
+
+.ajouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  .bouton { margin-left: auto; }
+}
