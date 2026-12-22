@@ -1,0 +1,63 @@
+.marque .logo-hotel { background: #fff; border: 1px solid #e1e6ee; }
+
+.presentation { white-space: pre-line; }
+
+.recherche, .champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-top: 0.75rem;
+
+  label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+  input, select { min-height: 2.6rem; padding: 0.4rem 0.6rem; border: 1px solid #cfd6e0; border-radius: 8px; font: inherit; }
+  .bouton { min-height: 2.6rem; }
+}
+
+.champs { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 0.75rem; }
+
+.offre {
+  display: block;
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e1e6ee;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: #2f6fb5; }
+  &:disabled { cursor: default; opacity: 0.6; }
+  &.choisie { border-color: #2f6fb5; box-shadow: inset 0 0 0 2px #2f6fb5; }
+
+  .prix { float: right; margin-left: 1rem; font-weight: 700; text-align: right; small { display: block; font-weight: 400; color: #5b6573; } }
+  .bloc { display: block; margin-top: 0.2rem; }
+  .rare { display: block; margin-top: 0.3rem; color: #b45309; font-weight: 600; }
+}
+
+.offre + .carte-eleve, form.carte-eleve { margin-top: 1rem; }
+
+h2 { margin: 1rem 0 0.5rem; font-size: 1rem; }
+h2:first-child { margin-top: 0; }
+
+.option { display: flex; align-items: center; gap: 0.5rem; min-height: 2.4rem; }
+
+.bouton.large { width: 100%; min-height: 3rem; margin-top: 0.75rem; font-size: 1rem; }
+
+.suivi {
+  border-left: 6px solid #9aa5b1;
+
+  &[data-statut='CONFIRMEE'], &[data-statut='EN_COURS'] { border-left-color: #1d7a3e; }
+  &[data-statut='EN_ATTENTE_PAIEMENT'] { border-left-color: #d98a00; }
+  &[data-statut='ANNULEE'] { border-left-color: #b42318; }
+
+  .etiquette { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #5b6573; }
+  h1 { margin-top: 0.2rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; margin: 0.8rem 0; }
+  dt { color: #5b6573; }
+  dd { margin: 0; font-weight: 600; }
+  .attente { padding: 0.6rem 0.8rem; border-radius: 8px; background: #fff4e0; color: #7a4800; font-weight: 600; }
+}

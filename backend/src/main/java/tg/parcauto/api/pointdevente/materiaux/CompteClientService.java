@@ -227,6 +227,9 @@ public class CompteClientService {
         ClientPdv client = charger(clientId);
         SessionCaisse session = sessionsTravail.exiger(caissier, demande.sessionId());
         BigDecimal montant = demande.montant().setScale(2, RoundingMode.HALF_UP);
+        if (demande.modePaiement() == ModePaiementPdv.CHAMBRE) {
+            throw new BusinessException("La note de chambre ne sert qu'a l'encaissement d'une vente");
+        }
         if (demande.modePaiement() == ModePaiementPdv.COMPTE_CLIENT) {
             // Versement pris sur l'argent depose par le client : rien n'entre en caisse.
             depots.exigerSolde(clientId, montant);

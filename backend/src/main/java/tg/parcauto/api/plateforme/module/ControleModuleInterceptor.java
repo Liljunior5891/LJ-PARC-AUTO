@@ -38,25 +38,36 @@ public class ControleModuleInterceptor implements HandlerInterceptor {
         }
         // Module en maintenance : ecrans et points publics refuses a tous (503), sauf la reception
         // des positions GPS, que les traceurs envoient sans personne pour les rejouer.
+        Long entrepriseId = ContexteEntreprise.courante().orElse(null);
+        ModuleApplicatif module = requis.value();
+        // Controleur partage : un autre module actif, ou le profil a sa place, l'ouvre aussi.
+        if (!moduleService.estActif(entrepriseId, module) || (!requis.publique() && !profilAutorise(module))) {
+            for (ModuleApplicatif autre : requis.ouAussi()) {
+                if (moduleService.estActif(entrepriseId, autre) && (requis.publique() || profilAutorise(autre))) {
+                    module = autre;
+                    break;
+                }
+            }
+        }
+        final ModuleApplicatif choisi = module;
         if (!request.getRequestURI().startsWith("/api/public/gps/")) {
-            maintenances.enCours(requis.value()).ifPresent(m -> {
-                throw new tg.parcauto.api.plateforme.maintenance.MaintenanceEnCoursException(requis.value(), m);
+            maintenances.enCours(choisi).ifPresent(m -> {
+                throw new tg.parcauto.api.plateforme.maintenance.MaintenanceEnCoursException(choisi, m);
             });
         }
-        Long entrepriseId = ContexteEntreprise.courante().orElse(null);
-        if (!moduleService.estActif(entrepriseId, requis.value())) {
-            throw new ModuleNonActiveException(requis.value());
+        if (!moduleService.estActif(entrepriseId, module)) {
+            throw new ModuleNonActiveException(module);
         }
-        if (!requis.variante().isEmpty()
-                && !requis.variante().equals(moduleService.variante(entrepriseId, requis.value()))) {
-            throw new ModuleNonActiveException(requis.value(), requis.variante());
+        if (module == requis.value() && !requis.variante().isEmpty()
+                && !requis.variante().equals(moduleService.variante(entrepriseId, module))) {
+            throw new ModuleNonActiveException(module, requis.variante());
         }
         // Le module est actif pour l'entreprise, encore faut-il que le profil y ait sa place.
-        if (!requis.publique() && !profilAutorise(requis.value())) {
-            throw new AccessDeniedException("Votre profil n'a pas acces au module " + requis.value().getLibelle());
+        if (!requis.publique() && !profilAutorise(module)) {
+            throw new AccessDeniedException("Votre profil n'a pas acces au module " + module.getLibelle());
         }
         // Un compte qui n'a que le profil associe ne voit que sa part des benefices.
-        if (!requis.publique() && seulementAssocie(requis.value())
+        if (!requis.publique() && seulementAssocie(module)
                 && AnnotatedElementUtils.findMergedAnnotation(methode.getBeanType(), OuvertAuxAssocies.class) == null) {
             throw new AccessDeniedException("Votre profil d'associe ne donne acces qu'a votre part des benefices");
         }

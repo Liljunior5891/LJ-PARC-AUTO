@@ -49,7 +49,8 @@ public class PerimetreExamen {
 
     public Perimetre de(UtilisateurPrincipal p) {
         boolean admin = a(p, Role.ADMIN);
-        boolean lecteur = a(p, Role.SURVEILLANT) || a(p, Role.CORRECTEUR);
+        // Secretariat du module Ecole : lit la structure partagee ; les ecrans d'Examen lui restent fermes (profil absent du module).
+        boolean lecteur = a(p, Role.SURVEILLANT) || a(p, Role.CORRECTEUR) || a(p, Role.SECRETARIAT_ECOLE);
         Prof prof = a(p, Role.PROF) ? profs.findByUtilisateurId(p.getId()).filter(Prof::isActif).orElse(null) : null;
         boolean correcteur = a(p, Role.CORRECTEUR);
         boolean surveillant = a(p, Role.SURVEILLANT);

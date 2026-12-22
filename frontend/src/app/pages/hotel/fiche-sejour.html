@@ -1,0 +1,183 @@
+@if (r(); as r) {
+  <app-modale [titre]="r.clientNom" [sousTitre]="'Chambre ' + r.chambre + ' · ' + r.typeNom + ' · ' + r.numero + (r.origine === 'EN_LIGNE' ? ' · en ligne' : '')"
+              largeur="880px" [erreur]="erreur()" (ferme)="ferme.emit()">
+    @if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+    <div class="fiche-tete">
+      <div><span>Statut</span><br><span class="statut" [attr.data-statut]="r.statut">{{ statuts[r.statut] }}</span></div>
+      <div><span>Séjour</span><br><strong>{{ r.arrivee | date: 'dd/MM' }} → {{ r.depart | date: 'dd/MM/yyyy' }}</strong> ({{ r.nuits }} nuit(s))</div>
+      <div><span>Personnes</span><br>{{ r.adultes }} adulte(s){{ r.enfants ? ', ' + r.enfants + ' enfant(s)' : '' }}</div>
+      <div><span>Contact</span><br>{{ r.telephone ?? '—' }}</div>
+      @if (r.pieceNumero) { <div><span>Pièce</span><br>{{ r.pieceType }} {{ r.pieceNumero }}</div> }
+    </div>
+    @if (r.note) { <p class="note-resa">{{ r.note }}</p> }
+    @if (r.motifAnnulation) { <p class="message vide">{{ r.motifAnnulation }}</p> }
+
+    <div class="barre-actions">
+      @switch (r.statut) {
+        @case ('CONFIRMEE') {
+          <button class="bouton" type="button" (click)="ouvrir('arrivee')" [disabled]="r.arrivee > aujourdhui">Arrivée du client</button>
+          <button class="bouton secondaire" type="button" (click)="ouvrir('paiement')" [disabled]="!fiche()!.folio.solde">Encaisser un acompte</button>
+          <button class="bouton secondaire" type="button" (click)="modification.set(true)">Modifier</button>
+          @if (r.arrivee <= aujourdhui) { <button class="bouton secondaire" type="button" (click)="noShow()">Non venu</button> }
+          <button class="bouton danger" type="button" (click)="ouvrir('annuler')">Annuler</button>
+        }
+        @case ('EN_ATTENTE_PAIEMENT') {
+          <p class="aide">Paiement mobile money en cours sur le téléphone du client : la réservation se confirme seule dès qu'il valide,
+            ou s'annule après 2 h sans paiement.</p>
+        }
+        @case ('EN_COURS') {
+          <button class="bouton secondaire" type="button" (click)="ouvrir('extra')">Ajouter à la note</button>
+          <button class="bouton secondaire" type="button" (click)="ouvrir('paiement')" [disabled]="!fiche()!.folio.solde">Encaisser</button>
+          <button class="bouton secondaire" type="button" (click)="modification.set(true)">Prolonger / changer de chambre</button>
+          <button class="bouton secondaire" type="button" (click)="imprimerFacture()">Imprimer la note</button>
+          <button class="bouton" type="button" (click)="depart()" [disabled]="enCours()">{{ departAujourdhui() ? 'Valider le départ' : 'Départ aujourd\'hui' }}</button>
+        }
+        @default {
+          <button class="bouton secondaire" type="button" (click)="imprimerFacture()">{{ r.factureNumero ? 'Imprimer la facture ' + r.factureNumero : 'Imprimer la note' }}</button>
+        }
+      }
+    </div>
+
+    @switch (panneau()) {
+      @case ('arrivee') {
+        <form class="panneau" (ngSubmit)="faireArrivee()">
+          <h3 class="section-formulaire">Arrivée — fiche de police</h3>
+          <div class="grille-formulaire trois">
+            <div class="champ"><label for="ar-type">Pièce d'identité <span class="requis">*</span></label>
+              <select id="ar-type" name="type" [(ngModel)]="arrivee.pieceType">@for (p of pieces; track p) { <option [value]="p">{{ p }}</option> }</select></div>
+            <div class="champ"><label for="ar-num">Numéro <span class="requis">*</span></label>
+              <input id="ar-num" name="num" required maxlength="60" [(ngModel)]="arrivee.pieceNumero" /></div>
+            <div class="champ"><label for="ar-nat">Nationalité</label>
+              <input id="ar-nat" name="nat" maxlength="60" [(ngModel)]="arrivee.nationalite" /></div>
+          </div>
+          @if (chambreNonPrete) {
+            <label class="case"><input type="checkbox" name="forcer" [(ngModel)]="arrivee.forcer" /> Installer le client quand même (chambre pas encore marquée propre)</label>
+          }
+          <div class="actions-formulaire">
+            <button class="bouton" type="submit" [disabled]="enCours() || !arrivee.pieceNumero.trim()">Valider l'arrivée</button>
+          </div>
+        </form>
+      }
+      @case ('extra') {
+        <form class="panneau" (ngSubmit)="ajouterExtra()">
+          <h3 class="section-formulaire">Ajouter à la note</h3>
+          <div class="onglets-choix">
+            <label class="case"><input type="radio" name="src" value="prestation" [(ngModel)]="extra.source" [disabled]="!prestations().length" /> Prestation</label>
+            <label class="case"><input type="radio" name="src" value="libre" [(ngModel)]="extra.source" /> Autre</label>
+            @if (noteDeChambre()) {
+              <label class="case"><input type="radio" name="src" value="vehicule" [(ngModel)]="extra.source" /> Véhicule de la flotte</label>
+            }
+          </div>
+          <div class="grille-formulaire trois">
+            @switch (extra.source) {
+              @case ('prestation') {
+                <div class="champ"><label for="ex-pr">Prestation</label>
+                  <select id="ex-pr" name="pr" [(ngModel)]="extra.prestationId">
+                    @for (p of prestations(); track p.id) { <option [ngValue]="p.id">{{ p.nom }} — {{ p.prix | number: '1.0-0' }} F</option> }
+                  </select></div>
+              }
+              @case ('libre') {
+                <div class="champ"><label for="ex-lib">Libellé</label>
+                  <input id="ex-lib" name="lib" required maxlength="150" [(ngModel)]="extra.libelle" /></div>
+              }
+              @case ('vehicule') {
+                <div class="champ"><label for="ex-loc">Location de la flotte</label>
+                  <select id="ex-loc" name="loc" [ngModel]="extra.locationId" (ngModelChange)="choisirLocation($event)">
+                    <option [ngValue]="null" disabled>Choisir...</option>
+                    @for (l of locations(); track l.id) { <option [ngValue]="l.id">{{ l.numero }} — {{ l.immatriculation }} {{ l.vehicule }} ({{ l.debut | date: 'dd/MM' }})</option> }
+                  </select>
+                  @if (!locations().length) { <small class="aide">Aucune location récente de la flotte à mettre sur la chambre.</small> }
+                </div>
+              }
+            }
+            @if (extra.source !== 'vehicule') {
+              <div class="champ"><label for="ex-q">Quantité</label>
+                <input id="ex-q" name="q" type="number" min="0.01" step="any" required [(ngModel)]="extra.quantite" /></div>
+            }
+            <div class="champ"><label for="ex-p">Prix unitaire</label>
+              <input id="ex-p" name="p" appMontant min="0" [placeholder]="extra.source === 'prestation' ? 'Prix de la prestation' : ''" [(ngModel)]="extra.prixUnitaire" /></div>
+          </div>
+          @if (extra.source === 'vehicule') {
+            <p class="aide">Ne facturez pas aussi cette location dans la Flotte : elle sera payée avec la note de la chambre.</p>
+          }
+          <div class="actions-formulaire">
+            <button class="bouton" type="submit" [disabled]="enCours() || (extra.source === 'libre' && (!extra.libelle.trim() || extra.prixUnitaire == null))
+              || (extra.source === 'vehicule' && !extra.locationId) || (extra.source === 'prestation' && !extra.prestationId)">Ajouter</button>
+          </div>
+        </form>
+      }
+      @case ('paiement') {
+        <form class="panneau" (ngSubmit)="encaisser()">
+          <h3 class="section-formulaire">Encaisser — reste {{ fiche()!.folio.solde | number: '1.0-0' }} F</h3>
+          <div class="grille-formulaire trois">
+            <div class="champ"><label for="pa-m">Montant <span class="requis">*</span></label>
+              <input id="pa-m" name="m" appMontant min="1" required [(ngModel)]="paiement.montant" /></div>
+            <div class="champ"><label for="pa-mode">Mode</label>
+              <select id="pa-mode" name="mode" [(ngModel)]="paiement.mode">@for (m of modes; track m.code) { <option [ngValue]="m.code">{{ m.libelle }}</option> }</select></div>
+            <div class="champ"><label for="pa-ref">Référence</label>
+              <input id="pa-ref" name="ref" maxlength="80" placeholder="N° de transaction, chèque..." [(ngModel)]="paiement.reference" /></div>
+          </div>
+          <div class="actions-formulaire">
+            <button class="bouton" type="submit" [disabled]="enCours() || !paiement.montant">Encaisser et imprimer le reçu</button>
+          </div>
+        </form>
+      }
+      @case ('annuler') {
+        <form class="panneau" (ngSubmit)="annuler()">
+          <div class="champ"><label for="an-m">Motif de l'annulation <span class="requis">*</span></label>
+            <input id="an-m" name="m" required maxlength="255" [(ngModel)]="motif" /></div>
+          <div class="actions-formulaire"><button class="bouton danger" type="submit" [disabled]="enCours() || !motif.trim()">Annuler la réservation</button></div>
+        </form>
+      }
+    }
+
+    <h3 class="section-formulaire">Note du séjour</h3>
+    <div class="tableau-conteneur hauteur-fixe">
+      <table class="tableau">
+        <thead><tr><th>Date</th><th>Désignation</th><th class="n">Qté</th><th class="n">Prix</th><th class="n">Montant</th><th></th></tr></thead>
+        <tbody>
+          @for (l of fiche()!.folio.lignes; track $index) {
+            <tr [attr.data-type]="l.type" [class.annule]="l.annulee">
+              <td>{{ l.date | date: 'dd/MM' }}</td><td>{{ l.libelle }}</td><td class="n">{{ l.quantite | number: '1.0-2' }}</td>
+              <td class="n">{{ l.prixUnitaire | number: '1.0-0' }}</td><td class="n">{{ l.montant | number: '1.0-0' }}</td>
+              <td class="actions-ligne">@if (l.extraId && !l.annulee && ouverte()) { <button class="bouton petit secondaire" type="button" (click)="retirerExtra(l.extraId)" aria-label="Retirer de la note">Retirer</button> }</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr><td colspan="4">Total</td><td class="n">{{ fiche()!.folio.total | number: '1.0-0' }}</td><td></td></tr>
+          <tr><td colspan="4">Payé</td><td class="n">{{ fiche()!.folio.paye | number: '1.0-0' }}</td><td></td></tr>
+          <tr class="solde-ligne"><td colspan="4">Reste à payer</td><td class="n" [class.retard]="fiche()!.folio.solde > 0">{{ fiche()!.folio.solde | number: '1.0-0' }} F</td><td></td></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (fiche()!.paiements.length) {
+      <h3 class="section-formulaire">Paiements</h3>
+      <div class="tableau-conteneur hauteur-fixe">
+        <table class="tableau">
+          <thead><tr><th>Reçu</th><th>Date</th><th>Mode</th><th class="n">Montant</th><th>Par</th><th></th></tr></thead>
+          <tbody>
+            @for (p of fiche()!.paiements; track p.id) {
+              <tr [class.annule]="p.statut === 'ANNULE'">
+                <td>{{ p.numero }}</td><td>{{ p.datePaiement | date: 'dd/MM/yyyy' }}</td><td>{{ libelleMode(p.mode) }}{{ p.reference ? ' · ' + p.reference : '' }}</td>
+                <td class="n">{{ p.montant | number: '1.0-0' }}</td><td>{{ p.statut === 'ANNULE' ? 'Annulé' : p.auteur }}</td>
+                <td class="actions-ligne">
+                  <button class="bouton petit secondaire" type="button" (click)="imprimerRecu(p)">Reçu</button>
+                  @if (admin && p.statut === 'VALIDE' && ouverte()) { <button class="bouton petit danger" type="button" (click)="annulerPaiement(p)">Annuler</button> }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </app-modale>
+
+  @if (modification()) {
+    <app-formulaire-reservation [reservation]="r" (enregistre)="modifiee()" (ferme)="modification.set(false)" />
+  }
+} @else if (erreur()) {
+  <app-modale titre="Réservation" largeur="480px" [erreur]="erreur()" (ferme)="ferme.emit()"><p></p></app-modale>
+}

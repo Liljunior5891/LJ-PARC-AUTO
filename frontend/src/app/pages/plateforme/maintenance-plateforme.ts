@@ -386,7 +386,7 @@ export class ConsoleMaintenance implements OnInit {
   // ------------------------------------------------------------- internes
 
   private aucunModule(): Record<CodeModule, boolean> {
-    return { GESTION_PARC: false, POINT_DE_VENTE: false, MARKETPLACE: false, AGENCES: false, PRESENCE: false, EXAMEN: false, PAIE: false, COMPTABILITE: false };
+    return { GESTION_PARC: false, POINT_DE_VENTE: false, MARKETPLACE: false, AGENCES: false, PRESENCE: false, EXAMEN: false, PAIE: false, COMPTABILITE: false, ECOLE: false, HOTEL: false };
   }
 
   private reussi(message: string, apres?: () => void): void {

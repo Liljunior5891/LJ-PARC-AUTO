@@ -58,6 +58,46 @@ export const DIAPOSITIVES: Diapositive[] = [
     points: ['Code QR qui change toutes les 30 s', 'Position GPS controlee', 'Retards et absents en direct'],
     degrade: 'linear-gradient(135deg, #2e0854 0%, #581c87 55%, #7e22ce 100%)',
     accent: '#d8b4fe'
+  },
+  {
+    code: 'EXAMEN',
+    nom: 'Nova Examen',
+    accroche: 'Des examens en ligne surveillés, corrigés et notés automatiquement.',
+    points: ['Questions et temps limité', 'Surveillance par la caméra', 'Notes et classements immédiats'],
+    degrade: 'linear-gradient(135deg, #2a0510 0%, #881337 55%, #be123c 100%)',
+    accent: '#fda4af'
+  },
+  {
+    code: 'PAIE',
+    nom: 'Paie et RH',
+    accroche: 'Les bulletins de salaire du mois en quelques clics, cotisations comprises.',
+    points: ['CNSS et IRPP calculés', 'Primes, retenues et avances', 'Retards repris de la Présence'],
+    degrade: 'linear-gradient(135deg, #1c1003 0%, #78350f 55%, #b45309 100%)',
+    accent: '#fcd34d'
+  },
+  {
+    code: 'COMPTABILITE',
+    nom: 'Comptabilité',
+    accroche: 'Une comptabilité SYSCOHADA tenue toute seule, à partir de vos opérations.',
+    points: ['Écritures automatiques en direct', 'Bilan, résultat et TVA', 'Rapprochement bancaire'],
+    degrade: 'linear-gradient(135deg, #03191f 0%, #155e75 55%, #0e7490 100%)',
+    accent: '#67e8f9'
+  },
+  {
+    code: 'ECOLE',
+    nom: 'École et université',
+    accroche: 'Inscriptions, scolarité, notes et bulletins, avec les parents informés.',
+    points: ['Scolarité et relances', 'Notes, moyennes et rangs', 'Appel et messages aux parents'],
+    degrade: 'linear-gradient(135deg, #111f03 0%, #3f6212 55%, #4d7c0f 100%)',
+    accent: '#bef264'
+  },
+  {
+    code: 'HOTEL',
+    nom: 'Hôtellerie',
+    accroche: 'Chambres, réservations et séjours, avec le restaurant sur la note.',
+    points: ['Planning des chambres', 'Réservation en ligne avec acompte', 'Ménage et maintenance'],
+    degrade: 'linear-gradient(135deg, #0b1220 0%, #1e3a5f 55%, #334155 100%)',
+    accent: '#fcd34d'
   }
 ];
 

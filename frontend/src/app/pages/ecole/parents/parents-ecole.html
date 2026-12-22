@@ -1,0 +1,59 @@
+<div class="entete-page">
+  <div>
+    <h1>Espace parent</h1>
+    <p class="sous-titre">Chaque parent se connecte avec le téléphone saisi sur la fiche de ses enfants. Il y voit les bulletins publiés, les absences, l'emploi du temps et le reste à payer.</p>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="cartes-apercu tete-ecran">
+  <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span><span class="textes"><span class="libelle">Parents connus</span>
+    <strong>{{ liste().length }}</strong><small>Téléphones des fiches élèves</small></span></div>
+  <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="cle" /></span><span class="textes"><span class="libelle">Accès ouverts</span>
+    <strong>{{ ouverts() }}</strong><small>Adresse : {{ lien }}</small></span></div>
+</div>
+
+<div class="carte">
+  <div class="filtres">
+    <input type="search" placeholder="Téléphone, parent ou enfant" aria-label="Rechercher" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </div>
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Téléphone</th><th>Parent</th><th>Enfants</th><th>Accès</th><th></th></tr></thead>
+      <tbody>
+        @for (p of filtree(); track p.telephone) {
+          <tr>
+            <td><strong>{{ p.telephone }}</strong></td><td>{{ p.nom ?? '' }}</td><td>{{ p.enfants.join(', ') }}</td>
+            <td>
+              @if (!p.compte) { <span class="statut parti">Pas d'accès</span> }
+              @else if (!p.actif) { <span class="statut retard">Fermé</span> }
+              @else if (p.motDePasseAChanger) { <span class="statut brouillon">Envoyé, jamais connecté</span> }
+              @else { <span class="statut actif">Actif</span> }
+            </td>
+            <td class="actions-ligne">
+              <button class="bouton petit" type="button" (click)="ouvrir(p)">{{ p.compte && p.actif ? 'Nouveau mot de passe' : 'Ouvrir l\'accès' }}</button>
+              @if (admin && p.compte && p.actif) { <button class="bouton secondaire petit" type="button" (click)="desactiver(p)">Fermer</button> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5"><p class="message vide">Aucun téléphone de parent sur les fiches élèves.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (acces(); as a) {
+  <app-modale titre="Accès envoyé" largeur="480px" (ferme)="acces.set(null)">
+    <p>Les identifiants sont partis par WhatsApp au {{ a.telephone }}. Si le message n'arrive pas, donnez-les au parent :</p>
+    <ul>
+      <li>Adresse : <strong>{{ lien }}</strong></li>
+      <li>Code de l'établissement : <strong>{{ a.codeEtablissement }}</strong></li>
+      <li>Téléphone : <strong>{{ a.telephone }}</strong></li>
+      <li>Mot de passe : <span class="mdp">{{ a.motDePasse }}</span></li>
+    </ul>
+    <p class="sous-ligne">Le parent le change à sa première connexion.</p>
+    <div class="actions-formulaire"><button class="bouton" type="button" (click)="acces.set(null)">Fermer</button></div>
+  </app-modale>
+}

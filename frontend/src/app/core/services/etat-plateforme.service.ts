@@ -80,6 +80,12 @@ export function moduleDeLaPage(url: string): CodeModule | null {
   if (sous('/compta')) {
     return 'COMPTABILITE';
   }
+  if (sous('/hotel') || sous('/hotel-en-ligne')) {
+    return 'HOTEL';
+  }
+  if (sous('/ecole') || sous('/parent')) {
+    return 'ECOLE';
+  }
   if (sous('/examen') || sous('/eleve')) {
     return 'EXAMEN';
   }

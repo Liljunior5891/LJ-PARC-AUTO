@@ -660,7 +660,7 @@ public class CommandeService {
         VenteDto.Reglement reglement = demande.reglement();
         if (commande.getTable() == null && (reglement.clientNom() == null || reglement.clientNom().isBlank())) {
             reglement = new VenteDto.Reglement(reglement.remise(), reglement.modePaiement(), reglement.montantRecu(),
-                    reglement.referencePaiement(), commande.repere(), reglement.sessionId());
+                    reglement.referencePaiement(), commande.repere(), reglement.sessionId(), reglement.sejourId());
         }
         Vente vente = venteService.encaisserAddition(lignesTicket, reglement, caissier,
                 commande.getId(), commande.getTable() == null ? null : commande.repere());

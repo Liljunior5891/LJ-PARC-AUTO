@@ -292,7 +292,10 @@ export interface SaisieStock {
 }
 
 /** COMPTE_CLIENT : achat paye avec l'argent depose par le client (caisse de quincaillerie seulement). */
-export type ModePaiementPdv = 'ESPECES' | 'MOBILE_MONEY' | 'CARTE' | 'AUTRE' | 'COMPTE_CLIENT';
+export type ModePaiementPdv = 'ESPECES' | 'MOBILE_MONEY' | 'CARTE' | 'AUTRE' | 'COMPTE_CLIENT' | 'CHAMBRE';
+
+/** Tuile ajoutee a la caisse quand l'hotel met le restaurant sur la note de la chambre. */
+export const MODE_CHAMBRE = { valeur: 'CHAMBRE' as ModePaiementPdv, libelle: 'Chambre', icone: '🛏' };
 
 export const MODES_PAIEMENT_PDV: { valeur: ModePaiementPdv; libelle: string; icone: string }[] = [
   { valeur: 'ESPECES', libelle: 'Especes', icone: '💵' },
@@ -457,6 +460,8 @@ export interface Encaissement {
   clientId?: number | null;
   credit?: boolean;
   acompte?: number | null;
+  /** Note de chambre : le sejour de l'hotel qui paiera au depart. */
+  sejourId?: number | null;
   /** Part payee avec l'argent depose par le client. */
   depot?: number | null;
   /** Cle de la vente, reprise par sa copie hors ligne si la reponse se perd. */

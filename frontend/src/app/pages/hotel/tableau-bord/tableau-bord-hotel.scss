@@ -1,0 +1,16 @@
+/* Complements au tableau de bord du parc, dont l'ecran reprend la mise en page. */
+.table-billets .billet {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* Trois colonnes : le client, la chambre, le montant. */
+  grid-template-columns: minmax(0, 1.6fr) auto auto;
+}
+
+.retard { color: var(--couleur-danger); font-weight: 700; }
+
+/* Une colonne par nuit : jusqu'a un mois sur la largeur. */
+.colonnes-camions.affluence .camion { min-width: 0; }

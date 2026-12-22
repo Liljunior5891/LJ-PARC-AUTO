@@ -24,9 +24,11 @@ function moisCourant(): string {
  * Bulletins du mois : preparation depuis les fiches, primes et retenues du
  * mois, validation puis paiement ; impression d'un bulletin ou de tout le mois.
  */
+import { IconeTrait } from '../../../shared/icone-trait';
+
 @Component({
   selector: 'app-bulletins-paie',
-  imports: [FormsModule, DecimalPipe, DatePipe, RouterLink, Modale, ChampMontant],
+  imports: [IconeTrait, FormsModule, DecimalPipe, DatePipe, RouterLink, Modale, ChampMontant],
   templateUrl: './bulletins-paie.html',
   styleUrl: './bulletins-paie.scss'
 })

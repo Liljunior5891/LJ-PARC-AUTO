@@ -1,0 +1,276 @@
+<div class="entete-page">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="sous-titre">Vision globale de l'hôtel — {{ libellePeriode() }}</p>
+  </div>
+  <div class="commandes-bord">
+    <div class="choix-periode">
+      <select [ngModel]="portee()" (ngModelChange)="changerPortee($event)" aria-label="Période observée">
+        @for (p of portees; track p.valeur) { <option [ngValue]="p.valeur">{{ p.libelle }}</option> }
+      </select>
+    </div>
+    @if (portee() === 'PERSONNALISEE') {
+      <div class="dates-periode" [class.invalides]="!datesValides()">
+        <span>Du</span>
+        <input type="date" [max]="dateFin()" [ngModel]="dateDebut()" (ngModelChange)="changerDate('debut', $event)" aria-label="Date de début" />
+        <span>au</span>
+        <input type="date" [min]="dateDebut()" [ngModel]="dateFin()" (ngModelChange)="changerDate('fin', $event)" aria-label="Date de fin" />
+      </div>
+    }
+    <button class="bouton secondaire" type="button" (click)="charger()">Actualiser</button>
+    <button class="bouton" type="button" (click)="nouvelle.set(true)">Nouvelle réservation</button>
+  </div>
+</div>
+
+<!-- Illustrations des cartes de tete : lit, cle de chambre, pieces. -->
+<ng-template #illustrationLit>
+  <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+    <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+    <rect x="22" y="30" width="10" height="66" rx="3" fill="#ffffff" />
+    <rect x="128" y="56" width="10" height="40" rx="3" fill="#ffffff" />
+    <rect x="30" y="62" width="104" height="22" rx="5" fill="#dff3e9" />
+    <rect x="36" y="48" width="30" height="16" rx="6" fill="#ffffff" />
+    <path d="M70 62 q24 -18 62 -6 v6 z" fill="#bfe6d3" />
+    <rect x="30" y="80" width="104" height="8" rx="3" fill="#ffffff" />
+  </svg>
+</ng-template>
+
+<ng-template #illustrationCle>
+  <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+    <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+    <rect x="34" y="14" width="56" height="80" rx="6" fill="#ffffff" />
+    <rect x="44" y="26" width="36" height="22" rx="4" fill="#eaf5d0" />
+    <text x="62" y="42" text-anchor="middle" font-size="13" font-weight="800" fill="#56631c">%</text>
+    <circle cx="80" cy="62" r="4" fill="#d39b16" />
+    <g transform="rotate(-25 116 70)">
+      <circle cx="116" cy="50" r="14" fill="none" stroke="#ffd45c" stroke-width="7" />
+      <path d="M116 64 v30 M116 82 h9 M116 90 h7" stroke="#ffd45c" stroke-width="7" stroke-linecap="round" />
+    </g>
+  </svg>
+</ng-template>
+
+<ng-template #illustrationPieces>
+  <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+    <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+    @for (pile of [{ x: 52, pieces: [0, 1, 2] }, { x: 88, pieces: [0, 1, 2, 3, 4] }, { x: 124, pieces: [0, 1, 2, 3, 4, 5, 6] }]; track pile.x) {
+      @for (i of pile.pieces; track i) {
+        <ellipse [attr.cx]="pile.x" [attr.cy]="98 - i * 9" rx="16" ry="6" fill="#d39b16" />
+        <rect [attr.x]="pile.x - 16" [attr.y]="90 - i * 9" width="32" height="8" fill="#e8b423" />
+        <ellipse [attr.cx]="pile.x" [attr.cy]="90 - i * 9" rx="16" ry="6" fill="#ffd45c" />
+      }
+    }
+  </svg>
+</ng-template>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (chargement()) {
+  <div class="message vide">Chargement des indicateurs...</div>
+} @else if (donnees(); as d) {
+  <section class="cartes-tete">
+    <a class="carte-tete vert" routerLink="/hotel/reservations">
+      <span class="titre">Hébergement</span>
+      <strong>{{ grosMontant(d.chiffreHebergement) }}<small>FCFA</small></strong>
+      <span class="detail">{{ d.nuitsVendues | number: '1.0-0' }} nuit(s) vendue(s) · {{ d.prixMoyen | number: '1.0-0' }} F la nuit en moyenne</span>
+      <ng-container [ngTemplateOutlet]="illustrationLit" />
+    </a>
+    <a class="carte-tete olive" routerLink="/hotel/planning">
+      <span class="titre">Taux d'occupation</span>
+      <strong>{{ d.tauxOccupation | number: '1.0-1' }}<small>%</small></strong>
+      <span class="detail">sur la période · {{ d.occupees }} chambre(s) occupée(s) sur {{ d.chambres }} ce soir</span>
+      <ng-container [ngTemplateOutlet]="illustrationCle" />
+    </a>
+    <a class="carte-tete violet" routerLink="/hotel/encaissements">
+      <span class="titre">Encaissé</span>
+      <strong>{{ grosMontant(d.encaisse) }}<small>FCFA</small></strong>
+      <span class="detail">reste à encaisser sur les séjours en cours : {{ d.soldesOuverts | number: '1.0-0' }} F</span>
+      <ng-container [ngTemplateOutlet]="illustrationPieces" />
+    </a>
+  </section>
+
+  <section class="cartes-apercu indicateurs-resultat">
+    <a class="carte-apercu bleu" routerLink="/hotel/reservations">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" /></svg></span>
+      <span class="textes">
+        <span class="libelle">Arrivées attendues</span>
+        <strong>{{ d.arriveesAttendues }}</strong>
+        <small>{{ d.enRetard ? d.enRetard + " d'un jour passé à régler" : "aujourd'hui" }}</small>
+      </span>
+    </a>
+    <a class="carte-apercu orange" routerLink="/hotel/reservations">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5" /><path d="M10 8l-4 4 4 4M6 12h10" /></svg></span>
+      <span class="textes">
+        <span class="libelle">Départs prévus</span>
+        <strong>{{ d.departsAttendus }}</strong>
+        <small>aujourd'hui ou en retard</small>
+      </span>
+    </a>
+    <a class="carte-apercu vert" routerLink="/hotel/planning">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16" /><path d="M5 15l4-4 3 3 6-6" /><path d="M14 8h4v4" /></svg></span>
+      <span class="textes">
+        <span class="libelle">Revenu par chambre</span>
+        <strong>{{ d.revpar | number: '1.0-0' }}<em> F</em></strong>
+        <small>par chambre disponible et par nuit</small>
+      </span>
+    </a>
+    <a class="carte-apercu {{ d.soldesOuverts > 0 ? 'rouge' : 'violet' }}" routerLink="/hotel/reservations">
+      <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M16 15h2" /></svg></span>
+      <span class="textes">
+        <span class="libelle">Reste à encaisser</span>
+        <strong>{{ d.soldesOuverts | number: '1.0-0' }}<em> F</em></strong>
+        <small>sur les clients en séjour</small>
+      </span>
+    </a>
+  </section>
+
+  <section class="rangee trois">
+    <div class="carte panneau">
+      <div class="entete-panneau">
+        <h2>État des chambres</h2>
+        <a class="lien-tout" routerLink="/hotel/menage">{{ d.chambres }} chambre(s)</a>
+      </div>
+      <div class="barre-etats">
+        @for (e of etats(); track e.libelle) {
+          @if (e.nombre > 0) { <span [style.flex]="e.nombre" [style.background]="e.couleur" [attr.title]="e.libelle + ' : ' + e.nombre"></span> }
+        }
+      </div>
+      <ul class="liste-etats">
+        @for (e of etats(); track e.libelle) {
+          <li><span class="puce" [style.background]="e.couleur"></span> {{ e.libelle }} <strong>{{ e.nombre }}</strong></li>
+        }
+      </ul>
+      <div class="cartes-apercu compactes">
+        <a class="carte-apercu orange" routerLink="/hotel/menage" [class.calme]="d.sales === 0">
+          <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20l5-11 4 4-9 7zM13 5l6 6M15 3l6 6" /></svg></span>
+          <span class="textes">
+            <span class="libelle">Chambres à faire</span>
+            <strong>{{ d.sales }}</strong>
+            <small>{{ d.sales ? 'ménage à terminer' : 'tout est prêt' }}</small>
+          </span>
+        </a>
+        <a class="carte-apercu rouge" routerLink="/hotel/menage" [class.calme]="d.tachesOuvertes === 0">
+          <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" /></svg></span>
+          <span class="textes">
+            <span class="libelle">Tâches ouvertes</span>
+            <strong>{{ d.tachesOuvertes }}</strong>
+            <small>{{ d.horsService }} chambre(s) hors service</small>
+          </span>
+        </a>
+      </div>
+    </div>
+
+    <div class="carte panneau">
+      <div class="entete-panneau">
+        <div><h2>Arrivées du jour</h2><p class="sous-titre">Clients attendus, à installer</p></div>
+        <a class="lien-tout" routerLink="/hotel/reservations">Tout voir</a>
+      </div>
+      <div class="table-billets">
+        @for (r of d.arrivees; track r.id) {
+          <button type="button" class="billet" (click)="ouvrir(r)">
+            <span class="personne">
+              <span class="avatar">{{ initiales(r.clientNom) }}</span>
+              <span><strong>{{ r.clientNom }}</strong><small>{{ r.nuits }} nuit(s) · {{ r.adultes }} pers.</small></span>
+            </span>
+            <span><span class="pastille-km" [class.retard]="r.arrivee < aujourdhui">ch. {{ r.chambre }}</span></span>
+            <span class="montant">{{ r.paye | number: '1.0-0' }} F</span>
+          </button>
+        } @empty { <p class="message vide">Aucune arrivée attendue.</p> }
+      </div>
+    </div>
+
+    <div class="carte panneau">
+      <div class="entete-panneau">
+        <div><h2>Départs du jour</h2><p class="sous-titre">Notes à solder avant le départ</p></div>
+        <a class="lien-tout" routerLink="/hotel/reservations">Tout voir</a>
+      </div>
+      <div class="table-billets">
+        @for (r of d.departs; track r.id) {
+          <button type="button" class="billet" (click)="ouvrir(r)">
+            <span class="personne">
+              <span class="avatar">{{ initiales(r.clientNom) }}</span>
+              <span><strong>{{ r.clientNom }}</strong><small>départ {{ r.depart | date: 'dd/MM' }}</small></span>
+            </span>
+            <span><span class="pastille-km">ch. {{ r.chambre }}</span></span>
+            <span class="montant" [class.retard]="r.solde > 0">{{ r.solde | number: '1.0-0' }} F</span>
+          </button>
+        } @empty { <p class="message vide">Aucun départ prévu aujourd'hui.</p> }
+      </div>
+    </div>
+  </section>
+
+  <section class="rangee etroit-large">
+    <figure class="carte panneau">
+      <figcaption>
+        <h2>Par type de chambre</h2>
+        <p class="sous-titre">{{ libellePeriode() }}</p>
+      </figcaption>
+      <ul class="legende-graphique">
+        <li><span class="puce" [style.background]="couleurNuits"></span> Nuits vendues</li>
+        <li><span class="puce" [style.background]="couleurChiffre"></span> Hébergement</li>
+      </ul>
+      <div class="colonnes-camions">
+        @for (t of d.parType; track t.type) {
+          <span class="camion" [attr.title]="t.type + ' — ' + t.nuits + ' nuit(s), ' + t.chiffre + ' F'">
+            <span class="paire-barres">
+              <span class="barre" [style.height.%]="part(t.nuits, maximumNuitsType())" [style.background]="couleurNuits"></span>
+              <span class="barre" [style.height.%]="part(t.chiffre, maximumTypes())" [style.background]="couleurChiffre"></span>
+            </span>
+            <span class="etiquette-camion">{{ t.type }}</span>
+            <span class="valeur-colonne">{{ t.nuits }} nuit(s)</span>
+          </span>
+        } @empty { <p class="message vide">Aucune nuit vendue sur cette période.</p> }
+      </div>
+    </figure>
+
+    <figure class="carte panneau">
+      <figcaption>
+        <h2>Évolution</h2>
+        <p class="sous-titre">Par jour — {{ libellePeriode() }}, en FCFA</p>
+      </figcaption>
+      @if (courbes(); as c) {
+        <svg class="courbes" [attr.viewBox]="'0 0 ' + largeurCourbes + ' ' + hauteurCourbes" role="img" aria-label="Évolution de l'hébergement et de l'encaissé">
+          @for (g of c.graduations; track $index) {
+            <line [attr.x1]="44" [attr.x2]="largeurCourbes - 16" [attr.y1]="g.y" [attr.y2]="g.y" class="grille" />
+            <text [attr.x]="38" [attr.y]="g.y + 4" class="graduation">{{ abrege(g.valeur) }}</text>
+          }
+          <line [attr.x1]="44" [attr.x2]="largeurCourbes - 16" [attr.y1]="c.zero" [attr.y2]="c.zero" class="ligne-zero" />
+          @for (s of c.series; track s.libelle) {
+            <polyline [attr.points]="points(s)" fill="none" [attr.stroke]="s.couleur" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+            @for (p of s.points; track $index) {
+              <circle [attr.cx]="p.x" [attr.cy]="p.y" r="3.5" fill="#fff" [attr.stroke]="s.couleur" stroke-width="2">
+                <title>{{ s.libelle }} {{ p.periode }} : {{ p.valeur | number: '1.0-0' }} FCFA</title>
+              </circle>
+            }
+          }
+          @for (e of c.etiquettes; track $index) {
+            <text [attr.x]="e.x" [attr.y]="hauteurCourbes - 4" class="etiquette-mois">{{ e.libelle }}</text>
+          }
+        </svg>
+        <ul class="legende-graphique">
+          @for (s of c.series; track s.libelle) { <li><span class="puce" [style.background]="s.couleur"></span> {{ s.libelle }}</li> }
+        </ul>
+      }
+    </figure>
+  </section>
+
+  <figure class="carte panneau">
+    <figcaption>
+      <h2>Chambres réservées par nuit</h2>
+      <p class="sous-titre">{{ libellePeriode() }} — sur {{ d.chambres }} chambre(s)</p>
+    </figcaption>
+    <div class="colonnes-camions affluence">
+      @for (p of d.parJour; track p.date; let i = $index) {
+        <span class="camion" [attr.title]="(p.date | date: 'EEEE dd/MM') + ' — ' + p.occupees + ' chambre(s) réservée(s) ou occupée(s)'">
+          <span class="paire-barres">
+            <span class="barre" [style.height.%]="part(p.occupees, maximumOccupees())" [style.background]="p.date === aujourdhui ? '#ff8c1a' : '#22c3a6'"></span>
+          </span>
+          <span class="etiquette-camion">{{ i % pasEtiquettes() === 0 ? (p.date | date: 'dd/MM') : '' }}</span>
+          <span class="valeur-colonne">{{ p.occupees || '' }}</span>
+        </span>
+      }
+    </div>
+  </figure>
+}
+
+@if (ficheId(); as id) { <app-fiche-sejour [reservationId]="id" (ferme)="ficheId.set(null)" (change)="charger()" /> }
+@if (nouvelle()) { <app-formulaire-reservation (enregistre)="creee($event)" (ferme)="nouvelle.set(false)" /> }

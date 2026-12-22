@@ -13,13 +13,13 @@
 
 @if (donnees(); as d) {
   <div class="cartes-apercu tete-ecran">
-    <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Masse salariale brute</span>
+    <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span><span class="textes"><span class="libelle">Masse salariale brute</span>
       <strong>{{ totaux().brut | number: '1.0-0' }}<em> F</em></strong><small>{{ bulletins().length }} bulletin(s)</small></span></div>
-    <div class="carte-apercu vert"><span class="textes"><span class="libelle">Net a payer</span>
+    <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span><span class="textes"><span class="libelle">Net a payer</span>
       <strong>{{ totaux().net | number: '1.0-0' }}<em> F</em></strong><small>Deja paye : {{ totaux().paye | number: '1.0-0' }} F</small></span></div>
-    <div class="carte-apercu orange"><span class="textes"><span class="libelle">Charges patronales</span>
+    <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="immeuble" /></span><span class="textes"><span class="libelle">Charges patronales</span>
       <strong>{{ totaux().patronal | number: '1.0-0' }}<em> F</em></strong><small>Cotisations de l'entreprise</small></span></div>
-    <div class="carte-apercu violet"><span class="textes"><span class="libelle">IRPP retenu</span>
+    <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><app-icone-trait nom="banque" /></span><span class="textes"><span class="libelle">IRPP retenu</span>
       <strong>{{ totaux().irpp | number: '1.0-0' }}<em> F</em></strong><small>A reverser aux impots</small></span></div>
   </div>
 

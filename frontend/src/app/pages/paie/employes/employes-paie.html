@@ -131,7 +131,7 @@
         }
       </div>
       @if (ed !== 'nouvel') {
-        <label class="case"><input type="checkbox" name="actif" [(ngModel)]="formulaire.actif" /> Employe actif (paye chaque mois)</label>
+        <label class="ligne-option"><span><strong>Employé actif</strong><small>Payé chaque mois ; désactivé, il garde ses bulletins passés.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="formulaire.actif" /></label>
       }
 
       <div class="actions-formulaire">

@@ -1,0 +1,51 @@
+<app-modale [titre]="reservation() ? 'Modifier ' + reservation()!.numero : 'Nouvelle réservation'" largeur="760px" [erreur]="erreur()" (ferme)="ferme.emit()">
+  <form (ngSubmit)="enregistrer()">
+    <div class="grille-formulaire trois">
+      <div class="champ"><label for="fr-arr">Arrivée</label>
+        <input id="fr-arr" name="arrivee" type="date" required [disabled]="arrive" [ngModel]="arrivee()" (ngModelChange)="changerArrivee($event)" /></div>
+      <div class="champ"><label for="fr-dep">Départ</label>
+        <input id="fr-dep" name="depart" type="date" required [min]="arrivee()" [ngModel]="depart()" (ngModelChange)="depart.set($event); chercher()" /></div>
+      <div class="champ"><label for="fr-pers">Adultes</label>
+        <input id="fr-pers" name="personnes" type="number" min="1" max="20" required [ngModel]="personnes()" (ngModelChange)="personnes.set(+$event || 1); chercher()" /></div>
+    </div>
+
+    <h3 class="section-formulaire">Chambre — {{ nuits() }} nuit(s)</h3>
+    <div class="choix-chambres">
+      @for (t of choix(); track t.typeId) {
+        <div class="type-dispo">
+          <div class="type-tete"><strong>{{ t.nom }}</strong><span>{{ t.capacite }} pers. · {{ t.total | number: '1.0-0' }} F</span></div>
+          <div class="pastilles">
+            @for (c of t.chambres; track c.id) {
+              <button type="button" class="pastille-chambre" [class.choisie]="chambreId() === c.id" [attr.aria-pressed]="chambreId() === c.id"
+                      (click)="chambreId.set(c.id)">{{ c.numero }}</button>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="message vide">Aucune chambre libre pour ces dates et ce nombre de personnes.</p>
+      }
+    </div>
+
+    <h3 class="section-formulaire">Client</h3>
+    <div class="grille-formulaire">
+      <div class="champ"><label for="fr-nom">Nom complet <span class="requis">*</span></label>
+        <input id="fr-nom" name="nom" required maxlength="150" [(ngModel)]="client.clientNom" /></div>
+      <div class="champ"><label for="fr-tel">Téléphone</label>
+        <input id="fr-tel" name="tel" type="tel" maxlength="30" placeholder="WhatsApp de préférence" [(ngModel)]="client.telephone" /></div>
+      <div class="champ"><label for="fr-mail">E-mail</label>
+        <input id="fr-mail" name="email" type="email" maxlength="150" [(ngModel)]="client.email" /></div>
+      <div class="champ"><label for="fr-enf">Enfants</label>
+        <input id="fr-enf" name="enfants" type="number" min="0" max="20" [(ngModel)]="client.enfants" /></div>
+      <div class="champ"><label for="fr-rem">Remise sur les nuits</label>
+        <input id="fr-rem" name="remise" appMontant min="0" [placeholder]="reservation() ? 'Inchangée si vide' : ''" [(ngModel)]="client.remise" /></div>
+      <div class="champ"><label for="fr-note">Note</label>
+        <input id="fr-note" name="note" maxlength="500" placeholder="Lit bébé, arrivée tardive..." [(ngModel)]="client.note" /></div>
+    </div>
+
+    <div class="actions-formulaire">
+      @if (totalChoisi() !== null) { <span class="total-choisi">{{ totalChoisi() | number: '1.0-0' }} F pour {{ nuits() }} nuit(s), hors taxe de séjour</span> }
+      <button class="bouton secondaire annuler" type="button" (click)="ferme.emit()">Annuler</button>
+      <button class="bouton" type="submit" [disabled]="enCours() || !chambreId() || !client.clientNom.trim()">{{ reservation() ? 'Enregistrer' : 'Réserver' }}</button>
+    </div>
+  </form>
+</app-modale>

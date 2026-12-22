@@ -31,7 +31,9 @@ const LIBELLES_MODULES: Record<string, string> = {
   PRESENCE: 'Gestion de presence',
   EXAMEN: 'Nova Examen',
   PAIE: 'Paie et RH',
-  COMPTABILITE: 'Comptabilité'
+  COMPTABILITE: 'Comptabilité',
+  ECOLE: 'École et université',
+  HOTEL: 'Hôtellerie'
 };
 
 function message(reponse: unknown, defaut: string): string {

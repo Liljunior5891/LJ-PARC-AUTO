@@ -249,7 +249,7 @@ public class DepotClientService {
         }
         SessionCaisse session = sessionsTravail.exiger(caissier, r.sessionId());
         BigDecimal montant = montant(r.montant());
-        if (r.modePaiement() == ModePaiementPdv.COMPTE_CLIENT) {
+        if (r.modePaiement() == ModePaiementPdv.COMPTE_CLIENT || r.modePaiement() == ModePaiementPdv.CHAMBRE) {
             throw new BusinessException("Un depot se fait en especes, par mobile money ou par carte");
         }
         if ((r.modePaiement() == ModePaiementPdv.MOBILE_MONEY || r.modePaiement() == ModePaiementPdv.CARTE)

@@ -23,11 +23,11 @@
 
   @if (solde(); as s) {
     <div class="cartes-apercu">
-      <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Solde comptable</span>
+      <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="banque" /></span><span class="textes"><span class="libelle">Solde comptable</span>
         <strong>{{ s.solde | number: '1.0-2' }}<em> F</em></strong><small>Au {{ dateReleve | date: 'dd/MM/yyyy' }}</small></span></div>
-      <div class="carte-apercu vert"><span class="textes"><span class="libelle">Solde pointé</span>
+      <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span><span class="textes"><span class="libelle">Solde pointé</span>
         <strong>{{ s.soldePointe | number: '1.0-2' }}<em> F</em></strong><small>Mouvements vus sur les relevés</small></span></div>
-      <div class="carte-apercu" [class.orange]="ecart() !== 0" [class.vert]="ecart() === 0"><span class="textes"><span class="libelle">Écart avec le relevé</span>
+      <div class="carte-apercu" [class.orange]="ecart() !== 0" [class.vert]="ecart() === 0"><span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span><span class="textes"><span class="libelle">Écart avec le relevé</span>
         <strong>{{ ecart() | number: '1.0-2' }}<em> F</em></strong><small>{{ ecart() === 0 ? 'Rapproché' : 'Frais, agios ou mouvement à saisir' }}</small></span></div>
     </div>
   }

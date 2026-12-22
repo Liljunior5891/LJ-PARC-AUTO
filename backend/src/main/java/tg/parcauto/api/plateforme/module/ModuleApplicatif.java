@@ -92,6 +92,24 @@ public enum ModuleApplicatif {
                     + "cloture des mois et rapprochement bancaire.",
             true,
             EnumSet.of(Role.ADMIN, Role.COMPTABLE),
+            List.of()),
+    ECOLE(
+            "Ecole et universite",
+            "Inscriptions et scolarite avec echeancier et recus, notes et bulletins (moyennes, rangs, UE et credits), "
+                    + "absences et discipline, emploi du temps, espace parent et messages WhatsApp.",
+            true,
+            EnumSet.of(Role.ADMIN, Role.PROF, Role.SURVEILLANT, Role.SECRETARIAT_ECOLE),
+            List.of(
+                    new Variante("ECOLE", "Ecole, college, lycee",
+                            "Trimestres, devoirs et compositions, moyennes avec coefficients, rangs et passage en classe superieure."),
+                    new Variante("UNIVERSITE", "Universite, grande ecole",
+                            "Systeme LMD : semestres, unites d'enseignement, credits acquis et compensation."))),
+    HOTEL(
+            "Hotellerie",
+            "Chambres et tarifs par saison, planning, reservations a la reception ou en ligne avec acompte, arrivees "
+                    + "et departs, note du sejour (restaurant et vehicules sur la chambre), menage et maintenance.",
+            true,
+            EnumSet.of(Role.ADMIN, Role.RECEPTIONNISTE, Role.GOUVERNANTE),
             List.of());
 
     /** Declinaison d'un module, choisie par l'entreprise. */

@@ -1,0 +1,132 @@
+/* Commun aux ecrans du module Ecole. */
+@use '../paie/paie';
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+
+  .champ { margin: 0; }
+  input[type='search'] { min-width: 300px; }
+}
+
+.retard { color: var(--couleur-danger); font-weight: 700; }
+.solde { color: var(--couleur-succes); font-weight: 700; }
+.c { text-align: center; }
+
+.statut {
+  &.actif { background: #e6f6ee; color: #1b7a4b; }
+  &.parti, &.annule { background: #f1f1f1; color: #666; }
+  &.retard { background: #fce9e9; color: var(--couleur-danger); }
+}
+
+/* Fiche d'un eleve : situation en tete, echeancier puis paiements. */
+.fiche-tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+
+  span { color: var(--couleur-texte-doux); }
+}
+
+.mdp {
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Saisie rapide : une note par ligne, au clavier. */
+input.note {
+  width: 5.5rem;
+  text-align: right;
+}
+
+tr.absent td { color: var(--couleur-texte-doux); }
+
+/* Appel : trois boutons par eleve. */
+.appel-choix {
+  display: inline-flex;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  overflow: hidden;
+
+  button {
+    border: none;
+    background: #fff;
+    padding: 0.35rem 0.7rem;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    & + button { border-left: 1px solid var(--couleur-bordure); }
+    &.choisi.PRESENT { background: #e6f6ee; color: #1b7a4b; font-weight: 700; }
+    &.choisi.ABSENT { background: #fce9e9; color: var(--couleur-danger); font-weight: 700; }
+    &.choisi.RETARD { background: #fff4e0; color: #9a5b00; font-weight: 700; }
+  }
+}
+
+/* Emploi du temps : une colonne par jour. */
+.grille-edt {
+  display: grid;
+  grid-template-columns: repeat(var(--jours, 6), minmax(140px, 1fr));
+  gap: 0.6rem;
+  overflow-x: auto;
+
+  .jour h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--couleur-texte-doux);
+  }
+
+  .cours {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--couleur-bordure);
+    border-left: 4px solid var(--couleur-primaire);
+    border-radius: 8px;
+    background: #fff;
+    padding: 0.45rem 0.6rem;
+    margin-bottom: 0.4rem;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    strong { display: block; }
+    small { display: block; color: var(--couleur-texte-doux); }
+    &:disabled { cursor: default; }
+  }
+
+  .vide-jour { color: var(--couleur-texte-doux); font-size: 0.8rem; }
+}
+
+tr.cliquable { cursor: pointer; }
+tr.cliquable:hover td { background: var(--couleur-fond-doux, #f6f8fb); }
+
+.case {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.onglets-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-bottom: 0.9rem;
+}
+
+td.actions-ligne {
+  text-align: right;
+  white-space: nowrap;
+
+  .bouton + .bouton { margin-left: 0.35rem; }
+}

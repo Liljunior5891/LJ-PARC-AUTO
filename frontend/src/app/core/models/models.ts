@@ -34,10 +34,16 @@ export type Role =
   | 'CORRECTEUR'
   /** Paie et RH : personnel, avances, bulletins et paiement des salaires. */
   | 'RESPONSABLE_RH'
-  | 'COMPTABLE';
+  | 'COMPTABLE'
+  /** Module Ecole : inscriptions, scolarite et encaissements, absences. */
+  | 'SECRETARIAT_ECOLE'
+  /** Hotellerie : reservations, arrivees, departs et encaissements. */
+  | 'RECEPTIONNISTE'
+  /** Hotellerie : etat des chambres, menage et maintenance. */
+  | 'GOUVERNANTE';
 
 /** Modules de la plateforme ; une entreprise n'accede qu'a ceux qu'elle a actives. */
-export type CodeModule = 'GESTION_PARC' | 'POINT_DE_VENTE' | 'MARKETPLACE' | 'AGENCES' | 'PRESENCE' | 'EXAMEN' | 'PAIE' | 'COMPTABILITE';
+export type CodeModule = 'GESTION_PARC' | 'POINT_DE_VENTE' | 'MARKETPLACE' | 'AGENCES' | 'PRESENCE' | 'EXAMEN' | 'PAIE' | 'COMPTABILITE' | 'ECOLE' | 'HOTEL';
 
 export interface UtilisateurCourant {
   id: number;

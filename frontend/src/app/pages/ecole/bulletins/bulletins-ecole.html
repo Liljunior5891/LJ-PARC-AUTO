@@ -1,0 +1,129 @@
+<div class="entete-page">
+  <div>
+    <h1>Bulletins</h1>
+    <p class="sous-titre">Moyennes avec coefficients, rangs et mentions. Publiez les bulletins pour que les parents les voient.</p>
+  </div>
+  @if (synthese(); as s) {
+    <div class="actions-entete">
+      <button class="bouton secondaire" type="button" (click)="imprimerTout()" [disabled]="!s.bulletins.length">Imprimer les bulletins</button>
+      @if (admin && derniere()) { <button class="bouton secondaire" type="button" (click)="ouvrirDecisions()">Décisions de fin d'année</button> }
+      @if (admin) {
+        @if (s.publie) { <button class="bouton secondaire" type="button" (click)="retirer()">Retirer la publication</button> }
+        @else { <button class="bouton" type="button" (click)="publier()" [disabled]="enCours() || !s.bulletins.length">Publier aux parents</button> }
+      }
+    </div>
+  }
+</div>
+
+<app-choix-ecole [avecPeriode]="true" (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (synthese(); as s) {
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span><span class="textes"><span class="libelle">Effectif</span>
+      <strong>{{ s.effectif }}</strong><small>{{ s.classe }} · {{ s.periode }}</small></span></div>
+    <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="barres" /></span><span class="textes"><span class="libelle">Moyenne de la classe</span>
+      <strong>{{ s.moyenneClasse == null ? '—' : (s.moyenneClasse | number: '1.2-2') }}</strong><small>Sur 20</small></span></div>
+    <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="diplome" /></span><span class="textes"><span class="libelle">{{ s.universite ? 'Semestre validé' : 'Moyenne ≥ 10' }}</span>
+      <strong>{{ s.admis }}</strong><small>{{ s.effectif ? ((s.admis / s.effectif) * 100 | number: '1.0-0') + ' % de réussite' : '' }}</small></span></div>
+    <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><app-icone-trait nom="enveloppe" /></span><span class="textes"><span class="libelle">Publication</span>
+      <strong>{{ s.publie ? 'Publiés' : 'Non publiés' }}</strong><small>{{ s.publie ? 'Visibles dans l\'espace parent' : 'Les parents ne les voient pas encore' }}</small></span></div>
+  </div>
+
+  <div class="carte">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th class="c">Rang</th><th>Élève</th><th class="c">Moyenne</th><th>Mention</th>
+          @if (s.universite) { <th class="c">Crédits</th> }
+          @if (derniere()) { <th class="c">Moy. annuelle</th><th>Décision</th> }
+          <th class="c">Absences</th><th>Appréciation du conseil</th><th></th></tr></thead>
+        <tbody>
+          @for (b of s.bulletins; track b.eleveId) {
+            <tr>
+              <td class="c"><strong>{{ b.rang ?? '—' }}</strong></td>
+              <td>{{ b.eleve }}<span class="sous-ligne">{{ b.matricule }}</span></td>
+              <td class="c" [class.retard]="b.moyenne != null && b.moyenne < 10"><strong>{{ b.moyenne == null ? '—' : (b.moyenne | number: '1.2-2') }}</strong></td>
+              <td>{{ b.mention ?? '' }}</td>
+              @if (s.universite) { <td class="c">{{ b.semestre ? b.semestre.creditsAcquis + ' / ' + b.semestre.creditsTotal : '—' }}</td> }
+              @if (derniere()) {
+                <td class="c">{{ b.moyenneAnnuelle == null ? '—' : (b.moyenneAnnuelle | number: '1.2-2') }}</td>
+                <td>{{ libelleDecision(b.decision) }}</td>
+              }
+              <td class="c">{{ b.heuresAbsence }} h{{ b.retards ? ' · ' + b.retards + ' retard(s)' : '' }}</td>
+              <td>{{ b.appreciationConseil ?? '' }}</td>
+              <td class="actions-ligne">
+                <button class="bouton secondaire petit" type="button" (click)="ouvrir(b)">Détail</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="10"><p class="message vide">Aucun élève inscrit dans cette classe.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (detail(); as b) {
+  <app-modale [titre]="b.eleve" [sousTitre]="b.classe + ' · ' + b.periode + (b.rang ? ' · ' + b.rang + 'e / ' + b.effectif : '')" largeur="860px" (ferme)="detail.set(null)">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Matière</th><th class="c">Coef.</th><th class="c">Classe</th><th class="c">Compo.</th><th class="c">Moyenne</th><th class="c">Rang</th><th class="c">Moy. classe</th></tr></thead>
+        <tbody>
+          @for (l of b.lignes; track l.matiereId) {
+            <tr><td>{{ l.matiere }}</td><td class="c">{{ l.coefficient }}</td>
+              <td class="c">{{ l.noteClasse == null ? '—' : (l.noteClasse | number: '1.2-2') }}</td>
+              <td class="c">{{ l.composition == null ? '—' : (l.composition | number: '1.2-2') }}</td>
+              <td class="c"><strong>{{ l.moyenne == null ? '—' : (l.moyenne | number: '1.2-2') }}</strong></td>
+              <td class="c">{{ l.rang ?? '' }}</td><td class="c">{{ l.moyenneClasse == null ? '' : (l.moyenneClasse | number: '1.2-2') }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (b.semestre; as sem) {
+      <h3 class="section-formulaire">Unités d'enseignement</h3>
+      <div class="tableau-conteneur hauteur-fixe">
+        <table class="tableau">
+          <thead><tr><th>UE</th><th class="c">Crédits</th><th class="c">Moyenne</th><th>Résultat</th></tr></thead>
+          <tbody>@for (u of sem.ues; track u.ueId) {
+            <tr><td>{{ u.code }} — {{ u.nom }}</td><td class="c">{{ u.credits }}</td><td class="c">{{ u.moyenne == null ? '—' : (u.moyenne | number: '1.2-2') }}</td>
+              <td>{{ u.acquise ? (u.parCompensation ? 'Acquise par compensation' : 'Acquise') : 'Non acquise' }}</td></tr>
+          }</tbody>
+        </table>
+      </div>
+    }
+    @if (admin) {
+      <form (ngSubmit)="enregistrerAppreciation()">
+        <div class="champ"><label for="bu-app">Appréciation du conseil de classe</label>
+          <input id="bu-app" name="appreciation" maxlength="300" placeholder="Bon trimestre, peut mieux faire..." [(ngModel)]="appreciation" /></div>
+        <div class="actions-formulaire">
+          <button class="bouton secondaire" type="button" (click)="detail.set(null)">Fermer</button>
+          <button class="bouton" type="submit">Enregistrer</button>
+        </div>
+      </form>
+    }
+  </app-modale>
+}
+
+@if (decisionsOuvertes() && synthese(); as s) {
+  <app-modale titre="Décisions de fin d'année" [sousTitre]="s.classe + ' · proposées d\'après la moyenne, à ajuster'" largeur="680px" (ferme)="decisionsOuvertes.set(false)">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Élève</th><th class="c">Moyenne</th><th>Décision</th></tr></thead>
+        <tbody>
+          @for (b of s.bulletins; track b.eleveId) {
+            <tr><td>{{ b.eleve }}</td><td class="c">{{ (b.moyenneAnnuelle ?? b.moyenne) == null ? '—' : ((b.moyenneAnnuelle ?? b.moyenne) | number: '1.2-2') }}</td>
+              <td><select [attr.aria-label]="'Décision pour ' + b.eleve" [ngModel]="decisions()[b.eleveId]" (ngModelChange)="changerDecision(b.eleveId, $event)">
+                <option value="">—</option><option value="ADMIS">Admis(e)</option><option value="REDOUBLE">Redouble</option><option value="EXCLU">Exclu(e)</option>
+              </select></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="decisionsOuvertes.set(false)">Annuler</button>
+      <button class="bouton" type="button" (click)="enregistrerDecisions()">Enregistrer les décisions</button>
+    </div>
+  </app-modale>
+}

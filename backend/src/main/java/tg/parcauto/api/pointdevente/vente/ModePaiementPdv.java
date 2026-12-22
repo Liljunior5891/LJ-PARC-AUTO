@@ -8,7 +8,9 @@ public enum ModePaiementPdv {
     CARTE("Carte bancaire"),
     AUTRE("Autre"),
     /** Achat paye entierement avec l'argent depose par le client (quincaillerie) : rien n'entre en caisse. */
-    COMPTE_CLIENT("Compte client");
+    COMPTE_CLIENT("Compte client"),
+    /** Mis sur la note d'un client de l'hotel, regle a son depart : rien n'entre en caisse. */
+    CHAMBRE("Note de chambre");
 
     private final String libelle;
 

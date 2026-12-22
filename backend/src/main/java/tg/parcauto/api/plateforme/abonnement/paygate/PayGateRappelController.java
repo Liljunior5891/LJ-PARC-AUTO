@@ -29,6 +29,7 @@ public class PayGateRappelController {
     private final LimiteurRequetes limiteur;
     private final tg.parcauto.api.examen.concours.InscriptionConcours concours;
     private final tg.parcauto.api.marketplace.paiement.PayGateCommandes commandes;
+    private final tg.parcauto.api.hotel.ReservationEnLigne hotel;
 
     @PostMapping("/abonnements")
     @Operation(summary = "Rappel de PayGate apres un paiement (verifie ensuite aupres de PayGate)")
@@ -41,6 +42,8 @@ public class PayGateRappelController {
                 concours.rappel(identifiant);
             } else if (identifiant.startsWith("MKT")) {
                 commandes.rappel(identifiant);
+            } else if (identifiant.startsWith("HTL")) {
+                hotel.rappel(identifiant);
             } else {
                 service.rappel(identifiant);
             }

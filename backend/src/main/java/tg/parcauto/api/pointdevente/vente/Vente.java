@@ -151,6 +151,10 @@ public class Vente extends BaseEntity {
     private java.time.LocalDate echeance;
 
     /** Devis accepte dont la vente est issue. */
+    /** Sejour de l'hotel sur la note duquel la vente est mise (mode CHAMBRE). */
+    @Column(name = "sejour_id")
+    private Long sejourId;
+
     @Column(name = "devis_id")
     private Long devisId;
 

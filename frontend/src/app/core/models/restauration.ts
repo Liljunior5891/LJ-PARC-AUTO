@@ -184,6 +184,8 @@ export interface EncaissementCommande {
   clientNom?: string;
   /** Session de caisse choisie par le poste quand plusieurs sont ouvertes. */
   sessionId?: number | null;
+  /** Note de chambre : le sejour de l'hotel qui paiera au depart. */
+  sejourId?: number | null;
 }
 
 export interface ResultatEncaissement {

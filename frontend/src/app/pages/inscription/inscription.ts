@@ -48,12 +48,16 @@ export class Inscription implements OnInit {
     PRESENCE: 'horloge',
     EXAMEN: 'cadenas',
     PAIE: 'portefeuille',
-    COMPTABILITE: 'livre'
+    COMPTABILITE: 'livre',
+    ECOLE: 'diplome',
+    HOTEL: 'lit'
   };
   readonly iconesActivites: Record<string, string> = {
     BOUTIQUE: 'sac',
     RESTAURATION: 'couverts',
-    MATERIAUX: 'magasin'
+    MATERIAUX: 'magasin',
+    ECOLE: 'livre',
+    UNIVERSITE: 'diplome'
   };
   readonly optionsPays = OPTIONS_PAYS;
 
@@ -66,7 +70,9 @@ export class Inscription implements OnInit {
     PRESENCE: 'spectre',
     EXAMEN: 'bleu',
     PAIE: 'vert',
-    COMPTABILITE: 'bleu'
+    COMPTABILITE: 'bleu',
+    ECOLE: 'jaune',
+    HOTEL: 'rouge'
   };
 
   /** Vitrine a droite : ce qui se passe apres l'inscription. */

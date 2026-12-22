@@ -68,6 +68,23 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/presence/borne/borne').then((m) => m.BornePresencePage),
     title: 'Borne de pointage'
   },
+  // Hotellerie : page publique de reservation et suivi par lien personnel, sans compte.
+  {
+    path: 'hotel-en-ligne/:code',
+    loadComponent: () => import('./pages/hotel-en-ligne/hotel-en-ligne').then((m) => m.HotelEnLigne),
+    title: 'Réserver une chambre — Nova'
+  },
+  {
+    path: 'hotel-en-ligne/:code/suivi/:jeton',
+    loadComponent: () => import('./pages/hotel-en-ligne/hotel-en-ligne').then((m) => m.HotelEnLigne),
+    title: 'Ma réservation — Nova'
+  },
+  // Module Ecole : espace parent, sans compte utilisateur ni menu (session propre au parent).
+  {
+    path: 'parent',
+    loadComponent: () => import('./pages/parent/espace-parent').then((m) => m.EspaceParent),
+    title: 'Espace parent — Nova'
+  },
   // Nova Examen : espace eleve, sans compte utilisateur ni menu (session propre a l'eleve).
   {
     path: 'eleve',
@@ -728,6 +745,166 @@ export const routes: Routes = [
             path: 'plan',
             loadComponent: () => import('./pages/compta/plan/plan-compta').then((m) => m.PlanCompta),
             title: 'Plan comptable — Nova'
+          }
+        ]
+      },
+
+      // --- Module Hotellerie ---------------------------------------------------------
+      {
+        path: 'hotel',
+        canActivate: [moduleGuard('HOTEL')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
+          {
+            path: 'tableau-de-bord',
+            canActivate: [roleGuard('ADMIN', 'RECEPTIONNISTE')],
+            loadComponent: () => import('./pages/hotel/tableau-bord/tableau-bord-hotel').then((m) => m.TableauBordHotel),
+            title: 'Hôtel — Nova'
+          },
+          {
+            path: 'planning',
+            canActivate: [roleGuard('ADMIN', 'RECEPTIONNISTE')],
+            loadComponent: () => import('./pages/hotel/planning/planning-hotel').then((m) => m.PlanningHotel),
+            title: 'Planning des chambres — Nova'
+          },
+          {
+            path: 'reservations',
+            canActivate: [roleGuard('ADMIN', 'RECEPTIONNISTE')],
+            loadComponent: () => import('./pages/hotel/reservations/reservations-hotel').then((m) => m.ReservationsHotel),
+            title: 'Réservations — Nova'
+          },
+          {
+            path: 'encaissements',
+            canActivate: [roleGuard('ADMIN', 'RECEPTIONNISTE')],
+            loadComponent: () => import('./pages/hotel/encaissements/encaissements-hotel').then((m) => m.EncaissementsHotel),
+            title: 'Encaissements de l\'hôtel — Nova'
+          },
+          {
+            path: 'menage',
+            loadComponent: () => import('./pages/hotel/menage/menage-hotel').then((m) => m.MenageHotel),
+            title: 'Ménage et maintenance — Nova'
+          },
+          { path: 'configuration', pathMatch: 'full', redirectTo: 'chambres-tarifs/types' },
+          { path: 'chambres-tarifs', pathMatch: 'full', redirectTo: 'chambres-tarifs/types' },
+          {
+            path: 'chambres-tarifs/types',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/hotel/configuration/configuration-hotel').then((m) => m.ConfigurationHotel),
+            data: { onglet: 'types' },
+            title: 'Types et prix — Nova'
+          },
+          {
+            path: 'chambres-tarifs/chambres',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/hotel/configuration/configuration-hotel').then((m) => m.ConfigurationHotel),
+            data: { onglet: 'chambres' },
+            title: 'Chambres — Nova'
+          },
+          {
+            path: 'chambres-tarifs/saisons',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/hotel/configuration/configuration-hotel').then((m) => m.ConfigurationHotel),
+            data: { onglet: 'saisons' },
+            title: 'Saisons — Nova'
+          },
+          {
+            path: 'chambres-tarifs/prestations',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/hotel/configuration/configuration-hotel').then((m) => m.ConfigurationHotel),
+            data: { onglet: 'prestations' },
+            title: 'Prestations — Nova'
+          },
+          {
+            path: 'reglages',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/hotel/configuration/configuration-hotel').then((m) => m.ConfigurationHotel),
+            data: { onglet: 'reglages' },
+            title: 'Réglages de l\'hôtel — Nova'
+          }
+        ]
+      },
+
+      // --- Module Ecole et universite ---------------------------------------------
+      {
+        path: 'ecole',
+        canActivate: [moduleGuard('ECOLE')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'inscriptions' },
+          {
+            path: 'inscriptions',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/inscriptions/inscriptions-ecole').then((m) => m.InscriptionsEcole),
+            title: 'Inscriptions — Nova'
+          },
+          {
+            path: 'encaissements',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/caisse/caisse-ecole').then((m) => m.CaisseEcole),
+            title: 'Encaissements — Nova'
+          },
+          {
+            path: 'frais',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/frais/frais-ecole').then((m) => m.FraisEcole),
+            title: 'Frais de scolarité — Nova'
+          },
+          {
+            path: 'notes',
+            canActivate: [roleGuard('ADMIN', 'PROF')],
+            loadComponent: () => import('./pages/ecole/notes/notes-ecole').then((m) => m.NotesEcole),
+            title: 'Notes — Nova'
+          },
+          {
+            path: 'bulletins',
+            canActivate: [roleGuard('ADMIN', 'PROF')],
+            loadComponent: () => import('./pages/ecole/bulletins/bulletins-ecole').then((m) => m.BulletinsEcole),
+            title: 'Bulletins — Nova'
+          },
+          {
+            path: 'appel',
+            loadComponent: () => import('./pages/ecole/appel/appel-ecole').then((m) => m.AppelEcole),
+            title: 'Appel et absences — Nova'
+          },
+          {
+            path: 'discipline',
+            loadComponent: () => import('./pages/ecole/discipline/discipline-ecole').then((m) => m.DisciplineEcole),
+            title: 'Discipline — Nova'
+          },
+          {
+            path: 'emploi-du-temps',
+            loadComponent: () => import('./pages/ecole/emploi-du-temps/emploi-du-temps-ecole').then((m) => m.EmploiDuTempsEcole),
+            title: 'Emploi du temps — Nova'
+          },
+          {
+            path: 'parents',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/parents/parents-ecole').then((m) => m.ParentsEcole),
+            title: 'Espace parent — Nova'
+          },
+          {
+            path: 'reglages',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/ecole/reglages/reglages-ecole').then((m) => m.ReglagesEcolePage),
+            title: 'Réglages de l\'école — Nova'
+          },
+          // Structure, eleves et profs : les ecrans de Nova Examen, partages.
+          {
+            path: 'eleves',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/examen/eleves/eleves-examen').then((m) => m.ElevesExamen),
+            title: 'Élèves — Nova'
+          },
+          {
+            path: 'profs',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/examen/profs/profs-examen').then((m) => m.ProfsExamen),
+            title: 'Professeurs — Nova'
+          },
+          {
+            path: 'structure',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/examen/structure/structure-examen').then((m) => m.StructureExamen),
+            title: 'Établissements et classes — Nova'
           }
         ]
       },

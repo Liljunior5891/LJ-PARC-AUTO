@@ -8,7 +8,9 @@ const LIBELLES_MODULES: Record<string, string> = {
   AGENCES: 'Agences multiservices',
   PRESENCE: 'Gestion de presence',
   PAIE: 'Paie et RH',
-  COMPTABILITE: 'Comptabilité'
+  COMPTABILITE: 'Comptabilité',
+  ECOLE: 'École et université',
+  HOTEL: 'Hôtellerie'
 };
 
 function echapper(valeur: string | null | undefined): string {

@@ -1,0 +1,43 @@
+<div class="entete-page">
+  <div>
+    <h1>Encaissements</h1>
+    <p class="sous-titre">Tous les reçus de scolarité de la période. Avec la Comptabilité, chaque encaissement est passé en écriture.</p>
+  </div>
+</div>
+
+<div class="filtres">
+  <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" />
+</div>
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="cartes-apercu tete-ecran">
+  <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span><span class="textes"><span class="libelle">Total encaissé</span>
+    <strong>{{ total() | number: '1.0-0' }}<em> F</em></strong><small>{{ valides().length }} reçu(s)</small></span></div>
+  <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span><span class="textes"><span class="libelle">Espèces</span>
+    <strong>{{ parMode()['ESPECES'] | number: '1.0-0' }}<em> F</em></strong><small>À la caisse</small></span></div>
+  <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="telephone" /></span><span class="textes"><span class="libelle">Mobile money</span>
+    <strong>{{ parMode()['MOBILE_MONEY'] | number: '1.0-0' }}<em> F</em></strong><small>Flooz, T-Money...</small></span></div>
+  <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><app-icone-trait nom="banque" /></span><span class="textes"><span class="libelle">Banque</span>
+    <strong>{{ parMode()['VIREMENT'] + parMode()['CHEQUE'] | number: '1.0-0' }}<em> F</em></strong><small>Virements et chèques</small></span></div>
+</div>
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Reçu</th><th>Date</th><th>Élève</th><th>Classe</th><th>Mode</th><th class="n">Montant</th><th>Caissier</th><th></th></tr></thead>
+      <tbody>
+        @for (p of liste(); track p.id) {
+          <tr [class.absent]="p.statut === 'ANNULE'">
+            <td>{{ p.numero }}@if (p.statut === 'ANNULE') { <span class="sous-ligne">Annulé : {{ p.motifAnnulation }}</span> }</td>
+            <td>{{ p.datePaiement | date: 'dd/MM/yyyy' }}</td><td>{{ p.eleve }}<span class="sous-ligne">{{ p.matricule }}</span></td><td>{{ p.classe }}</td>
+            <td>{{ libelleMode(p.mode) }}{{ p.reference ? ' · ' + p.reference : '' }}</td>
+            <td class="n">{{ p.montant | number: '1.0-0' }}</td><td>{{ p.auteur }}</td>
+            <td class="actions-ligne"><button class="bouton secondaire petit" type="button" (click)="imprimer(p)">Reçu</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8"><p class="message vide">Aucun encaissement sur la période.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -127,6 +127,32 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
       'TVA collectee et deductible du mois, montant a payer',
       'Cloture des mois et rapprochement bancaire'
     ]
+  },
+  ECOLE: {
+    icone: '🎓',
+    accueil: '/ecole/inscriptions',
+    fonctionnalites: [
+      'Inscriptions de l\'annee, frais et echeancier, remises, encaissements avec recu',
+      'Impayes et relances des parents par WhatsApp',
+      'Devoirs et compositions, saisie des notes au clavier, coefficients',
+      'Bulletins avec moyennes, rangs et mentions, publies aux parents',
+      'Appel par seance, absences et retards, sanctions',
+      'Emploi du temps sans chevauchement de classe, de prof ou de salle',
+      'Espace parent sur telephone : bulletins, absences, reste a payer'
+    ]
+  },
+  HOTEL: {
+    icone: '🏨',
+    accueil: '/hotel/tableau-de-bord',
+    fonctionnalites: [
+      'Types de chambre, prix de la nuit, du week-end et des saisons',
+      'Planning des chambres, reservations a la reception',
+      'Arrivee avec piece d\'identite, depart avec facture',
+      'Note du sejour : extras, restaurant et vehicules mis sur la chambre (ou payes a part, au choix)',
+      'Page de reservation en ligne, acompte par mobile money, confirmation WhatsApp',
+      'Menage et maintenance : etat de chaque chambre, taches de la gouvernante',
+      'Taux d\'occupation, prix moyen et revenu par chambre'
+    ]
   }
 };
 
@@ -138,6 +164,8 @@ export const FONCTIONNALITES_VARIANTES: Record<string, string[]> = {
     'Ecrans de preparation en cuisine et au bar',
     'Commande des clients par code QR depuis leur table'
   ],
+  ECOLE: ['Ecole, college, lycee : trimestres, compositions, moyennes et rangs, passage en classe superieure'],
+  UNIVERSITE: ['Universite : semestres LMD, unites d\'enseignement, credits acquis et compensation'],
   MATERIAUX: [
     'Magasins et entrepots : stock par lieu, bons de retrait et transferts',
     'Comptes clients, pieces justificatives, vente a credit et acomptes',
@@ -160,7 +188,9 @@ export const PROFILS_MODULES: Record<CodeModule, Role[]> = {
   PRESENCE: ['ADMIN', 'GERANT', 'GESTIONNAIRE_PARC', 'SUPERVISEUR_AGENCE'],
   EXAMEN: ['ADMIN', 'PROF', 'SURVEILLANT', 'CORRECTEUR'],
   PAIE: ['ADMIN', 'RESPONSABLE_RH'],
-  COMPTABILITE: ['ADMIN', 'COMPTABLE']
+  COMPTABILITE: ['ADMIN', 'COMPTABLE'],
+  ECOLE: ['ADMIN', 'PROF', 'SURVEILLANT', 'SECRETARIAT_ECOLE'],
+  HOTEL: ['ADMIN', 'RECEPTIONNISTE', 'GOUVERNANTE']
 };
 
 export interface DemandeInscription {

@@ -1,0 +1,53 @@
+<div class="entete-page">
+  <div>
+    <h1>Planning des chambres</h1>
+    <p class="sous-titre">Cliquez sur une case libre pour réserver, sur un séjour pour l'ouvrir.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="decaler(-7)" aria-label="Semaine précédente">‹ 7 jours</button>
+    <button class="bouton secondaire" type="button" (click)="decaler(0)">Aujourd'hui</button>
+    <button class="bouton secondaire" type="button" (click)="decaler(7)" aria-label="Semaine suivante">7 jours ›</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="legende">
+    @for (s of legende; track s) {
+      <span><i class="bande-planning" [attr.data-statut]="s"></i>{{ statuts[s] }}</span>
+    }
+  </div>
+  <div class="planning" [style.--jours]="jours().length">
+    <div class="planning-tete coin">Chambre</div>
+    @for (j of jours(); track j) {
+      <div class="planning-tete" [class.aujourdhui]="j === aujourdhui" [class.weekend]="weekend(j)">
+        {{ j | date: 'EEE' }}<strong>{{ j | date: 'dd/MM' }}</strong>
+      </div>
+    }
+    @for (l of lignes(); track l.chambre.id) {
+      <div class="planning-chambre" [attr.data-etat]="l.chambre.etat">
+        <strong>{{ l.chambre.numero }}</strong><span class="sous-ligne">{{ l.chambre.typeNom }}{{ l.chambre.etat === 'HORS_SERVICE' ? ' · hors service' : '' }}</span>
+      </div>
+      <div class="planning-rangee">
+        @for (j of jours(); track j) {
+          <button type="button" class="planning-case" [style.grid-column]="$index + 1" [class.passe]="j < aujourdhui" [class.weekend]="weekend(j)"
+                  [attr.aria-label]="'Réserver la chambre ' + l.chambre.numero + ' le ' + (j | date: 'dd/MM')"
+                  [disabled]="j < aujourdhui || l.chambre.etat === 'HORS_SERVICE'" (click)="caseLibre(l.chambre, j)"></button>
+        }
+        @for (b of l.bandes; track b.r.id) {
+          <button type="button" class="bande-planning" [attr.data-statut]="b.r.statut"
+                  [style.grid-column]="(b.debut + 1) + ' / span ' + b.duree" [title]="b.r.clientNom + ' — ' + statuts[b.r.statut]"
+                  (click)="ficheId.set(b.r.id)">{{ b.r.clientNom }}</button>
+        }
+      </div>
+    } @empty {
+      <p class="message vide pleine">Aucune chambre : créez-les dans « Chambres et tarifs ».</p>
+    }
+  </div>
+</div>
+
+@if (ficheId(); as id) { <app-fiche-sejour [reservationId]="id" (ferme)="ficheId.set(null)" (change)="charger()" /> }
+@if (nouvelle(); as n) {
+  <app-formulaire-reservation [chambreInitiale]="n.chambreId" [arriveeInitiale]="n.arrivee" (enregistre)="creee($event)" (ferme)="nouvelle.set(null)" />
+}

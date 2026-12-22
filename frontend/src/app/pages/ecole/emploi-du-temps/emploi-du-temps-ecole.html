@@ -1,0 +1,97 @@
+<div class="entete-page">
+  <div>
+    <h1>Emploi du temps</h1>
+    <p class="sous-titre">La semaine type de chaque classe. Une classe, un prof ou une salle ne peut pas avoir deux cours en même temps.</p>
+  </div>
+  <div class="actions-entete">
+    @if (admin) {
+      <button class="bouton secondaire" type="button" (click)="salleOuverte.set(true)">Salles ({{ salles().length }})</button>
+      <button class="bouton" type="button" (click)="ouvrir(null)" [disabled]="vue() !== 'classe' || !ctx.classeId()">Ajouter un cours</button>
+    }
+  </div>
+</div>
+
+@if (!admin) {
+  <div class="onglets-inclines" role="tablist">
+    <button type="button" role="tab" [class.actif]="vue() === 'moi'" [style.z-index]="vue() === 'moi' ? 3 : 2" [attr.aria-selected]="vue() === 'moi'" (click)="changerVue('moi')">
+      <span class="icone" aria-hidden="true">👤</span><span>Mon emploi du temps</span>
+    </button>
+    <button type="button" role="tab" [class.actif]="vue() === 'classe'" [style.z-index]="vue() === 'classe' ? 3 : 1" [attr.aria-selected]="vue() === 'classe'" (click)="changerVue('classe')">
+      <span class="icone" aria-hidden="true">🏫</span><span>Par classe</span>
+    </button>
+  </div>
+}
+<app-choix-ecole [avecClasse]="vue() === 'classe'" (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="grille-edt" [style.--jours]="joursAffiches().length">
+    @for (j of joursAffiches(); track j) {
+      <div class="jour">
+        <h3>{{ jours[j] }}</h3>
+        @for (c of coursDu(j); track c.id) {
+          <button class="cours" type="button" [disabled]="!admin" (click)="ouvrir(c)">
+            <small>{{ c.heureDebut.slice(0, 5) }} – {{ c.heureFin.slice(0, 5) }}</small>
+            <strong>{{ c.matiere }}</strong>
+            <small>{{ vue() === 'moi' ? c.classe : (c.prof ?? 'Prof à désigner') }}{{ c.salle ? ' · ' + c.salle : '' }}</small>
+          </button>
+        } @empty {
+          @if (!admin || vue() !== 'classe') { <span class="vide-jour">—</span> }
+        }
+        @if (admin && vue() === 'classe') {
+          <button class="ajouter-ligne" type="button" (click)="ouvrir(null, j)">+ Cours</button>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+@if (ouvert()) {
+  <app-modale [titre]="fiche() ? 'Modifier le cours' : 'Nouveau cours'" [sousTitre]="ctx.classe()?.nom ?? ''" largeur="560px" [erreur]="erreurFormulaire()" (ferme)="ouvert.set(false)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="co-mat">Matière <span class="requis">*</span></label>
+          <select id="co-mat" name="matiere" required [(ngModel)]="formulaire.matiereId" (ngModelChange)="matiereChoisie()">
+            <option [ngValue]="null" disabled>Choisir...</option>
+            @for (m of ctx.matieres(); track m.id) { <option [ngValue]="m.id">{{ m.nom }}</option> }
+          </select></div>
+        <div class="champ"><label for="co-prof">Prof</label>
+          <select id="co-prof" name="prof" [(ngModel)]="formulaire.profId">
+            <option [ngValue]="null">—</option>
+            @for (p of profsProposes(); track p.id) { <option [ngValue]="p.id">{{ p.nomComplet }}</option> }
+          </select></div>
+        <div class="champ"><label for="co-jour">Jour</label>
+          <select id="co-jour" name="jour" [(ngModel)]="formulaire.jour">@for (j of [1, 2, 3, 4, 5, 6, 7]; track j) { <option [ngValue]="j">{{ jours[j] }}</option> }</select></div>
+        <div class="champ"><label for="co-salle">Salle</label>
+          <select id="co-salle" name="salle" [(ngModel)]="formulaire.salleId">
+            <option [ngValue]="null">—</option>
+            @for (s of salles(); track s.id) { <option [ngValue]="s.id">{{ s.nom }}</option> }
+          </select></div>
+        <div class="champ"><label for="co-deb">Début</label><input id="co-deb" name="debut" type="time" required [(ngModel)]="formulaire.heureDebut" /></div>
+        <div class="champ"><label for="co-fin">Fin</label><input id="co-fin" name="fin" type="time" required [(ngModel)]="formulaire.heureFin" /></div>
+      </div>
+      <div class="actions-formulaire">
+        @if (fiche()) { <button class="bouton danger" type="button" (click)="supprimer()">Retirer</button> }
+        <button class="bouton secondaire annuler" type="button" (click)="ouvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!formulaire.matiereId">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (salleOuverte()) {
+  <app-modale titre="Salles de cours" largeur="520px" (ferme)="salleOuverte.set(false)">
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Salle</th><th class="n">Places</th></tr></thead>
+        <tbody>@for (s of salles(); track s.id) { <tr><td>{{ s.nom }}</td><td class="n">{{ s.capacite ?? '' }}</td></tr> }
+          @empty { <tr><td colspan="2"><p class="message vide">Aucune salle.</p></td></tr> }</tbody>
+      </table>
+    </div>
+    <form class="grille-formulaire" (ngSubmit)="ajouterSalle()">
+      <div class="champ"><label for="sl-nom">Nouvelle salle</label><input id="sl-nom" name="nom" maxlength="80" [(ngModel)]="salle.nom" /></div>
+      <div class="champ"><label for="sl-cap">Places</label><input id="sl-cap" name="cap" type="number" min="1" [(ngModel)]="salle.capacite" /></div>
+    </form>
+    <div class="actions-formulaire"><button class="bouton" type="button" (click)="ajouterSalle()" [disabled]="!salle.nom">Ajouter la salle</button></div>
+  </app-modale>
+}

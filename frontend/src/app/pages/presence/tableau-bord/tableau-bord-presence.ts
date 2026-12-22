@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -25,9 +25,9 @@ const INTERVALLE = 30000;
  */
 @Component({
   selector: 'app-tableau-bord-presence',
-  imports: [DatePipe, FormsModule, Modale, RouterLink],
+  imports: [DatePipe, DecimalPipe, FormsModule, Modale, RouterLink, NgTemplateOutlet],
   templateUrl: './tableau-bord-presence.html',
-  styleUrl: './tableau-bord-presence.scss'
+  styleUrls: ['../../tableau-bord/tableau-bord.scss', './tableau-bord-presence.scss']
 })
 export class TableauBordPresence implements OnInit {
   private readonly service = inject(PresenceService);

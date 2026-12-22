@@ -14,9 +14,9 @@
 @if (succes()) { <div class="message succes">{{ succes() }}</div> }
 
 <div class="cartes-apercu tete-ecran">
-  <div class="carte-apercu bleu"><span class="textes"><span class="libelle">Écritures</span>
+  <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="livre" /></span><span class="textes"><span class="libelle">Écritures</span>
     <strong>{{ resume().nombre }}</strong><small>{{ resume().automatiques }} venues des modules</small></span></div>
-  <div class="carte-apercu vert"><span class="textes"><span class="libelle">Total mouvementé</span>
+  <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="transfert" /></span><span class="textes"><span class="libelle">Total mouvementé</span>
     <strong>{{ resume().total | number: '1.0-0' }}<em> F</em></strong><small>Débit = crédit</small></span></div>
 </div>
 

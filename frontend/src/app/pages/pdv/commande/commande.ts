@@ -1,4 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChoixSejour } from '../../../shared/choix-sejour';
+import { NoteDeChambreCaisse } from '../../../shared/note-de-chambre';
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,7 +9,6 @@ import { switchMap } from 'rxjs';
 import {
   ArticlePdv,
   CategoriePdv,
-  MODES_PAIEMENT_PDV,
   ModePaiementPdv,
   Ticket
 } from '../../../core/models/pdv';
@@ -65,7 +66,8 @@ const RAFRAICHISSEMENT_MS = 8000;
 @Component({
   selector: 'app-commande-pdv',
   host: { '(document:keydown.escape)': 'tiroir.set(false)', '(document:keydown)': 'captureDouchette($event)' },
-  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise],
+  imports: [SaisieNombre, DatePipe, DecimalPipe, FormsModule, RouterLink, Modale, BandeauSession, BoutonEspeces, BoutonRemise, ChoixSejour],
+  providers: [NoteDeChambreCaisse],
   templateUrl: './commande.html',
   // Meme presentation que la caisse boutique : ses styles s'ajoutent a ceux du restaurant.
   styleUrls: ['./commande.scss', '../caisse/caisse.scss']
@@ -83,7 +85,8 @@ export class CommandePdv implements OnInit {
 
   readonly libellesStatut = LIBELLES_STATUT_LIGNE;
   readonly consignes = CONSIGNES;
-  readonly modes = MODES_PAIEMENT_PDV;
+  readonly chambre = inject(NoteDeChambreCaisse);
+  readonly modes = this.chambre.modes;
   readonly estGestionnaire = this.auth.aRole('ADMIN', 'GERANT');
   /** Le serveur prend et suit ses commandes ; l'encaissement, l'addition et les especes sont a la caisse. */
   readonly peutEncaisser = this.auth.aRole('ADMIN', 'GERANT', 'CAISSIER');
@@ -255,10 +258,12 @@ export class CommandePdv implements OnInit {
   readonly paiementPossible = computed(
     () =>
       this.montantAPayer() > 0 &&
-      (this.mode() !== 'ESPECES' || (this.montantRecu() ?? 0) >= this.montantAPayer())
+      (this.mode() !== 'ESPECES' || (this.montantRecu() ?? 0) >= this.montantAPayer()) &&
+      (this.mode() !== 'CHAMBRE' || !!this.chambre.sejourId())
   );
 
   ngOnInit(): void {
+    this.chambre.charger();
     // Sans le bandeau de caisse (serveur), l'etat de la caisse se lit ici.
     if (!this.peutEncaisser) {
       this.sessions.rafraichir();
@@ -778,6 +783,9 @@ export class CommandePdv implements OnInit {
   }
 
   choisirMode(mode: ModePaiementPdv): void {
+    if (mode === 'CHAMBRE') {
+      this.chambre.charger();
+    }
     this.mode.set(mode);
     this.selectionnerRecu();
   }
@@ -820,10 +828,12 @@ export class CommandePdv implements OnInit {
         modePaiement: this.mode(),
         montantRecu: this.mode() === 'ESPECES' ? this.montantRecu() : null,
         referencePaiement: this.reference || undefined,
-        sessionId: this.session()?.id
+        sessionId: this.session()?.id,
+        sejourId: this.mode() === 'CHAMBRE' ? this.chambre.sejourId() : null
       })
       .subscribe({
         next: (resultat) => {
+          this.chambre.sejourId.set(null);
           this.occupe.set(false);
           this.paiement.set(false);
           this.commande.set(resultat.commande);

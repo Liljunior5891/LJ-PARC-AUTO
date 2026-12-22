@@ -1,0 +1,102 @@
+<div class="entete-page">
+  <div>
+    <h1>Notes</h1>
+    <p class="sous-titre">Créez les devoirs, interrogations et compositions de la période, puis saisissez les notes. Les moyennes et les bulletins se calculent tout seuls.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="ouvrir(null)" [disabled]="!ctx.classeId() || !ctx.periodeId() || !matieresSaisissables().length">Nouvelle évaluation</button>
+  </div>
+</div>
+
+<app-choix-ecole [avecPeriode]="true" (change)="charger()">
+  <label class="champ"><span>Matière</span>
+    <select [ngModel]="matiereFiltre()" (ngModelChange)="matiereFiltre.set($event)">
+      <option [ngValue]="null">Toutes</option>
+      @for (m of ctx.matieres(); track m.id) { <option [ngValue]="m.id">{{ m.nom }}</option> }
+    </select>
+  </label>
+</app-choix-ecole>
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Date</th><th>Matière</th><th>Évaluation</th><th>Type</th><th class="c">Barème</th><th class="c">Notes saisies</th><th class="c">Moyenne</th><th></th></tr></thead>
+      <tbody>
+        @for (e of visibles(); track e.id) {
+          <tr>
+            <td>{{ e.dateEvaluation | date: 'dd/MM/yyyy' }}</td><td>{{ e.matiere }}</td>
+            <td><strong>{{ e.libelle }}</strong>@if (e.poids !== 1) { <span class="sous-ligne">Poids {{ e.poids }}</span> }</td>
+            <td><span class="statut" [class.valide]="e.type === 'CLASSE'" [class.brouillon]="e.type === 'COMPOSITION'">{{ e.type === 'CLASSE' ? 'Note de classe' : 'Composition' }}</span></td>
+            <td class="c">/{{ e.bareme }}</td>
+            <td class="c" [class.retard]="e.notees < e.effectif">{{ e.notees }} / {{ e.effectif }}</td>
+            <td class="c">{{ e.moyenne == null ? '—' : (e.moyenne | number: '1.2-2') }}</td>
+            <td class="actions-ligne">
+              <button class="bouton petit" type="button" (click)="saisir(e.id)">{{ peutSaisir(e) ? 'Saisir les notes' : 'Voir' }}</button>
+              @if (peutSaisir(e)) { <button class="bouton secondaire petit" type="button" (click)="ouvrir(e)">Modifier</button> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8"><p class="message vide">Aucune évaluation pour cette classe et cette période.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (ouvert()) {
+  <app-modale [titre]="fiche() ? 'Modifier l\'évaluation' : 'Nouvelle évaluation'" largeur="560px" [erreur]="erreurFormulaire()" (ferme)="ouvert.set(false)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="ev-mat">Matière <span class="requis">*</span></label>
+          <select id="ev-mat" name="matiere" required [(ngModel)]="formulaire.matiereId" [disabled]="!!fiche()">
+            @for (m of matieresSaisissables(); track m.id) { <option [ngValue]="m.id">{{ m.nom }}</option> }
+          </select></div>
+        <div class="champ"><label for="ev-type">Type</label>
+          <select id="ev-type" name="type" [(ngModel)]="formulaire.type"><option value="CLASSE">Note de classe (devoir, interrogation)</option><option value="COMPOSITION">Composition</option></select></div>
+        <div class="champ champ-pleine"><label for="ev-lib">Intitulé <span class="requis">*</span></label>
+          <input id="ev-lib" name="libelle" required maxlength="120" placeholder="Devoir n°1, Interrogation écrite..." [(ngModel)]="formulaire.libelle" /></div>
+        <div class="champ"><label for="ev-date">Date</label>
+          <input id="ev-date" name="date" type="date" required [(ngModel)]="formulaire.dateEvaluation" /></div>
+        <div class="champ"><label for="ev-bar">Noté sur</label>
+          <input id="ev-bar" name="bareme" type="number" min="1" max="100" step="0.5" required [(ngModel)]="formulaire.bareme" /></div>
+        <div class="champ"><label for="ev-poids">Poids dans la moyenne</label>
+          <input id="ev-poids" name="poids" type="number" min="0.5" max="10" step="0.5" required [(ngModel)]="formulaire.poids" /></div>
+      </div>
+      <div class="actions-formulaire">
+        @if (fiche()) { <button class="bouton danger" type="button" (click)="supprimer()">Supprimer</button> }
+        <button class="bouton secondaire annuler" type="button" (click)="ouvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!formulaire.matiereId || !formulaire.libelle">{{ fiche() ? 'Enregistrer' : 'Créer et saisir les notes' }}</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (saisie(); as s) {
+  <app-modale [titre]="s.evaluation.libelle" [sousTitre]="s.evaluation.matiere + ' · noté sur ' + s.evaluation.bareme" largeur="620px" [erreur]="erreurSaisie()" (ferme)="saisie.set(null)">
+    @if (enregistre()) { <div class="message succes">Notes enregistrées.</div> }
+    <form (ngSubmit)="enregistrerNotes()">
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead><tr><th>Élève</th><th class="c">Note /{{ s.evaluation.bareme }}</th><th class="c">Absent</th></tr></thead>
+          <tbody>
+            @for (l of lignes(); track l.eleveId; let i = $index) {
+              <tr [class.absent]="l.absent">
+                <td>{{ l.eleve }}<span class="sous-ligne">{{ l.matricule }}</span></td>
+                <td class="c"><input class="note" type="number" min="0" [max]="s.evaluation.bareme" step="0.25" [name]="'n' + l.eleveId"
+                  [attr.aria-label]="'Note de ' + l.eleve" [disabled]="l.absent || !peutSaisir(s.evaluation)" [(ngModel)]="l.note" (keydown.enter)="suivant($event, i)" /></td>
+                <td class="c"><input type="checkbox" [name]="'a' + l.eleveId" [attr.aria-label]="l.eleve + ' absent'" [disabled]="!peutSaisir(s.evaluation)" [(ngModel)]="l.absent" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (peutSaisir(s.evaluation)) {
+        <div class="actions-formulaire">
+          <button class="bouton secondaire annuler" type="button" (click)="saisie.set(null)">Fermer</button>
+          <button class="bouton" type="submit">Enregistrer les notes</button>
+        </div>
+      }
+    </form>
+  </app-modale>
+}

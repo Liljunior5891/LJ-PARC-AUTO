@@ -39,6 +39,52 @@
 </div>
 
 @if (jour(); as j) {
+  <!-- Trois cartes de tete, comme les tableaux de bord du parc et du point de vente. -->
+  <ng-template #illustrationEquipe>
+    <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+      <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+      <circle cx="56" cy="38" r="15" fill="#ffffff" /><path d="M28 96c2-22 14-34 28-34s26 12 28 34z" fill="#ffffff" />
+      <circle cx="108" cy="44" r="12" fill="#dff3e9" /><path d="M86 96c2-18 11-28 22-28s20 10 22 28z" fill="#bfe6d3" />
+    </svg>
+  </ng-template>
+  <ng-template #illustrationHorloge>
+    <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+      <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+      <circle cx="80" cy="54" r="40" fill="#ffffff" /><circle cx="80" cy="54" r="32" fill="#eaf5d0" />
+      <path d="M80 32v22l15 10" fill="none" stroke="#56631c" stroke-width="6" stroke-linecap="round" />
+      <path d="M58 22l-12-8M102 22l12-8" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+    </svg>
+  </ng-template>
+  <ng-template #illustrationCalendrier>
+    <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+      <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+      <rect x="34" y="20" width="92" height="76" rx="8" fill="#ffffff" />
+      <rect x="34" y="20" width="92" height="20" rx="8" fill="#ffd45c" />
+      <path d="M56 12v16M104 12v16" stroke="#ffffff" stroke-width="7" stroke-linecap="round" />
+      <path d="M62 56l36 28M98 56l-36 28" stroke="#d9475b" stroke-width="7" stroke-linecap="round" />
+    </svg>
+  </ng-template>
+  <section class="cartes-tete">
+    <div class="carte-tete vert">
+      <span class="titre">Présents</span>
+      <strong>{{ j.compteurs.presents }}<small>/ {{ j.compteurs.attendus }}</small></strong>
+      <span class="detail">{{ part(j.compteurs.presents) }} % des employés attendus sont arrivés</span>
+      <ng-container [ngTemplateOutlet]="illustrationEquipe" />
+    </div>
+    <div class="carte-tete olive">
+      <span class="titre">Ponctualité</span>
+      <strong>{{ j.compteurs.presents ? ((j.compteurs.aLHeure * 100 / j.compteurs.presents) | number: '1.0-0') : 0 }}<small>%</small></strong>
+      <span class="detail">{{ j.compteurs.enRetard }} retard(s){{ retardTotal() ? ' · ' + duree(retardTotal()) + ' cumulé' : '' }}</span>
+      <ng-container [ngTemplateOutlet]="illustrationHorloge" />
+    </div>
+    <div class="carte-tete violet">
+      <span class="titre">Absents</span>
+      <strong>{{ j.compteurs.absents }}<small>employé(s)</small></strong>
+      <span class="detail">{{ j.compteurs.pasEncore }} pas encore arrivé(s) · {{ j.compteurs.conges }} en congé</span>
+      <ng-container [ngTemplateOutlet]="illustrationCalendrier" />
+    </div>
+  </section>
+
   <div class="cartes-apercu tete-ecran">
     <button type="button" class="carte-apercu bleu" [class.active]="filtre() === 'TOUS'" (click)="filtre.set('TOUS')">
       <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><circle cx="17" cy="9" r="2.3" /><path d="M16 14.2c2.4-.3 4.1 1.3 4.5 4.3" /></svg></span>

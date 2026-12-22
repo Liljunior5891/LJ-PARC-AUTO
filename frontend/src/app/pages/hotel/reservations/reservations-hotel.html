@@ -1,0 +1,64 @@
+<div class="entete-page">
+  <div>
+    <h1>Réservations et séjours</h1>
+    <p class="sous-titre">Clients attendus et en séjour ; ouvrez une ligne pour l'arrivée, la note, les paiements et le départ.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="nouvelle.set(true)">Nouvelle réservation</button>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="cartes-apercu tete-ecran">
+  <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="calendrier" /></span><span class="textes"><span class="libelle">Réservations</span><strong>{{ totaux().nombre }}</strong>
+    <small>{{ vue() === 'actives' ? 'Attendues et en séjour' : 'Arrivées sur la période' }}</small></span></div>
+  <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="lit" /></span><span class="textes"><span class="libelle">Montant des séjours</span>
+    <strong>{{ totaux().total | number: '1.0-0' }}<em> F</em></strong><small>Nuits, taxe, extras et restaurant</small></span></div>
+  <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span><span class="textes"><span class="libelle">Payé</span>
+    <strong>{{ totaux().paye | number: '1.0-0' }}<em> F</em></strong><small>Acomptes et règlements</small></span></div>
+  <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span><span class="textes"><span class="libelle">Reste à encaisser</span>
+    <strong>{{ totaux().solde | number: '1.0-0' }}<em> F</em></strong><small>Sur les réservations ouvertes</small></span></div>
+</div>
+
+<div class="carte">
+  <div class="onglets-inclines" role="tablist">
+    <button type="button" role="tab" [class.actif]="vue() === 'actives'" [style.z-index]="vue() === 'actives' ? 3 : 2" [attr.aria-selected]="vue() === 'actives'" (click)="choisirVue('actives')">
+      <span class="icone" aria-hidden="true">🛎️</span><span>En cours et à venir</span>
+    </button>
+    <button type="button" role="tab" [class.actif]="vue() === 'periode'" [style.z-index]="vue() === 'periode' ? 3 : 1" [attr.aria-selected]="vue() === 'periode'" (click)="choisirVue('periode')">
+      <span class="icone" aria-hidden="true">📅</span><span>Par période d'arrivée</span>
+    </button>
+  </div>
+  <div class="filtres">
+    @if (vue() === 'periode') { <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" /> }
+    <input type="search" placeholder="Client, chambre, n° ou téléphone" aria-label="Rechercher" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+    <select aria-label="Statut" [ngModel]="statut()" (ngModelChange)="statut.set($event)">
+      <option value="">Tous les statuts</option>
+      @for (s of statuts | keyvalue; track s.key) { <option [value]="s.key">{{ s.value }}</option> }
+    </select>
+  </div>
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Ch.</th><th>Client</th><th>Séjour</th><th>Statut</th><th class="n">Total</th><th class="n">Payé</th><th class="n">Reste</th></tr></thead>
+      <tbody>
+        @for (r of filtree(); track r.id) {
+          <tr class="cliquable" (click)="ficheId.set(r.id)">
+            <td><strong>{{ r.chambre }}</strong><span class="sous-ligne">{{ r.typeNom }}</span></td>
+            <td>{{ r.clientNom }}<span class="sous-ligne">{{ r.numero }}{{ r.origine === 'EN_LIGNE' ? ' · en ligne' : '' }}{{ r.telephone ? ' · ' + r.telephone : '' }}</span></td>
+            <td>{{ r.arrivee | date: 'dd/MM' }} → {{ r.depart | date: 'dd/MM/yy' }}<span class="sous-ligne">{{ r.nuits }} nuit(s) · {{ r.adultes }} pers.</span></td>
+            <td><span class="statut" [attr.data-statut]="r.statut">{{ statuts[r.statut] }}</span></td>
+            <td class="n">{{ r.total | number: '1.0-0' }}</td>
+            <td class="n">{{ r.paye | number: '1.0-0' }}</td>
+            <td class="n" [class.retard]="r.solde > 0 && r.statut === 'EN_COURS'">{{ r.solde | number: '1.0-0' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucune réservation{{ recherche() || statut() ? ' pour ce filtre' : '' }}.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (ficheId(); as id) { <app-fiche-sejour [reservationId]="id" (ferme)="ficheId.set(null)" (change)="charger()" /> }
+@if (nouvelle()) { <app-formulaire-reservation (enregistre)="creee($event)" (ferme)="nouvelle.set(false)" /> }

@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Page } from '../../../core/models/models';
-import { CoutsVente, MODES_PAIEMENT_PDV, ModePaiementPdv, SessionCaisse, Ticket, VenteResume } from '../../../core/models/pdv';
+import { CoutsVente, MODE_CHAMBRE, MODES_PAIEMENT_PDV, ModePaiementPdv, SessionCaisse, Ticket, VenteResume } from '../../../core/models/pdv';
 import { FiltreVentes, PdvService, TotauxVentes } from '../../../core/services/pdv.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
 import { SocieteService } from '../../../core/services/societe.service';
@@ -38,7 +38,7 @@ export class VentesPdv implements OnInit {
   readonly page = signal<Page<VenteResume> | null>(null);
   /** Ventes validees de la liste filtree : nombre, total et reste du. */
   readonly totaux = signal<TotauxVentes | null>(null);
-  readonly modes = MODES_PAIEMENT_PDV;
+  readonly modes = [...MODES_PAIEMENT_PDV, MODE_CHAMBRE];
   /** Numero de commande, nom ou telephone du client. */
   recherche = '';
   mode: ModePaiementPdv | null = null;

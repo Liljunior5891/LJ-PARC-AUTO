@@ -65,6 +65,7 @@ public class VenteService {
     private final tg.parcauto.api.pointdevente.reglage.ReglagePdvService reglagesPdv;
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientService depotsClients;
     private final tg.parcauto.api.pointdevente.recette.RecettePlatService recettes;
+    private final tg.parcauto.api.hotel.NoteDeChambre noteDeChambre;
 
     /** Ticket de la vente enregistree sous cette cle hors ligne, ou nul. */
     @Transactional(readOnly = true, propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
@@ -497,6 +498,17 @@ public class VenteService {
             vente.setPayeParDepot(depot);
             aPayer = aPayer.subtract(depot);
         }
+        if (reglement.modePaiement() == ModePaiementPdv.CHAMBRE) {
+            // Sur la chambre : tout part sur la note du sejour, ni credit ni depot.
+            if (vente.getResteDu().signum() > 0 || depot.signum() > 0) {
+                throw new BusinessException("Une vente sur la chambre ne se fait ni a credit ni avec le depot du client");
+            }
+            String nom = noteDeChambre.exiger(reglement.sejourId());
+            vente.setSejourId(reglement.sejourId());
+            if (vente.getClientNom() == null) {
+                vente.setClientNom(nom);
+            }
+        }
         vente.setMontantPaye(aPayer);
         regler(vente, reglement, aPayer);
 
@@ -507,6 +519,9 @@ public class VenteService {
     /** Annulation par un gerant : les articles reviennent en stock, le ticket reste consultable. */
     public VenteDto.Ticket annuler(Long id, String motif, UtilisateurPrincipal auteur) {
         Vente vente = charger(id);
+        if (vente.getSejourId() != null) {
+            noteDeChambre.exigerNoteOuverte(vente.getSejourId());
+        }
         if (vente.getStatut() == Vente.Statut.ANNULEE) {
             throw new BusinessException("La commande " + vente.getNumero() + " est deja annulee");
         }

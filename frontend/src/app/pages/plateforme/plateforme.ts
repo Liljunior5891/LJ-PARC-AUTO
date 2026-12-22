@@ -58,7 +58,9 @@ const COULEURS_MODULES: Record<CodeModule, string> = {
   PRESENCE: 'rouge',
   EXAMEN: 'bleu',
   PAIE: 'vert',
-  COMPTABILITE: 'bleu'
+  COMPTABILITE: 'bleu',
+  ECOLE: 'orange',
+  HOTEL: 'rouge'
 };
 
 const LIBELLES_MODULES: Record<CodeModule, string> = {
@@ -69,7 +71,9 @@ const LIBELLES_MODULES: Record<CodeModule, string> = {
   PRESENCE: 'Gestion de presence',
   EXAMEN: 'Nova Examen',
   PAIE: 'Paie et RH',
-  COMPTABILITE: 'Comptabilité'
+  COMPTABILITE: 'Comptabilité',
+  ECOLE: 'École et université',
+  HOTEL: 'Hôtellerie'
 };
 
 /**

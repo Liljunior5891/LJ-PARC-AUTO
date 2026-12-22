@@ -241,6 +241,8 @@ public class EcouteurAudit implements PostCommitInsertEventListener, PostCommitU
             case "examen" -> "EXAMEN";
             case "paie" -> "PAIE";
             case "comptabilite" -> "COMPTABILITE";
+            case "ecole" -> "ECOLE";
+            case "hotel" -> "HOTEL";
             case "plateforme" -> reste.startsWith("plateforme.abonnement.") ? "ABONNEMENT" : "ADMINISTRATION";
             default -> "ADMINISTRATION";
         };

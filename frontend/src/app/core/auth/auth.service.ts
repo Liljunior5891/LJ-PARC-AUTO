@@ -200,6 +200,13 @@ export class AuthService {
     if (module === 'COMPTABILITE') {
       return '/compta/ecritures';
     }
+    if (module === 'HOTEL') {
+      return this.aRole('ADMIN', 'RECEPTIONNISTE') ? '/hotel/tableau-de-bord' : '/hotel/menage';
+    }
+    if (module === 'ECOLE') {
+      // /ecole/notes est reserve aux professeurs : le surveillant y tournerait en boucle.
+      return this.aRole('ADMIN', 'SECRETARIAT_ECOLE') ? '/ecole/inscriptions' : this.aRole('PROF') ? '/ecole/notes' : '/ecole/appel';
+    }
     if (module === 'GESTION_PARC') {
       // Le chauffeur n'a ni les chiffres ni le parc entier : il arrive a ses missions.
       return this.aRole('ADMIN', 'GESTIONNAIRE_PARC') ? '/tableau-bord' : '/missions';
@@ -245,7 +252,7 @@ export class AuthService {
     if (this.estSuperAdmin()) {
       return '/plateforme/tableau-bord';
     }
-    const module = (['GESTION_PARC', 'POINT_DE_VENTE', 'AGENCES', 'PRESENCE', 'EXAMEN', 'PAIE', 'COMPTABILITE'] as CodeModule[]).find((m) => this.peutUtiliser(m));
+    const module = (['GESTION_PARC', 'POINT_DE_VENTE', 'AGENCES', 'PRESENCE', 'EXAMEN', 'PAIE', 'COMPTABILITE', 'ECOLE', 'HOTEL'] as CodeModule[]).find((m) => this.peutUtiliser(m));
     if (module) {
       return this.accueilModule(module);
     }

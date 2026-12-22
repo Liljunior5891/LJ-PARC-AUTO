@@ -507,6 +507,8 @@ public class CaisseService {
         }
         // « Compte client » : l'argent est entre une fois, au depot ; payer avec n'encaisse rien.
         totaux.remove(ModePaiementPdv.COMPTE_CLIENT);
+        // « Note de chambre » : rien n'entre en caisse, l'hotel encaisse au depart du client.
+        totaux.remove(ModePaiementPdv.CHAMBRE);
         return totaux;
     }
 

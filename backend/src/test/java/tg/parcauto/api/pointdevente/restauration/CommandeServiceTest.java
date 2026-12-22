@@ -485,7 +485,7 @@ class CommandeServiceTest {
     }
 
     private static RestaurationDto.Encaissement encaissement(List<RestaurationDto.LignePaiement> lignes) {
-        return new RestaurationDto.Encaissement(lignes, null, ModePaiementPdv.ESPECES, null, null, null, null);
+        return new RestaurationDto.Encaissement(lignes, null, ModePaiementPdv.ESPECES, null, null, null, null, null);
     }
 
     private static Article article(Long id, String nom, String prix, PostePreparation poste, String stock) {

@@ -143,10 +143,12 @@ public final class RestaurationDto {
             @Size(max = 80) String referencePaiement,
             @Size(max = 150) String clientNom,
             /** Session de caisse choisie par le poste quand plusieurs sont ouvertes. */
-            Long sessionId) {
+            Long sessionId,
+            /** Sejour de l'hotel (moyen « Note de chambre »). */
+            Long sejourId) {
 
         public VenteDto.Reglement reglement() {
-            return new VenteDto.Reglement(remise, modePaiement, montantRecu, referencePaiement, clientNom, sessionId);
+            return new VenteDto.Reglement(remise, modePaiement, montantRecu, referencePaiement, clientNom, sessionId, sejourId);
         }
     }
 

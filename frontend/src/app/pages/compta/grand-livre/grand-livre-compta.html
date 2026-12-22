@@ -11,9 +11,13 @@
 
 @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 
-<div class="onglets-simple" role="tablist">
-  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'balance'" (click)="choisir('balance')">Balance</button>
-  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'livre'" (click)="choisir('livre')">Grand livre</button>
+<div class="onglets-inclines" role="tablist">
+  <button type="button" role="tab" [class.actif]="onglet() === 'balance'" [style.z-index]="onglet() === 'balance' ? 3 : 2" [attr.aria-selected]="onglet() === 'balance'" (click)="choisir('balance')">
+    <span class="icone" aria-hidden="true">⚖️</span><span>Balance</span>
+  </button>
+  <button type="button" role="tab" [class.actif]="onglet() === 'livre'" [style.z-index]="onglet() === 'livre' ? 3 : 1" [attr.aria-selected]="onglet() === 'livre'" (click)="choisir('livre')">
+    <span class="icone" aria-hidden="true">📒</span><span>Grand livre</span>
+  </button>
 </div>
 
 <div class="carte">

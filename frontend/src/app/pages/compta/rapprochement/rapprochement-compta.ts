@@ -8,9 +8,11 @@ import { FiltrePeriode } from '../../../shared/filtre-periode';
 import { datesDePeriode } from '../../../shared/periodes';
 
 /** Rapprochement bancaire : pointer les mouvements presents sur le releve et comparer les soldes. */
+import { IconeTrait } from '../../../shared/icone-trait';
+
 @Component({
   selector: 'app-rapprochement-compta',
-  imports: [FormsModule, DecimalPipe, DatePipe, ChampMontant, FiltrePeriode],
+  imports: [IconeTrait, FormsModule, DecimalPipe, DatePipe, ChampMontant, FiltrePeriode],
   templateUrl: './rapprochement-compta.html',
   styleUrl: '../_compta.scss'
 })

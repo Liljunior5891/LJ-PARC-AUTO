@@ -63,8 +63,10 @@
 
     <fieldset class="bloc carte" [disabled]="!estAdmin">
       <h2>Absences et retards</h2>
-      <label class="case"><input type="checkbox" name="pres" [(ngModel)]="r.retenuePresence" />
-        Proposer en retenue les absences non justifiees et les retards de la Presence</label>
+<label class="ligne-option">
+  <span><strong>Retenues proposées depuis la Présence</strong><small>Les absences non justifiées et les retards du mois sont proposés en retenue sur le bulletin.</small></span>
+  <input class="bascule" type="checkbox" name="pres" [(ngModel)]="r.retenuePresence" />
+</label>
       <div class="grille-formulaire">
         <div class="champ"><label for="g-jours">Jours de travail par mois</label>
           <input id="g-jours" name="jours" type="number" min="1" max="31" [(ngModel)]="r.joursParMois" />

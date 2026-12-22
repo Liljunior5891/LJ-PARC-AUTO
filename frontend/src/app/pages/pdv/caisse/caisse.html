@@ -689,10 +689,10 @@
 
           @if (!compteSuffit()) {
           <div class="tuiles-modes" role="radiogroup" aria-label="Moyen de paiement">
-            @for (m of modes; track m.valeur) {
+            @for (m of modes(); track m.valeur) {
               <button type="button" class="tuile-mode" role="radio" [attr.data-mode]="m.valeur" [class.actif]="mode() === m.valeur"
                       [attr.aria-checked]="mode() === m.valeur" (click)="choisirMode(m.valeur)"
-                      [disabled]="!horsLigne.enLigne() && m.valeur !== 'ESPECES'"
+                      [disabled]="(!horsLigne.enLigne() && m.valeur !== 'ESPECES') || (m.valeur === 'CHAMBRE' && (credit() || parCompte() || !!devisCharge()))"
                       [title]="!horsLigne.enLigne() && m.valeur !== 'ESPECES' ? 'Hors ligne : especes uniquement' : ''">
                 <span class="pictogramme-mode" aria-hidden="true">
                   @switch (m.valeur) {
@@ -705,6 +705,7 @@
                     @case ('CARTE') {
                       <svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2" /><path d="M2.5 9.5h19" /><path d="M6 14.5h4" /></svg>
                     }
+                    @case ('CHAMBRE') { <svg viewBox="0 0 24 24"><path d="M3 18.5V7M3 14h18v4.5M21 14v-2.5a3 3 0 0 0-3-3h-6.5V14" /><circle cx="7" cy="10.8" r="1.8" /></svg> }
                     @default {
                       <svg viewBox="0 0 24 24"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L8.4 21.5 6 19.9z" /><path d="M9 7.5h6M9 11h6M9 14.5h4" /></svg>
                     }
@@ -744,6 +745,8 @@
                 }
               </div>
             </div>
+          } @else if (mode() === 'CHAMBRE') {
+            <app-choix-sejour />
           } @else {
             <div class="bloc-apparition">
               <div class="champ">

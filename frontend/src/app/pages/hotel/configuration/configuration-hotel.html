@@ -1,0 +1,224 @@
+<div class="entete-page">
+  <div>
+    <h1>{{ entetes[onglet()].titre }}</h1>
+    <p class="sous-titre">{{ entetes[onglet()].aide }}</p>
+  </div>
+</div>
+
+@if (onglet() !== 'reglages' || !edition()) {
+  @if (erreur() && !edition()) { <div class="message erreur">{{ erreur() }}</div> }
+  @if (succes()) { <div class="message succes">{{ succes() }}</div> }
+}
+
+@switch (onglet()) {
+  @case ('types') {
+    <div class="carte">
+      <div class="tete-section"><p class="aide">Le prix du week-end s'applique aux nuits du vendredi et du samedi ; une saison le remplace sur ses dates.</p>
+        <button class="bouton" type="button" (click)="nouveau('type')">Nouveau type</button></div>
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead><tr><th>Type</th><th class="n">Capacité</th><th class="n">Prix / nuit</th><th class="n">Week-end</th><th class="n">Chambres</th><th>État</th></tr></thead>
+          <tbody>
+            @for (t of types(); track t.id) {
+              <tr class="cliquable" (click)="modifier('type', t)">
+                <td><strong>{{ t.nom }}</strong>@if (t.description) { <span class="sous-ligne">{{ t.description }}</span> }</td>
+                <td class="n">{{ t.capacite }} pers.</td><td class="n">{{ t.prixNuit | number: '1.0-0' }}</td>
+                <td class="n">{{ t.prixWeekend == null ? '—' : (t.prixWeekend | number: '1.0-0') }}</td>
+                <td class="n">{{ t.chambres }}</td><td>{{ t.actif ? 'Proposé' : 'Retiré' }}</td>
+              </tr>
+            } @empty { <tr><td colspan="6"><p class="message vide">Commencez par créer un type : Standard, Double, Suite...</p></td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+  @case ('chambres') {
+    <div class="carte">
+      <div class="tete-section"><p class="aide">{{ chambres().length }} chambre(s). Une chambre retirée n'est plus proposée mais garde son historique.</p>
+        <button class="bouton" type="button" (click)="nouveau('chambre')" [disabled]="!typesActifs().length">Nouvelle chambre</button></div>
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead><tr><th>N°</th><th>Type</th><th>Étage</th><th>État</th><th>Note</th><th></th></tr></thead>
+          <tbody>
+            @for (c of chambres(); track c.id) {
+              <tr class="cliquable" [class.annule]="!c.actif" (click)="modifier('chambre', c)">
+                <td><strong>{{ c.numero }}</strong></td><td>{{ c.typeNom }}</td><td>{{ c.etage ?? '—' }}</td>
+                <td><span class="statut" [attr.data-etat]="c.etat">{{ libelleEtat(c.etat) }}</span></td><td>{{ c.note ?? '' }}</td>
+                <td>{{ c.actif ? '' : 'Retirée' }}</td>
+              </tr>
+            } @empty { <tr><td colspan="6"><p class="message vide">Aucune chambre.</p></td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+  @case ('saisons') {
+    <div class="carte">
+      <div class="tete-section"><p class="aide">Haute saison, fêtes, événements : un prix par nuit sur une période, pour un type ou pour tous.</p>
+        <button class="bouton" type="button" (click)="nouveau('saison')">Nouvelle saison</button></div>
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead><tr><th>Saison</th><th>Du</th><th>Au</th><th>Type</th><th class="n">Prix / nuit</th></tr></thead>
+          <tbody>
+            @for (s of saisons(); track s.id) {
+              <tr class="cliquable" (click)="modifier('saison', s)">
+                <td><strong>{{ s.nom }}</strong></td><td>{{ s.debut | date: 'dd/MM/yyyy' }}</td><td>{{ s.fin | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ s.typeNom ?? 'Tous les types' }}</td><td class="n">{{ s.prixNuit | number: '1.0-0' }}</td>
+              </tr>
+            } @empty { <tr><td colspan="5"><p class="message vide">Aucune saison : le prix du type s'applique toute l'année.</p></td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+  @case ('prestations') {
+    <div class="carte">
+      <div class="tete-section"><p class="aide">Ce que la réception ajoute à la note : petit-déjeuner, blanchisserie, transfert aéroport...</p>
+        <button class="bouton" type="button" (click)="nouveau('prestation')">Nouvelle prestation</button></div>
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead><tr><th>Prestation</th><th class="n">Prix</th><th>État</th></tr></thead>
+          <tbody>
+            @for (p of prestations(); track p.id) {
+              <tr class="cliquable" [class.annule]="!p.actif" (click)="modifier('prestation', p)">
+                <td><strong>{{ p.nom }}</strong></td><td class="n">{{ p.prix | number: '1.0-0' }}</td><td>{{ p.actif ? 'Proposée' : 'Retirée' }}</td>
+              </tr>
+            } @empty { <tr><td colspan="3"><p class="message vide">Aucune prestation.</p></td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+  @case ('reglages') {
+    @if (r; as r) {
+      <form class="blocs-reglages" (ngSubmit)="enregistrerReglages()">
+        <section class="bloc-reglage actif">
+          <div class="entete-bloc">
+            <span class="pictogramme" aria-hidden="true">🍽️</span>
+            <span>
+              <span class="titre-bloc">Restaurant, bar et autres services</span>
+              <span class="texte-bloc">Comment se paient les consommations et les véhicules loués par un client de l'hôtel.</span>
+            </span>
+          </div>
+          <div class="corps-bloc">
+            <fieldset class="choix-versement">
+              <legend>Méthode</legend>
+              <label [class.choisi]="r.modeExtras === 'NOTE_CHAMBRE'">
+                <input type="radio" name="mode" value="NOTE_CHAMBRE" [(ngModel)]="r.modeExtras" />
+                <span><strong>Sur la note de la chambre</strong><small>La caisse du restaurant propose « Chambre » ; le client paie tout au départ, véhicules loués compris.</small></span>
+              </label>
+              <label [class.choisi]="r.modeExtras === 'SEPARE'">
+                <input type="radio" name="mode" value="SEPARE" [(ngModel)]="r.modeExtras" />
+                <span><strong>Paiement séparé</strong><small>Chaque service encaisse lui-même ; la note ne porte que les nuits et les prestations de l'hôtel.</small></span>
+              </label>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="bloc-reglage actif">
+          <div class="entete-bloc">
+            <span class="pictogramme" aria-hidden="true">🛏️</span>
+            <span>
+              <span class="titre-bloc">Séjour</span>
+              <span class="texte-bloc">Heures d'arrivée et de départ, taxe de séjour et confirmation aux clients.</span>
+            </span>
+          </div>
+          <div class="corps-bloc">
+            <div class="champs-bloc">
+              <div class="champ"><label for="g-arr">Heure d'arrivée</label><input id="g-arr" name="arr" type="time" required [(ngModel)]="r.heureArrivee" /></div>
+              <div class="champ"><label for="g-dep">Heure de départ</label><input id="g-dep" name="dep" type="time" required [(ngModel)]="r.heureDepart" /></div>
+              <div class="champ"><label for="g-taxe">Taxe de séjour</label><input id="g-taxe" name="taxe" appMontant min="0" required [(ngModel)]="r.taxeSejour" />
+                <small>Par nuit et par adulte ; 0 si aucune.</small></div>
+            </div>
+            <label class="ligne-option">
+              <span><strong>Confirmation par WhatsApp</strong><small>Le client reçoit sa réservation, puis la confirmation de son acompte.</small></span>
+              <input class="bascule" type="checkbox" name="notif" [(ngModel)]="r.notifierClients" />
+            </label>
+          </div>
+        </section>
+
+        <section class="bloc-reglage" [class.actif]="r.reservationEnLigne">
+          <label class="entete-bloc">
+            <span class="pictogramme" aria-hidden="true">🌐</span>
+            <span>
+              <span class="titre-bloc">Réservation en ligne</span>
+              <span class="texte-bloc">Une page publique où vos clients réservent seuls, avec acompte par mobile money ou paiement à l'arrivée.</span>
+            </span>
+            <input class="bascule" type="checkbox" name="enligne" [(ngModel)]="r.reservationEnLigne" aria-label="Ouvrir la réservation en ligne" />
+          </label>
+          @if (r.reservationEnLigne) {
+            <div class="corps-bloc">
+              <div class="champs-bloc">
+                <div class="champ"><label for="g-ac">Acompte demandé (%)</label><input id="g-ac" name="ac" type="number" min="0" max="100" required [(ngModel)]="r.acomptePourcent" />
+                  <small>Payé par Flooz ou T-Money{{ reglages()?.paiementEnLigne ? '' : ' (paiement en ligne non configuré sur la plateforme)' }}.</small></div>
+                <div class="champ"><label for="g-tel">Téléphone de la réception</label><input id="g-tel" name="tel" type="tel" maxlength="30" [(ngModel)]="r.telephonePublic" />
+                  <small>Affiché sur la page, et prévenu à chaque réservation.</small></div>
+                <div class="champ champ-pleine"><label for="g-desc">Présentation de l'hôtel</label>
+                  <textarea id="g-desc" name="desc" rows="3" maxlength="1000" [(ngModel)]="r.descriptionPublique"></textarea></div>
+              </div>
+              <label class="ligne-option">
+                <span><strong>Paiement à l'arrivée</strong><small>Le client peut réserver sans acompte et payer à la réception.</small></span>
+                <input class="bascule" type="checkbox" name="arrivee" [(ngModel)]="r.paiementArrivee" />
+              </label>
+              @if (lienPublic(); as l) {
+                <div class="lien-public"><span>Lien à partager :</span><a [href]="l" target="_blank" rel="noopener">{{ l }}</a>
+                  <button class="bouton petit secondaire" type="button" (click)="copierLien()">Copier</button></div>
+              } @else {
+                <p class="note-bloc">Le lien sera créé à l'enregistrement.</p>
+              }
+            </div>
+          }
+        </section>
+
+        @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+        <div class="actions-formulaire"><button class="bouton" type="submit" [disabled]="enCours()">Enregistrer les réglages</button></div>
+      </form>
+    }
+  }
+}
+
+@if (edition(); as e) {
+  <app-modale [titre]="titreEdition(e)" largeur="620px" [erreur]="erreur()" (ferme)="edition.set(null)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        @switch (e.genre) {
+          @case ('type') {
+            <div class="champ"><label for="e-nom">Nom <span class="requis">*</span></label><input id="e-nom" name="nom" required maxlength="80" [(ngModel)]="e.v.nom" /></div>
+            <div class="champ"><label for="e-cap">Capacité (adultes)</label><input id="e-cap" name="cap" type="number" min="1" max="20" required [(ngModel)]="e.v.capacite" /></div>
+            <div class="champ"><label for="e-prix">Prix par nuit <span class="requis">*</span></label><input id="e-prix" name="prix" appMontant min="0" required [(ngModel)]="e.v.prixNuit" /></div>
+            <div class="champ"><label for="e-we">Prix du week-end</label><input id="e-we" name="we" appMontant min="0" placeholder="Même prix" [(ngModel)]="e.v.prixWeekend" /></div>
+            <div class="champ champ-pleine"><label for="e-desc">Description</label><input id="e-desc" name="desc" maxlength="500" placeholder="Lit double, climatisation, vue sur la mer..." [(ngModel)]="e.v.description" /></div>
+            <label class="ligne-option"><span><strong>Proposé à la réservation</strong><small>Désactivé, le type reste sur les séjours passés.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="e.v.actif" /></label>
+          }
+          @case ('chambre') {
+            <div class="champ"><label for="e-num">Numéro <span class="requis">*</span></label><input id="e-num" name="num" required maxlength="20" [(ngModel)]="e.v.numero" /></div>
+            <div class="champ"><label for="e-type">Type <span class="requis">*</span></label>
+              <select id="e-type" name="type" required [(ngModel)]="e.v.typeId">@for (t of types(); track t.id) { <option [ngValue]="t.id">{{ t.nom }}</option> }</select></div>
+            <div class="champ"><label for="e-et">Étage</label><input id="e-et" name="et" maxlength="20" [(ngModel)]="e.v.etage" /></div>
+            <div class="champ"><label for="e-note">Note</label><input id="e-note" name="note" maxlength="255" [(ngModel)]="e.v.note" /></div>
+            <label class="ligne-option"><span><strong>En service</strong><small>Une chambre hors service ne peut pas être louée.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="e.v.actif" /></label>
+          }
+          @case ('saison') {
+            <div class="champ"><label for="e-snom">Nom <span class="requis">*</span></label><input id="e-snom" name="nom" required maxlength="80" placeholder="Fêtes de fin d'année" [(ngModel)]="e.v.nom" /></div>
+            <div class="champ"><label for="e-stype">Type</label>
+              <select id="e-stype" name="type" [(ngModel)]="e.v.typeId"><option [ngValue]="null">Tous les types</option>
+                @for (t of types(); track t.id) { <option [ngValue]="t.id">{{ t.nom }}</option> }</select></div>
+            <div class="champ"><label for="e-du">Du <span class="requis">*</span></label><input id="e-du" name="du" type="date" required [(ngModel)]="e.v.debut" /></div>
+            <div class="champ"><label for="e-au">Au (inclus) <span class="requis">*</span></label><input id="e-au" name="au" type="date" required [min]="e.v.debut ?? ''" [(ngModel)]="e.v.fin" /></div>
+            <div class="champ"><label for="e-sprix">Prix par nuit <span class="requis">*</span></label><input id="e-sprix" name="prix" appMontant min="0" required [(ngModel)]="e.v.prixNuit" /></div>
+          }
+          @case ('prestation') {
+            <div class="champ"><label for="e-pnom">Nom <span class="requis">*</span></label><input id="e-pnom" name="nom" required maxlength="100" [(ngModel)]="e.v.nom" /></div>
+            <div class="champ"><label for="e-pprix">Prix <span class="requis">*</span></label><input id="e-pprix" name="prix" appMontant min="0" required [(ngModel)]="e.v.prix" /></div>
+            <label class="ligne-option"><span><strong>Proposée</strong><small>Ajoutable à la note des clients.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="e.v.actif" /></label>
+          }
+        }
+      </div>
+      <div class="actions-formulaire">
+        @if (e.id && (e.genre === 'type' || e.genre === 'saison')) { <button class="bouton danger" type="button" (click)="supprimer()">Supprimer</button> }
+        <button class="bouton secondaire annuler" type="button" (click)="edition.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="enCours()">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

@@ -1,0 +1,143 @@
+<div class="page-eleve">
+  <div class="marque"><img src="nova-detoure.png" alt="" /><strong>Nova</strong><span>Espace parent</span></div>
+
+  @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+  @if (!profil()) {
+    <form class="carte-eleve" (ngSubmit)="connecter()">
+      <h1>Connexion</h1>
+      <p class="doux">L'école vous a envoyé vos identifiants par WhatsApp.</p>
+      <div class="champ-eleve">
+        <label for="p-code">Code de l'établissement</label>
+        <input id="p-code" name="code" class="code" required maxlength="8" autocomplete="off" [(ngModel)]="code" (blur)="verifierCode()" />
+        @if (nomEtablissement()) { <span class="doux">✔ {{ nomEtablissement() }}</span> }
+      </div>
+      <div class="champ-eleve">
+        <label for="p-tel">Téléphone</label>
+        <input id="p-tel" name="telephone" type="tel" required maxlength="30" autocomplete="username" [(ngModel)]="telephone" />
+      </div>
+      <div class="champ-eleve">
+        <label for="p-mdp">Mot de passe</label>
+        <input id="p-mdp" name="motDePasse" type="password" required maxlength="72" autocomplete="current-password" [(ngModel)]="motDePasse" />
+      </div>
+      <button class="bouton large" type="submit" [disabled]="enCours() || !code.trim() || !telephone.trim() || !motDePasse">
+        {{ enCours() ? 'Connexion...' : 'Se connecter' }}
+      </button>
+    </form>
+  } @else if (profil()!.motDePasseAChanger) {
+    <form class="carte-eleve" (ngSubmit)="changerMotDePasse()">
+      <h1>Choisissez votre mot de passe</h1>
+      <p class="doux">Remplacez le mot de passe reçu par un mot de passe à vous (6 caractères au moins).</p>
+      <div class="champ-eleve"><label for="p-act">Mot de passe reçu</label>
+        <input id="p-act" name="actuel" type="password" required autocomplete="current-password" [(ngModel)]="actuel" /></div>
+      <div class="champ-eleve"><label for="p-nv">Nouveau mot de passe</label>
+        <input id="p-nv" name="nouveau" type="password" required minlength="6" maxlength="72" autocomplete="new-password" [(ngModel)]="nouveau" /></div>
+      <button class="bouton large" type="submit" [disabled]="!actuel || nouveau.length < 6">Enregistrer</button>
+    </form>
+  } @else {
+    <div class="entete-espace">
+      <div><strong>{{ profil()!.nom ?? profil()!.telephone }}</strong></div>
+      <button class="bouton secondaire petit" type="button" (click)="deconnecter()">Se déconnecter</button>
+    </div>
+
+    @if (profil()!.enfants.length > 1) {
+      <div class="enfants">
+        @for (e of profil()!.enfants; track e.id) {
+          <button class="bouton" type="button" [class.secondaire]="enfantId() !== e.id" (click)="choisir(e.id)">{{ e.nom }}</button>
+        }
+      </div>
+    } @else if (!profil()!.enfants.length) {
+      <p class="message vide">Aucun enfant n'est relié à ce numéro.</p>
+    }
+
+    @if (suivi(); as s) {
+      <h1>{{ s.enfant.nom }}</h1>
+      <p class="doux">{{ s.enfant.classe }} · {{ s.enfant.etablissement }} · matricule {{ s.enfant.matricule }}</p>
+
+      <div class="onglets" role="tablist">
+        <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'bulletins'" (click)="onglet.set('bulletins')">Bulletins</button>
+        <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'absences'" (click)="onglet.set('absences')">Absences ({{ s.absences.length }})</button>
+        <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'scolarite'" (click)="onglet.set('scolarite')">Scolarité</button>
+        <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'edt'" (click)="onglet.set('edt')">Emploi du temps</button>
+      </div>
+
+      @switch (onglet()) {
+        @case ('bulletins') {
+          @if (bulletin(); as b) {
+            <div class="chiffres">
+              <div><span>Moyenne</span><strong>{{ b.moyenne == null ? '—' : (b.moyenne | number: '1.2-2') }}/20</strong></div>
+              <div><span>Rang</span><strong>{{ b.rang ? b.rang + ' / ' + b.effectif : '—' }}</strong></div>
+              <div><span>Mention</span><strong>{{ b.mention ?? '—' }}</strong></div>
+              <div><span>Absences</span><strong>{{ b.heuresAbsence }} h</strong></div>
+            </div>
+            <table>
+              <thead><tr><th>Matière</th><th class="c">Coef.</th><th class="c">Moyenne</th><th class="c">Rang</th></tr></thead>
+              <tbody>@for (l of b.lignes; track l.matiereId) {
+                <tr><td>{{ l.matiere }}</td><td class="c">{{ l.coefficient }}</td><td class="c" [class.retard]="l.moyenne != null && l.moyenne < 10">{{ l.moyenne == null ? '—' : (l.moyenne | number: '1.2-2') }}</td><td class="c">{{ l.rang ?? '' }}</td></tr>
+              }</tbody>
+            </table>
+            @if (b.appreciationConseil) { <p><strong>Appréciation :</strong> {{ b.appreciationConseil }}</p> }
+            <p>
+              <button class="bouton secondaire" type="button" (click)="bulletin.set(null)">Retour</button>
+              <button class="bouton" type="button" (click)="imprimer()">Imprimer le bulletin</button>
+            </p>
+          } @else {
+            <div class="liste-bulletins">
+              @for (p of s.bulletins; track p.periodeId) {
+                <button class="bouton secondaire large" type="button" (click)="ouvrirBulletin(p.periodeId)">Bulletin du {{ p.libelle }}</button>
+              } @empty {
+                <p class="message vide">Aucun bulletin publié pour l'instant.</p>
+              }
+            </div>
+          }
+        }
+        @case ('absences') {
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Justification</th></tr></thead>
+            <tbody>@for (a of s.absences; track a.id) {
+              <tr><td>{{ a.date | date: 'dd/MM/yyyy' }}{{ a.heureDebut ? ' ' + a.heureDebut.slice(0, 5) : '' }}</td>
+                <td>{{ a.type === 'ABSENCE' ? 'Absence' : 'Retard (' + a.minutes + ' min)' }}</td><td>{{ a.justifiee ? 'Justifiée' : 'Non justifiée' }}</td></tr>
+            } @empty { <tr><td colspan="3">Aucune absence.</td></tr> }</tbody>
+          </table>
+        }
+        @case ('scolarite') {
+          @if (s.scolarite; as i) {
+            <div class="chiffres">
+              <div><span>À payer sur l'année</span><strong>{{ i.situation.du | number: '1.0-0' }} F</strong></div>
+              <div><span>Déjà payé</span><strong>{{ i.situation.paye | number: '1.0-0' }} F</strong></div>
+              <div><span>Reste</span><strong [class.retard]="i.situation.enRetard > 0">{{ i.situation.reste | number: '1.0-0' }} F</strong></div>
+            </div>
+            <table>
+              <thead><tr><th>Échéance</th><th class="n">Montant</th><th class="n">Reste</th></tr></thead>
+              <tbody>@for (e of i.situation.echeances; track $index) {
+                <tr><td>{{ e.libelle }}{{ e.echeance ? ' — ' + (e.echeance | date: 'dd/MM/yyyy') : '' }}</td><td class="n">{{ e.montant | number: '1.0-0' }}</td>
+                  <td class="n" [class.retard]="e.enRetard">{{ e.reste | number: '1.0-0' }}</td></tr>
+              }</tbody>
+            </table>
+            <h3>Paiements</h3>
+            <table>
+              <thead><tr><th>Reçu</th><th>Date</th><th class="n">Montant</th></tr></thead>
+              <tbody>@for (p of paiements(); track p.id) {
+                @if (p.statut === 'VALIDE') { <tr><td>{{ p.numero }}</td><td>{{ p.datePaiement | date: 'dd/MM/yyyy' }}</td><td class="n">{{ p.montant | number: '1.0-0' }} F</td></tr> }
+              } @empty { <tr><td colspan="3">Aucun paiement.</td></tr> }</tbody>
+            </table>
+          } @else {
+            <p class="message vide">Pas d'inscription en cours.</p>
+          }
+        }
+        @case ('edt') {
+          @for (j of [1, 2, 3, 4, 5, 6]; track j) {
+            @if (coursDu(j).length) {
+              <div class="jour"><h3>{{ jours[j] }}</h3>
+                <table><tbody>@for (c of coursDu(j); track c.id) {
+                  <tr><td>{{ c.heureDebut.slice(0, 5) }} – {{ c.heureFin.slice(0, 5) }}</td><td><strong>{{ c.matiere }}</strong></td><td>{{ c.prof ?? '' }}</td><td>{{ c.salle ?? '' }}</td></tr>
+                }</tbody></table>
+              </div>
+            }
+          }
+          @if (!s.emploiDuTemps.length) { <p class="message vide">L'emploi du temps n'est pas encore saisi.</p> }
+        }
+      }
+    }
+  }
+</div>

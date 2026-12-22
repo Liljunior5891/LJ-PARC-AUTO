@@ -1725,3 +1725,83 @@ body:has(.barre-haute) app-decor-fete .guirlande {
     --bonnet-gauche: -3px;
   }
 }
+
+/* Interrupteur et ligne d'option, communs a tous les reglages (venus des reglages du point de vente). */
+/* Une sous-option : texte a gauche, interrupteur a droite, separee par un filet. */
+.ligne-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #eef0f3;
+  cursor: pointer;
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  strong {
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--couleur-texte-doux);
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+}
+
+/* Interrupteur : case a cocher dessinee en glissiere. */
+.bascule {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  background: #cfd6df;
+  cursor: pointer;
+  appearance: none;
+  transition: background 0.18s ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+  }
+
+  &:checked {
+    background: #1f9d6b;
+
+    &::after {
+      transform: translateX(20px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--couleur-primaire);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* Dans une grille de formulaire, l'option occupe toute la ligne. */
+.grille-formulaire > .ligne-option,
+.grille-formulaire > .champ > .ligne-option {
+  grid-column: 1 / -1;
+}

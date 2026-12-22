@@ -16,6 +16,13 @@ public @interface ModuleRequis {
     ModuleApplicatif value();
 
     /**
+     * Autres modules qui ouvrent aussi ce controleur (la structure des etablissements,
+     * partagee entre Nova Examen et le module Ecole) : il suffit que l'un d'eux soit
+     * actif et que le profil y ait sa place.
+     */
+    ModuleApplicatif[] ouAussi() default {};
+
+    /**
      * Variante exigee en plus du module (par exemple les tables d'un restaurant) ;
      * vide, toutes les variantes du module sont acceptees.
      */

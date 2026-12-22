@@ -180,6 +180,11 @@ public class RetourClientService {
         if (v.getStatut() != Vente.Statut.VALIDEE) {
             throw new BusinessException("La vente " + v.getNumero() + " est annulee");
         }
+        if (v.getSejourId() != null) {
+            // Vente sur une chambre : le retour baisserait la note ET creerait un avoir.
+            throw new BusinessException("La vente " + v.getNumero() + " est sur la note d'une chambre : annulez-la et refaites-la"
+                    + " plutot qu'un retour");
+        }
         Instant limite = limite(v, reglage);
         if (limite != null && Instant.now().isAfter(limite)) {
             throw new BusinessException("La vente " + v.getNumero() + " date de plus de " + reglage.getDelaiEchangeJours()
@@ -273,6 +278,11 @@ public class RetourClientService {
         Vente v = ventes.detail(r.getVente().getId()).orElseThrow();
         if (v.getStatut() != Vente.Statut.VALIDEE) {
             throw new BusinessException("La vente " + v.getNumero() + " a ete annulee entre-temps : refusez ce retour");
+        }
+        if (v.getSejourId() != null) {
+            // Vente sur une chambre : le retour baisserait la note ET creerait un avoir.
+            throw new BusinessException("La vente " + v.getNumero() + " est sur la note d'une chambre : annulez-la et refaites-la"
+                    + " plutot qu'un retour");
         }
         BigDecimal brut = BigDecimal.ZERO;
         for (LigneRetourClient l : r.getLignes()) {

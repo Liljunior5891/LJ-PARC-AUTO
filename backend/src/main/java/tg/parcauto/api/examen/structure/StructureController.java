@@ -33,7 +33,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/examen")
 @RequiredArgsConstructor
-@ModuleRequis(ModuleApplicatif.EXAMEN)
+@ModuleRequis(value = ModuleApplicatif.EXAMEN, ouAussi = ModuleApplicatif.ECOLE)
 @Tag(name = "Examen - structure")
 public class StructureController {
 

@@ -1,0 +1,104 @@
+<div class="entete-page">
+  <div>
+    <h1>Ménage et maintenance</h1>
+    <p class="sous-titre">Après chaque départ la chambre passe « à faire » ; marquez-la propre une fois prête pour le client suivant.</p>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="filtres-etats" role="group" aria-label="Filtrer par état">
+  <button type="button" class="pastille-etat" [class.actif]="!filtre()" (click)="filtre.set('')">Toutes <strong>{{ chambres().length }}</strong></button>
+  @for (e of etats; track e.code) {
+    <button type="button" class="pastille-etat" [attr.data-etat]="e.code" [class.actif]="filtre() === e.code" (click)="filtre.set(e.code)">
+      {{ e.libelle }} <strong>{{ compte()[e.code] ?? 0 }}</strong>
+    </button>
+  }
+</div>
+
+<div class="grille-chambres">
+  @for (c of visibles(); track c.id) {
+    <article class="tuile-chambre" [attr.data-etat]="c.etat">
+      <header>
+        <strong class="numero">{{ c.numero }}</strong>
+        <span class="statut" [attr.data-etat]="c.etat">{{ libelleEtat(c.etat) }}</span>
+      </header>
+      <p class="sous-ligne">{{ c.typeNom }}{{ c.etage ? ' · étage ' + c.etage : '' }}</p>
+      @if (c.occupant) {
+        <p class="occupation">Occupée : {{ c.occupant }}<span class="sous-ligne">départ {{ c.departPrevu | date: 'dd/MM' }}</span></p>
+      } @else if (c.prochaineArrivee) {
+        <p class="occupation" [class.urgent]="c.prochaineArrivee === aujourdhui && c.etat !== 'PROPRE'">
+          Arrivée {{ c.prochaineArrivee === aujourdhui ? "aujourd'hui" : (c.prochaineArrivee | date: 'dd/MM') }}<span class="sous-ligne">{{ c.prochainClient }}</span>
+        </p>
+      } @else {
+        <p class="occupation libre">Libre</p>
+      }
+      @if (c.note) { <p class="aide">{{ c.note }}</p> }
+      <div class="actions-tuile">
+        @switch (c.etat) {
+          @case ('SALE') { <button class="bouton petit" type="button" (click)="changer(c, 'EN_NETTOYAGE')">Commencer</button> }
+          @case ('EN_NETTOYAGE') { <button class="bouton petit" type="button" (click)="changer(c, 'PROPRE')">Propre</button> }
+          @case ('HORS_SERVICE') { <button class="bouton petit secondaire" type="button" (click)="changer(c, 'SALE')">Remettre en service</button> }
+        }
+        <button class="bouton petit secondaire" type="button" (click)="ouvrirTache(c.id)">Signaler{{ c.tachesOuvertes ? ' (' + c.tachesOuvertes + ')' : '' }}</button>
+      </div>
+    </article>
+  } @empty {
+    <p class="message vide">Aucune chambre{{ filtre() ? ' dans cet état' : '' }}.</p>
+  }
+</div>
+
+<section class="carte">
+  <div class="tete-section">
+    <h2>Tâches {{ faites() ? 'terminées' : 'ouvertes' }}</h2>
+    <label class="case"><input type="checkbox" [ngModel]="faites()" (ngModelChange)="faites.set($event); charger()" /> Voir les tâches terminées</label>
+  </div>
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Ch.</th><th>Type</th><th>Description</th><th>Statut</th><th>Confiée à</th><th>Créée</th><th></th></tr></thead>
+      <tbody>
+        @for (t of taches(); track t.id) {
+          <tr>
+            <td><strong>{{ t.chambre }}</strong></td>
+            <td>{{ t.type === 'MENAGE' ? 'Ménage' : 'Maintenance' }}</td>
+            <td>{{ t.description ?? '—' }}</td>
+            <td>{{ t.statut === 'A_FAIRE' ? 'À faire' : t.statut === 'EN_COURS' ? 'En cours' : 'Faite' }}
+              @if (t.faiteLe) { <span class="sous-ligne">{{ t.faiteLe | date: 'dd/MM HH:mm' }} · {{ t.faitePar }}</span> }</td>
+            <td>{{ t.assignee ?? '—' }}</td>
+            <td>{{ t.creeLe | date: 'dd/MM HH:mm' }}<span class="sous-ligne">{{ t.creePar }}</span></td>
+            <td class="actions-ligne">
+              @if (t.statut === 'A_FAIRE') { <button class="bouton petit secondaire" type="button" (click)="avancer(t, 'EN_COURS')">Commencer</button> }
+              @if (t.statut !== 'FAITE') { <button class="bouton petit" type="button" (click)="avancer(t, 'FAITE')">Terminée</button> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucune tâche {{ faites() ? 'terminée' : 'ouverte' }}.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (nouvelle()) {
+  <app-modale [titre]="'Chambre ' + numero(nouvelle())" sousTitre="Signaler un ménage ou une panne" largeur="560px" [erreur]="erreur()" (ferme)="nouvelle.set(null)">
+    <form (ngSubmit)="creerTache()">
+      <div class="onglets-choix">
+        <label class="case"><input type="radio" name="type" value="MENAGE" [(ngModel)]="tache.type" /> Ménage</label>
+        <label class="case"><input type="radio" name="type" value="MAINTENANCE" [(ngModel)]="tache.type" /> Maintenance / panne</label>
+      </div>
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="t-desc">Description</label>
+          <input id="t-desc" name="desc" maxlength="500" [placeholder]="tache.type === 'MENAGE' ? 'Changer les draps, recouche...' : 'Climatiseur en panne, fuite...'" [(ngModel)]="tache.description" /></div>
+        <div class="champ"><label for="t-ass">Confiée à</label>
+          <input id="t-ass" name="ass" maxlength="150" [(ngModel)]="tache.assignee" /></div>
+      </div>
+      @if (tache.type === 'MAINTENANCE') {
+        <label class="case"><input type="checkbox" name="hs" [(ngModel)]="tache.horsService" /> La chambre ne peut plus être louée (hors service jusqu'à la réparation)</label>
+      }
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="nouvelle.set(null)">Annuler</button>
+        <button class="bouton" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

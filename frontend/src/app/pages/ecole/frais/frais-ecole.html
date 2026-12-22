@@ -1,0 +1,72 @@
+<div class="entete-page">
+  <div>
+    <h1>Frais de scolarité</h1>
+    <p class="sous-titre">Frais de l'année et leurs échéances. Un frais sans classe s'applique à toutes les classes ; les frais d'inscription peuvent ne viser que les nouveaux élèves.</p>
+  </div>
+  @if (admin) {
+    <div class="actions-entete"><button class="bouton" type="button" (click)="ouvrir(null)" [disabled]="!ctx.anneeId()">Ajouter un frais</button></div>
+  }
+</div>
+
+<app-choix-ecole [avecClasse]="false" (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Frais</th><th>Classe</th><th>Échéance</th><th class="n">Montant</th><th>Qui paie</th><th>État</th></tr></thead>
+      <tbody>
+        @for (f of liste(); track f.id) {
+          <tr [class.cliquable]="admin" (click)="admin && ouvrir(f)">
+            <td><strong>{{ f.libelle }}</strong></td><td>{{ f.classe ?? 'Toutes les classes' }}</td>
+            <td>{{ f.echeance ? (f.echeance | date: 'dd/MM/yyyy') : 'À l\'inscription' }}</td>
+            <td class="n">{{ f.montant | number: '1.0-0' }} F</td><td>{{ f.nouveauxSeulement ? 'Nouveaux élèves' : 'Tous' }}</td>
+            <td><span class="statut" [class.actif]="f.actif" [class.parti]="!f.actif">{{ f.actif ? 'Actif' : 'Retiré' }}</span></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6"><p class="message vide">Aucun frais pour cette année.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (parClasse().length && liste().length) {
+  <div class="carte">
+    <h3 class="section-formulaire">Total de l'année par classe</h3>
+    <div class="tableau-conteneur hauteur-fixe">
+      <table class="tableau">
+        <thead><tr><th>Classe</th><th class="n">Élève déjà inscrit l'an passé</th><th class="n">Nouvel élève</th></tr></thead>
+        <tbody>@for (c of parClasse(); track c.classe) { <tr><td>{{ c.classe }}</td><td class="n">{{ c.ancien | number: '1.0-0' }} F</td><td class="n">{{ c.nouveau | number: '1.0-0' }} F</td></tr> }</tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (ouvert()) {
+  <app-modale [titre]="fiche() ? 'Modifier le frais' : 'Nouveau frais'" largeur="560px" [erreur]="erreurFormulaire()" (ferme)="ouvert.set(false)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="fr-lib">Libellé <span class="requis">*</span></label>
+          <input id="fr-lib" name="libelle" required maxlength="120" placeholder="Inscription, 1re tranche..." [(ngModel)]="formulaire.libelle" /></div>
+        <div class="champ"><label for="fr-classe">Classe</label>
+          <select id="fr-classe" name="classe" [(ngModel)]="formulaire.classeId">
+            <option [ngValue]="null">Toutes les classes</option>
+            @for (c of ctx.classes(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}</option> }
+          </select></div>
+        <div class="champ"><label for="fr-montant">Montant <span class="requis">*</span></label>
+          <input id="fr-montant" name="montant" appMontant min="1" required [(ngModel)]="formulaire.montant" /></div>
+        <div class="champ"><label for="fr-ech">Échéance</label>
+          <input id="fr-ech" name="echeance" type="date" [(ngModel)]="formulaire.echeance" /></div>
+        <div class="champ"><label for="fr-ordre">Ordre</label>
+          <input id="fr-ordre" name="ordre" type="number" min="0" [(ngModel)]="formulaire.ordre" /></div>
+        <div class="champ"><label class="case"><input type="checkbox" name="nouveaux" [(ngModel)]="formulaire.nouveauxSeulement" /> Nouveaux élèves seulement</label></div>
+        <div class="champ champ-pleine"><label class="ligne-option"><span><strong>Frais actif</strong><small>Appliqué aux nouvelles inscriptions.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="formulaire.actif" /></label></div>
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="ouvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!formulaire.libelle || !formulaire.montant">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

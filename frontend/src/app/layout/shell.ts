@@ -356,6 +356,61 @@ export class Shell {
       ]
     },
     {
+      // Ecole et universite : scolarite, notes et bulletins, vie scolaire, emploi du temps, parents.
+      id: 'ecole', libelle: 'École', module: 'ECOLE',
+      entrees: [
+        {
+          libelle: 'Scolarité', roles: ['ADMIN', 'SECRETARIAT_ECOLE'],
+          enfants: [
+            { libelle: 'Inscriptions et paiements', route: '/ecole/inscriptions' },
+            { libelle: 'Encaissements', route: '/ecole/encaissements' },
+            { libelle: 'Frais de scolarité', route: '/ecole/frais' }
+          ]
+        },
+        { libelle: 'Notes', route: '/ecole/notes', roles: ['ADMIN', 'PROF'] },
+        { libelle: 'Bulletins', route: '/ecole/bulletins', roles: ['ADMIN', 'PROF'] },
+        {
+          libelle: 'Vie scolaire',
+          enfants: [
+            { libelle: 'Appel et absences', route: '/ecole/appel' },
+            { libelle: 'Discipline', route: '/ecole/discipline' }
+          ]
+        },
+        { libelle: 'Emploi du temps', route: '/ecole/emploi-du-temps' },
+        { libelle: 'Espace parent', route: '/ecole/parents', roles: ['ADMIN', 'SECRETARIAT_ECOLE'] },
+        {
+          libelle: 'Établissement', roles: ['ADMIN', 'SECRETARIAT_ECOLE'],
+          enfants: [
+            { libelle: 'Élèves', route: '/ecole/eleves', roles: ['ADMIN'] },
+            { libelle: 'Professeurs', route: '/ecole/profs', roles: ['ADMIN'] },
+            { libelle: 'Établissements et classes', route: '/ecole/structure', roles: ['ADMIN'] },
+            { libelle: 'Réglages', route: '/ecole/reglages', roles: ['ADMIN'] }
+          ]
+        }
+      ]
+    },
+    {
+      // Hotellerie : reception, planning, menage, configuration.
+      id: 'hotel', libelle: 'Hôtel', module: 'HOTEL',
+      entrees: [
+        { libelle: 'Tableau de bord', route: '/hotel/tableau-de-bord', roles: ['ADMIN', 'RECEPTIONNISTE'] },
+        { libelle: 'Planning', route: '/hotel/planning', roles: ['ADMIN', 'RECEPTIONNISTE'] },
+        { libelle: 'Réservations et séjours', route: '/hotel/reservations', roles: ['ADMIN', 'RECEPTIONNISTE'] },
+        { libelle: 'Encaissements', route: '/hotel/encaissements', roles: ['ADMIN', 'RECEPTIONNISTE'] },
+        { libelle: 'Ménage et maintenance', route: '/hotel/menage' },
+        {
+          libelle: 'Chambres et tarifs', roles: ['ADMIN'],
+          enfants: [
+            { libelle: 'Types et prix', route: '/hotel/chambres-tarifs/types' },
+            { libelle: 'Chambres', route: '/hotel/chambres-tarifs/chambres' },
+            { libelle: 'Saisons', route: '/hotel/chambres-tarifs/saisons' },
+            { libelle: 'Prestations', route: '/hotel/chambres-tarifs/prestations' }
+          ]
+        },
+        { libelle: 'Réglages', route: '/hotel/reglages', roles: ['ADMIN'] }
+      ]
+    },
+    {
       // Nova Examen : examens en ligne surveilles.
       id: 'examen', libelle: 'Examen', module: 'EXAMEN',
       entrees: [
@@ -497,7 +552,8 @@ export class Shell {
       // Les depenses du gerant payees par le fonds de reserve passent aussi par l'ecran des validations.
       validation: this.optionsPdv.validationDepensesActive() || this.optionsPdv.fondsReserveActif(),
       reserve: this.optionsPdv.fondsReserveActif() };
-    const varianteCourante = this.auth.variante('POINT_DE_VENTE') ?? '';
+    // Variantes du point de vente et de l'ecole : leurs codes ne se recoupent pas.
+    const variantes = [this.auth.variante('POINT_DE_VENTE') ?? '', this.auth.variante('ECOLE') ?? 'ECOLE'];
     const privee = this.installationPrivee.privee();
     const autorise = (e: { roles?: Role[]; sansRoles?: Role[]; module?: CodeModule; variante?: string | string[]; sansModules?: CodeModule[];
                            avecModules?: CodeModule[]; avecUnDesModules?: CodeModule[]; avecLieux?: boolean;
@@ -511,7 +567,7 @@ export class Shell {
       (!e.avecModules || e.avecModules.every((m) => this.auth.aModule(m))) &&
       (!e.avecUnDesModules || e.avecUnDesModules.some((m) => this.auth.aModule(m))) &&
       (!e.module || this.auth.peutUtiliser(e.module)) &&
-      (!e.variante || (Array.isArray(e.variante) ? e.variante.includes(varianteCourante) : e.variante === varianteCourante));
+      (!e.variante || variantes.some((v) => (Array.isArray(e.variante) ? e.variante.includes(v) : e.variante === v)));
     const filtrer = (entrees: EntreeMenu[]): EntreeMenu[] =>
       entrees
         .filter(autorise)

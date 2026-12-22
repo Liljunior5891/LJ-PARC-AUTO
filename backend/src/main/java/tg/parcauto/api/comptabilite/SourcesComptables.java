@@ -99,7 +99,13 @@ public class SourcesComptables {
                 new Source<>("FACTURE", Facture.class, "dateEmission", false, SourcesComptables::facture),
                 new Source<>("PAIEMENT_FACTURE", Paiement.class, "datePaiement", false, SourcesComptables::paiementFacture),
                 new Source<>("BULLETIN_PAIE", BulletinPaie.class, "mois", false, SourcesComptables::bulletin),
-                new Source<>("AVANCE_PAIE", AvancePaie.class, "dateAvance", false, SourcesComptables::avancePaie));
+                new Source<>("AVANCE_PAIE", AvancePaie.class, "dateAvance", false, SourcesComptables::avancePaie),
+                new Source<>("PAIEMENT_SCOLARITE", tg.parcauto.api.ecole.PaiementScolarite.class, "datePaiement", false,
+                        SourcesComptables::paiementScolarite),
+                new Source<>("SEJOUR_HOTEL", tg.parcauto.api.hotel.ReservationHotel.class, "depart", false,
+                        SourcesComptables::sejourHotel),
+                new Source<>("PAIEMENT_HOTEL", tg.parcauto.api.hotel.PaiementHotel.class, "datePaiement", false,
+                        SourcesComptables::paiementHotel));
         parClasse = toutes.stream().collect(Collectors.toMap(Source::classe, Function.identity()));
         parType = toutes.stream().collect(Collectors.toMap(Source::type, Function.identity()));
     }
@@ -321,6 +327,60 @@ public class SourcesComptables {
                 paire(PERSONNEL_AVANCES, CAISSE, a.getMontant())));
     }
 
+    // ------------------------------------------------------------- ecole
+
+    /** Scolarite encaissee : produit de prestation de services, sans TVA (enseignement exonere). */
+    static List<Piece> paiementScolarite(tg.parcauto.api.ecole.PaiementScolarite p, Contexte ctx) {
+        if (!"VALIDE".equals(p.getStatut()) || nul(p.getMontant())) {
+            return List.of();
+        }
+        String tresor = switch (p.getMode()) {
+            case "MOBILE_MONEY" -> MOBILE_MONEY;
+            case "VIREMENT", "CHEQUE" -> BANQUE;
+            default -> CAISSE;
+        };
+        return List.of(new Piece("VALIDATION", journalDe(tresor), p.getDatePaiement(), "Scolarite - recu " + p.getNumero(), p.getNumero(),
+                paire(tresor, ctx.compteDe("ECOLE:SCOLARITE", PRESTATIONS), p.getMontant())));
+    }
+
+    // ------------------------------------------------------------- hotel
+
+    /**
+     * Sejour solde (ou client non venu) : nuits, extras et taxe dus par le client. Le
+     * restaurant mis sur la chambre est deja passe par sa vente (4111) ; les paiements soldent le 4111.
+     */
+    static List<Piece> sejourHotel(tg.parcauto.api.hotel.ReservationHotel r, Contexte ctx) {
+        boolean termine = "TERMINEE".equals(r.getStatut());
+        if (!termine && !"NO_SHOW".equals(r.getStatut())) {
+            return List.of();
+        }
+        BigDecimal prestations = z(r.getMontantNuits()).add(z(r.getMontantExtras())).subtract(z(r.getRemise()));
+        BigDecimal taxe = z(r.getMontantTaxe());
+        if (nul(prestations.add(taxe))) {
+            return List.of();
+        }
+        List<Mouvement> m = new ArrayList<>();
+        debit(m, CLIENTS, prestations.add(taxe), "Note du sejour");
+        produitTtc(m, ctx.compteDe("HOTEL:HEBERGEMENT", PRESTATIONS), prestations, ctx, "Hebergement et extras");
+        credit(m, ctx.compteDe("HOTEL:TAXE_SEJOUR", IMPOTS_RETENUS), taxe, "Taxe de sejour");
+        LocalDate date = r.getPartiLe() != null ? jour(r.getPartiLe()) : r.getDepart();
+        return List.of(new Piece("VALIDATION", "VE", date, (termine ? "Sejour " : "No-show ") + r.getNumero() + " - "
+                + r.getClientNom(), termine && r.getFactureNumero() != null ? r.getFactureNumero() : r.getNumero(), m));
+    }
+
+    static List<Piece> paiementHotel(tg.parcauto.api.hotel.PaiementHotel p, Contexte ctx) {
+        if (!"VALIDE".equals(p.getStatut()) || nul(p.getMontant())) {
+            return List.of();
+        }
+        String tresor = switch (p.getMode()) {
+            case "MOBILE_MONEY" -> MOBILE_MONEY;
+            case "VIREMENT", "CHEQUE", "CARTE" -> BANQUE;
+            default -> CAISSE;
+        };
+        return List.of(new Piece("VALIDATION", journalDe(tresor), p.getDatePaiement(), "Hotel - recu " + p.getNumero(),
+                p.getNumero(), paire(tresor, CLIENTS, p.getMontant())));
+    }
+
     // ------------------------------------------------------------- outils
 
     static String tresorerie(ModePaiementPdv mode) {
@@ -332,6 +392,8 @@ public class SourcesComptables {
             case MOBILE_MONEY -> MOBILE_MONEY;
             case CARTE -> BANQUE;
             case COMPTE_CLIENT -> CLIENTS_AVANCES;
+            // Note de chambre : due par le client de l'hotel, reglee a son depart.
+            case CHAMBRE -> CLIENTS;
         };
     }
 

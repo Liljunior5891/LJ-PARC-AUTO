@@ -17,9 +17,11 @@ interface LigneSaisie {
 }
 
 /** Ecritures : celles des modules (automatiques) et les operations saisies a la main. */
+import { IconeTrait } from '../../../shared/icone-trait';
+
 @Component({
   selector: 'app-ecritures-compta',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, ChampMontant, FiltrePeriode],
+  imports: [IconeTrait, FormsModule, DecimalPipe, DatePipe, Modale, ChampMontant, FiltrePeriode],
   templateUrl: './ecritures-compta.html',
   styleUrl: '../_compta.scss'
 })

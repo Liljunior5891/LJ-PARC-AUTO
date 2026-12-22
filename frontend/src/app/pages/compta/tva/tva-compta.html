@@ -14,15 +14,15 @@
 
 @if (tva(); as t) {
   <div class="cartes-apercu tete-ecran">
-    <div class="carte-apercu bleu"><span class="textes"><span class="libelle">TVA collectée</span>
+    <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="recu" /></span><span class="textes"><span class="libelle">TVA collectée</span>
       <strong>{{ t.collectee | number: '1.0-0' }}<em> F</em></strong><small>Sur les ventes de {{ libelleMois(t.mois) }}</small></span></div>
-    <div class="carte-apercu violet"><span class="textes"><span class="libelle">TVA déductible</span>
+    <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><app-icone-trait nom="panier" /></span><span class="textes"><span class="libelle">TVA déductible</span>
       <strong>{{ t.deductible | number: '1.0-0' }}<em> F</em></strong><small>Sur les achats et services</small></span></div>
     @if (t.credit) {
-      <div class="carte-apercu vert"><span class="textes"><span class="libelle">Crédit de TVA</span>
+      <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="courbe" /></span><span class="textes"><span class="libelle">Crédit de TVA</span>
         <strong>{{ t.credit | number: '1.0-0' }}<em> F</em></strong><small>À reporter sur le mois suivant</small></span></div>
     } @else {
-      <div class="carte-apercu orange"><span class="textes"><span class="libelle">TVA à payer</span>
+      <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span><span class="textes"><span class="libelle">TVA à payer</span>
         <strong>{{ t.aPayer | number: '1.0-0' }}<em> F</em></strong><small>À déclarer aux impôts</small></span></div>
     }
   </div>

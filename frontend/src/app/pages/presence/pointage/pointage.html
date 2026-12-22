@@ -39,9 +39,13 @@
     }
     @default {
       <section class="saisie">
-        <div class="onglets" role="tablist">
-          <button type="button" role="tab" [class.actif]="mode() === 'pointer'" (click)="changerMode('pointer')">Pointer mon arrivee</button>
-          <button type="button" role="tab" [class.actif]="mode() === 'historique'" (click)="changerMode('historique')">Mon historique</button>
+        <div class="onglets-inclines" role="tablist">
+          <button type="button" role="tab" [class.actif]="mode() === 'pointer'" [style.z-index]="mode() === 'pointer' ? 3 : 2" [attr.aria-selected]="mode() === 'pointer'" (click)="changerMode('pointer')">
+            <span class="icone" aria-hidden="true">📍</span><span>Pointer mon arrivée</span>
+          </button>
+          <button type="button" role="tab" [class.actif]="mode() === 'historique'" [style.z-index]="mode() === 'historique' ? 3 : 1" [attr.aria-selected]="mode() === 'historique'" (click)="changerMode('historique')">
+            <span class="icone" aria-hidden="true">🗓️</span><span>Mon historique</span>
+          </button>
         </div>
 
         @if (mode() === 'pointer') {

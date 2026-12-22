@@ -1,4 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChoixSejour } from '../../../shared/choix-sejour';
+import { NoteDeChambreCaisse } from '../../../shared/note-de-chambre';
 import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -9,7 +11,6 @@ import { AffichageCaisseService } from '../../../core/services/affichage-caisse.
 import {
   ArticlePdv,
   CategoriePdv,
-  MODES_PAIEMENT_PDV,
   ModePaiementPdv,
   Ticket,
   VenteResume
@@ -106,7 +107,8 @@ export function decouperQuantite(valeur: string): { quantite: number; terme: str
 
 @Component({
   selector: 'app-caisse',
-  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv],
+  imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv, ChoixSejour],
+  providers: [NoteDeChambreCaisse],
   templateUrl: './caisse.html',
   styleUrls: ['../commande/commande.scss', './caisse.scss'],
   host: { '(document:keydown)': 'captureDouchette($event)', '[class.sombre]': 'affichage.sombre()' }
@@ -123,7 +125,8 @@ export class Caisse implements OnInit, OnDestroy {
   /** Restaurant passe sur cette caisse pendant une coupure : les bons de cuisine s'impriment ici. */
   readonly restauration = this.auth.estRestauration();
 
-  readonly modes = MODES_PAIEMENT_PDV;
+  readonly chambre = inject(NoteDeChambreCaisse);
+  readonly modes = this.chambre.modes;
   readonly estGestionnaire = this.auth.aRole('ADMIN', 'GERANT');
   readonly vendeur = this.auth.utilisateur()?.nomComplet ?? '';
   /** Theme sombre et menu replie, retenus sur ce poste. */
@@ -317,6 +320,9 @@ export class Caisse implements OnInit, OnDestroy {
     } else if (this.resteALivrer() && (!this.client() || !this.emportesValides())) {
       return false;
     }
+    if (this.modeEnvoye() === 'CHAMBRE' && (!this.chambre.sejourId() || this.credit() || this.parCompte() || !!this.devisCharge())) {
+      return false;
+    }
     return this.mode() !== 'ESPECES' || (this.montantRecu() ?? 0) >= this.aPayer();
   });
   /** Livraison en plusieurs fois proposee a l'encaissement, si l'administrateur l'a activee. */
@@ -455,6 +461,7 @@ export class Caisse implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.horsLigne.demarrer();
+    this.chambre.charger();
     this.horsLigne.avecCopie('societe', this.societeService.lire())
       .subscribe({ next: (s) => this.formatDocuments.set(s.formatDocuments ?? 'A4') });
     // Catalogue et categories gardes sur l'appareil : la caisse vend encore sans connexion.
@@ -891,6 +898,9 @@ export class Caisse implements OnInit, OnDestroy {
   }
 
   choisirMode(mode: ModePaiementPdv): void {
+    if (mode === 'CHAMBRE') {
+      this.chambre.charger();
+    }
     this.mode.set(mode);
     this.selectionnerRecu();
   }
@@ -1288,12 +1298,16 @@ export class Caisse implements OnInit, OnDestroy {
         credit: this.credit(),
         acompte: this.credit() ? this.acompte() ?? 0 : null,
         cleHorsLigne: cle,
+        sejourId: this.modeEnvoye() === 'CHAMBRE' ? this.chambre.sejourId() : null,
         depot: this.depotUtilise() || null,
         stockConfirme: this.stockConfirme(),
         remisesMasquees: this.materiaux && this.remisesMasquees()
       })
       .subscribe({
-        next: (ticket) => this.venteTerminee(ticket),
+        next: (ticket) => {
+          this.chambre.sejourId.set(null);
+          this.venteTerminee(ticket);
+        },
         error: (e) => {
           // Coupure du reseau (ou maintenance) pendant l'encaissement : la vente est gardee sur l'appareil.
           const coupure = erreurReseau(e) && e?.error?.message !== MESSAGE_ANNULATION;

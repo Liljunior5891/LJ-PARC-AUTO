@@ -46,7 +46,13 @@ public enum Role {
     /** Paie et RH : fiches du personnel, avances, bulletins et leur paiement. */
     RESPONSABLE_RH("Responsable RH"),
     /** Comptabilite : ecritures, etats, TVA et rapprochement. */
-    COMPTABLE("Comptable");
+    COMPTABLE("Comptable"),
+    /** Module Ecole : inscriptions, scolarite et encaissements, absences. */
+    SECRETARIAT_ECOLE("Secretariat de l'ecole"),
+    /** Hotellerie : reservations, arrivees, departs, notes des sejours et encaissements. */
+    RECEPTIONNISTE("Receptionniste"),
+    /** Hotellerie : etat des chambres, menage et maintenance. */
+    GOUVERNANTE("Gouvernante");
 
     private final String libelle;
 

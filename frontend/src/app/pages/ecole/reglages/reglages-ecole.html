@@ -1,0 +1,86 @@
+<div class="entete-page">
+  <div>
+    <h1>Réglages de l'école</h1>
+    <p class="sous-titre">{{ universite() ? 'Université : semestres, unités d\'enseignement et crédits.' : 'École, collège, lycée : trimestres, moyennes avec coefficients et rangs.' }}
+      Les classes, matières et coefficients se règlent dans Établissements et classes.</p>
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<div class="carte">
+  <form (ngSubmit)="enregistrer()">
+    <h3 class="section-formulaire">Moyenne d'une matière</h3>
+    <p class="sous-ligne">Moyenne = (moyenne des notes de classe × poids + composition × poids) ÷ somme des poids. Sans composition, la note de classe seule compte (et inversement).</p>
+    <div class="grille-formulaire">
+      <div class="champ"><label for="re-pc">Poids des notes de classe</label>
+        <input id="re-pc" name="pc" type="number" min="0" max="10" step="0.5" required [(ngModel)]="form.poidsClasse" /></div>
+      <div class="champ"><label for="re-pco">Poids de la composition</label>
+        <input id="re-pco" name="pco" type="number" min="0" max="10" step="0.5" required [(ngModel)]="form.poidsComposition" /></div>
+      <div class="champ"><label for="re-seuil">Moyenne de passage</label>
+        <input id="re-seuil" name="seuil" type="number" min="0" max="20" step="0.5" required [(ngModel)]="form.seuilPassage" /></div>
+    </div>
+    <h3 class="section-formulaire">Messages WhatsApp aux parents</h3>
+<label class="ligne-option">
+  <span><strong>Absences, retards et sanctions</strong><small>Le parent est prévenu le jour même.</small></span>
+  <input class="bascule" type="checkbox" name="na" [(ngModel)]="form.notifierAbsences" />
+</label>
+<label class="ligne-option">
+  <span><strong>Bulletins publiés</strong><small>Le parent reçoit la moyenne et le lien de l'espace parent.</small></span>
+  <input class="bascule" type="checkbox" name="nb" [(ngModel)]="form.notifierBulletins" />
+</label>
+<label class="ligne-option">
+  <span><strong>Reçus de paiement</strong><small>Chaque encaissement de scolarité est confirmé au parent.</small></span>
+  <input class="bascule" type="checkbox" name="np" [(ngModel)]="form.notifierPaiements" />
+</label>
+    <div class="actions-formulaire"><button class="bouton" type="submit">Enregistrer</button></div>
+  </form>
+</div>
+
+@if (universite()) {
+  <div class="carte">
+    <div class="entete-page">
+      <div><h2>Unités d'enseignement</h2><p class="sous-titre">Par niveau et par semestre. Une UE est acquise à 10 ; le semestre validé à 10 de moyenne acquiert toutes ses UE par compensation.</p></div>
+      <div class="actions-entete"><button class="bouton" type="button" (click)="ouvrir(null)" [disabled]="!ctx.classeId()">Ajouter une UE</button></div>
+    </div>
+    <app-choix-ecole (change)="chargerUes()" />
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Semestre</th><th>Code</th><th>Intitulé</th><th class="c">Crédits</th><th>Matières</th></tr></thead>
+        <tbody>
+          @for (u of ues(); track u.id) {
+            <tr class="cliquable" (click)="ouvrir(u)"><td>S{{ u.periodeOrdre }}</td><td><strong>{{ u.code }}</strong></td><td>{{ u.nom }}</td><td class="c">{{ u.credits }}</td><td>{{ u.matieres.join(', ') }}</td></tr>
+          } @empty {
+            <tr><td colspan="5"><p class="message vide">Aucune UE pour ce niveau.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (ouvert()) {
+  <app-modale [titre]="fiche() ? 'Modifier l\'UE' : 'Nouvelle UE'" [sousTitre]="ctx.classe()?.nom ?? ''" largeur="600px" [erreur]="erreurFormulaire()" (ferme)="ouvert.set(false)">
+    <form (ngSubmit)="enregistrerUe()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="ue-sem">Semestre</label>
+          <select id="ue-sem" name="sem" [(ngModel)]="ue.periodeOrdre"><option [ngValue]="1">Semestre 1</option><option [ngValue]="2">Semestre 2</option></select></div>
+        <div class="champ"><label for="ue-code">Code <span class="requis">*</span></label><input id="ue-code" name="code" required maxlength="20" [(ngModel)]="ue.code" /></div>
+        <div class="champ champ-pleine"><label for="ue-nom">Intitulé <span class="requis">*</span></label><input id="ue-nom" name="nom" required maxlength="150" [(ngModel)]="ue.nom" /></div>
+        <div class="champ"><label for="ue-cr">Crédits</label><input id="ue-cr" name="credits" type="number" min="1" max="60" required [(ngModel)]="ue.credits" /></div>
+      </div>
+      <h3 class="section-formulaire">Matières de l'UE</h3>
+      <div class="grille-formulaire">
+        @for (m of ctx.matieres(); track m.id) {
+          <label class="case"><input type="checkbox" [checked]="ue.matiereIds.includes(m.id)" (change)="basculer(m.id)" /> {{ m.nom }}</label>
+        }
+      </div>
+      <div class="actions-formulaire">
+        @if (fiche()) { <button class="bouton danger" type="button" (click)="supprimerUe()">Supprimer</button> }
+        <button class="bouton secondaire annuler" type="button" (click)="ouvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!ue.code || !ue.nom || !ue.matiereIds.length">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

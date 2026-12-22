@@ -7,9 +7,11 @@ import { ComptaService } from '../../../core/services/compta.service';
 import { enregistrerFichier } from '../../../core/services/rapport.service';
 
 /** TVA du mois : collectee sur les ventes, deductible sur les achats, montant a payer ou credit. */
+import { IconeTrait } from '../../../shared/icone-trait';
+
 @Component({
   selector: 'app-tva-compta',
-  imports: [FormsModule, DecimalPipe, DatePipe],
+  imports: [IconeTrait, FormsModule, DecimalPipe, DatePipe],
   templateUrl: './tva-compta.html',
   styleUrl: '../_compta.scss'
 })

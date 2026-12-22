@@ -11,10 +11,16 @@
 @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
 @if (succes()) { <div class="message succes">{{ succes() }}</div> }
 
-<div class="onglets-simple" role="tablist">
-  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'plan'" (click)="choisir('plan')">Comptes</button>
-  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'categories'" (click)="choisir('categories')">Catégories de dépense</button>
-  <button type="button" role="tab" [attr.aria-selected]="onglet() === 'reglages'" (click)="choisir('reglages')">Réglages</button>
+<div class="onglets-inclines" role="tablist">
+  <button type="button" role="tab" [class.actif]="onglet() === 'plan'" [style.z-index]="onglet() === 'plan' ? 4 : 3" [attr.aria-selected]="onglet() === 'plan'" (click)="choisir('plan')">
+    <span class="icone" aria-hidden="true">🗂️</span><span>Comptes</span>
+  </button>
+  <button type="button" role="tab" [class.actif]="onglet() === 'categories'" [style.z-index]="onglet() === 'categories' ? 4 : 2" [attr.aria-selected]="onglet() === 'categories'" (click)="choisir('categories')">
+    <span class="icone" aria-hidden="true">🏷️</span><span>Catégories de dépense</span>
+  </button>
+  <button type="button" role="tab" [class.actif]="onglet() === 'reglages'" [style.z-index]="onglet() === 'reglages' ? 4 : 1" [attr.aria-selected]="onglet() === 'reglages'" (click)="choisir('reglages')">
+    <span class="icone" aria-hidden="true">⚙️</span><span>Réglages</span>
+  </button>
 </div>
 
 @switch (onglet()) {
@@ -77,8 +83,11 @@
             <div class="champ"><label for="rg-taux">Taux de TVA (%)</label>
               <input id="rg-taux" name="taux" type="number" min="0" max="100" step="0.01" required [disabled]="!admin" [(ngModel)]="r.tauxTva" /></div>
             <div class="champ champ-pleine">
-              <label class="case"><input type="checkbox" name="tva" [disabled]="!admin" [(ngModel)]="r.assujettiTva" />
-                Entreprise assujettie à la TVA : les ventes sont réparties en hors taxe et TVA collectée</label></div>
+<label class="ligne-option">
+  <span><strong>Entreprise assujettie à la TVA</strong><small>Les ventes sont réparties en hors taxe et TVA collectée.</small></span>
+  <input class="bascule" type="checkbox" name="tva" [disabled]="!admin" [(ngModel)]="r.assujettiTva" />
+</label>
+            </div>
           </div>
           @if (admin) {
             <div class="actions-formulaire"><button class="bouton" type="submit">Enregistrer</button></div>
@@ -100,7 +109,7 @@
         <div class="champ champ-pleine"><label for="cp-lib">Libellé <span class="requis">*</span></label>
           <input id="cp-lib" name="libelle" maxlength="150" required [(ngModel)]="formulaire.libelle" /></div>
         @if (fiche()) {
-          <div class="champ champ-pleine"><label class="case"><input type="checkbox" name="actif" [(ngModel)]="formulaire.actif" /> Compte actif (proposé à la saisie)</label></div>
+          <div class="champ champ-pleine"><label class="ligne-option"><span><strong>Compte actif</strong><small>Proposé à la saisie des écritures.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="formulaire.actif" /></label></div>
         }
       </div>
       <div class="actions-formulaire">

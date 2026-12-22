@@ -23,6 +23,8 @@ const MODULES: { valeur: string; libelle: string }[] = [
   { valeur: 'PRESENCE', libelle: 'Presence' },
   { valeur: 'PAIE', libelle: 'Paie et RH' },
   { valeur: 'COMPTABILITE', libelle: 'Comptabilité' },
+  { valeur: 'ECOLE', libelle: 'École' },
+  { valeur: 'HOTEL', libelle: 'Hôtellerie' },
   { valeur: 'CONNEXION', libelle: 'Connexions' }
 ];
 

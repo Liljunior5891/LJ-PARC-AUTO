@@ -64,10 +64,12 @@ public final class VenteDto {
             /** Le caissier a confirme la vente qui entame le stock reserve ou depasse le stock. */
             Boolean stockConfirme,
             /** Facture et recu sans le detail des remises (prix nets). */
-            Boolean remisesMasquees) {
+            Boolean remisesMasquees,
+            /** Sejour de l'hotel (moyen « Note de chambre »). */
+            Long sejourId) {
 
         public Reglement reglement() {
-            return new Reglement(remise, modePaiement, montantRecu, referencePaiement, clientNom, sessionId);
+            return new Reglement(remise, modePaiement, montantRecu, referencePaiement, clientNom, sessionId, sejourId);
         }
 
         public Compte compte() {
@@ -83,7 +85,14 @@ public final class VenteDto {
             @PositiveOrZero BigDecimal montantRecu,
             @Size(max = 80) String referencePaiement,
             @Size(max = 150) String clientNom,
-            Long sessionId) {
+            Long sessionId,
+            /** Sejour de l'hotel (moyen « Note de chambre »). */
+            Long sejourId) {
+
+        public Reglement(BigDecimal remise, ModePaiementPdv modePaiement, BigDecimal montantRecu, String referencePaiement,
+                         String clientNom, Long sessionId) {
+            this(remise, modePaiement, montantRecu, referencePaiement, clientNom, sessionId, null);
+        }
     }
 
     /**

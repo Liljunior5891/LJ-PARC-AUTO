@@ -1,0 +1,88 @@
+<div class="page-eleve">
+  <div class="marque">
+    @if (hotel()?.logo) { <img class="logo-hotel" [src]="hotel()!.logo" alt="" /> } @else { <img src="nova-detoure.png" alt="" /> }
+    <strong>{{ hotel()?.nom ?? 'Réservation' }}</strong><span>Réservation en ligne</span>
+  </div>
+
+  @if (introuvable()) {
+    <div class="carte-eleve"><h1>Page indisponible</h1><p class="doux">Cet hôtel n'accepte pas de réservation en ligne, ou le lien est incorrect.</p></div>
+  } @else if (route.snapshot.paramMap.get('jeton')) {
+    @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+    @if (suivi(); as s) {
+      <div class="carte-eleve suivi" [attr.data-statut]="s.statut">
+        <span class="etiquette">{{ libelleStatut(s.statut) }}</span>
+        <h1>Réservation {{ s.numero }}</h1>
+        <p>{{ s.message }}</p>
+        <dl>
+          <dt>Client</dt><dd>{{ s.clientNom }}</dd>
+          <dt>Chambre</dt><dd>{{ s.typeNom }} · {{ s.adultes }} adulte(s)</dd>
+          <dt>Arrivée</dt><dd>{{ s.arrivee | date: 'EEEE dd/MM/yyyy' }}{{ hotel() ? ' à partir de ' + hotel()!.heureArrivee.slice(0, 5) : '' }}</dd>
+          <dt>Départ</dt><dd>{{ s.depart | date: 'EEEE dd/MM/yyyy' }}{{ hotel() ? ' avant ' + hotel()!.heureDepart.slice(0, 5) : '' }} ({{ s.nuits }} nuit(s))</dd>
+          <dt>Total</dt><dd>{{ s.total | number: '1.0-0' }} FCFA</dd>
+          <dt>Déjà payé</dt><dd>{{ s.paye | number: '1.0-0' }} FCFA</dd>
+        </dl>
+        @if (s.statut === 'EN_ATTENTE_PAIEMENT') {
+          <p class="attente">Validez le paiement de {{ s.acompte | number: '1.0-0' }} FCFA sur votre téléphone ({{ s.reseau === 'TMONEY' ? 'T-Money' : 'Flooz' }}). Cette page se met à jour toute seule.</p>
+        }
+        @if (hotel()?.telephone) { <p class="doux">Une question ? Appelez la réception au {{ hotel()!.telephone }}.</p> }
+      </div>
+    }
+  } @else if (hotel(); as h) {
+    <div class="carte-eleve">
+      <h1>Réserver une chambre</h1>
+      @if (h.description) { <p class="presentation">{{ h.description }}</p> }
+      <p class="doux">{{ h.adresse ?? '' }}{{ h.adresse && h.ville ? ', ' : '' }}{{ h.ville ?? '' }}{{ h.telephone ? ((h.adresse || h.ville) ? ' · ' : 'Tél. ') + h.telephone : '' }}</p>
+      <form class="recherche" (ngSubmit)="chercher()">
+        <label>Arrivée<input type="date" name="arr" required [min]="aujourdhui" [ngModel]="arrivee" (ngModelChange)="changerArrivee($event)" /></label>
+        <label>Départ<input type="date" name="dep" required [min]="arrivee" [(ngModel)]="depart" /></label>
+        <label>Adultes<input type="number" name="ad" min="1" max="20" required [(ngModel)]="adultes" /></label>
+        <label>Enfants<input type="number" name="enf" min="0" max="20" [(ngModel)]="enfants" /></label>
+        <button class="bouton" type="submit">Voir les chambres</button>
+      </form>
+    </div>
+
+    @if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+    @if (offres(); as l) {
+      @for (o of l; track o.typeId) {
+        <button type="button" class="offre" [disabled]="o.restantes < 1" [class.choisie]="choisie()?.typeId === o.typeId" [attr.aria-pressed]="choisie()?.typeId === o.typeId" (click)="choisie.set(o)">
+          <span class="prix">{{ o.total + o.taxe | number: '1.0-0' }} FCFA<small>{{ o.nuits }} nuit(s){{ o.taxe ? ', taxe de séjour comprise' : '' }}</small></span>
+          <strong>{{ o.nom }}</strong>
+          <small class="doux bloc">Jusqu'à {{ o.capacite }} adulte(s){{ o.description ? ' · ' + o.description : '' }}</small>
+          @if (o.restantes < 1) { <small class="rare">Complet à ces dates</small> }
+          @else if (o.restantes <= 2) { <small class="rare">Plus que {{ o.restantes }} chambre(s) à ces dates</small> }
+        </button>
+      } @empty {
+        <div class="carte-eleve"><p class="doux">Aucune chambre libre pour ces dates et ce nombre de personnes. Essayez d'autres dates.</p></div>
+      }
+    }
+
+    @if (choisie(); as o) {
+      <form class="carte-eleve" (ngSubmit)="reserver()">
+        <h2>Vos coordonnées</h2>
+        <div class="champs">
+          <label>Nom complet<input name="nom" required maxlength="150" autocomplete="name" [(ngModel)]="d.clientNom" /></label>
+          <label>Téléphone (WhatsApp)<input name="tel" type="tel" required maxlength="30" autocomplete="tel" [(ngModel)]="d.telephone" /></label>
+          <label>E-mail (facultatif)<input name="mail" type="email" maxlength="150" autocomplete="email" [(ngModel)]="d.email" /></label>
+        </div>
+        <h2>Paiement</h2>
+        @if (h.paiementArrivee) {
+          <label class="option"><input type="radio" name="pay" value="ARRIVEE" [(ngModel)]="d.paiement" /> Je paie à l'arrivée</label>
+        }
+        @if (h.paiementEnLigne && acompte() > 0) {
+          <label class="option"><input type="radio" name="pay" value="MOBILE_MONEY" [(ngModel)]="d.paiement" /> Je verse un acompte de {{ acompte() | number: '1.0-0' }} FCFA par mobile money</label>
+          @if (d.paiement === 'MOBILE_MONEY') {
+            <div class="champs">
+              <label>Réseau<select name="res" [(ngModel)]="d.reseau"><option value="FLOOZ">Flooz (Moov)</option><option value="TMONEY">T-Money (Togocom)</option></select></label>
+              <label>Numéro qui paie<input name="telp" type="tel" maxlength="30" [placeholder]="d.telephone || 'Votre numéro'" [(ngModel)]="d.telephonePaiement" /></label>
+            </div>
+          }
+        }
+        <button class="bouton large" type="submit" [disabled]="!valide() || enCours()">
+          {{ d.paiement === 'MOBILE_MONEY' ? 'Réserver et payer ' + (acompte() | number: '1.0-0') + ' FCFA' : 'Confirmer la réservation' }}
+        </button>
+        <p class="doux">Vous recevrez la confirmation par WhatsApp. Arrivée à partir de {{ h.heureArrivee.slice(0, 5) }}, départ avant {{ h.heureDepart.slice(0, 5) }}.</p>
+      </form>
+    }
+  }
+</div>

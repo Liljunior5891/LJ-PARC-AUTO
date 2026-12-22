@@ -27,7 +27,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/examen")
 @RequiredArgsConstructor
-@ModuleRequis(ModuleApplicatif.EXAMEN)
+@ModuleRequis(value = ModuleApplicatif.EXAMEN, ouAussi = ModuleApplicatif.ECOLE)
 @Tag(name = "Examen - profs et eleves")
 public class PersonnesExamenController {
 

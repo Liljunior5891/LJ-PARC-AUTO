@@ -1,0 +1,40 @@
+<div class="entete-page">
+  <div>
+    <h1>Encaissements de l'hôtel</h1>
+    <p class="sous-titre">Acomptes et règlements des séjours. Le restaurant mis sur la chambre est payé ici, avec la note.</p>
+  </div>
+</div>
+
+<div class="filtres"><app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" /></div>
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="cartes-apercu tete-ecran">
+  <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span><span class="textes"><span class="libelle">Total encaissé</span>
+    <strong>{{ total() | number: '1.0-0' }}<em> F</em></strong><small>{{ liste().length }} reçu(s)</small></span></div>
+  @for (m of parMode(); track m.code) {
+    <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span><span class="textes"><span class="libelle">{{ m.libelle }}</span>
+      <strong>{{ m.total | number: '1.0-0' }}<em> F</em></strong></span></div>
+  }
+</div>
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Reçu</th><th>Date</th><th>Client</th><th>Ch.</th><th>Mode</th><th class="n">Montant</th><th>Par</th></tr></thead>
+      <tbody>
+        @for (p of liste(); track p.id) {
+          <tr class="cliquable" [class.annule]="p.statut === 'ANNULE'" (click)="ficheId.set(p.reservationId)">
+            <td>{{ p.numero }}</td><td>{{ p.datePaiement | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ p.client }}<span class="sous-ligne">{{ p.reservationNumero }}</span></td><td>{{ p.chambre }}</td>
+            <td>{{ libelleMode(p.mode) }}{{ p.reference ? ' · ' + p.reference : '' }}</td>
+            <td class="n">{{ p.montant | number: '1.0-0' }}</td><td>{{ p.statut === 'ANNULE' ? 'Annulé' : p.auteur }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucun encaissement sur cette période.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (ficheId(); as id) { <app-fiche-sejour [reservationId]="id" (ferme)="ficheId.set(null)" (change)="charger()" /> }

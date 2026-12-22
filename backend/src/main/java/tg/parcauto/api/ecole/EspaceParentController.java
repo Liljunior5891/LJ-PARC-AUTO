@@ -1,0 +1,85 @@
+package tg.parcauto.api.ecole;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import tg.parcauto.api.examen.structure.StructureService;
+import tg.parcauto.api.plateforme.module.ModuleApplicatif;
+import tg.parcauto.api.plateforme.module.ModuleRequis;
+
+import java.util.List;
+import java.util.Map;
+
+/** Espace parent, sans compte Nova : code de l'etablissement, telephone et mot de passe. */
+@RestController
+@RequestMapping("/api/public/ecole")
+@RequiredArgsConstructor
+@ModuleRequis(value = ModuleApplicatif.ECOLE, publique = true)
+@Tag(name = "Ecole - espace parent")
+public class EspaceParentController {
+
+    private final ParentService parents;
+    private final StructureService structure;
+
+    @GetMapping("/etablissements/{code}")
+    public Map<String, Object> etablissement(@PathVariable String code, HttpServletRequest requete) {
+        var e = structure.etablissement((Long) requete.getAttribute(ContexteParentInterceptor.ETABLISSEMENT));
+        return Map.of("code", e.getCodePublic(), "nom", e.getNom(), "logo", e.getLogoBase64() != null);
+    }
+
+    @GetMapping("/etablissements/{code}/logo")
+    public org.springframework.http.ResponseEntity<byte[]> logo(@PathVariable String code, HttpServletRequest requete) {
+        return tg.parcauto.api.examen.structure.StructureController.image(
+                structure.logo((Long) requete.getAttribute(ContexteParentInterceptor.ETABLISSEMENT)));
+    }
+
+    @PostMapping("/etablissements/{code}/connexion")
+    public ParentService.Ouverture connecter(@PathVariable String code, @Valid @RequestBody ParentService.Connexion c,
+                                             HttpServletRequest requete) {
+        return parents.connecter(c, requete.getRemoteAddr());
+    }
+
+    @GetMapping("/parent/moi")
+    public ParentService.Profil moi(HttpServletRequest requete) {
+        return parents.profil(parent(requete));
+    }
+
+    @PostMapping("/parent/mot-de-passe")
+    public ParentService.Profil changerMotDePasse(@Valid @RequestBody ParentService.ChangementMotDePasse r, HttpServletRequest requete) {
+        return parents.changerMotDePasse(parent(requete), (Long) requete.getAttribute(ContexteParentInterceptor.SESSION), r);
+    }
+
+    @PostMapping("/parent/deconnexion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deconnecter(HttpServletRequest requete) {
+        parents.deconnecter((Long) requete.getAttribute(ContexteParentInterceptor.SESSION));
+    }
+
+    @GetMapping("/parent/enfants/{id}")
+    public ParentService.Suivi suivi(@PathVariable Long id, HttpServletRequest requete) {
+        return parents.suivi(parent(requete), id);
+    }
+
+    @GetMapping("/parent/enfants/{id}/bulletins/{periodeId}")
+    public NotesService.Bulletin bulletin(@PathVariable Long id, @PathVariable Long periodeId, HttpServletRequest requete) {
+        return parents.bulletin(parent(requete), id, periodeId);
+    }
+
+    @GetMapping("/parent/enfants/{id}/paiements")
+    public List<ScolariteService.PaiementVue> paiements(@PathVariable Long id, HttpServletRequest requete) {
+        return parents.paiements(parent(requete), id);
+    }
+
+    private static Long parent(HttpServletRequest requete) {
+        return (Long) requete.getAttribute(ContexteParentInterceptor.PARENT);
+    }
+}

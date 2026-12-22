@@ -273,6 +273,9 @@ public class LivraisonClientService {
             if (demande.modeRemboursement() == null) {
                 throw new BusinessException("Choisissez comment rembourser le client");
             }
+            if (demande.modeRemboursement() == tg.parcauto.api.pointdevente.vente.ModePaiementPdv.CHAMBRE) {
+                throw new BusinessException("Remboursez le client par la caisse");
+            }
             if (demande.modeRemboursement() == tg.parcauto.api.pointdevente.vente.ModePaiementPdv.COMPTE_CLIENT) {
                 throw new BusinessException("Seule la part payee avec le depot revient sur le compte du client :"
                         + " remboursez le reste par la caisse");
