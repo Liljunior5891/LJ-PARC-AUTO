@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import {
   FicheReservation, LocationFlotte, MODES_HOTEL, ModePaiementHotel, PIECES_IDENTITE, PaiementHotel, Prestation, STATUTS_RESERVATION,
@@ -10,7 +11,7 @@ import { Societe } from '../../core/models/parametrage';
 import { HotelService } from '../../core/services/hotel.service';
 import { SocieteService } from '../../core/services/societe.service';
 import { ChampMontant } from '../../shared/champ-montant';
-import { imprimerFactureSejour, imprimerRecuHotel } from '../../shared/documents-hotel';
+import { imprimerFactureSejour, imprimerRecuHotel, imprimerTicketHotel } from '../../shared/documents-hotel';
 import { Modale } from '../../shared/modale';
 import { FormulaireReservation } from './formulaire-reservation';
 
@@ -19,16 +20,22 @@ type Panneau = null | 'arrivee' | 'extra' | 'paiement' | 'annuler';
 /** Fiche d'une reservation : note du sejour, arrivee, extras, encaissements, depart et facture. */
 @Component({
   selector: 'app-fiche-sejour',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, ChampMontant, FormulaireReservation],
+  imports: [FormsModule, RouterLink, DecimalPipe, DatePipe, Modale, ChampMontant, FormulaireReservation],
   templateUrl: './fiche-sejour.html',
   styleUrl: './_hotel.scss'
 })
 export class FicheSejour implements OnInit {
   private readonly service = inject(HotelService);
   private readonly societes = inject(SocieteService);
-  readonly admin = inject(AuthService).aRole('ADMIN');
+  private readonly auth = inject(AuthService);
+  readonly admin = this.auth.aRole('ADMIN');
+  /** Bar ou restaurant de l'hotel : la caisse ou prendre la commande, si ce profil y a acces. */
+  readonly caisse = this.auth.aModule('POINT_DE_VENTE') && this.auth.aRole('ADMIN', 'GERANT', 'CAISSIER', 'SERVEUR')
+    ? (this.auth.estRestauration() ? '/pdv/comptoir' : '/pdv/caisse') : null;
 
   readonly reservationId = input.required<number>();
+  /** Panneau ouvert d'emblee : l'arrivee, depuis la vue de l'hotel. */
+  readonly panneauInitial = input<Panneau>(null);
   readonly ferme = output<void>();
   /** Une action a change la reservation : la liste appelante se recharge. */
   readonly change = output<void>();
@@ -41,7 +48,7 @@ export class FicheSejour implements OnInit {
   readonly modification = signal(false);
   readonly prestations = signal<Prestation[]>([]);
   readonly locations = signal<LocationFlotte[]>([]);
-  readonly noteDeChambre = signal(true);
+  readonly noteDeChambre = signal(false);
   private societe: Partial<Societe> | null = null;
 
   readonly statuts = STATUTS_RESERVATION;
@@ -78,7 +85,13 @@ export class FicheSejour implements OnInit {
 
   charger(): void {
     this.service.fiche(this.reservationId()).subscribe({
-      next: (f) => this.fiche.set(f),
+      next: (f) => {
+        const premiere = !this.fiche();
+        this.fiche.set(f);
+        if (premiere && this.panneauInitial()) {
+          this.ouvrir(this.panneauInitial());
+        }
+      },
       error: (e) => this.erreur.set(e?.error?.message ?? 'Réservation introuvable.')
     });
   }
@@ -203,7 +216,7 @@ export class FicheSejour implements OnInit {
     this.service.fiche(this.reservationId()).subscribe((f) => imprimerFactureSejour(f, this.societe));
   }
 
-  imprimerRecu(p: PaiementHotel): void {
-    this.service.fiche(this.reservationId()).subscribe((f) => imprimerRecuHotel(p, f, this.societe));
+  imprimerRecu(p: PaiementHotel, a4 = false): void {
+    this.service.fiche(this.reservationId()).subscribe((f) => (a4 ? imprimerRecuHotel : imprimerTicketHotel)(p, f, this.societe));
   }
 }

@@ -461,7 +461,9 @@ export class Caisse implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.horsLigne.demarrer();
-    this.chambre.charger();
+    this.chambre.charger(() => {
+      this.clientNom = this.chambre.nomDemande(this.route.snapshot.queryParamMap.get('sejour')) ?? this.clientNom;
+    });
     this.horsLigne.avecCopie('societe', this.societeService.lire())
       .subscribe({ next: (s) => this.formatDocuments.set(s.formatDocuments ?? 'A4') });
     // Catalogue et categories gardes sur l'appareil : la caisse vend encore sans connexion.
@@ -851,7 +853,7 @@ export class Caisse implements OnInit, OnDestroy {
       this.signaler('Choisissez d\'abord le client : chaque vente doit etre rattachee a une fiche client.');
       return;
     }
-    this.mode.set(mode);
+    this.mode.set(mode === 'ESPECES' && this.horsLigne.enLigne() && this.chambre.reconnaitre(this.clientNom) ? 'CHAMBRE' : mode);
     this.credit.set(false);
     this.parCompte.set(false);
     this.acompte.set(0);

@@ -394,6 +394,7 @@ export class Shell {
       id: 'hotel', libelle: 'Hôtel', module: 'HOTEL',
       entrees: [
         { libelle: 'Tableau de bord', route: '/hotel/tableau-de-bord', roles: ['ADMIN', 'RECEPTIONNISTE'] },
+        { libelle: 'Vue de l\'hôtel', route: '/hotel/reception', roles: ['ADMIN', 'RECEPTIONNISTE'] },
         { libelle: 'Planning', route: '/hotel/planning', roles: ['ADMIN', 'RECEPTIONNISTE'] },
         { libelle: 'Réservations et séjours', route: '/hotel/reservations', roles: ['ADMIN', 'RECEPTIONNISTE'] },
         { libelle: 'Encaissements', route: '/hotel/encaissements', roles: ['ADMIN', 'RECEPTIONNISTE'] },

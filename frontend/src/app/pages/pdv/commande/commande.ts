@@ -263,7 +263,10 @@ export class CommandePdv implements OnInit {
   );
 
   ngOnInit(): void {
-    this.chambre.charger();
+    this.chambre.charger(() => {
+      const nom = this.id === 0 ? this.chambre.nomDemande(this.route.snapshot.queryParamMap.get('sejour')) : null;
+      this.clientComptoir = nom ?? this.clientComptoir;
+    });
     // Sans le bandeau de caisse (serveur), l'etat de la caisse se lit ici.
     if (!this.peutEncaisser) {
       this.sessions.rafraichir();
@@ -769,7 +772,7 @@ export class CommandePdv implements OnInit {
     this.parConvive.set(false);
     this.parts.set({});
     this.remise.set(0);
-    this.mode.set(mode);
+    this.mode.set(mode === 'ESPECES' && this.chambre.reconnaitre(this.commande()?.resume.repere) ? 'CHAMBRE' : mode);
     this.reference = '';
     this.erreur.set(null);
     this.montantRecu.set(this.commande()?.resume.resteAPayer ?? 0);

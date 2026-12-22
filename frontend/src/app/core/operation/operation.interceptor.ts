@@ -119,6 +119,7 @@ const ACTIONS: Record<string, (r: Ressource) => DemandeConfirmation> = {
     libelleAction: 'Emettre' }),
   paiements: () => ({ titre: 'Enregistrer ce reglement ?', libelleAction: 'Enregistrer' }),
   confirmation: () => ({ titre: 'Valider la preuve de livraison ?', libelleAction: 'Valider' }),
+  'client-present': () => ({ titre: 'Installer ce client dans la chambre ?', libelleAction: 'Installer' }),
   realisation: () => ({ titre: 'Valider la realisation de l\'intervention ?', libelleAction: 'Valider' }),
   traitement: (r) => ({ titre: `Traiter ${r.le}${r.nom} ?`, libelleAction: 'Traiter' }),
   montage: () => ({ titre: 'Monter ce pneu ?', libelleAction: 'Monter' }),

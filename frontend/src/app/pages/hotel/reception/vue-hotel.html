@@ -1,0 +1,88 @@
+<div class="entete-page">
+  <div>
+    <h1>Vue de l'hôtel</h1>
+    <p class="sous-titre">Touchez une chambre pour accueillir, réserver ou encaisser.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" [class.secondaire]="jour() !== aujourdhui" type="button" [attr.aria-pressed]="jour() === aujourdhui" (click)="changerJour(aujourdhui)">Aujourd'hui</button>
+    <button class="bouton" [class.secondaire]="jour() !== demain" type="button" [attr.aria-pressed]="jour() === demain" (click)="changerJour(demain)">Demain</button>
+    <input type="date" aria-label="Choisir une date" [min]="aujourdhui" [ngModel]="jour()" (ngModelChange)="changerJour($event)" />
+  </div>
+</div>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes" role="status">{{ succes() }}</div> }
+
+@if (charge() && !chambres().length) {
+  <div class="carte vide-hotel">
+    <h2>Votre hôtel n'a pas encore de chambre</h2>
+    <p>Ajoutez vos chambres avec leur étage : la vue se dessine toute seule.</p>
+    @if (admin) { <a class="bouton" routerLink="/hotel/chambres-tarifs/chambres">Ajouter des chambres</a> }
+  </div>
+} @else if (charge()) {
+  <div class="barre-vue">
+    <div class="filtres-etats" role="group" aria-label="Montrer une situation">
+      @for (c of comptes(); track c.code) {
+        <button type="button" class="pastille-etat" [attr.data-situation]="c.code" [class.actif]="filtre() === c.code" [attr.aria-pressed]="filtre() === c.code"
+                (click)="filtre.set(filtre() === c.code ? null : c.code)"><i aria-hidden="true"></i>{{ libelles[c.code] }} <strong>{{ c.nombre }}</strong></button>
+      }
+    </div>
+    <input type="search" placeholder="Client ou chambre" aria-label="Chercher un client ou une chambre" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </div>
+
+  @if (etages().length > 1) {
+    <div class="onglets-etages" role="group" aria-label="Choisir un étage">
+      @for (e of etages(); track e.libelle) {
+        <button type="button" [class.actif]="!partout() && etage().libelle === e.libelle" [attr.aria-pressed]="!partout() && etage().libelle === e.libelle"
+                (click)="ouvrirEtage(e.libelle)">{{ e.libelle }} <small>{{ libres(e.portes) }}/{{ e.portes.length }} libres</small></button>
+      }
+    </div>
+  }
+
+  <div class="immeuble">
+    @for (e of affiches(); track e.libelle) {
+      <section class="etage" [attr.aria-label]="e.libelle">
+        @if (partout()) { <h2>{{ e.libelle }}</h2> }
+        <div class="couloir" [class.serre]="e.portes.length > 20">
+          @for (p of e.portes; track p.chambre.id) {
+            <button type="button" class="porte" [attr.data-situation]="p.situation" (click)="toucher(p)">
+              <span class="battant" aria-hidden="true"><i></i></span>
+              <span class="plaque">
+                <strong>{{ p.chambre.numero }}</strong>
+                <span class="etat-porte">{{ libelles[p.situation] }}</span>
+                @if (p.reservation; as r) {
+                  <span class="client-porte">{{ r.clientNom }}</span>
+                  @if (p.situation === 'DEPART' && r.solde > 0) { <small class="retard">Reste {{ r.solde | number: '1.0-0' }} F</small> }
+                  @else { <small>jusqu'au {{ r.depart | date: 'dd/MM' }}</small> }
+                  @if (p.chambre.etat === 'HORS_SERVICE') { <small class="retard">Chambre en panne</small> }
+                  @else if (p.situation === 'ARRIVEE' && jour() === aujourdhui && p.chambre.etat !== 'PROPRE') { <small class="retard">Pas encore propre</small> }
+                } @else {
+                  <span class="client-porte type">{{ p.chambre.typeNom }}</span>
+                  @if (p.suivante; as s) { <small>réservée le {{ s.arrivee | date: 'dd/MM' }}</small> }
+                  @else if (p.situation === 'LIBRE' && prix()[p.chambre.typeId]; as f) { <small>{{ f | number: '1.0-0' }} F la nuit</small> }
+                }
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+    } @empty { <p class="sous-titre">Aucune chambre ne correspond.</p> }
+  </div>
+}
+
+@if (fiche(); as f) {
+  <app-fiche-sejour [reservationId]="f.id" [panneauInitial]="f.arrivee ? 'arrivee' : null" (ferme)="fiche.set(null)" (change)="charger()" />
+}
+@if (libre(); as p) {
+  <app-accueil-chambre [chambre]="p.chambre" [jour]="jour()" [present]="jour() === aujourdhui" [suivante]="p.suivante"
+    (prete)="changerEtat(p.chambre, 'PROPRE')" (installe)="installe($event)" (reserve)="reserve($event)" (ferme)="libre.set(null)" />
+}
+@if (panne(); as p) {
+  <app-modale [titre]="'Chambre ' + p.chambre.numero" sousTitre="En panne, elle ne peut pas être louée" largeur="460px" [erreur]="erreur()" (ferme)="panne.set(null)">
+    <p>{{ p.motif ?? 'Aucun motif n\'a été noté.' }}</p>
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="panne.set(null)">Fermer</button>
+      <button class="bouton" type="button" (click)="changerEtat(p.chambre, 'SALE')">Remettre en service</button>
+    </div>
+  </app-modale>
+}

@@ -201,7 +201,7 @@ export class AuthService {
       return '/compta/ecritures';
     }
     if (module === 'HOTEL') {
-      return this.aRole('ADMIN', 'RECEPTIONNISTE') ? '/hotel/tableau-de-bord' : '/hotel/menage';
+      return this.aRole('ADMIN') ? '/hotel/tableau-de-bord' : this.aRole('RECEPTIONNISTE') ? '/hotel/reception' : '/hotel/menage';
     }
     if (module === 'ECOLE') {
       // /ecole/notes est reserve aux professeurs : le surveillant y tournerait en boucle.

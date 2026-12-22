@@ -1,5 +1,6 @@
 package tg.parcauto.api.hotel;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -122,6 +123,18 @@ public class SejoursService {
     }
 
     public ReservationHotel creer(ReservationRequete r, String origine) {
+        ReservationHotel x = enregistrer(r, origine);
+        ReglageHotel g = config.reglage();
+        if (g.isNotifierClients() && x.getTelephone() != null && "RECEPTION".equals(origine)) {
+            String chambre = chambres.findById(x.getChambreId()).orElseThrow().getNumero();
+            notifications.whatsapp(ContexteEntreprise.exiger(), x.getTelephone(), "Reservation " + x.getNumero()
+                    + " confirmee : chambre " + chambre + ", du " + x.getArrivee() + " au " + x.getDepart()
+                    + " (" + nuits(x) + " nuit(s)). Arrivee a partir de " + g.getHeureArrivee() + ".", "HOTEL_RESERVATION");
+        }
+        return x;
+    }
+
+    private ReservationHotel enregistrer(ReservationRequete r, String origine) {
         exigerDates(r.arrivee(), r.depart());
         if (r.arrivee().isBefore(aujourdhui())) {
             throw new BusinessException("L'arrivee ne peut pas etre dans le passe");
@@ -131,14 +144,7 @@ public class SejoursService {
         x.setNumero(numerotation.prochainNumero("RES"));
         x.setOrigine(origine);
         remplir(x, r, c);
-        x = reservations.save(x);
-        ReglageHotel g = config.reglage();
-        if (g.isNotifierClients() && x.getTelephone() != null && "RECEPTION".equals(origine)) {
-            notifications.whatsapp(ContexteEntreprise.exiger(), x.getTelephone(), "Reservation " + x.getNumero()
-                    + " confirmee : chambre " + c.getNumero() + ", du " + x.getArrivee() + " au " + x.getDepart()
-                    + " (" + nuits(x) + " nuit(s)). Arrivee a partir de " + g.getHeureArrivee() + ".", "HOTEL_RESERVATION");
-        }
-        return x;
+        return reservations.save(x);
     }
 
     /** Client, dates et chambre ; prix recalcules. Arrive : seuls le depart et la chambre peuvent encore changer. */
@@ -271,6 +277,20 @@ public class SejoursService {
         }
         x.setStatut("EN_COURS");
         x.setArriveLe(Instant.now());
+        return x;
+    }
+
+    public record ClientPresent(@NotNull @Valid ReservationRequete reservation, @NotNull @Valid Arrivee arrivee,
+                                @Valid PaiementRequete paiement) {
+    }
+
+    /** Client sans reservation : chambre prise, arrivee et paiement eventuel d'un seul geste, ou rien du tout. */
+    public ReservationHotel installer(ClientPresent c, String auteur) {
+        ReservationHotel x = enregistrer(c.reservation(), "RECEPTION");
+        arriver(x.getId(), c.arrivee());
+        if (c.paiement() != null) {
+            encaisser(x.getId(), c.paiement(), auteur);
+        }
         return x;
     }
 

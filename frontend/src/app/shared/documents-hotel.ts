@@ -1,6 +1,6 @@
 import { FicheReservation, PaiementHotel, libelleModeHotel } from '../core/models/hotel';
 import { Societe } from '../core/models/parametrage';
-import { imprimerDocument } from './ticket-pdv';
+import { RECU, imprimerDocument } from './ticket-pdv';
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const f = (v: number | null | undefined) => (v == null ? '' : nombre.format(v));
@@ -68,7 +68,64 @@ export function imprimerFactureSejour(fiche: FicheReservation, societe: Partial<
 </body></html>`);
 }
 
-/** Recu d'un encaissement (acompte ou reglement). */
+/** Recu d'un encaissement au format ticket de caisse (80 mm) : remis au client a chaque paiement. */
+export function imprimerTicketHotel(p: PaiementHotel, fiche: FicheReservation, societe: Partial<Societe> | null): void {
+  imprimerDocument(ticketHotel(p, fiche, societe));
+}
+
+export function ticketHotel(p: PaiementHotel, fiche: FicheReservation, societe: Partial<Societe> | null): string {
+  const r = fiche.reservation;
+  const o = fiche.folio;
+  const coord = [societe?.adresse, societe?.ville, societe?.telephone].filter(Boolean).map(e).join(' · ');
+  const ligne = (libelle: string, montant: number) => `<tr><td>${libelle}</td><td class="n">${f(montant)} F</td></tr>`;
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${e(p.numero)}</title><style>
+  @page { size: 80mm auto; margin: 0; }
+  * { box-sizing: border-box; }
+  body { width: 80mm; margin: 0; padding: 4mm 4mm 8mm; font: ${RECU.corps} 'Courier New', monospace; color: #000; }
+  .centre { text-align: center; } .petit { font-size: ${RECU.petit}; }
+  .logo { max-width: 40mm; max-height: 18mm; display: block; margin: 0 auto 2mm; }
+  h1 { margin: 0; font-size: ${RECU.titre}; } h2 { margin: 1mm 0; font-size: ${RECU.sousTitre}; }
+  hr { border: none; border-top: 1px dashed #000; margin: 2mm 0; }
+  table { width: 100%; border-collapse: collapse; } td { padding: 0; vertical-align: top; }
+  .n { text-align: right; white-space: nowrap; }
+  .total td { padding: 1mm 0; font-size: ${RECU.total}; font-weight: bold; }
+  .annule { margin: 2mm 0; padding: 1mm; border: 2px solid #000; text-align: center; font-weight: bold; }
+</style></head><body>
+  <div class="centre">
+    ${societe?.logo ? `<img class="logo" src="${societe.logo}" alt="">` : ''}
+    <h1>${e(societe?.nom)}</h1>
+    ${coord ? `<div class="petit">${coord}</div>` : ''}
+    ${societe?.nif ? `<div class="petit">NIF : ${e(societe.nif)}</div>` : ''}
+    <h2>REÇU DE PAIEMENT</h2>
+  </div>
+  <hr>
+  <div>Reçu : <b>${e(p.numero)}</b></div>
+  <div>Date : ${jour(p.datePaiement)}</div>
+  ${p.auteur ? `<div>Reçu par : ${e(p.auteur)}</div>` : ''}
+  <div>Client : <b>${e(r.clientNom)}</b></div>
+  ${p.statut === 'ANNULE' ? '<div class="annule">REÇU ANNULÉ</div>' : ''}
+  <hr>
+  <div><b>Chambre ${e(r.chambre)}</b> - ${e(r.typeNom)}</div>
+  <div>Du ${jour(r.arrivee)} au ${jour(r.depart)} (${r.nuits} nuit${r.nuits > 1 ? 's' : ''})</div>
+  <div class="petit">Réservation ${e(r.numero)}</div>
+  <hr>
+  <table>
+    <tr class="total"><td>PAYÉ</td><td class="n">${f(p.montant)} F</td></tr>
+    <tr><td colspan="2">${e(libelleModeHotel(p.mode))}${p.reference ? ' - Réf. ' + e(p.reference) : ''}</td></tr>
+  </table>
+  <hr>
+  <table>
+    ${ligne('Total du séjour', o.total)}
+    ${ligne('Déjà payé', o.paye)}
+    ${ligne('<b>Reste à payer</b>', o.solde)}
+  </table>
+  <hr>
+  <div class="centre">Merci et bon séjour !</div>
+  <div class="centre petit">La facture complète est remise au départ.</div>
+</body></html>`;
+}
+
+/** Recu d'un encaissement en A4 (acompte ou reglement). */
 export function imprimerRecuHotel(p: PaiementHotel, fiche: FicheReservation, societe: Partial<Societe> | null): void {
   const r = fiche.reservation;
   imprimerDocument(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Reçu ${e(p.numero)}</title>${STYLE}</head><body>

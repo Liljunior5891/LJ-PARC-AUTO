@@ -1,0 +1,74 @@
+<app-modale [titre]="'Chambre ' + chambre().numero" [sousTitre]="chambre().typeNom" largeur="560px" [erreur]="erreur()" (ferme)="ferme.emit()">
+  @if (nonPrete()) {
+    <div class="a-nettoyer">
+      <span>Cette chambre n'est pas encore marquée propre.</span>
+      <button class="bouton petit" type="button" (click)="prete.emit()">Chambre prête</button>
+    </div>
+  }
+
+  @if (present()) {
+    <div class="choix-accueil" role="group" aria-label="Que voulez-vous faire ?">
+      <button type="button" [class.actif]="mode() === 'PRESENT'" [attr.aria-pressed]="mode() === 'PRESENT'" (click)="mode.set('PRESENT')">
+        <strong>Client présent</strong><small>Il prend la chambre maintenant</small></button>
+      <button type="button" [class.actif]="mode() === 'RESERVER'" [attr.aria-pressed]="mode() === 'RESERVER'" (click)="mode.set('RESERVER')">
+        <strong>Réserver</strong><small>Il viendra plus tard dans la journée</small></button>
+    </div>
+  }
+
+  <form (ngSubmit)="valider()">
+    <div class="compteurs">
+      <div class="compteur-accueil"><span>Nuits</span>
+        <div><button type="button" (click)="changerNuits(-1)" [disabled]="nuits() <= 1" aria-label="Une nuit de moins">−</button>
+          <strong aria-live="polite">{{ nuits() }}</strong>
+          <button type="button" (click)="changerNuits(1)" [disabled]="nuits() >= nuitsMax()" aria-label="Une nuit de plus">+</button></div></div>
+      <div class="compteur-accueil"><span>Adultes</span>
+        <div><button type="button" (click)="changerAdultes(-1)" [disabled]="adultes() <= 1" aria-label="Un adulte de moins">−</button>
+          <strong aria-live="polite">{{ adultes() }}</strong>
+          <button type="button" (click)="changerAdultes(1)" [disabled]="adultes() >= (dispo()?.capacite ?? 20)" aria-label="Un adulte de plus">+</button></div></div>
+      <div class="prix-accueil">
+        @if (dispo(); as d) { <strong>{{ d.total | number: '1.0-0' }} F</strong> }
+        <small>{{ jour() | date: 'dd/MM' }} → {{ depart() | date: 'dd/MM' }}</small>
+      </div>
+    </div>
+    @if (suivante(); as s) {
+      <p class="aide">Chambre réservée à partir du {{ s.arrivee | date: 'dd/MM' }} ({{ s.clientNom }}).</p>
+    }
+
+    <div class="grille-formulaire">
+      <div class="champ"><label for="ac-nom">Nom du client <span class="requis">*</span></label>
+        <input id="ac-nom" name="nom" required maxlength="150" autocomplete="off" [(ngModel)]="client.clientNom" /></div>
+      <div class="champ"><label for="ac-tel">Téléphone</label>
+        <input id="ac-tel" name="tel" type="tel" maxlength="30" [(ngModel)]="client.telephone" /></div>
+      @if (mode() === 'PRESENT') {
+        <div class="champ"><label for="ac-pt">Pièce d'identité</label>
+          <select id="ac-pt" name="pt" [(ngModel)]="piece.pieceType">@for (p of pieces; track p) { <option [value]="p">{{ p }}</option> }</select></div>
+        <div class="champ"><label for="ac-pn">Numéro de la pièce <span class="requis">*</span></label>
+          <input id="ac-pn" name="pn" required maxlength="60" autocomplete="off" [(ngModel)]="piece.pieceNumero" /></div>
+        <div class="champ"><label for="ac-m">Payé maintenant</label>
+          <input id="ac-m" name="m" appMontant min="0" placeholder="Vide : il paiera plus tard" [(ngModel)]="paiement.montant" /></div>
+        <div class="champ"><label for="ac-mode">Mode de paiement</label>
+          <select id="ac-mode" name="mode" [(ngModel)]="paiement.mode">@for (m of modes; track m.code) { <option [ngValue]="m.code">{{ m.libelle }}</option> }</select></div>
+      }
+    </div>
+
+    <button class="plus-details" type="button" [attr.aria-expanded]="details()" (click)="details.set(!details())">{{ details() ? '− Moins de détails' : '+ Plus de détails' }}</button>
+    @if (details()) {
+      <div class="grille-formulaire">
+        <div class="champ"><label for="ac-enf">Enfants</label><input id="ac-enf" name="enf" type="number" min="0" max="20" [(ngModel)]="client.enfants" /></div>
+        <div class="champ"><label for="ac-rem">Remise sur les nuits</label><input id="ac-rem" name="rem" appMontant min="0" [(ngModel)]="client.remise" /></div>
+        <div class="champ"><label for="ac-mail">E-mail</label><input id="ac-mail" name="mail" type="email" maxlength="150" [(ngModel)]="client.email" /></div>
+        <div class="champ"><label for="ac-nat">Nationalité</label><input id="ac-nat" name="nat" maxlength="60" [(ngModel)]="client.nationalite" /></div>
+        <div class="champ champ-pleine"><label for="ac-note">Note</label><input id="ac-note" name="note" maxlength="500" [(ngModel)]="client.note" /></div>
+      </div>
+    }
+    @if (nonPrete() && mode() === 'PRESENT') {
+      <label class="case"><input type="checkbox" name="forcer" [(ngModel)]="piece.forcer" /> Installer le client quand même</label>
+    }
+
+    <div class="actions-formulaire">
+      <button class="bouton secondaire annuler" type="button" (click)="ferme.emit()">Annuler</button>
+      <button class="bouton" type="submit" [disabled]="enCours() || !dispo() || !client.clientNom.trim()
+        || (mode() === 'PRESENT' && (!piece.pieceNumero.trim() || (nonPrete() && !piece.forcer)))">{{ mode() === 'PRESENT' ? 'Installer le client' : 'Réserver' }}</button>
+    </div>
+  </form>
+</app-modale>

@@ -1,0 +1,148 @@
+/* Une teinte par situation ; le libelle est toujours ecrit, la couleur ne parle jamais seule. */
+[data-situation='LIBRE'] { --teinte: #1b7a4b; --voile: #e6f6ee; }
+[data-situation='ARRIVEE'] { --teinte: #1f5fae; --voile: #e8f1fb; }
+[data-situation='RESERVEE'] { --teinte: #1f5fae; --voile: #e8f1fb; }
+[data-situation='OCCUPEE'] { --teinte: #6a3fa0; --voile: #f1eafa; }
+[data-situation='DEPART'] { --teinte: #b34700; --voile: #ffeede; }
+[data-situation='MENAGE'] { --teinte: #8a6100; --voile: #fff6d9; }
+[data-situation='PANNE'] { --teinte: #5b6470; --voile: #eceef1; }
+
+.actions-entete input[type='date'],
+.barre-vue input {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.barre-vue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem 1rem;
+
+  input { width: 230px; max-width: 100%; }
+}
+
+.pastille-etat i { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--teinte); }
+
+.vide-hotel { padding: 2.5rem 1rem; text-align: center; }
+
+.immeuble { margin-bottom: 1.5rem; }
+
+.onglets-etages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  button {
+    min-height: 2.5rem;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.actif { border-color: var(--couleur-primaire); background: var(--couleur-primaire); color: #fff; }
+    &:focus-visible { outline: 3px solid var(--couleur-primaire); outline-offset: 2px; }
+  }
+
+  small { margin-left: 0.35rem; font-weight: 400; }
+}
+
+.etage {
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--couleur-bordure);
+  border-bottom: 5px solid var(--couleur-primaire);
+  border-radius: 10px 10px 0 0;
+  background: var(--couleur-surface);
+
+  h2 { margin: 0; padding: 0.6rem 0.75rem 0; font-size: 0.95rem; }
+}
+
+.couloir {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 0.6rem;
+  padding: 0.75rem;
+}
+
+.porte {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+  min-height: 6.1rem;
+  padding: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--teinte) 30%, transparent);
+  border-radius: 10px;
+  background: var(--voile);
+  color: var(--couleur-texte);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover { border-color: var(--teinte); }
+  &:focus-visible { outline: 3px solid var(--couleur-primaire); outline-offset: 2px; }
+}
+
+/* La porte : panneau de couleur, moulure et poignee. */
+.battant {
+  position: relative;
+  flex: 0 0 2.6rem;
+  border-radius: 5px 5px 0 0;
+  background: var(--teinte);
+  box-shadow: inset 0 0 0 4px var(--teinte), inset 0 0 0 5px rgba(255, 255, 255, 0.45);
+
+  i { position: absolute; top: 52%; right: 0.5rem; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #ffd45c; }
+}
+
+.plaque {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  strong { font-size: 1.2rem; line-height: 1.2; }
+  small { color: var(--couleur-texte-doux); font-size: 0.78rem; }
+  small.retard { color: var(--couleur-danger); }
+}
+
+.etat-porte { color: var(--teinte); font-size: 0.82rem; font-weight: 700; }
+
+.client-porte {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.type { color: var(--couleur-texte-doux); font-weight: 400; }
+}
+
+/* Etage charge : des tuiles courtes pour que toutes les chambres tiennent a l'ecran. */
+.couloir.serre {
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 0.4rem;
+
+  .porte { min-height: 4.2rem; padding: 0.4rem; gap: 0.45rem; }
+  .battant { flex-basis: 1.8rem; }
+  .battant i { right: 0.35rem; }
+  small:not(.retard) { display: none; }
+  .plaque strong { font-size: 1.05rem; }
+  .client-porte { font-size: 0.8rem; }
+}
+
+@media (max-width: 700px) {
+  .couloir { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .couloir.serre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .couloir.serre .battant { flex-basis: 1.1rem; }
+  .battant { flex-basis: 1.3rem; }
+}

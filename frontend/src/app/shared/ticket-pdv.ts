@@ -8,7 +8,7 @@ import { OperationDepot, RecuReglement } from '../core/models/materiaux';
  * Tailles des recus de caisse 80 mm, communes a tous les modules : lisibles sans
  * plisser les yeux sur une imprimante thermique.
  */
-const RECU = { corps: '15px/1.4', titre: '19px', sousTitre: '17px', petit: '12.5px', total: '19px' };
+export const RECU = { corps: '15px/1.4', titre: '19px', sousTitre: '17px', petit: '12.5px', total: '19px' };
 
 function echapper(valeur: string | number | null | undefined): string {
   return String(valeur ?? '')

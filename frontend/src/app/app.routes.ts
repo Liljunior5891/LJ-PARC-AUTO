@@ -762,6 +762,12 @@ export const routes: Routes = [
             title: 'Hôtel — Nova'
           },
           {
+            path: 'reception',
+            canActivate: [roleGuard('ADMIN', 'RECEPTIONNISTE')],
+            loadComponent: () => import('./pages/hotel/reception/vue-hotel').then((m) => m.VueHotel),
+            title: 'Vue de l\'hôtel — Nova'
+          },
+          {
             path: 'planning',
             canActivate: [roleGuard('ADMIN', 'RECEPTIONNISTE')],
             loadComponent: () => import('./pages/hotel/planning/planning-hotel').then((m) => m.PlanningHotel),

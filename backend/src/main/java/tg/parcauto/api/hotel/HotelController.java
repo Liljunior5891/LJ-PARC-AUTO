@@ -217,8 +217,19 @@ public class HotelController {
     @GetMapping("/reservations/{id}")
     public Map<String, Object> reservation(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        ReservationHotel x = sejours.charger(id);
-        return Map.of("reservation", sejours.vue(x), "folio", sejours.folio(x), "paiements", sejours.paiementsDe(id));
+        return fiche(sejours.charger(id));
+    }
+
+    private Map<String, Object> fiche(ReservationHotel x) {
+        return Map.of("reservation", sejours.vue(x), "folio", sejours.folio(x), "paiements", sejours.paiementsDe(x.getId()));
+    }
+
+    /** Client qui se presente sans reservation : installe tout de suite. */
+    @PostMapping("/client-present")
+    public Map<String, Object> installer(@Valid @RequestBody SejoursService.ClientPresent c,
+                                         @AuthenticationPrincipal UtilisateurPrincipal p) {
+        reception(p);
+        return fiche(sejours.installer(c, p.getNomComplet()));
     }
 
     @PostMapping("/reservations")

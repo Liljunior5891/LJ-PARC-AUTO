@@ -27,6 +27,9 @@
             ou s'annule après 2 h sans paiement.</p>
         }
         @case ('EN_COURS') {
+          @if (caisse && noteDeChambre()) {
+            <a class="bouton secondaire" [routerLink]="caisse" [queryParams]="{ sejour: r.id }">🍽 Commander</a>
+          }
           <button class="bouton secondaire" type="button" (click)="ouvrir('extra')">Ajouter à la note</button>
           <button class="bouton secondaire" type="button" (click)="ouvrir('paiement')" [disabled]="!fiche()!.folio.solde">Encaisser</button>
           <button class="bouton secondaire" type="button" (click)="modification.set(true)">Prolonger / changer de chambre</button>
@@ -164,7 +167,8 @@
                 <td>{{ p.numero }}</td><td>{{ p.datePaiement | date: 'dd/MM/yyyy' }}</td><td>{{ libelleMode(p.mode) }}{{ p.reference ? ' · ' + p.reference : '' }}</td>
                 <td class="n">{{ p.montant | number: '1.0-0' }}</td><td>{{ p.statut === 'ANNULE' ? 'Annulé' : p.auteur }}</td>
                 <td class="actions-ligne">
-                  <button class="bouton petit secondaire" type="button" (click)="imprimerRecu(p)">Reçu</button>
+                  <button class="bouton petit secondaire" type="button" (click)="imprimerRecu(p)">Ticket</button>
+                  <button class="bouton petit secondaire" type="button" (click)="imprimerRecu(p, true)" aria-label="Imprimer le reçu en A4">A4</button>
                   @if (admin && p.statut === 'VALIDE' && ouverte()) { <button class="bouton petit danger" type="button" (click)="annulerPaiement(p)">Annuler</button> }
                 </td>
               </tr>

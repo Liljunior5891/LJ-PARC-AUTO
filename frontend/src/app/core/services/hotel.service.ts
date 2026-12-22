@@ -91,6 +91,11 @@ export class HotelService {
     return this.http.post<Reservation>(`${this.base}/reservations`, r);
   }
 
+  /** Client sans reservation : chambre, arrivee et paiement d'un seul geste. */
+  installer(c: { reservation: object; arrivee: object; paiement: object | null }): Observable<FicheReservation> {
+    return this.http.post<FicheReservation>(`${this.base}/client-present`, c);
+  }
+
   modifier(id: number, r: object): Observable<Reservation> {
     return this.http.put<Reservation>(`${this.base}/reservations/${id}`, r);
   }
