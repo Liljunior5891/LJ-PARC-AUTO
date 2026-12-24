@@ -7,6 +7,14 @@ export interface ReglagesEcole {
   notifierAbsences: boolean;
   notifierBulletins: boolean;
   notifierPaiements: boolean;
+  /** Heure attendue quand la classe n'a pas d'emploi du temps. */
+  heureEntree: string;
+  toleranceMinutes: number;
+  notifierPointages: boolean;
+  paiementEnLigne: boolean;
+  preinscriptionEnLigne: boolean;
+  signataire: string | null;
+  ville: string | null;
   /** ECOLE ou UNIVERSITE (choisie a l'activation, lue ici). */
   variante?: string;
 }
@@ -319,12 +327,280 @@ export interface ProfilParent {
 
 export interface SuiviEnfant {
   enfant: EnfantParent;
-  scolarite: Inscription | null;
+  /** La derniere inscription, precedee des annees qui restent a solder. */
+  scolarites: Inscription[];
   bulletins: { periodeId: number; libelle: string }[];
   absences: Absence[];
   emploiDuTemps: CoursEdt[];
+  cahier: Lecon[];
+  pointages: { jour: string; heure: string; sens: SensPointage; retardMinutes: number }[];
+  paiementEnLigne: boolean;
+}
+
+export interface PaiementEnLigne {
+  identifiant: string;
+  statut: 'ATTENTE' | 'PAYE' | 'ECHOUE';
+  montant: number;
+  message: string;
 }
 
 export function libelleDecision(d: string | null | undefined): string {
   return d === 'ADMIS' ? 'Admis(e) en classe supérieure' : d === 'REDOUBLE' ? 'Redouble' : d === 'EXCLU' ? 'Exclu(e)' : '';
+}
+
+/** Badges a imprimer. */
+export type TypeBadge = 'ELEVE' | 'PROF' | 'PERSONNEL';
+
+export interface Badge {
+  /** COMPTE : prof ou personnel qui se connecte a Nova. */
+  porteur: 'ELEVE' | 'COMPTE' | 'SANS_COMPTE';
+  id: number;
+  nom: string;
+  /** Matricule de l'eleve ou numero du personnel, aussi porte par le code QR. */
+  numero: string;
+  fonction: string;
+  dateNaissance?: string | null;
+  photo?: string | null;
+  /** Code QR en SVG. */
+  qr: string;
+}
+
+export interface PlancheBadges {
+  etablissement: string;
+  telephone?: string | null;
+  logo?: string | null;
+  badges: Badge[];
+}
+
+// ------------------------------------------------------------------ pointage par badge
+
+export type SensPointage = 'ENTREE' | 'SORTIE';
+
+export interface Passage {
+  id: number;
+  nom: string;
+  numero: string;
+  fonction: string;
+  sens: SensPointage;
+  heure: string;
+  retardMinutes: number;
+  eleve: boolean;
+  /** Badge deja lu dans ce sens : rien de nouveau n'est enregistre. */
+  deja: boolean;
+  photo?: string | null;
+}
+
+export interface NonPointe {
+  eleveId: number;
+  eleve: string;
+  matricule: string;
+  classe: string | null;
+  telephoneParent: string | null;
+  absenceNotee: boolean;
+}
+
+export interface JourneePointage {
+  jour: string;
+  presents: number;
+  retards: number;
+  inscrits: number;
+  passages: Passage[];
+  nonPointes: NonPointe[];
+}
+
+// ------------------------------------------------------------------ cahier de texte
+
+export interface Lecon {
+  id: number;
+  classeId: number;
+  matiereId: number;
+  matiere: string;
+  dateCours: string;
+  lecon: string;
+  devoirs: string | null;
+  devoirsPour: string | null;
+  auteur: string | null;
+}
+
+// ------------------------------------------------------------------ cantine, transport
+
+export const TYPES_SERVICE: { code: string; libelle: string }[] = [
+  { code: 'CANTINE', libelle: 'Cantine' },
+  { code: 'TRANSPORT', libelle: 'Transport' },
+  { code: 'AUTRE', libelle: 'Autre service' }
+];
+
+export interface ServiceEcole {
+  id: number;
+  type: string;
+  nom: string;
+  details: string | null;
+  montant: number;
+  mensuel: boolean;
+  capacite: number | null;
+  actif: boolean;
+  abonnes: number;
+}
+
+export interface AbonnementService {
+  id: number;
+  serviceId: number;
+  inscriptionId: number;
+  eleve: string;
+  matricule: string;
+  classe: string;
+  telephoneParent: string | null;
+  debut: string;
+  fin: string;
+  montant: number;
+  mensuel: boolean;
+  arret: string | null;
+  resteScolarite: number;
+}
+
+// ------------------------------------------------------------------ bibliotheque
+
+export interface Livre {
+  id: number;
+  titre: string;
+  auteur: string | null;
+  reference: string | null;
+  rayon: string | null;
+  exemplaires: number;
+  disponibles: number;
+  actif: boolean;
+}
+
+export interface Emprunt {
+  id: number;
+  livreId: number;
+  titre: string;
+  reference: string | null;
+  eleve: string;
+  matricule: string;
+  classe: string | null;
+  emprunteLe: string;
+  retourPrevu: string;
+  renduLe: string | null;
+  perdu: boolean;
+  enRetard: boolean;
+}
+
+// ------------------------------------------------------------------ fin d'annee
+
+export type DecisionPassage = 'ADMIS' | 'REDOUBLE' | 'EXCLU';
+
+export interface LignePassage {
+  eleveId: number;
+  matricule: string;
+  eleve: string;
+  moyenne: number | null;
+  decision: DecisionPassage | null;
+  propose: DecisionPassage | null;
+  reste: number;
+  /** Classe de l'annee suivante, si l'eleve y est deja inscrit. */
+  prochaineClasse: string | null;
+}
+
+export interface PassageClasse {
+  classeId: number;
+  classe: string;
+  seuil: number;
+  destinations: { classeId: number; classe: string; anneeId: number; annee: string }[];
+  lignes: LignePassage[];
+}
+
+// ------------------------------------------------------------------ certificats
+
+export const TYPES_CERTIFICAT: { code: string; libelle: string }[] = [
+  { code: 'CERTIFICAT_SCOLARITE', libelle: 'Certificat de scolarité' },
+  { code: 'ATTESTATION_INSCRIPTION', libelle: 'Attestation d\'inscription' },
+  { code: 'RELEVE_NOTES', libelle: 'Relevé de notes' }
+];
+
+export interface LigneCertificat {
+  id: number;
+  numero: string;
+  type: string;
+  eleve: string;
+  matricule: string;
+  classe: string;
+  delivreLe: string;
+  delivrePar: string | null;
+}
+
+export interface Certificat {
+  numero: string;
+  type: string;
+  delivreLe: string;
+  etablissement: string;
+  adresseEtablissement: string | null;
+  telephoneEtablissement: string | null;
+  logo: string | null;
+  ville: string | null;
+  signataire: string | null;
+  eleve: string;
+  matricule: string;
+  sexe: string | null;
+  dateNaissance: string | null;
+  classe: string;
+  annee: string;
+  debutAnnee: string;
+  finAnnee: string;
+  numeroInscription: string;
+  dateInscription: string;
+  statut: string;
+  bulletins: BulletinEcole[];
+}
+
+// ------------------------------------------------------------------ preinscriptions
+
+export interface PreinscriptionEcole {
+  id: number;
+  numero: string;
+  recueLe: string;
+  classeId: number;
+  classe: string;
+  annee: string;
+  nom: string;
+  prenom: string;
+  sexe: string;
+  dateNaissance: string;
+  nomParent: string;
+  telephoneParent: string;
+  ecoleOrigine: string | null;
+  message: string | null;
+  statut: 'ATTENTE' | 'ACCEPTEE' | 'REFUSEE';
+  motifRefus: string | null;
+  traitePar: string | null;
+  pieces: { id: number; nom: string }[];
+}
+
+// ------------------------------------------------------------------ tableau de bord
+
+export interface TableauBordEcole {
+  effectif: number;
+  filles: number;
+  garcons: number;
+  nouveaux: number;
+  redoublants: number;
+  du: number;
+  paye: number;
+  reste: number;
+  enRetard: number;
+  elevesEnRetard: number;
+  encaisse: number;
+  absences: number;
+  retards: number;
+  sanctions: number;
+  presentsAujourdhui: number;
+  retardsAujourdhui: number;
+  preinscriptions: number;
+  livresEnRetard: number;
+  parJour: { date: string; encaisse: number; absences: number }[];
+  classes: {
+    id: number; nom: string; effectif: number; filles: number; garcons: number; du: number; paye: number; reste: number; enRetard: number;
+    moyenne: number | null; heuresAbsence: number;
+  }[];
+  impayes: { inscriptionId: number; eleve: string; classe: string; enRetard: number; telephoneParent: string | null }[];
 }

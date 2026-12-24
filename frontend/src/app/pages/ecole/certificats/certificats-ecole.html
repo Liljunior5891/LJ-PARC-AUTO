@@ -1,0 +1,51 @@
+<div class="entete-page">
+  <div>
+    <h1>Certificats et attestations</h1>
+    <p class="sous-titre">Certificats de scolarité, attestations d'inscription et relevés de notes, numérotés et gardés au registre. Le signataire et la ville viennent des réglages.</p>
+  </div>
+  <div class="actions-entete"><button class="bouton" type="button" (click)="ouvrir()" [disabled]="!ctx.anneeId()">Délivrer un document</button></div>
+</div>
+
+<app-choix-ecole [avecClasse]="false" (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="filtres">
+    <input type="search" placeholder="Numéro, nom ou matricule" aria-label="Rechercher" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </div>
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Numéro</th><th>Date</th><th>Document</th><th>Élève</th><th>Classe</th><th>Délivré par</th><th></th></tr></thead>
+      <tbody>
+        @for (d of filtree(); track d.id) {
+          <tr><td><strong>{{ d.numero }}</strong></td><td>{{ d.delivreLe | date: 'dd/MM/yyyy' }}</td><td>{{ libelle(d.type) }}</td>
+            <td>{{ d.eleve }}<span class="sous-ligne">{{ d.matricule }}</span></td><td>{{ d.classe }}</td><td>{{ d.delivrePar }}</td>
+            <td class="actions-ligne"><button class="bouton secondaire petit" type="button" (click)="reimprimer(d)">Imprimer</button></td></tr>
+        } @empty {
+          <tr><td colspan="7"><p class="message vide">Aucun document{{ recherche() ? ' pour cette recherche' : ' délivré cette année' }}.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (ouvert()) {
+  <app-modale titre="Délivrer un document" largeur="560px" [erreur]="erreurFormulaire()" (ferme)="ouvert.set(false)">
+    <form (ngSubmit)="delivrer()">
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="ce-type">Document</label>
+          <select id="ce-type" name="type" [ngModel]="type()" (ngModelChange)="type.set($event); inscriptionId = null">@for (t of types; track t.code) { <option [value]="t.code">{{ t.libelle }}</option> }</select></div>
+        <div class="champ champ-pleine"><label for="ce-eleve">Élève <span class="requis">*</span></label>
+          <select id="ce-eleve" name="eleve" required [(ngModel)]="inscriptionId">
+            <option [ngValue]="null" disabled>Choisir...</option>
+            @for (i of eleves(); track i.id) { <option [ngValue]="i.id">{{ i.eleve }} — {{ i.classe }} ({{ i.matricule }}){{ i.statut === 'PARTI' ? ' · parti' : '' }}</option> }
+          </select></div>
+      </div>
+      @if (type() === 'RELEVE_NOTES') { <p class="sous-ligne">Le relevé reprend les bulletins déjà publiés de l'année.</p> }
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="ouvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!inscriptionId">Délivrer et imprimer</button>
+      </div>
+    </form>
+  </app-modale>
+}

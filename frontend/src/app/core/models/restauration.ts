@@ -324,6 +324,14 @@ export interface ReglagesRestauration {
   delaiAlerteMinutes?: number;
 }
 
+/** Chambre de l'hotel ou poser un code QR de commande. */
+export interface ChambreQr {
+  id: number;
+  numero: string;
+  etage?: string | null;
+  jetonQr: string;
+}
+
 /** Carte en ligne vue par le client qui a scanne le code QR de sa table. */
 export interface CarteEnLigne {
   etablissement: string;
@@ -338,6 +346,8 @@ export interface CarteEnLigne {
   articles: { id: number; nom: string; categorieId?: number; prix: number; image?: string | null; disponible: boolean }[];
   suivi?: SuiviClient | null;
   options: GroupeOptions[];
+  /** Nul depuis une table ; sinon « table » porte le numero de la chambre. */
+  chambre?: { sejourEnCours: boolean; surLaNote: boolean } | null;
 }
 
 export interface SuiviClient {

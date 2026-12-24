@@ -57,6 +57,7 @@
       <div class="onglets" role="tablist">
         <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'bulletins'" (click)="onglet.set('bulletins')">Bulletins</button>
         <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'absences'" (click)="onglet.set('absences')">Absences ({{ s.absences.length }})</button>
+        <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'cahier'" (click)="onglet.set('cahier')">Cahier de texte</button>
         <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'scolarite'" (click)="onglet.set('scolarite')">Scolarité</button>
         <button class="bouton petit" type="button" role="tab" [class.secondaire]="onglet() !== 'edt'" (click)="onglet.set('edt')">Emploi du temps</button>
       </div>
@@ -99,9 +100,30 @@
                 <td>{{ a.type === 'ABSENCE' ? 'Absence' : 'Retard (' + a.minutes + ' min)' }}</td><td>{{ a.justifiee ? 'Justifiée' : 'Non justifiée' }}</td></tr>
             } @empty { <tr><td colspan="3">Aucune absence.</td></tr> }</tbody>
           </table>
+          @if (s.pointages.length) {
+            <h3>Arrivées et sorties</h3>
+            <table>
+              <thead><tr><th>Date</th><th>Heure</th><th>Passage</th></tr></thead>
+              <tbody>@for (p of s.pointages; track $index) {
+                <tr><td>{{ p.jour | date: 'dd/MM/yyyy' }}</td><td>{{ p.heure.slice(0, 5) }}</td>
+                  <td [class.retard]="p.retardMinutes > 0">{{ p.sens === 'ENTREE' ? 'Arrivée' : 'Sortie' }}{{ p.retardMinutes ? ' (' + p.retardMinutes + ' min de retard)' : '' }}</td></tr>
+              }</tbody>
+            </table>
+          }
+        }
+        @case ('cahier') {
+          @for (l of s.cahier; track l.id) {
+            <div class="lecon">
+              <span class="doux">{{ l.dateCours | date: 'EEEE dd/MM/yyyy' }}</span>
+              <strong>{{ l.matiere }}</strong>
+              <p>{{ l.lecon }}</p>
+              @if (l.devoirs) { <p class="devoirs"><strong>À faire{{ l.devoirsPour ? ' pour le ' + (l.devoirsPour | date: 'dd/MM/yyyy') : '' }} :</strong> {{ l.devoirs }}</p> }
+            </div>
+          } @empty { <p class="message vide">Aucune leçon notée ces 30 derniers jours.</p> }
         }
         @case ('scolarite') {
-          @if (s.scolarite; as i) {
+          @for (i of s.scolarites; track i.id) {
+            @if (s.scolarites.length > 1) { <h2>{{ i.classe }} · {{ i.numero }}</h2> }
             <div class="chiffres">
               <div><span>À payer sur l'année</span><strong>{{ i.situation.du | number: '1.0-0' }} F</strong></div>
               <div><span>Déjà payé</span><strong>{{ i.situation.paye | number: '1.0-0' }} F</strong></div>
@@ -114,6 +136,31 @@
                   <td class="n" [class.retard]="e.enRetard">{{ e.reste | number: '1.0-0' }}</td></tr>
               }</tbody>
             </table>
+            @if (s.paiementEnLigne && i.situation.reste > 0) {
+              @if (enligne()?.inscriptionId === i.id) {
+                <form class="payer" (ngSubmit)="payer()">
+                  @if (demande(); as d) {
+                    <p class="message" [class.succes]="d.statut === 'PAYE'" [class.erreur]="d.statut === 'ECHOUE'" [class.avertissement]="d.statut === 'ATTENTE'" role="status">{{ d.message }}</p>
+                  }
+                  @if (demande()?.statut !== 'ATTENTE' && demande()?.statut !== 'PAYE') {
+                    <div class="champ-eleve"><label for="pp-montant">Montant à payer (F)</label>
+                      <input id="pp-montant" name="montant" appMontant min="1" [max]="i.situation.reste" required [(ngModel)]="enligne()!.montant" /></div>
+                    <div class="champ-eleve"><label for="pp-reseau">Réseau</label>
+                      <select id="pp-reseau" name="reseau" [(ngModel)]="enligne()!.reseau"><option value="FLOOZ">Flooz (Moov)</option><option value="TMONEY">T-Money (Togocom)</option></select></div>
+                    <div class="champ-eleve"><label for="pp-tel">Numéro qui paie</label>
+                      <input id="pp-tel" name="tel" type="tel" required maxlength="30" [(ngModel)]="enligne()!.telephone" /></div>
+                    <button class="bouton large" type="submit" [disabled]="enCours() || !enligne()!.montant || !enligne()!.telephone.trim()">
+                      Payer {{ enligne()!.montant ?? 0 | number: '1.0-0' }} F</button>
+                  }
+                </form>
+              } @else {
+                <button class="bouton large" type="button" [disabled]="demande()?.statut === 'ATTENTE'" (click)="ouvrirPaiement(i)">Payer par mobile money</button>
+              }
+            }
+          } @empty {
+            <p class="message vide">Pas d'inscription en cours.</p>
+          }
+          @if (s.scolarites.length) {
             <h3>Paiements</h3>
             <table>
               <thead><tr><th>Reçu</th><th>Date</th><th class="n">Montant</th></tr></thead>
@@ -121,8 +168,6 @@
                 @if (p.statut === 'VALIDE') { <tr><td>{{ p.numero }}</td><td>{{ p.datePaiement | date: 'dd/MM/yyyy' }}</td><td class="n">{{ p.montant | number: '1.0-0' }} F</td></tr> }
               } @empty { <tr><td colspan="3">Aucun paiement.</td></tr> }</tbody>
             </table>
-          } @else {
-            <p class="message vide">Pas d'inscription en cours.</p>
           }
         }
         @case ('edt') {

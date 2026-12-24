@@ -324,7 +324,9 @@ export const GUIDE_PDV: GuideModule = {
           etapes: [
             'Caisse > Codes QR : cochez « Commande par code QR ».',
             'Choisissez si la caisse valide d\'abord (recommandé) ou si la commande part directement en cuisine.',
-            '« Imprimer tous les codes », puis posez chaque code sur sa table. Le client y consulte la carte et commande depuis son téléphone.'
+            '« Imprimer tous les codes », puis posez chaque code sur sa table. Le client y consulte la carte et commande depuis son téléphone.',
+            'Hôtel : les codes des chambres s\'impriment au même endroit. Le client en séjour commande depuis sa chambre ; la commande arrive au nom « Ch. 12 - Client ».',
+            'Le logo de l\'entreprise s\'affiche au milieu des codes : ajoutez-le dans les paramètres, puis réimprimez.'
           ],
           image: { src: IMG + 'resto-qr.webp', legende: 'Réglages de la commande par code QR et codes de la terrasse.' }
         }

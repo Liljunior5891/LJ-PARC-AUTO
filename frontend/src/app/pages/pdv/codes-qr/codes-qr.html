@@ -1,7 +1,7 @@
 <div class="entete-page">
   <div>
-    <h1>Codes QR des tables</h1>
-    <p class="sous-titre">Vos clients scannent le code pose sur leur table, consultent la carte et commandent depuis leur telephone.</p>
+    <h1>Codes QR des tables et des chambres</h1>
+    <p class="sous-titre">Vos clients scannent le code posé sur leur table ou dans leur chambre d'hôtel, consultent la carte et commandent depuis leur téléphone. Votre logo, réglé dans les paramètres de l'entreprise, s'affiche au milieu du code.</p>
   </div>
   <div class="actions-entete">
     <button class="bouton info" type="button" [disabled]="codes().length === 0" (click)="imprimer()">Imprimer tous les codes</button>
@@ -56,21 +56,21 @@
 @if (chargement()) {
   <p class="vide">Generation des codes...</p>
 } @else if (codes().length === 0) {
-  <div class="carte vide">Aucune table au plan : dessinez d'abord vos salles et vos tables.</div>
+  <div class="carte vide">Aucun code à imprimer : dessinez d'abord vos salles et vos tables.</div>
 } @else {
   <div class="liste-defilante">
-  @for (groupe of parSalle(); track groupe.salle) {
+  @for (groupe of parGroupe(); track groupe.nom) {
     <section class="salle">
       <div class="titre-salle">
-        <h2>{{ groupe.salle }}</h2>
-        <button class="bouton secondaire petit info" type="button" (click)="imprimer(groupe.codes)">Imprimer cette salle</button>
+        <h2>{{ groupe.nom }}</h2>
+        <button class="bouton secondaire petit info" type="button" (click)="imprimer(groupe.codes)">Imprimer ce groupe</button>
       </div>
       <div class="grille-codes">
-        @for (c of groupe.codes; track c.table.id) {
+        @for (c of groupe.codes; track c.jeton) {
           <article class="carte code">
-            <img [src]="c.image" [alt]="'Code QR de la table ' + c.table.nom" />
-            <strong>Table {{ c.table.nom }}</strong>
-            <a class="lien" [href]="lien(c.table)" target="_blank" rel="noopener">Ouvrir la carte ↗</a>
+            <img [src]="c.image" [alt]="'Code QR : ' + c.nom" />
+            <strong>{{ c.nom }}</strong>
+            <a class="lien" [href]="lien(c)" target="_blank" rel="noopener">Ouvrir la carte ↗</a>
             <button class="bouton secondaire petit attention" type="button" (click)="renouveler(c)"
                     title="A faire si le code a ete photographie ou diffuse : l'ancien cesse de fonctionner">Renouveler</button>
           </article>

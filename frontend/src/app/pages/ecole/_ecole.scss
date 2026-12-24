@@ -9,8 +9,18 @@
   margin-bottom: 1rem;
 
   .champ { margin: 0; }
-  input[type='search'] { min-width: 300px; }
+  input[type='search'] {
+    min-width: min(300px, 100%);
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
 }
+
+.carte + .carte, .carte + .cartes-apercu { margin-top: 1rem; }
 
 .retard { color: var(--couleur-danger); font-weight: 700; }
 .solde { color: var(--couleur-succes); font-weight: 700; }

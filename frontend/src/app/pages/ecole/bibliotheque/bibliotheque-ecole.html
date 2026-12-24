@@ -1,0 +1,117 @@
+<div class="entete-page">
+  <div>
+    <h1>Bibliothèque</h1>
+    <p class="sous-titre">Livres, prêts aux élèves avec leur badge, retours et rappels aux parents.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="rappeler()" [disabled]="!enRetard()">Rappeler les retards</button>
+    <button class="bouton secondaire" type="button" (click)="ouvrirLivre(null)" [disabled]="!ctx.etablissement()">Ajouter un livre</button>
+    <button class="bouton" type="button" (click)="ouvrirPret(null)" [disabled]="!pretables().length">Prêter un livre</button>
+  </div>
+</div>
+
+<app-choix-ecole [avecClasse]="false" (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+<div class="cartes-apercu tete-ecran">
+  <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="livre" /></span><span class="textes"><span class="libelle">Titres</span>
+    <strong>{{ livres().length }}</strong><small>{{ exemplaires() }} exemplaire(s)</small></span></div>
+  <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="transfert" /></span><span class="textes"><span class="libelle">Prêts en cours</span>
+    <strong>{{ enCours().length }}</strong><small>Chez les élèves</small></span></div>
+  <div class="carte-apercu rouge"><span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span><span class="textes"><span class="libelle">En retard</span>
+    <strong>{{ enRetard() }}</strong><small>Date de retour passée</small></span></div>
+</div>
+
+<app-onglets-inclines [onglets]="onglets()" [actif]="onglet()" (choisir)="ouvrir($event)" />
+<div class="carte">
+  <div class="filtres">
+    <input type="search" [placeholder]="onglet() === 'livres' ? 'Titre, auteur, référence ou rayon' : 'Livre, élève ou matricule'" aria-label="Rechercher" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+  </div>
+  <div class="tableau-conteneur">
+    @if (onglet() === 'livres') {
+      <table class="tableau">
+        <thead><tr><th>Livre</th><th>Référence</th><th>Rayon</th><th class="c">Exemplaires</th><th class="c">Disponibles</th><th></th></tr></thead>
+        <tbody>
+          @for (l of livresFiltres(); track l.id) {
+            <tr class="cliquable" (click)="ouvrirLivre(l)">
+              <td><strong>{{ l.titre }}</strong><span class="sous-ligne">{{ l.auteur }}{{ l.actif ? '' : ' · retiré du prêt' }}</span></td><td>{{ l.reference }}</td><td>{{ l.rayon }}</td>
+              <td class="c">{{ l.exemplaires }}</td><td class="c" [class.retard]="l.disponibles < 1">{{ l.disponibles }}</td>
+              <td class="actions-ligne"><button class="bouton secondaire petit" type="button" [disabled]="!l.actif || l.disponibles < 1" (click)="$event.stopPropagation(); ouvrirPret(l)">Prêter</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><p class="message vide">Aucun livre{{ recherche() ? ' pour cette recherche' : '' }}.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <table class="tableau">
+        <thead><tr><th>Livre</th><th>Élève</th><th>Prêté le</th><th>Retour prévu</th><th>État</th><th></th></tr></thead>
+        <tbody>
+          @for (p of pretsFiltres(); track p.id) {
+            <tr>
+              <td><strong>{{ p.titre }}</strong><span class="sous-ligne">{{ p.reference }}</span></td><td>{{ p.eleve }}<span class="sous-ligne">{{ p.classe }} · {{ p.matricule }}</span></td>
+              <td>{{ p.emprunteLe | date: 'dd/MM/yyyy' }}</td><td [class.retard]="p.enRetard">{{ p.retourPrevu | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                @if (p.perdu) { <span class="statut retard">Perdu</span> }
+                @else if (p.renduLe) { <span class="statut paye">Rendu le {{ p.renduLe | date: 'dd/MM/yyyy' }}</span> }
+                @else if (p.enRetard) { <span class="statut retard">En retard</span> }
+                @else { <span class="statut valide">En cours</span> }
+              </td>
+              <td class="actions-ligne">
+                @if (!p.renduLe && !p.perdu) {
+                  <button class="bouton petit" type="button" (click)="rendre(p, false)">Rendu</button>
+                  <button class="bouton danger petit" type="button" (click)="rendre(p, true)">Perdu</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><p class="message vide">Aucun prêt{{ recherche() ? ' pour cette recherche' : '' }}.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+</div>
+
+@if (livreOuvert()) {
+  <app-modale [titre]="fiche() ? 'Modifier le livre' : 'Nouveau livre'" largeur="600px" [erreur]="erreurFormulaire()" (ferme)="livreOuvert.set(false)">
+    <form (ngSubmit)="enregistrerLivre()">
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="li-titre">Titre <span class="requis">*</span></label><input id="li-titre" name="titre" required maxlength="200" [(ngModel)]="livre.titre" /></div>
+        <div class="champ"><label for="li-auteur">Auteur</label><input id="li-auteur" name="auteur" maxlength="150" [(ngModel)]="livre.auteur" /></div>
+        <div class="champ"><label for="li-ref">Référence</label><input id="li-ref" name="reference" maxlength="50" placeholder="ISBN ou cote" [(ngModel)]="livre.reference" /></div>
+        <div class="champ"><label for="li-rayon">Rayon</label><input id="li-rayon" name="rayon" maxlength="80" [(ngModel)]="livre.rayon" /></div>
+        <div class="champ"><label for="li-ex">Exemplaires <span class="requis">*</span></label><input id="li-ex" name="exemplaires" type="number" min="0" required [(ngModel)]="livre.exemplaires" /></div>
+        <div class="champ champ-pleine"><label class="ligne-option"><span><strong>Peut être prêté</strong><small>Sinon, il reste au catalogue sans nouveau prêt.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="livre.actif" /></label></div>
+      </div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="livreOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!livre.titre.trim() || livre.exemplaires == null">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (pretOuvert()) {
+  <app-modale titre="Prêter un livre" largeur="600px" [erreur]="erreurFormulaire()" (ferme)="pretOuvert.set(false)">
+    <form (ngSubmit)="preter()">
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="pr-livre">Livre <span class="requis">*</span></label>
+          <select id="pr-livre" name="livre" required [(ngModel)]="pret.livreId">
+            <option [ngValue]="null" disabled>Choisir...</option>
+            @for (l of pretables(); track l.id) { <option [ngValue]="l.id">{{ l.titre }}{{ l.auteur ? ' — ' + l.auteur : '' }} ({{ l.disponibles }} disponible{{ l.disponibles > 1 ? 's' : '' }})</option> }
+          </select></div>
+        <div class="champ"><label for="pr-mat">Badge ou matricule de l'élève <span class="requis">*</span></label>
+          <input id="pr-mat" name="matricule" required maxlength="40" autocomplete="off" [(ngModel)]="pret.matricule" (keydown.enter)="$event.preventDefault(); lireBadge(pret.matricule)" (blur)="lireBadge(pret.matricule)" /></div>
+        <div class="champ"><label for="pr-retour">À rendre le <span class="requis">*</span></label>
+          <input id="pr-retour" name="retour" type="date" required [min]="aujourdhui" [(ngModel)]="pret.retourPrevu" /></div>
+      </div>
+      <div class="filtres"><app-lecteur-camera (lu)="lireBadge($event)" /></div>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="pretOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!pret.livreId || !pret.matricule.trim() || !pret.retourPrevu">Prêter</button>
+      </div>
+    </form>
+  </app-modale>
+}

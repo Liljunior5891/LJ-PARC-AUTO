@@ -37,6 +37,10 @@ public final class CarteEnLigneDto {
                         Commande.Appel appel, Instant appelLe) {
     }
 
+    /** Code lu dans une chambre : un client y sejourne-t-il, et la commande peut-elle aller sur sa note ? */
+    public record ChambreClient(boolean sejourEnCours, boolean surLaNote) {
+    }
+
     public record Carte(
             String etablissement, String logo, String messageAccueil, String table,
             boolean commandeOuverte, boolean validationServeur,
@@ -44,7 +48,9 @@ public final class CarteEnLigneDto {
             /** Faux tant qu'aucune caisse n'est ouverte : ni commande ni appel depuis la table. */
             boolean caisseOuverte,
             /** Cuissons et supplements proposes, par categorie. */
-            List<tg.parcauto.api.pointdevente.restauration.OptionsPlatService.Reponse> options) {
+            List<tg.parcauto.api.pointdevente.restauration.OptionsPlatService.Reponse> options,
+            /** Nul depuis une table ; {@code table} porte sinon le numero de la chambre. */
+            ChambreClient chambre) {
     }
 
     public record LigneDemande(

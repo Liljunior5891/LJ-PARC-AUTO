@@ -79,6 +79,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/hotel-en-ligne/hotel-en-ligne').then((m) => m.HotelEnLigne),
     title: 'Ma réservation — Nova'
   },
+  // Module Ecole : preinscription en ligne, sans compte.
+  {
+    path: 'inscription-ecole/:code',
+    loadComponent: () => import('./pages/inscription-ecole/inscription-ecole').then((m) => m.InscriptionEcole),
+    title: 'Préinscription — Nova'
+  },
   // Module Ecole : espace parent, sans compte utilisateur ni menu (session propre au parent).
   {
     path: 'parent',
@@ -479,7 +485,7 @@ export const routes: Routes = [
                 path: 'codes-qr',
                 canActivate: [roleGuard('ADMIN', 'GERANT')],
                 loadComponent: () => import('./pages/pdv/codes-qr/codes-qr').then((m) => m.CodesQrPdv),
-                title: 'Codes QR des tables — Nova'
+                title: 'Codes QR — Nova'
               },
               {
                 path: 'plan-salle',
@@ -880,6 +886,65 @@ export const routes: Routes = [
             path: 'emploi-du-temps',
             loadComponent: () => import('./pages/ecole/emploi-du-temps/emploi-du-temps-ecole').then((m) => m.EmploiDuTempsEcole),
             title: 'Emploi du temps — Nova'
+          },
+          {
+            path: 'tableau-de-bord',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/ecole/tableau-bord/tableau-bord-ecole').then((m) => m.TableauBordEcolePage),
+            title: 'Tableau de bord — Nova'
+          },
+          {
+            path: 'pointage',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE', 'SURVEILLANT')],
+            loadComponent: () => import('./pages/ecole/pointage/pointage-ecole').then((m) => m.PointageEcolePage),
+            title: 'Pointage par badge — Nova'
+          },
+          {
+            path: 'cahier-de-texte',
+            loadComponent: () => import('./pages/ecole/cahier/cahier-ecole').then((m) => m.CahierEcole),
+            title: 'Cahier de texte — Nova'
+          },
+          {
+            path: 'services',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/services/services-ecole').then((m) => m.ServicesEcolePage),
+            title: 'Cantine et transport — Nova'
+          },
+          {
+            path: 'bibliotheque',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE', 'SURVEILLANT')],
+            loadComponent: () => import('./pages/ecole/bibliotheque/bibliotheque-ecole').then((m) => m.BibliothequeEcole),
+            title: 'Bibliothèque — Nova'
+          },
+          {
+            path: 'fin-annee',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/ecole/fin-annee/fin-annee-ecole').then((m) => m.FinAnneeEcole),
+            title: 'Fin d\'année — Nova'
+          },
+          {
+            path: 'certificats',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/certificats/certificats-ecole').then((m) => m.CertificatsEcole),
+            title: 'Certificats et attestations — Nova'
+          },
+          {
+            path: 'preinscriptions',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/preinscriptions/preinscriptions-ecole').then((m) => m.PreinscriptionsEcole),
+            title: 'Préinscriptions — Nova'
+          },
+          {
+            path: 'reversements',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/marketplace/reversements').then((m) => m.Reversements),
+            title: 'Reversements — Nova'
+          },
+          {
+            path: 'badges',
+            canActivate: [roleGuard('ADMIN', 'SECRETARIAT_ECOLE')],
+            loadComponent: () => import('./pages/ecole/badges/badges-ecole').then((m) => m.BadgesEcole),
+            title: 'Badges — Nova'
           },
           {
             path: 'parents',

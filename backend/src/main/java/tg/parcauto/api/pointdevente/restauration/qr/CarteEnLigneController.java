@@ -15,8 +15,8 @@ import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleRequis;
 
 /**
- * Carte en ligne ouverte par le code QR d'une table, sans compte client. Le
- * jeton de l'adresse designe l'etablissement et la table ; l'etablissement
+ * Carte en ligne ouverte par le code QR d'une table ou d'une chambre, sans compte client. Le
+ * jeton de l'adresse designe l'etablissement et le lieu ; l'etablissement
  * doit avoir un point de vente en mode restaurant.
  */
 @RestController
@@ -31,30 +31,30 @@ public class CarteEnLigneController {
     @GetMapping
     @Operation(summary = "Carte de l'etablissement et commande en cours de la table")
     public CarteEnLigneDto.Carte carte(@PathVariable String jeton, HttpServletRequest requete) {
-        return service.carte(table(requete));
+        return service.carte(lieu(requete));
     }
 
     @GetMapping("/suivi")
     @Operation(summary = "Suivi de la commande en cours de la table")
     public CarteEnLigneDto.Suivi suivi(@PathVariable String jeton, HttpServletRequest requete) {
-        return service.suivi(table(requete));
+        return service.suivi(lieu(requete));
     }
 
     @PostMapping("/commande")
     @Operation(summary = "Commande du client, validee par un serveur selon le reglage de l'etablissement")
     public CarteEnLigneDto.Suivi commander(@PathVariable String jeton, HttpServletRequest requete,
                                            @Valid @RequestBody CarteEnLigneDto.Demande demande) {
-        return service.commander(table(requete), demande);
+        return service.commander(lieu(requete), demande);
     }
 
     @PostMapping("/appel")
     @Operation(summary = "Appelle un serveur ou demande l'addition")
     public CarteEnLigneDto.Suivi appeler(@PathVariable String jeton, HttpServletRequest requete,
                                          @Valid @RequestBody CarteEnLigneDto.Appel appel) {
-        return service.appeler(table(requete), appel.motif());
+        return service.appeler(lieu(requete), appel.motif());
     }
 
-    private static Long table(HttpServletRequest requete) {
-        return (Long) requete.getAttribute(ContexteTableInterceptor.TABLE);
+    private static LieuQr lieu(HttpServletRequest requete) {
+        return (LieuQr) requete.getAttribute(ContexteTableInterceptor.LIEU);
     }
 }

@@ -1,4 +1,4 @@
-import { BulletinEcole, Inscription, MODES_ECOLE, PaiementScolarite, libelleDecision } from '../core/models/ecole';
+import { BulletinEcole, Certificat, Inscription, MODES_ECOLE, PaiementScolarite, TYPES_CERTIFICAT, libelleDecision } from '../core/models/ecole';
 import { imprimerDocument } from './ticket-pdv';
 
 const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
@@ -97,11 +97,55 @@ const STYLE = `<style>
   .petit { font-size: 8.5pt; color: #444; }
   .signatures { display: flex; justify-content: space-between; margin: 8mm 6mm 12mm; }
   .recu { max-height: 140mm; }
+  .attestation { font-size: 12pt; line-height: 1.9; margin: 14mm 6mm; } .attestation p { margin: 0 0 6mm; }
+  .fait { text-align: right; margin: 0 6mm; line-height: 1.8; } .fait .signe { margin-top: 24mm; font-weight: 700; }
 </style>`;
 
 export function imprimerBulletinsEcole(bulletins: BulletinEcole[]): void {
   imprimerDocument(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Bulletins</title>${STYLE}</head>
 <body>${bulletins.map(htmlBulletinEcole).join('')}</body></html>`);
+}
+
+const dateLongue = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Certificat de scolarite, attestation d'inscription ou releve de notes (A4), avec son numero au registre. */
+export function htmlCertificat(c: Certificat): string {
+  const titre = TYPES_CERTIFICAT.find((t) => t.code === c.type)?.libelle ?? c.type;
+  const accord = c.sexe === 'F' ? 'e' : c.sexe === 'M' ? '' : '(e)';
+  const eleve = `<strong>${e(c.eleve)}</strong>${c.dateNaissance ? `, né${accord} le ${dateLongue(c.dateNaissance)},` : ','} matricule <strong>${e(c.matricule)}</strong>,`;
+  const annee = `l'année scolaire <strong>${e(c.annee)}</strong>`;
+  const texte = c.type === 'RELEVE_NOTES' ? releve(c)
+    : `<div class="attestation"><p>Je soussigné(e), ${c.signataire ? `<strong>${e(c.signataire)}</strong>, ` : ''}responsable de l'établissement <strong>${e(c.etablissement)}</strong>,
+      ${c.type === 'ATTESTATION_INSCRIPTION' ? 'atteste' : 'certifie'} que ${eleve}
+      ${c.type === 'ATTESTATION_INSCRIPTION'
+        ? `est inscrit${accord} en classe de <strong>${e(c.classe)}</strong> pour ${annee}, sous le numéro ${e(c.numeroInscription)}, depuis le ${dateLongue(c.dateInscription)}.`
+        : c.statut === 'ACTIVE' ? `suit régulièrement les cours en classe de <strong>${e(c.classe)}</strong> au titre de ${annee}.`
+          : `a été inscrit${accord} en classe de <strong>${e(c.classe)}</strong> au titre de ${annee} et a quitté l'établissement en cours d'année.`}</p>
+      <p>En foi de quoi ${c.type === 'ATTESTATION_INSCRIPTION' ? 'la présente attestation est délivrée' : 'le présent certificat est délivré'} pour servir et valoir ce que de droit.</p></div>`;
+  return `<section class="page">${entete(c, titre, `N° ${c.numero}`)}${texte}
+    <div class="fait">Fait ${c.ville ? 'à ' + e(c.ville) + ', ' : ''}le ${dateLongue(c.delivreLe)}<br>Le chef d'établissement<div class="signe">${e(c.signataire)}</div></div></section>`;
+}
+
+/** Une colonne par periode publiee, et la moyenne generale en pied. */
+function releve(c: Certificat): string {
+  const matieres = new Map<number, string>();
+  c.bulletins.forEach((b) => b.lignes.forEach((l) => matieres.set(l.matiereId, l.matiere)));
+  const pied = (libelle: string, valeur: (b: BulletinEcole) => string) =>
+    `<tr><td>${libelle}</td>${c.bulletins.map((b) => `<td class="c">${valeur(b)}</td>`).join('')}</tr>`;
+  return `<table class="identite">
+    <tr><td>Élève</td><td><strong>${e(c.eleve)}</strong></td><td>Matricule</td><td>${e(c.matricule)}</td></tr>
+    <tr><td>Classe</td><td>${e(c.classe)}</td><td>Année</td><td>${e(c.annee)}</td></tr>
+    <tr><td>Né(e) le</td><td>${jour(c.dateNaissance)}</td><td>Sexe</td><td>${c.sexe === 'F' ? 'Féminin' : c.sexe === 'M' ? 'Masculin' : ''}</td></tr></table>
+    <table class="lignes"><thead><tr><th>Matière</th>${c.bulletins.map((b) => `<th class="c">${e(b.periode)}</th>`).join('')}</tr></thead>
+    <tbody>${[...matieres].map(([id, nom]) => `<tr><td>${e(nom)}</td>${c.bulletins.map((b) =>
+      `<td class="c">${n(b.lignes.find((l) => l.matiereId === id)?.moyenne)}</td>`).join('')}</tr>`).join('')}</tbody>
+    <tfoot>${pied('Moyenne générale', (b) => n(b.moyenne) + '/20')}${pied('Rang', (b) => (b.rang ? `${b.rang} / ${b.effectif}` : '—'))}
+    ${c.bulletins.some((b) => b.semestre) ? pied('Crédits acquis', (b) => (b.semestre ? `${f(b.semestre.creditsAcquis)} / ${f(b.semestre.creditsTotal)}` : '—')) : ''}</tfoot></table>`;
+}
+
+export function imprimerCertificat(c: Certificat): void {
+  imprimerDocument(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${e(c.numero)}</title>${STYLE}</head>
+<body>${htmlCertificat(c)}</body></html>`);
 }
 
 export function imprimerRecu(p: PaiementScolarite, ins: Inscription | null, etablissement: string | null): void {

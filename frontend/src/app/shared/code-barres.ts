@@ -46,6 +46,19 @@ export function normaliserNumeroBon(valeur: string): string {
   return NUMERO_BON.test(candidat) ? candidat : v;
 }
 
+/** Lettres deplacees entre QWERTY et AZERTY, en majuscules. */
+const LETTRES: Record<string, string> = { A: 'Q', Q: 'A', W: 'Z', Z: 'W', ',': 'M', '?': 'M' };
+
+/**
+ * Numero de badge d'ecole (« 2026-0001 »), dont le format est libre. Il n'est redresse que
+ * si un caractere trahit une douchette QWERTY sur un poste AZERTY : « éàéè)àààé » donne « 2027-0002 ».
+ */
+export function normaliserBadge(valeur: string): string {
+  const v = valeur.trim();
+  const deforme = [...v].some((c) => c === ')' || c === '°' || (c in AZERTY && c !== '-'));
+  return [...v].map((c) => (c === ')' || c === '°' ? '-' : deforme ? AZERTY[c] ?? LETTRES[c.toUpperCase()] ?? c : c)).join('').toUpperCase();
+}
+
 /**
  * Recueille les lectures de douchette tapees hors de tout champ de saisie
  * (focus sur un bouton, une categorie, ecran de telephone...). Une lecture

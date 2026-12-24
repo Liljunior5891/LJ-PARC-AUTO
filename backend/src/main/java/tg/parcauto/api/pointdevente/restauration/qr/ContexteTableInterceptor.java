@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Pose l'entreprise d'une requete publique a partir du jeton de table qu'elle
+ * Pose l'entreprise d'une requete publique a partir du jeton de table ou de chambre qu'elle
  * porte dans son adresse ({@code /api/public/qr/{jeton}/...}).
  * <p>
  * Le client n'a pas de compte : c'est le jeton, imprevisible, qui designe a la
@@ -29,8 +29,11 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class ContexteTableInterceptor implements HandlerInterceptor {
 
-    /** Attribut de requete portant l'identifiant de la table resolue. */
-    public static final String TABLE = ContexteTableInterceptor.class.getName() + ".table";
+    /** Attribut de requete portant la table ou la chambre resolue ({@link LieuQr}). */
+    public static final String LIEU = ContexteTableInterceptor.class.getName() + ".lieu";
+
+    private record Trouve(LieuQr lieu, long entreprise) {
+    }
 
     private static final Pattern FORME_JETON = Pattern.compile("^[a-f0-9]{32}$");
 
@@ -49,21 +52,22 @@ public class ContexteTableInterceptor implements HandlerInterceptor {
         if (!FORME_JETON.matcher(jeton).matches()) {
             throw new ResourceNotFoundException("Ce code QR n'est pas reconnu");
         }
-        List<long[]> trouvees = jdbc.query(
-                "select id, entreprise_id from pdv_table where jeton_qr = ? and actif",
-                (rs, i) -> new long[]{rs.getLong(1), rs.getLong(2)}, jeton);
+        List<Trouve> trouvees = jdbc.query(
+                "select id, entreprise_id, false from pdv_table where jeton_qr = ? and actif"
+                        + " union all select id, entreprise_id, true from htl_chambre where jeton_qr = ? and actif",
+                (rs, i) -> new Trouve(new LieuQr(rs.getLong(1), rs.getBoolean(3)), rs.getLong(2)), jeton, jeton);
         if (trouvees.isEmpty()) {
             throw new ResourceNotFoundException("Ce code QR n'est plus valable : demandez a un serveur");
         }
-        ContexteEntreprise.definir(trouvees.get(0)[1]);
-        request.setAttribute(TABLE, trouvees.get(0)[0]);
+        ContexteEntreprise.definir(trouvees.get(0).entreprise());
+        request.setAttribute(LIEU, trouvees.get(0).lieu());
         return true;
     }
 
     @Override
     public void afterCompletion(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                 @NonNull Object handler, Exception ex) {
-        if (request.getAttribute(TABLE) != null) {
+        if (request.getAttribute(LIEU) != null) {
             ContexteEntreprise.effacer();
         }
     }

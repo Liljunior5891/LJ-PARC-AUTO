@@ -1,0 +1,36 @@
+.champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  &.une { grid-template-columns: 1fr; }
+  label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+  input, select, textarea { min-height: 2.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--couleur-bordure); border-radius: 8px; font: inherit; }
+}
+
+h2 { margin-top: 1rem; }
+
+.piece {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 8px;
+
+  span { overflow-wrap: anywhere; }
+}
+
+.joindre { position: relative; cursor: pointer; }
+.joindre:focus-within { outline: 2px solid var(--couleur-primaire); outline-offset: 2px; }
+
+.hors-ecran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

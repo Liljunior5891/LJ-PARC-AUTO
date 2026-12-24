@@ -34,6 +34,33 @@
   <span><strong>Reçus de paiement</strong><small>Chaque encaissement de scolarité est confirmé au parent.</small></span>
   <input class="bascule" type="checkbox" name="np" [(ngModel)]="form.notifierPaiements" />
 </label>
+<label class="ligne-option">
+  <span><strong>Arrivées et sorties</strong><small>Un message à chaque passage du badge. Un retard est signalé même sans cette option si « Absences, retards » est activé.</small></span>
+  <input class="bascule" type="checkbox" name="npo" [(ngModel)]="form.notifierPointages" />
+</label>
+    <h3 class="section-formulaire">Pointage par badge</h3>
+    <div class="grille-formulaire">
+      <div class="champ"><label for="re-heure">Heure d'arrivée</label>
+        <input id="re-heure" name="heure" type="time" required [(ngModel)]="form.heureEntree" /><span class="sous-ligne">Pour les classes sans emploi du temps ; sinon, l'heure du premier cours.</span></div>
+      <div class="champ"><label for="re-tol">Tolérance (minutes)</label>
+        <input id="re-tol" name="tolerance" type="number" min="0" max="120" required [(ngModel)]="form.toleranceMinutes" /></div>
+    </div>
+    <h3 class="section-formulaire">Services en ligne</h3>
+<label class="ligne-option">
+  <span><strong>Préinscription en ligne</strong><small>Les parents envoient leur demande et les pièces depuis une page publique.</small></span>
+  <input class="bascule" type="checkbox" name="pre" [(ngModel)]="form.preinscriptionEnLigne" />
+</label>
+<label class="ligne-option">
+  <span><strong>Paiement de la scolarité par mobile money</strong><small>Depuis l'espace parent. L'argent arrive chez Nova, qui vous le reverse à votre demande (Scolarité, Reversements).</small></span>
+  <input class="bascule" type="checkbox" name="pel" [(ngModel)]="form.paiementEnLigne" />
+</label>
+    <h3 class="section-formulaire">Certificats et attestations</h3>
+    <div class="grille-formulaire">
+      <div class="champ"><label for="re-sign">Signataire</label>
+        <input id="re-sign" name="signataire" maxlength="150" placeholder="Nom du chef d'établissement" [(ngModel)]="form.signataire" /></div>
+      <div class="champ"><label for="re-ville">Fait à</label>
+        <input id="re-ville" name="ville" maxlength="80" placeholder="Ville" [(ngModel)]="form.ville" /></div>
+    </div>
     <div class="actions-formulaire"><button class="bouton" type="submit">Enregistrer</button></div>
   </form>
 </div>

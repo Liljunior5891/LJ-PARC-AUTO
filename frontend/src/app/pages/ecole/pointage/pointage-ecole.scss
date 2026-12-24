@@ -1,0 +1,23 @@
+.lecture { margin-bottom: 0; }
+.lecture input[type='text'] { min-width: 300px; }
+
+/* Dernier badge lu : visible a un metre du poste. */
+.passage {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 10px;
+  background: #e6f6ee;
+
+  &.en-retard { background: #fce9e9; }
+  &.deja { background: #f6f6f6; }
+  strong { font-size: 1.3rem; }
+  .statut { margin-left: auto; font-size: 0.95rem; }
+
+  img, .initiales { width: 72px; height: 84px; border-radius: 8px; object-fit: cover; }
+  .initiales { display: grid; place-items: center; background: #fff; color: var(--couleur-texte-doux); font-size: 1.8rem; font-weight: 700; }
+}

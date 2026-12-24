@@ -2,7 +2,16 @@ import { HttpBackend, HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BulletinEcole, PaiementScolarite, ProfilParent, SuiviEnfant } from '../models/ecole';
+import { BulletinEcole, PaiementEnLigne, PaiementScolarite, ProfilParent, SuiviEnfant } from '../models/ecole';
+
+export interface PagePreinscription {
+  code: string;
+  nom: string;
+  adresse: string | null;
+  telephone: string | null;
+  logo: boolean;
+  classes: { id: number; nom: string; annee: string }[];
+}
 
 const CLE_JETON = 'nova.parent.jeton';
 const CLE_CODE = 'nova.parent.code';
@@ -30,6 +39,17 @@ export class EspaceParentService {
 
   etablissement(code: string): Observable<{ code: string; nom: string }> {
     return this.http.get<{ code: string; nom: string }>(`${this.base}/etablissements/${encodeURIComponent(code.trim())}`);
+  }
+
+  preinscription(code: string): Observable<PagePreinscription> {
+    return this.http.get<PagePreinscription>(`${this.base}/etablissements/${encodeURIComponent(code)}/preinscription`);
+  }
+
+  deposerPreinscription(code: string, demande: unknown, pieces: File[]): Observable<{ numero: string; etablissement: string }> {
+    const corps = new FormData();
+    corps.append('demande', new Blob([JSON.stringify(demande)], { type: 'application/json' }));
+    pieces.forEach((p) => corps.append('pieces', p, p.name));
+    return this.http.post<{ numero: string; etablissement: string }>(`${this.base}/etablissements/${encodeURIComponent(code)}/preinscription`, corps);
   }
 
   connecter(code: string, telephone: string, motDePasse: string): Observable<{ jeton: string; parent: ProfilParent }> {
@@ -63,6 +83,14 @@ export class EspaceParentService {
 
   bulletin(eleveId: number, periodeId: number): Observable<BulletinEcole> {
     return this.http.get<BulletinEcole>(`${this.base}/parent/enfants/${eleveId}/bulletins/${periodeId}`, this.entetes());
+  }
+
+  payer(eleveId: number, r: { inscriptionId: number; montant: number; reseau: string; telephone: string }): Observable<PaiementEnLigne> {
+    return this.http.post<PaiementEnLigne>(`${this.base}/parent/enfants/${eleveId}/paiement-en-ligne`, r, this.entetes());
+  }
+
+  suivrePaiement(identifiant: string): Observable<PaiementEnLigne> {
+    return this.http.get<PaiementEnLigne>(`${this.base}/parent/paiements-en-ligne/${identifiant}`, this.entetes());
   }
 
   paiements(eleveId: number): Observable<PaiementScolarite[]> {

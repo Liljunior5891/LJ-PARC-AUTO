@@ -1,12 +1,14 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  Absence, AccesParent, CompteParent, CoursEdt, Evaluation, Frais, Inscription, LigneFeuille, PaiementScolarite, ReglagesEcole,
-  SalleEcole, Saisie, Sanction, StatutAppel, SyntheseBulletins, Ue
+  Absence, AbonnementService, AccesParent, Badge, Certificat, CompteParent, CoursEdt, Emprunt, Evaluation, Frais, Inscription, JourneePointage, Lecon,
+  LigneCertificat, LigneFeuille, Livre, PaiementScolarite, Passage, PassageClasse, PlancheBadges, PreinscriptionEcole, ReglagesEcole, SalleEcole, Saisie,
+  Sanction, SensPointage, ServiceEcole, StatutAppel, SyntheseBulletins, TableauBordEcole, TypeBadge, Ue
 } from '../models/ecole';
-import { Eleve } from '../models/examen';
+import { AnneeScolaire, Eleve } from '../models/examen';
+import { SANS_SUIVI } from '../operation/operation.interceptor';
 
 type Filtres = Record<string, string | number | boolean | null | undefined>;
 
@@ -193,6 +195,146 @@ export class EcoleService {
 
   supprimerCours(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/cours/${id}`);
+  }
+
+  // --- badges
+  badges(etablissementId: number, type: TypeBadge, classeId: number | null): Observable<PlancheBadges> {
+    return this.http.get<PlancheBadges>(`${this.base}/badges`, { params: this.params({ etablissementId, type, classeId }) });
+  }
+
+  /** Sans confirmation : on prend les photos d'une classe a la suite. */
+  photoBadge(b: Badge, photo: string | null): Observable<void> {
+    return this.http.put<void>(`${this.base}/badges/photo`, { porteur: b.porteur, id: b.id, photo },
+      { context: new HttpContext().set(SANS_SUIVI, true) });
+  }
+
+  enregistrerPersonnel(id: number | null, r: { etablissementId: number; nom: string; fonction: string }): Observable<Badge> {
+    return id ? this.http.put<Badge>(`${this.base}/personnel/${id}`, r) : this.http.post<Badge>(`${this.base}/personnel`, r);
+  }
+
+  retirerPersonnel(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/personnel/${id}`);
+  }
+
+  // --- pointage par badge
+  /** Sans confirmation : les badges defilent a l'entree. */
+  pointer(etablissementId: number, code: string, sens: SensPointage): Observable<Passage> {
+    return this.http.post<Passage>(`${this.base}/pointages`, { etablissementId, code, sens }, { context: new HttpContext().set(SANS_SUIVI, true) });
+  }
+
+  journeePointage(etablissementId: number, jour: string, classeId: number | null): Observable<JourneePointage> {
+    return this.http.get<JourneePointage>(`${this.base}/pointages`, { params: this.params({ etablissementId, jour, classeId }) });
+  }
+
+  marquerAbsents(etablissementId: number, classeId: number | null): Observable<{ absents: number }> {
+    return this.http.post<{ absents: number }>(`${this.base}/pointages/absents`, null, { params: this.params({ etablissementId, classeId }) });
+  }
+
+  // --- cahier de texte
+  cahier(classeId: number, du: string, au: string): Observable<Lecon[]> {
+    return this.http.get<Lecon[]>(`${this.base}/cahier`, { params: this.params({ classeId, du, au }) });
+  }
+
+  enregistrerLecon(id: number | null, r: unknown): Observable<void> {
+    return id ? this.http.put<void>(`${this.base}/cahier/${id}`, r) : this.http.post<void>(`${this.base}/cahier`, r);
+  }
+
+  supprimerLecon(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/cahier/${id}`);
+  }
+
+  // --- cantine, transport, autres services
+  services(etablissementId: number): Observable<ServiceEcole[]> {
+    return this.http.get<ServiceEcole[]>(`${this.base}/services`, { params: this.params({ etablissementId }) });
+  }
+
+  enregistrerService(id: number | null, r: unknown): Observable<void> {
+    return id ? this.http.put<void>(`${this.base}/services/${id}`, r) : this.http.post<void>(`${this.base}/services`, r);
+  }
+
+  abonnements(serviceId: number): Observable<AbonnementService[]> {
+    return this.http.get<AbonnementService[]>(`${this.base}/services/${serviceId}/abonnements`);
+  }
+
+  abonner(id: number | null, r: unknown): Observable<void> {
+    return id ? this.http.put<void>(`${this.base}/abonnements/${id}`, r) : this.http.post<void>(`${this.base}/abonnements`, r);
+  }
+
+  supprimerAbonnement(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/abonnements/${id}`);
+  }
+
+  // --- bibliotheque
+  livres(etablissementId: number): Observable<Livre[]> {
+    return this.http.get<Livre[]>(`${this.base}/livres`, { params: this.params({ etablissementId }) });
+  }
+
+  enregistrerLivre(id: number | null, r: unknown): Observable<void> {
+    return id ? this.http.put<void>(`${this.base}/livres/${id}`, r) : this.http.post<void>(`${this.base}/livres`, r);
+  }
+
+  emprunts(etablissementId: number, enCours: boolean): Observable<Emprunt[]> {
+    return this.http.get<Emprunt[]>(`${this.base}/emprunts`, { params: this.params({ etablissementId, enCours }) });
+  }
+
+  preter(r: { livreId: number; matricule: string; retourPrevu: string }): Observable<void> {
+    return this.http.post<void>(`${this.base}/emprunts`, r);
+  }
+
+  rendre(id: number, perdu: boolean): Observable<void> {
+    return this.http.post<void>(`${this.base}/emprunts/${id}/retour`, { perdu });
+  }
+
+  rappelerLivres(etablissementId: number): Observable<{ envoyes: number }> {
+    return this.http.post<{ envoyes: number }>(`${this.base}/emprunts/rappels`, null, { params: this.params({ etablissementId }) });
+  }
+
+  // --- fin d'annee
+  preparerAnnee(r: { anneeId: number; libelle: string; debut: string; fin: string; copierFrais: boolean }): Observable<AnneeScolaire> {
+    return this.http.post<AnneeScolaire>(`${this.base}/annee-suivante`, r);
+  }
+
+  passage(classeId: number): Observable<PassageClasse> {
+    return this.http.get<PassageClasse>(`${this.base}/passages`, { params: this.params({ classeId }) });
+  }
+
+  appliquerPassage(r: unknown): Observable<{ reinscrits: number; dejaInscrits: number; sansSuite: number }> {
+    return this.http.post<{ reinscrits: number; dejaInscrits: number; sansSuite: number }>(`${this.base}/passages`, r);
+  }
+
+  // --- certificats
+  certificats(anneeId: number): Observable<LigneCertificat[]> {
+    return this.http.get<LigneCertificat[]>(`${this.base}/certificats`, { params: this.params({ anneeId }) });
+  }
+
+  certificat(id: number): Observable<Certificat> {
+    return this.http.get<Certificat>(`${this.base}/certificats/${id}`);
+  }
+
+  delivrer(inscriptionId: number, type: string): Observable<Certificat> {
+    return this.http.post<Certificat>(`${this.base}/certificats`, { inscriptionId, type });
+  }
+
+  // --- preinscriptions
+  preinscriptions(etablissementId: number): Observable<PreinscriptionEcole[]> {
+    return this.http.get<PreinscriptionEcole[]>(`${this.base}/preinscriptions`, { params: this.params({ etablissementId }) });
+  }
+
+  piecePreinscription(id: number): Observable<Blob> {
+    return this.http.get(`${this.base}/preinscriptions/pieces/${id}`, { responseType: 'blob' });
+  }
+
+  accepterPreinscription(id: number, classeId: number): Observable<Inscription> {
+    return this.http.post<Inscription>(`${this.base}/preinscriptions/${id}/accepter`, { classeId });
+  }
+
+  refuserPreinscription(id: number, motif: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/preinscriptions/${id}/refuser`, { motif });
+  }
+
+  // --- tableau de bord
+  tableauBord(anneeId: number, periodeId: number | null, du: string, au: string): Observable<TableauBordEcole> {
+    return this.http.get<TableauBordEcole>(`${this.base}/tableau-de-bord`, { params: this.params({ anneeId, periodeId, du, au }) });
   }
 
   // --- parents

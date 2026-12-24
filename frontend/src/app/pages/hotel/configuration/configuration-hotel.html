@@ -35,6 +35,7 @@
   @case ('chambres') {
     <div class="carte">
       <div class="tete-section"><p class="aide">{{ chambres().length }} chambre(s). Une chambre retirée n'est plus proposée mais garde son historique.</p>
+        @if (codesQr) { <a class="bouton secondaire" routerLink="/pdv/codes-qr">Codes QR à poser dans les chambres</a> }
         <button class="bouton" type="button" (click)="nouveau('chambre')" [disabled]="!typesActifs().length">Nouvelle chambre</button></div>
       <div class="tableau-conteneur">
         <table class="tableau">

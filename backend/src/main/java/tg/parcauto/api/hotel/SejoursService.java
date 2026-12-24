@@ -329,6 +329,12 @@ public class SejoursService {
         if (!x.getDepart().equals(jour) && !memeJour) {
             throw new BusinessException("Depart prevu le " + x.getDepart() + " : ajustez d'abord la date de depart");
         }
+        Integer commandes = jdbc.queryForObject("select count(*) from pdv_commande where entreprise_id = ? and sejour_id = ?"
+                + " and statut = 'OUVERTE'", Integer.class, ContexteEntreprise.exiger(), id);
+        if (commandes != null && commandes > 0) {
+            throw new BusinessException("Une commande du restaurant est encore ouverte pour cette chambre : "
+                    + "faites-la encaisser ou annuler avant le depart");
+        }
         Folio f = folio(x);
         if (f.solde().signum() > 0) {
             throw new BusinessException("Reste a payer : " + f.solde().toPlainString() + " F");

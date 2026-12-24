@@ -33,4 +33,8 @@ public class Chambre extends BaseEntity {
 
     @Column(name = "actif", nullable = false)
     private boolean actif = true;
+
+    /** Jeton du code QR pose dans la chambre : il suffit a commander au restaurant. Jamais montre a la reception. */
+    @Column(name = "jeton_qr", nullable = false, length = 40)
+    private String jetonQr = tg.parcauto.api.pointdevente.restauration.TableRestaurant.nouveauJeton();
 }

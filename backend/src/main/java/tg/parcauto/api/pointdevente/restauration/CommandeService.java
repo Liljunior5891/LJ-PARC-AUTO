@@ -63,6 +63,7 @@ public class CommandeService {
     private final tg.parcauto.api.pointdevente.recette.RecettePlatService recettes;
     private final OptionsPlatService options;
     private final ReservationRepository reservations;
+    private final tg.parcauto.api.hotel.NoteDeChambre noteDeChambre;
 
     public RestaurationDto.CommandeDetail ouvrir(RestaurationDto.Ouverture o, UtilisateurPrincipal serveur) {
         Commande commande = new Commande();
@@ -317,33 +318,61 @@ public class CommandeService {
         return RestaurationDto.CommandeDetail.de(commande);
     }
 
-    /**
-     * Commande passee par le client depuis le code QR de sa table : la commande
-     * en cours s'il y en a une, sinon une nouvelle. Avec validation, les
-     * articles attendent un serveur ; sans, ils partent aussitot en preparation.
-     */
     /** Lignes qu'une table peut commander elle-meme par son code QR ; au-dela, un serveur prend la main. */
     static final int MAX_LIGNES_CLIENT = 60;
 
-    public Commande commandeClient(TableRestaurant table, List<RestaurationDto.AjoutLigne> demandes,
+    /** D'ou commande le client : une table, ou une chambre de l'hotel (sejour et nom porte sur la commande). */
+    public record PlaceClient(TableRestaurant table, Long sejourId, String libelle) {
+
+        public static PlaceClient de(TableRestaurant table) {
+            return new PlaceClient(table, null, null);
+        }
+
+        public static PlaceClient de(tg.parcauto.api.hotel.NoteDeChambre.SejourOuvert s) {
+            // Meme nom que nomDeChambre (note-de-chambre.ts) : la caisse y reconnait le sejour.
+            String nom = "Ch. " + s.chambre() + " - " + s.client();
+            return new PlaceClient(null, s.id(), nom.length() > 80 ? nom.substring(0, 80) : nom);
+        }
+
+        public boolean porte(Commande c) {
+            return table != null ? c.occupe(table.getId()) : sejourId.equals(c.getSejourId());
+        }
+    }
+
+    /** Commande en cours du client ; vide : a ouvrir. La place est verrouillee jusqu'a la fin de l'operation. */
+    private java.util.Optional<Commande> enCours(PlaceClient place) {
+        if (place.table() != null) {
+            tableRepository.verrouiller(place.table().getId());
+        } else if (!noteDeChambre.verrouillerSejour(place.sejourId())) {
+            throw new BusinessException("Le sejour dans cette chambre est termine : adressez-vous a la reception");
+        }
+        return repository.ouvertes().stream().filter(place::porte).findFirst();
+    }
+
+    private Commande nouvelle(PlaceClient place) {
+        Commande nouvelle = new Commande();
+        nouvelle.setTable(place.table());
+        nouvelle.setSejourId(place.sejourId());
+        nouvelle.setLibelle(place.libelle());
+        nouvelle.setServeurNom(CLIENT_QR);
+        nouvelle.setOuverteLe(Instant.now());
+        nouvelle.setNumero(numerotation.prochainNumero("CMD"));
+        return nouvelle;
+    }
+
+    /**
+     * Commande passee par le client depuis le code QR de sa table ou de sa chambre : la commande
+     * en cours s'il y en a une, sinon une nouvelle. Avec validation, les
+     * articles attendent un serveur ; sans, ils partent aussitot en preparation.
+     */
+    public Commande commandeClient(PlaceClient place, List<RestaurationDto.AjoutLigne> demandes,
                                    boolean validation) {
-        tableRepository.verrouiller(table.getId());
-        Commande commande = repository.ouvertes().stream()
-                .filter(c -> c.occupe(table.getId()))
-                .findFirst()
-                .orElseGet(() -> {
-                    Commande nouvelle = new Commande();
-                    nouvelle.setTable(table);
-                    nouvelle.setServeurNom(CLIENT_QR);
-                    nouvelle.setOuverteLe(Instant.now());
-                    nouvelle.setNumero(numerotation.prochainNumero("CMD"));
-                    return nouvelle;
-                });
+        Commande commande = enCours(place).orElseGet(() -> nouvelle(place));
         long dejaCommandees = commande.getLignes().stream()
                 .filter(l -> l.getOrigine() == LigneCommande.Origine.CLIENT && l.getStatut() != LigneCommande.Statut.ANNULEE)
                 .count();
         if (dejaCommandees + demandes.size() > MAX_LIGNES_CLIENT) {
-            throw new BusinessException("Votre table a deja beaucoup commande depuis le code QR : appelez un serveur");
+            throw new BusinessException("Vous avez deja beaucoup commande depuis le code QR : appelez un serveur");
         }
         List<LigneCommande> nouvelles = new ArrayList<>();
         for (RestaurationDto.AjoutLigne demande : demandes) {
@@ -412,22 +441,13 @@ public class CommandeService {
     }
 
     /** Appel du client depuis sa table ; une commande vide s'ouvre au besoin pour porter l'appel. */
-    public Commande appelClient(TableRestaurant table, Commande.Appel motif) {
-        tableRepository.verrouiller(table.getId());
-        Commande commande = repository.ouvertes().stream()
-                .filter(c -> c.occupe(table.getId()))
-                .findFirst()
-                .orElseGet(() -> {
-                    if (motif == Commande.Appel.ADDITION) {
-                        throw new BusinessException("Aucune commande en cours sur cette table");
-                    }
-                    Commande nouvelle = new Commande();
-                    nouvelle.setTable(table);
-                    nouvelle.setServeurNom(CLIENT_QR);
-                    nouvelle.setOuverteLe(Instant.now());
-                    nouvelle.setNumero(numerotation.prochainNumero("CMD"));
-                    return nouvelle;
-                });
+    public Commande appelClient(PlaceClient place, Commande.Appel motif) {
+        Commande commande = enCours(place).orElseGet(() -> {
+            if (motif == Commande.Appel.ADDITION) {
+                throw new BusinessException("Aucune commande en cours");
+            }
+            return nouvelle(place);
+        });
         commande.setAppelLe(Instant.now());
         commande.setAppelMotif(motif);
         return repository.saveAndFlush(commande);

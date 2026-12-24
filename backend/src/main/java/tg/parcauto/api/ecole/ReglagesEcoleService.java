@@ -2,7 +2,10 @@ package tg.parcauto.api.ecole;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +17,7 @@ import tg.parcauto.api.plateforme.module.ModuleService;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
 
 /** Reglages du module Ecole et messages WhatsApp aux parents. */
 @Service
@@ -29,7 +33,9 @@ public class ReglagesEcoleService {
                            @NotNull @DecimalMin("0") @DecimalMax("10") BigDecimal poidsComposition,
                            @NotNull @DecimalMin("0") @DecimalMax("20") BigDecimal seuilPassage,
                            boolean notifierAbsences, boolean notifierBulletins, boolean notifierPaiements,
-                           String variante) {
+                           @NotNull LocalTime heureEntree, @Min(0) @Max(120) int toleranceMinutes, boolean notifierPointages,
+                           boolean paiementEnLigne, boolean preinscriptionEnLigne, @Size(max = 150) String signataire,
+                           @Size(max = 80) String ville, String variante) {
     }
 
     public ReglageEcole reglage() {
@@ -46,7 +52,8 @@ public class ReglagesEcoleService {
     public Reglages lire() {
         ReglageEcole r = reglage();
         return new Reglages(r.getPoidsClasse(), r.getPoidsComposition(), r.getSeuilPassage(), r.isNotifierAbsences(),
-                r.isNotifierBulletins(), r.isNotifierPaiements(), variante());
+                r.isNotifierBulletins(), r.isNotifierPaiements(), r.getHeureEntree(), r.getToleranceMinutes(), r.isNotifierPointages(),
+                r.isPaiementEnLigne(), r.isPreinscriptionEnLigne(), r.getSignataire(), r.getVille(), variante());
     }
 
     public Reglages modifier(Reglages n) {
@@ -60,6 +67,13 @@ public class ReglagesEcoleService {
         r.setNotifierAbsences(n.notifierAbsences());
         r.setNotifierBulletins(n.notifierBulletins());
         r.setNotifierPaiements(n.notifierPaiements());
+        r.setHeureEntree(n.heureEntree());
+        r.setToleranceMinutes(n.toleranceMinutes());
+        r.setNotifierPointages(n.notifierPointages());
+        r.setPaiementEnLigne(n.paiementEnLigne());
+        r.setPreinscriptionEnLigne(n.preinscriptionEnLigne());
+        r.setSignataire(ScolariteService.vide(n.signataire()) ? null : n.signataire().trim());
+        r.setVille(ScolariteService.vide(n.ville()) ? null : n.ville().trim());
         return lire();
     }
 

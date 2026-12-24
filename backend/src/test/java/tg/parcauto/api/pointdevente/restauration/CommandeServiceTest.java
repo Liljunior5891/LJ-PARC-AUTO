@@ -93,7 +93,7 @@ class CommandeServiceTest {
                 impression, mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class),
                 mock(tg.parcauto.api.pointdevente.caisse.PerimetreCaisse.class), recettes,
                 new OptionsPlatService(groupes, mock(tg.parcauto.api.pointdevente.catalogue.CategorieRepository.class)),
-                mock(ReservationRepository.class));
+                mock(ReservationRepository.class), noteDeChambre);
         when(tables.verrouiller(anyLong())).thenAnswer(i -> Optional.of(tableNommee(i.getArgument(0))));
     }
 
@@ -180,7 +180,7 @@ class CommandeServiceTest {
         assertThatThrownBy(() -> service.reunir(10L, 5L)).isInstanceOf(BusinessException.class);
 
         when(repository.ouvertes()).thenReturn(List.of(commande));
-        assertThat(service.commandeClient(tableNommee(4L),
+        assertThat(service.commandeClient(CommandeService.PlaceClient.de(tableNommee(4L)),
                 List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null)), false)).isSameAs(commande);
 
         toutServir();
@@ -412,7 +412,7 @@ class CommandeServiceTest {
         TableRestaurant table = table();
         when(repository.ouvertes()).thenReturn(List.of());
 
-        Commande c = service.commandeClient(table, List.of(new RestaurationDto.AjoutLigne(2L, new BigDecimal("2"), null)), true);
+        Commande c = service.commandeClient(CommandeService.PlaceClient.de(table), List.of(new RestaurationDto.AjoutLigne(2L, new BigDecimal("2"), null)), true);
 
         assertThat(c.getLignes()).allSatisfy(l -> {
             assertThat(l.getStatut()).isEqualTo(LigneCommande.Statut.PROPOSEE);
@@ -429,7 +429,7 @@ class CommandeServiceTest {
     void demandeClientDirecte() {
         when(repository.ouvertes()).thenReturn(List.of());
 
-        Commande c = service.commandeClient(table(), List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null)), false);
+        Commande c = service.commandeClient(CommandeService.PlaceClient.de(table()), List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null)), false);
 
         assertThat(c.getLignes().get(0).getStatut()).isEqualTo(LigneCommande.Statut.A_PREPARER);
         assertThat(biere.getStockActuel()).isEqualByComparingTo("23");
@@ -442,7 +442,7 @@ class CommandeServiceTest {
         commande.setServeurNom(CommandeService.CLIENT_QR);
         when(repository.ouvertes()).thenReturn(List.of(commande));
         commande.setTable(table());
-        service.commandeClient(commande.getTable(), List.of(new RestaurationDto.AjoutLigne(1L, BigDecimal.ONE, "bien cuit")), true);
+        service.commandeClient(CommandeService.PlaceClient.de(commande.getTable()), List.of(new RestaurationDto.AjoutLigne(1L, BigDecimal.ONE, "bien cuit")), true);
 
         assertThatThrownBy(() -> service.encaisser(10L, encaissement(null), caissier()))
                 .isInstanceOf(BusinessException.class)
@@ -459,7 +459,7 @@ class CommandeServiceTest {
     void refusParLeServeur() {
         when(repository.ouvertes()).thenReturn(List.of(commande));
         commande.setTable(table());
-        service.commandeClient(commande.getTable(), List.of(new RestaurationDto.AjoutLigne(2L, new BigDecimal("5"), null)), true);
+        service.commandeClient(CommandeService.PlaceClient.de(commande.getTable()), List.of(new RestaurationDto.AjoutLigne(2L, new BigDecimal("5"), null)), true);
 
         service.refuserDemandes(10L, principal(Role.SERVEUR));
 
@@ -519,7 +519,7 @@ class CommandeServiceTest {
 
         org.mockito.Mockito.clearInvocations(impression);
         when(repository.ouvertes()).thenReturn(List.of());
-        service.commandeClient(table(), List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null)), false);
+        service.commandeClient(CommandeService.PlaceClient.de(table()), List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null)), false);
         org.mockito.Mockito.verify(impression, org.mockito.Mockito.never()).bonsEnvoi(
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(),
                 org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.any());
@@ -533,6 +533,28 @@ class CommandeServiceTest {
         ajouter(1L, "1");
         service.envoyer(10L, caissier());
         assertThat(commande.getLignes().get(0).getStatut()).isEqualTo(LigneCommande.Statut.PRETE);
+    }
+
+    private final tg.parcauto.api.hotel.NoteDeChambre noteDeChambre = mock(tg.parcauto.api.hotel.NoteDeChambre.class);
+
+    @Test
+    @DisplayName("Code QR d'une chambre : commande au nom du sejour, invisible du client suivant, refusee apres le depart")
+    void commandeDepuisLaChambre() {
+        var sejour = new tg.parcauto.api.hotel.NoteDeChambre.SejourOuvert(5L, "12", "Ama Koffi", java.time.LocalDate.now());
+        var suivant = new tg.parcauto.api.hotel.NoteDeChambre.SejourOuvert(6L, "12", "Yao", java.time.LocalDate.now());
+        var place = CommandeService.PlaceClient.de(sejour);
+        var demande = List.of(new RestaurationDto.AjoutLigne(2L, BigDecimal.ONE, null));
+        when(repository.ouvertes()).thenReturn(List.of());
+        when(noteDeChambre.verrouillerSejour(5L)).thenReturn(true);
+
+        Commande c = service.commandeClient(place, demande, true);
+
+        assertThat(c.repere()).isEqualTo("Ch. 12 - Ama Koffi");
+        assertThat(place.porte(c)).isTrue();
+        assertThat(CommandeService.PlaceClient.de(suivant).porte(c)).isFalse();
+
+        when(noteDeChambre.verrouillerSejour(5L)).thenReturn(false);
+        assertThatThrownBy(() -> service.commandeClient(place, demande, true)).hasMessageContaining("termine");
     }
 
     private static UtilisateurPrincipal caissier() {

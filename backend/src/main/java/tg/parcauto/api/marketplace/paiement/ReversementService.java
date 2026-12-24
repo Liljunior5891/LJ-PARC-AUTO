@@ -46,7 +46,7 @@ public class ReversementService {
     private final JournalActiviteService journal;
 
     public record Solde(BigDecimal disponible, BigDecimal enAttenteLivraison, BigDecimal demande, BigDecimal reverse,
-                        BigDecimal commission, long aRembourser) {
+                        BigDecimal commission, long aRembourser, BigDecimal scolarite) {
     }
 
     public record Reversement(Long id, Long entrepriseId, String entreprise, BigDecimal montant, String moyen,
@@ -142,6 +142,7 @@ public class ReversementService {
         List<Long> entreprises = jdbc.queryForList("""
                 select distinct entreprise_id from mkt_commande where payee_en_ligne
                 union select distinct entreprise_id from mkt_reversement
+                union select distinct entreprise_id from ecl_paiement_en_ligne where statut = 'PAYE'
                 """, Long.class);
         Map<Long, String> noms = noms();
         List<SoldeEntreprise> soldes = entreprises.stream().sorted()
@@ -239,16 +240,19 @@ public class ReversementService {
                   coalesce(sum(case when c.statut = 'LIVREE' then coalesce(c.commission_montant, 0) end), 0),
                   count(*) filter (where c.statut = 'ANNULEE' and c.statut_paiement = 'PAYEE'),
                   (select coalesce(sum(montant), 0) from mkt_reversement where entreprise_id = ? and statut = 'PAYE'),
-                  (select coalesce(sum(montant), 0) from mkt_reversement where entreprise_id = ? and statut = 'DEMANDE')
+                  (select coalesce(sum(montant), 0) from mkt_reversement where entreprise_id = ? and statut = 'DEMANDE'),
+                  (select coalesce(sum(montant), 0) from ecl_paiement_en_ligne where entreprise_id = ? and statut = 'PAYE')
                 from mkt_commande c
                 where c.entreprise_id = ? and c.payee_en_ligne
                 """, (rs, i) -> {
-            BigDecimal acquis = rs.getBigDecimal(1);
+            // Scolarite payee en ligne par les parents (module Ecole) : due a l'ecole des sa reception, sans commission.
+            BigDecimal scolarite = rs.getBigDecimal(7);
+            BigDecimal acquis = rs.getBigDecimal(1).add(scolarite);
             BigDecimal reverse = rs.getBigDecimal(5);
             BigDecimal demande = rs.getBigDecimal(6);
             return new Solde(acquis.subtract(reverse).subtract(demande), rs.getBigDecimal(2), demande, reverse,
-                    rs.getBigDecimal(3), rs.getLong(4));
-        }, entrepriseId, entrepriseId, entrepriseId);
+                    rs.getBigDecimal(3), rs.getLong(4), scolarite);
+        }, entrepriseId, entrepriseId, entrepriseId, entrepriseId);
     }
 
     private BigDecimal taux() {

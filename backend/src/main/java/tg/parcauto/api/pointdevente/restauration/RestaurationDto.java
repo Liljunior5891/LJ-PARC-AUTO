@@ -287,6 +287,14 @@ public final class RestaurationDto {
 
     // ------------------------------------------------------------ reglages
 
+    /** Chambre de l'hotel et le jeton de son code QR, pour l'impression. */
+    public record ChambreQr(Long id, String numero, String etage, String jetonQr) {
+
+        public static ChambreQr de(tg.parcauto.api.hotel.Chambre c) {
+            return new ChambreQr(c.getId(), c.getNumero(), c.getEtage(), c.getJetonQr());
+        }
+    }
+
     public record Reglages(boolean qrActif, boolean qrValidation, @Size(max = 255) String messageAccueil,
                            @Min(0) @Max(600) Integer delaiAlerteMinutes) {
 

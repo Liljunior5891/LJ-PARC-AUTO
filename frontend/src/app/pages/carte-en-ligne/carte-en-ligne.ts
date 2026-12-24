@@ -30,7 +30,7 @@ const RAFRAICHISSEMENT_MS = 10000;
 const QUANTITE_MAX = 20;
 
 /**
- * Carte en ligne d'une table, ouverte par son code QR depuis le telephone du
+ * Carte en ligne d'une table ou d'une chambre d'hotel, ouverte par son code QR depuis le telephone du
  * client, sans compte ni application a installer.
  * <p>
  * Le client parcourt la carte, compose son panier et l'envoie ; selon le
@@ -87,7 +87,7 @@ export class CarteEnLignePage implements OnInit {
       next: (carte) => {
         this.carte.set(carte);
         this.suivi.set(carte.suivi ?? null);
-        this.titre.setTitle(`${carte.etablissement} — Table ${carte.table}`);
+        this.titre.setTitle(`${carte.etablissement} — ${this.nomLieu()}`);
         // Les articles et options retires de la carte depuis la derniere visite quittent le panier.
         this.panier.update((p) => p.filter((l) => carte.articles.some((a) => a.id === l.articleId && a.disponible)
           && (l.options ?? []).every((o) => this.proposee(l.articleId, o))));
@@ -96,6 +96,12 @@ export class CarteEnLignePage implements OnInit {
     });
     const minuterie = setInterval(() => this.rafraichirSuivi(), RAFRAICHISSEMENT_MS);
     this.destroyRef.onDestroy(() => clearInterval(minuterie));
+  }
+
+  /** « Table T1 », ou « Chambre 12 » quand le code est lu dans une chambre. */
+  nomLieu(): string {
+    const c = this.carte();
+    return `${c?.chambre ? 'Chambre' : 'Table'} ${c?.table ?? ''}`;
   }
 
   article(id: number): Article | undefined {
@@ -199,7 +205,7 @@ export class CarteEnLignePage implements OnInit {
         this.onglet.set('commande');
         this.confirmation.set(this.carte()?.validationServeur
           ? 'Commande transmise ! Un serveur la confirme dans un instant.'
-          : 'Commande envoyee en cuisine. Bon appetit !');
+          : this.carte()?.chambre ? 'Commande envoyée en cuisine : elle vous sera livrée dans votre chambre.' : 'Commande envoyee en cuisine. Bon appetit !');
       },
       error: (e) => {
         this.envoi.set(false);
@@ -214,7 +220,7 @@ export class CarteEnLignePage implements OnInit {
       next: (suivi) => {
         this.suivi.set(suivi);
         this.confirmation.set(motif === 'ADDITION'
-          ? 'L\'addition arrive : un serveur vient a votre table.'
+          ? `L'addition arrive : un serveur vient ${this.carte()?.chambre ? 'dans votre chambre' : 'a votre table'}.`
           : 'Un serveur a ete prevenu, il arrive.');
       },
       error: (e) => this.erreur.set(this.message(e, 'Appel impossible pour le moment.'))

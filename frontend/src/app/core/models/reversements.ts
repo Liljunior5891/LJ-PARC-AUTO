@@ -6,6 +6,8 @@ export interface SoldeReversement {
   reverse: number;
   commission: number;
   aRembourser: number;
+  /** Scolarite payee en ligne par les parents (module Ecole), comprise dans le disponible. */
+  scolarite: number;
 }
 
 export type StatutReversement = 'DEMANDE' | 'PAYE' | 'REFUSE' | 'ANNULEE';

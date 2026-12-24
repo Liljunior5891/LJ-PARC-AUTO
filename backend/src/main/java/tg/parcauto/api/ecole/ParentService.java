@@ -65,6 +65,10 @@ public class ParentService {
     private final NotesService notes;
     private final VieScolaireService vieScolaire;
     private final EmploiDuTempsService edt;
+    private final CahierTexteService cahier;
+    private final PointageEcoleService pointages;
+    private final ReglagesEcoleService reglages;
+    private final tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient payGate;
     private final NotificationService notifications;
     private final PasswordEncoder encodeur;
     private final LimiteurRequetes limiteur;
@@ -242,8 +246,17 @@ public class ParentService {
     public record PeriodePubliee(Long periodeId, String libelle) {
     }
 
-    public record Suivi(Enfant enfant, ScolariteService.InscriptionVue scolarite, List<PeriodePubliee> bulletins,
-                        List<VieScolaireService.AbsenceVue> absences, List<EmploiDuTempsService.CoursVue> emploiDuTemps) {
+    /** {@code scolarites} : la derniere inscription, precedee des annees qui restent a solder. */
+    public record Suivi(Enfant enfant, List<ScolariteService.InscriptionVue> scolarites, List<PeriodePubliee> bulletins,
+                        List<VieScolaireService.AbsenceVue> absences, List<EmploiDuTempsService.CoursVue> emploiDuTemps,
+                        List<CahierTexteService.Vue> cahier, List<PointageEcoleService.PassageEnfant> pointages, boolean paiementEnLigne) {
+    }
+
+    /** Verifie que l'enfant est bien celui du parent, et rend le profil du parent. */
+    @Transactional(readOnly = true)
+    public Profil exigerEnfant(Long parentId, Long eleveId) {
+        enfant(parentId, eleveId);
+        return profil(parentId);
     }
 
     /** Tout ce que le parent voit d'un enfant (le sien uniquement). */
@@ -251,36 +264,46 @@ public class ParentService {
     public Suivi suivi(Long parentId, Long eleveId) {
         Eleve e = enfant(parentId, eleveId);
         Enfant enf = profil(parentId).enfants().stream().filter(x -> x.id().equals(eleveId)).findFirst().orElseThrow();
-        ScolariteService.InscriptionVue insc = inscriptions.findByEleveIdOrderByIdDesc(eleveId).stream()
-                .filter(i -> "ACTIVE".equals(i.getStatut())).findFirst().map(i -> scolarite.inscription(i.getId())).orElse(null);
-        List<PeriodePubliee> pub = List.of();
+        List<ScolariteService.InscriptionVue> toutes = scolarite.vues(actives(eleveId));
+        List<ScolariteService.InscriptionVue> aSuivre = toutes.stream()
+                .filter(i -> i == toutes.get(0) || i.situation().reste().signum() > 0)
+                .sorted(Comparator.comparing(ScolariteService.InscriptionVue::id)).toList();
+        // Bulletins de toutes ses classes : ceux de l'annee passee restent lisibles apres la reinscription.
+        List<PeriodePubliee> pub = publications.findByClasseIdIn(classesDe(e)).stream()
+                .map(PublicationBulletin::getPeriodeId).distinct().map(id -> periodes.findById(id).orElseThrow())
+                .sorted(Comparator.comparing(Periode::getDebut).reversed()).map(p -> new PeriodePubliee(p.getId(), p.getLibelle())).toList();
         List<EmploiDuTempsService.CoursVue> cours = List.of();
+        List<CahierTexteService.Vue> lecons = List.of();
         if (e.getClasseId() != null) {
-            Set<Long> publiees = publications.findByClasseIdIn(List.of(e.getClasseId())).stream()
-                    .map(PublicationBulletin::getPeriodeId).collect(Collectors.toSet());
-            Classe c = classes.findById(e.getClasseId()).orElseThrow();
-            pub = c.getAnneeId() == null ? List.of() : periodes.findByAnneeIdOrderByOrdreAsc(c.getAnneeId()).stream()
-                    .filter(p -> publiees.contains(p.getId())).map(p -> new PeriodePubliee(p.getId(), p.getLibelle())).toList();
             cours = edt.cours(e.getClasseId(), null, null);
+            java.time.LocalDate auj = java.time.LocalDate.now(ScolariteService.FUSEAU);
+            lecons = cahier.lister(e.getClasseId(), auj.minusDays(30), auj);
         }
         List<VieScolaireService.AbsenceVue> abs = vieScolaire.absencesDe(eleveId).stream().limit(100).toList();
-        return new Suivi(enf, insc, pub, abs, cours);
+        return new Suivi(enf, aSuivre, pub, abs, cours, lecons, pointages.derniers(eleveId),
+                payGate.actif() && reglages.reglage().isPaiementEnLigne());
     }
 
     @Transactional(readOnly = true)
     public NotesService.Bulletin bulletin(Long parentId, Long eleveId, Long periodeId) {
         Eleve e = enfant(parentId, eleveId);
-        if (e.getClasseId() == null || !publications.existsByClasseIdAndPeriodeId(e.getClasseId(), periodeId)) {
-            throw new ResourceNotFoundException("Ce bulletin n'est pas encore publie");
-        }
-        return notes.bulletin(eleveId, e.getClasseId(), periodeId);
+        Long classeId = classesDe(e).stream().filter(c -> publications.existsByClasseIdAndPeriodeId(c, periodeId)).findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Ce bulletin n'est pas encore publie"));
+        return notes.bulletin(eleveId, classeId, periodeId);
     }
 
     @Transactional(readOnly = true)
     public List<ScolariteService.PaiementVue> paiements(Long parentId, Long eleveId) {
         enfant(parentId, eleveId);
-        return inscriptions.findByEleveIdOrderByIdDesc(eleveId).stream().filter(i -> "ACTIVE".equals(i.getStatut())).findFirst()
-                .map(i -> scolarite.paiementsDe(i.getId())).orElse(List.of());
+        return actives(eleveId).stream().flatMap(i -> scolarite.paiementsDe(i.getId()).stream()).toList();
+    }
+
+    private List<InscriptionEcole> actives(Long eleveId) {
+        return inscriptions.findByEleveIdOrderByIdDesc(eleveId).stream().filter(i -> "ACTIVE".equals(i.getStatut())).toList();
+    }
+
+    private Set<Long> classesDe(Eleve e) {
+        return actives(e.getId()).stream().map(InscriptionEcole::getClasseId).collect(Collectors.toSet());
     }
 
     private Eleve enfant(Long parentId, Long eleveId) {

@@ -83,7 +83,7 @@ export function moduleDeLaPage(url: string): CodeModule | null {
   if (sous('/hotel') || sous('/hotel-en-ligne')) {
     return 'HOTEL';
   }
-  if (sous('/ecole') || sous('/parent')) {
+  if (sous('/ecole') || sous('/parent') || sous('/inscription-ecole')) {
     return 'ECOLE';
   }
   if (sous('/examen') || sous('/eleve')) {

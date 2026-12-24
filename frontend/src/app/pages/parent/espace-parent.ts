@@ -1,19 +1,20 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { BulletinEcole, JOURS, PaiementScolarite, ProfilParent, SuiviEnfant } from '../../core/models/ecole';
+import { BulletinEcole, Inscription, JOURS, PaiementEnLigne, PaiementScolarite, ProfilParent, SuiviEnfant } from '../../core/models/ecole';
 import { EspaceParentService } from '../../core/services/espace-parent.service';
+import { ChampMontant } from '../../shared/champ-montant';
 import { imprimerBulletinsEcole } from '../../shared/documents-ecole';
 
 /** Espace parent : connexion par telephone, puis le suivi de chaque enfant. */
 @Component({
   selector: 'app-espace-parent',
-  imports: [FormsModule, DecimalPipe, DatePipe],
+  imports: [FormsModule, DecimalPipe, DatePipe, ChampMontant],
   templateUrl: './espace-parent.html',
   styleUrls: ['../eleve/_eleve.scss', './espace-parent.scss']
 })
-export class EspaceParent implements OnInit {
+export class EspaceParent implements OnInit, OnDestroy {
   private readonly service = inject(EspaceParentService);
   private readonly route = inject(ActivatedRoute);
   readonly jours = JOURS;
@@ -32,9 +33,14 @@ export class EspaceParent implements OnInit {
   readonly suivi = signal<SuiviEnfant | null>(null);
   readonly paiements = signal<PaiementScolarite[]>([]);
   readonly bulletin = signal<BulletinEcole | null>(null);
-  readonly onglet = signal<'scolarite' | 'bulletins' | 'absences' | 'edt'>('bulletins');
+  readonly onglet = signal<'scolarite' | 'bulletins' | 'absences' | 'cahier' | 'edt'>('bulletins');
   nouveau = '';
   actuel = '';
+
+  // --- paiement par mobile money
+  readonly enligne = signal<{ inscriptionId: number; montant: number | null; reseau: string; telephone: string } | null>(null);
+  readonly demande = signal<PaiementEnLigne | null>(null);
+  private minuterie: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
     this.code = this.route.snapshot.queryParamMap.get('code') ?? this.service.dernierCode;
@@ -94,11 +100,75 @@ export class EspaceParent implements OnInit {
   choisir(id: number): void {
     this.enfantId.set(id);
     this.bulletin.set(null);
+    this.fermerPaiement();
+    this.actualiser(id);
+  }
+
+  private actualiser(id: number): void {
     this.service.suivi(id).subscribe({
       next: (s) => this.suivi.set(s),
       error: (e) => this.erreurSession(e)
     });
     this.service.paiements(id).subscribe({ next: (l) => this.paiements.set(l), error: () => this.paiements.set([]) });
+  }
+
+  ouvrirPaiement(i: Inscription): void {
+    this.demande.set(null);
+    this.enligne.set({ inscriptionId: i.id, montant: i.situation.enRetard || i.situation.reste, reseau: 'FLOOZ', telephone: this.profil()?.telephone ?? '' });
+  }
+
+  payer(): void {
+    const p = this.enligne();
+    const eleve = this.enfantId();
+    if (!p?.montant || !eleve || this.enCours()) {
+      return;
+    }
+    this.enCours.set(true);
+    this.erreur.set(null);
+    this.service.payer(eleve, { ...p, montant: p.montant }).subscribe({
+      next: (d) => {
+        this.enCours.set(false);
+        this.demande.set(d);
+        // Le paiement se confirme sur le telephone du parent : on relit l'etat en attendant.
+        this.minuterie = setInterval(() => this.relirePaiement(eleve), 6000);
+      },
+      error: (e) => {
+        this.enCours.set(false);
+        this.erreurSession(e);
+      }
+    });
+  }
+
+  private relirePaiement(eleve: number): void {
+    this.service.suivrePaiement(this.demande()!.identifiant).subscribe((d) => {
+      if (this.demande()?.identifiant !== d.identifiant) {
+        return;
+      }
+      this.demande.set(d);
+      if (d.statut !== 'ATTENTE') {
+        this.arreterSuivi();
+      }
+      if (d.statut === 'PAYE') {
+        this.actualiser(eleve);
+      }
+    });
+  }
+
+  private arreterSuivi(): void {
+    if (this.minuterie) {
+      clearInterval(this.minuterie);
+      this.minuterie = null;
+    }
+  }
+
+  private fermerPaiement(): void {
+    this.arreterSuivi();
+    this.enligne.set(null);
+    this.demande.set(null);
+  }
+
+  ngOnDestroy(): void {
+    this.arreterSuivi();
   }
 
   ouvrirBulletin(periodeId: number): void {
@@ -120,6 +190,7 @@ export class EspaceParent implements OnInit {
   }
 
   deconnecter(): void {
+    this.fermerPaiement();
     this.service.deconnecter();
     this.profil.set(null);
     this.suivi.set(null);

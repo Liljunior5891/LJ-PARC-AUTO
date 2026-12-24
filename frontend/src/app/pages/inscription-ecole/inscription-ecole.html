@@ -1,0 +1,49 @@
+<div class="page-eleve">
+  <div class="marque">
+    @if (page()?.logo) { <img class="logo-ecole" [src]="logo" alt="" /> } @else { <img src="nova-detoure.png" alt="" /> }
+    <strong>{{ page()?.nom ?? 'Préinscription' }}</strong><span>Préinscription en ligne</span>
+  </div>
+
+  @if (introuvable()) {
+    <div class="carte-eleve"><h1>Page indisponible</h1><p class="doux">Cet établissement ne prend pas de préinscription en ligne, ou le lien est incorrect.</p></div>
+  } @else if (recue(); as r) {
+    <div class="carte-eleve">
+      <h1>Demande envoyée</h1>
+      <p>Votre demande porte le numéro <strong>{{ r.numero }}</strong>. {{ r.etablissement }} vous répondra par WhatsApp au numéro indiqué.</p>
+      <button class="bouton secondaire" type="button" (click)="recommencer()">Inscrire un autre enfant</button>
+    </div>
+  } @else if (page(); as p) {
+    @if (erreur()) { <div class="message erreur" role="alert">{{ erreur() }}</div> }
+    <form class="carte-eleve" (ngSubmit)="envoyer()">
+      <h1>Préinscrire un enfant</h1>
+      <p class="doux">{{ p.adresse ?? '' }}{{ p.adresse && p.telephone ? ' · ' : '' }}{{ p.telephone ? 'Tél. ' + p.telephone : '' }}</p>
+      <h2>L'enfant</h2>
+      <div class="champs">
+        <label>Nom<input name="nom" required maxlength="80" [(ngModel)]="d.nom" /></label>
+        <label>Prénoms<input name="prenom" required maxlength="80" [(ngModel)]="d.prenom" /></label>
+        <label>Sexe<select name="sexe" required [(ngModel)]="d.sexe"><option value="" disabled>Choisir...</option><option value="F">Féminin</option><option value="M">Masculin</option></select></label>
+        <label>Date de naissance<input name="naissance" type="date" required [max]="aujourdhui" [(ngModel)]="d.dateNaissance" /></label>
+        <label>Classe demandée<select name="classe" required [(ngModel)]="d.classeId"><option [ngValue]="null" disabled>Choisir...</option>
+          @for (c of p.classes; track c.id) { <option [ngValue]="c.id">{{ c.nom }} ({{ c.annee }})</option> }</select></label>
+        <label>École précédente (facultatif)<input name="origine" maxlength="150" [(ngModel)]="d.ecoleOrigine" /></label>
+      </div>
+      <h2>Le parent</h2>
+      <div class="champs">
+        <label>Nom complet<input name="parent" required maxlength="120" autocomplete="name" [(ngModel)]="d.nomParent" /></label>
+        <label>Téléphone (WhatsApp)<input name="tel" type="tel" required maxlength="30" autocomplete="tel" [(ngModel)]="d.telephoneParent" /></label>
+      </div>
+      <h2>Pièces</h2>
+      <p class="doux">Acte de naissance, dernier bulletin, photo... En PDF, JPG ou PNG, 5 fichiers au plus, 5 Mo chacun.</p>
+      @for (f of pieces(); track $index) {
+        <div class="piece"><span>{{ f.name }}</span><button class="bouton secondaire petit" type="button" (click)="retirer($index)">Retirer</button></div>
+      }
+      @if (pieces().length < 5) {
+        <label class="bouton secondaire joindre">Joindre un fichier<input #champ class="hors-ecran" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" (change)="joindre(champ)" /></label>
+      }
+      <h2>Message (facultatif)</h2>
+      <div class="champs une"><label><span class="hors-ecran">Message</span><textarea name="message" rows="3" maxlength="500" [(ngModel)]="d.message"></textarea></label></div>
+      <button class="bouton large" type="submit" [disabled]="!valide() || enCours()">{{ enCours() ? 'Envoi...' : 'Envoyer la demande' }}</button>
+      @if (!p.classes.length) { <p class="message vide">Aucune classe ouverte pour le moment.</p> }
+    </form>
+  }
+</div>

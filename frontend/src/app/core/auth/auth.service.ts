@@ -205,7 +205,7 @@ export class AuthService {
     }
     if (module === 'ECOLE') {
       // /ecole/notes est reserve aux professeurs : le surveillant y tournerait en boucle.
-      return this.aRole('ADMIN', 'SECRETARIAT_ECOLE') ? '/ecole/inscriptions' : this.aRole('PROF') ? '/ecole/notes' : '/ecole/appel';
+      return this.aRole('ADMIN') ? '/ecole/tableau-de-bord' : this.aRole('SECRETARIAT_ECOLE') ? '/ecole/inscriptions' : this.aRole('PROF') ? '/ecole/notes' : '/ecole/appel';
     }
     if (module === 'GESTION_PARC') {
       // Le chauffeur n'a ni les chiffres ni le parc entier : il arrive a ses missions.

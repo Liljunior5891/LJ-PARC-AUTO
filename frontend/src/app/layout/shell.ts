@@ -359,12 +359,18 @@ export class Shell {
       // Ecole et universite : scolarite, notes et bulletins, vie scolaire, emploi du temps, parents.
       id: 'ecole', libelle: 'École', module: 'ECOLE',
       entrees: [
+        { libelle: 'Tableau de bord', route: '/ecole/tableau-de-bord', roles: ['ADMIN'] },
         {
           libelle: 'Scolarité', roles: ['ADMIN', 'SECRETARIAT_ECOLE'],
           enfants: [
+            { libelle: 'Préinscriptions en ligne', route: '/ecole/preinscriptions' },
             { libelle: 'Inscriptions et paiements', route: '/ecole/inscriptions' },
             { libelle: 'Encaissements', route: '/ecole/encaissements' },
-            { libelle: 'Frais de scolarité', route: '/ecole/frais' }
+            { libelle: 'Frais de scolarité', route: '/ecole/frais' },
+            { libelle: 'Cantine et transport', route: '/ecole/services' },
+            { libelle: 'Certificats et attestations', route: '/ecole/certificats' },
+            { libelle: 'Fin d\'année', route: '/ecole/fin-annee', roles: ['ADMIN'] },
+            { libelle: 'Reversements', route: '/ecole/reversements', roles: ['ADMIN'] }
           ]
         },
         { libelle: 'Notes', route: '/ecole/notes', roles: ['ADMIN', 'PROF'] },
@@ -372,11 +378,15 @@ export class Shell {
         {
           libelle: 'Vie scolaire',
           enfants: [
+            { libelle: 'Pointage par badge', route: '/ecole/pointage', roles: ['ADMIN', 'SECRETARIAT_ECOLE', 'SURVEILLANT'] },
             { libelle: 'Appel et absences', route: '/ecole/appel' },
-            { libelle: 'Discipline', route: '/ecole/discipline' }
+            { libelle: 'Cahier de texte', route: '/ecole/cahier-de-texte' },
+            { libelle: 'Discipline', route: '/ecole/discipline' },
+            { libelle: 'Bibliothèque', route: '/ecole/bibliotheque', roles: ['ADMIN', 'SECRETARIAT_ECOLE', 'SURVEILLANT'] }
           ]
         },
         { libelle: 'Emploi du temps', route: '/ecole/emploi-du-temps' },
+        { libelle: 'Badges', route: '/ecole/badges', roles: ['ADMIN', 'SECRETARIAT_ECOLE'] },
         { libelle: 'Espace parent', route: '/ecole/parents', roles: ['ADMIN', 'SECRETARIAT_ECOLE'] },
         {
           libelle: 'Établissement', roles: ['ADMIN', 'SECRETARIAT_ECOLE'],

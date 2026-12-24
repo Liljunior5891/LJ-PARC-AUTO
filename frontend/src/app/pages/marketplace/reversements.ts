@@ -49,7 +49,7 @@ import { Modale } from '../../shared/modale';
           <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
           <span class="textes"><span class="libelle">Disponible</span>
             <strong>{{ v.solde.disponible | number: '1.0-0' }}<em> F</em></strong>
-            <small>commandes livrees, a demander</small></span>
+            <small>{{ v.solde.scolarite ? 'scolarite et commandes livrees' : 'commandes livrees' }}, a demander</small></span>
         </div>
         <div class="carte-apercu orange" [class.calme]="!v.solde.enAttenteLivraison">
           <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
@@ -57,6 +57,14 @@ import { Modale } from '../../shared/modale';
             <strong>{{ v.solde.enAttenteLivraison | number: '1.0-0' }}<em> F</em></strong>
             <small>payees, pas encore remises</small></span>
         </div>
+        @if (v.solde.scolarite) {
+          <div class="carte-apercu violet">
+            <span class="icone" aria-hidden="true"><app-icone-trait nom="diplome" /></span>
+            <span class="textes"><span class="libelle">Scolarite en ligne</span>
+              <strong>{{ v.solde.scolarite | number: '1.0-0' }}<em> F</em></strong>
+              <small>payee par les parents, sans commission</small></span>
+          </div>
+        }
         <div class="carte-apercu bleu" [class.calme]="!v.solde.reverse && !v.solde.demande">
           <span class="icone" aria-hidden="true"><app-icone-trait nom="transfert" /></span>
           <span class="textes"><span class="libelle">Deja reverse</span>
@@ -71,7 +79,7 @@ import { Modale } from '../../shared/modale';
         </div>
       </section>
 
-      <div class="carte">
+      <div class="carte" style="margin-top: 1rem">
         <h2>Demandes de reversement</h2>
         <div class="tableau-conteneur">
           <table class="tableau">

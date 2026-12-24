@@ -110,6 +110,27 @@ public class SalleController {
         return reglageService.regenererJeton(id);
     }
 
+    @GetMapping("/chambres-qr")
+    @PreAuthorize(Autorisations.PDV_GESTION)
+    @Operation(summary = "Chambres de l'hotel ou poser un code QR de commande")
+    public List<RestaurationDto.ChambreQr> chambresQr() {
+        return reglageService.chambres();
+    }
+
+    @GetMapping(value = "/chambres-qr/{id}/qr", produces = "image/svg+xml")
+    @PreAuthorize(Autorisations.PDV_GESTION)
+    @Operation(summary = "Code QR de la chambre (SVG)")
+    public String codeQrChambre(@PathVariable Long id, @RequestParam String origine) {
+        return reglageService.codeQrChambre(id, origine);
+    }
+
+    @PostMapping("/chambres-qr/{id}/jeton")
+    @PreAuthorize(Autorisations.PDV_GESTION)
+    @Operation(summary = "Renouvelle le code QR de la chambre ; les anciens codes ne fonctionnent plus")
+    public RestaurationDto.ChambreQr regenererJetonChambre(@PathVariable Long id) {
+        return reglageService.regenererJetonChambre(id);
+    }
+
     @GetMapping("/reglages")
     @PreAuthorize(Autorisations.PDV_SALLE)
     @Operation(summary = "Reglages de la commande par code QR")

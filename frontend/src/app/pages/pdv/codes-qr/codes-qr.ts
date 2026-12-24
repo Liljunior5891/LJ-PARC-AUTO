@@ -1,23 +1,28 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { ReglagesRestauration, Salle, TableRestaurant } from '../../../core/models/restauration';
+import { ReglagesRestauration } from '../../../core/models/restauration';
 import { RestaurationService } from '../../../core/services/restauration.service';
 import { SocieteService } from '../../../core/services/societe.service';
 import { imprimerDocument } from '../../../shared/ticket-pdv';
 
-/** Code QR d'une table : le dessin SVG et son adresse d'affichage dans la page. */
-interface CodeTable {
-  table: TableRestaurant;
-  salle: string;
+/** Code QR d'une table ou d'une chambre : le dessin SVG et son adresse d'affichage dans la page. */
+interface CodeLieu {
+  id: number;
+  lieu: 'tables' | 'chambres-qr';
+  /** « Table T1 », « Chambre 12 ». */
+  nom: string;
+  jeton: string;
+  /** Salle, ou etage de l'hotel. */
+  groupe: string;
   svg: string;
   image: string;
 }
 
 /**
  * Commande par code QR : reglages de l'etablissement et codes a imprimer pour
- * chaque table. Le client qui scanne le code ouvre la carte en ligne de sa
- * table, commande, suit sa commande et appelle un serveur.
+ * chaque table et chaque chambre de l'hotel. Le client qui scanne le code ouvre
+ * la carte en ligne, commande, suit sa commande et appelle un serveur.
  */
 @Component({
   selector: 'app-codes-qr-pdv',
@@ -30,7 +35,7 @@ export class CodesQrPdv implements OnInit {
   private readonly societeService = inject(SocieteService);
 
   readonly reglages = signal<ReglagesRestauration | null>(null);
-  readonly codes = signal<CodeTable[]>([]);
+  readonly codes = signal<CodeLieu[]>([]);
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly chargement = signal(true);
@@ -38,12 +43,12 @@ export class CodesQrPdv implements OnInit {
   formulaire: ReglagesRestauration = { qrActif: true, qrValidation: true, messageAccueil: '' };
 
   readonly origine = window.location.origin;
-  readonly parSalle = computed(() => {
-    const groupes = new Map<string, CodeTable[]>();
+  readonly parGroupe = computed(() => {
+    const groupes = new Map<string, CodeLieu[]>();
     for (const c of this.codes()) {
-      groupes.set(c.salle, [...(groupes.get(c.salle) ?? []), c]);
+      groupes.set(c.groupe, [...(groupes.get(c.groupe) ?? []), c]);
     }
-    return [...groupes.entries()].map(([salle, codes]) => ({ salle, codes }));
+    return [...groupes.entries()].map(([nom, codes]) => ({ nom, codes }));
   });
 
   constructor() {
@@ -61,8 +66,8 @@ export class CodesQrPdv implements OnInit {
     this.chargerCodes();
   }
 
-  lien(table: TableRestaurant): string {
-    return `${this.origine}/t/${table.jetonQr}`;
+  lien(code: CodeLieu): string {
+    return `${this.origine}/t/${code.jeton}`;
   }
 
   enregistrer(): void {
@@ -77,17 +82,17 @@ export class CodesQrPdv implements OnInit {
       });
   }
 
-  renouveler(code: CodeTable): void {
-    this.service.renouvelerJeton(code.table.id).subscribe({
+  renouveler(code: CodeLieu): void {
+    this.service.renouvelerJeton(code.id, code.lieu).subscribe({
       next: () => {
-        this.succes.set(`Nouveau code pour la table ${code.table.nom} : imprimez-le pour remplacer l'ancien.`);
+        this.succes.set(`Nouveau code pour « ${code.nom} » : imprimez-le pour remplacer l'ancien.`);
         this.chargerCodes();
       },
       error: (e) => this.erreur.set(this.message(e, 'Renouvellement impossible.'))
     });
   }
 
-  imprimer(codes: CodeTable[] = this.codes()): void {
+  imprimer(codes: CodeLieu[] = this.codes()): void {
     this.societeService.lire().subscribe({
       next: (societe) => imprimerDocument(this.feuille(codes, societe?.nom ?? '')),
       error: () => imprimerDocument(this.feuille(codes, ''))
@@ -96,20 +101,29 @@ export class CodesQrPdv implements OnInit {
 
   private chargerCodes(): void {
     this.chargement.set(true);
-    forkJoin({ salles: this.service.salles(), tables: this.service.tables() }).subscribe({
-      next: ({ salles, tables }) => {
-        const actives = tables.filter((t) => t.actif);
-        if (actives.length === 0) {
+    forkJoin({ salles: this.service.salles(), tables: this.service.tables(), chambres: this.service.chambresQr() }).subscribe({
+      next: ({ salles, tables, chambres }) => {
+        const numerique = new Intl.Collator('fr', { numeric: true });
+        const lieux: Omit<CodeLieu, 'svg' | 'image'>[] = [
+          ...tables.filter((t) => t.actif).map((t) => ({
+            id: t.id, lieu: 'tables' as const, nom: `Table ${t.nom}`, jeton: t.jetonQr,
+            groupe: salles.find((s) => s.id === t.salleId)?.nom ?? ''
+          })),
+          ...chambres.sort((a, b) => numerique.compare(a.etage ?? '', b.etage ?? '') || numerique.compare(a.numero, b.numero)).map((c) => ({
+            id: c.id, lieu: 'chambres-qr' as const, nom: `Chambre ${c.numero}`, jeton: c.jetonQr,
+            groupe: c.etage?.trim() ? `Chambres, étage ${c.etage.trim()}` : 'Chambres'
+          }))
+        ];
+        if (lieux.length === 0) {
           this.codes.set([]);
           this.chargement.set(false);
           return;
         }
-        forkJoin(actives.map((t) => this.service.codeQr(t.id))).subscribe({
+        forkJoin(lieux.map((l) => this.service.codeQr(l.id, l.lieu))).subscribe({
           next: (svgs) => {
             this.codes().forEach((c) => URL.revokeObjectURL(c.image));
-            this.codes.set(actives.map((table, i) => ({
-              table,
-              salle: this.nomSalle(salles, table.salleId),
+            this.codes.set(lieux.map((l, i) => ({
+              ...l,
               svg: svgs[i],
               image: URL.createObjectURL(new Blob([svgs[i]], { type: 'image/svg+xml' }))
             })));
@@ -123,26 +137,22 @@ export class CodesQrPdv implements OnInit {
       },
       error: (e) => {
         this.chargement.set(false);
-        this.erreur.set(this.message(e, 'Chargement des tables impossible.'));
+        this.erreur.set(this.message(e, 'Chargement des tables et des chambres impossible.'));
       }
     });
   }
 
-  private nomSalle(salles: Salle[], id: number): string {
-    return salles.find((s) => s.id === id)?.nom ?? '';
-  }
-
-  /** Chevalets a poser sur les tables : deux par ligne, a decouper. */
-  private feuille(codes: CodeTable[], etablissement: string): string {
+  /** Chevalets a poser sur les tables et dans les chambres : deux par ligne, a decouper. */
+  private feuille(codes: CodeLieu[], etablissement: string): string {
     const echapper = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const cartes = codes.map((c) => `
       <div class="chevalet">
         <div class="etab">${echapper(etablissement)}</div>
         <div class="qr">${c.svg}</div>
-        <div class="table">Table ${echapper(c.table.nom)}</div>
-        <div class="appel">Scannez pour voir la carte et commander</div>
+        <div class="table">${echapper(c.nom)}</div>
+        <div class="appel">${c.lieu === 'chambres-qr' ? 'Scannez pour commander depuis votre chambre' : 'Scannez pour voir la carte et commander'}</div>
       </div>`).join('');
-    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Codes QR des tables</title>
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Codes QR</title>
 <style>
   @page { size: A4; margin: 12mm; }
   body { margin: 0; font-family: Arial, sans-serif; color: #111; }

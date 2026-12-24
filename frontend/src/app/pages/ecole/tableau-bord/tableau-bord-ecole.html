@@ -1,0 +1,161 @@
+<div class="entete-page">
+  <div>
+    <h1>Tableau de bord</h1>
+    <p class="sous-titre">Vision globale de l'établissement — {{ libellePeriode() }}</p>
+  </div>
+  <div class="commandes-bord">
+    <app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" />
+    <button class="bouton secondaire" type="button" (click)="charger()">Actualiser</button>
+  </div>
+</div>
+
+<app-choix-ecole [avecClasse]="false" [avecPeriode]="true" (change)="charger()" />
+
+<!-- Illustrations des cartes de tete : toque, pieces, cloche. -->
+<ng-template #illustrationToque>
+  <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+    <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+    <path d="M48 56 v24 q32 18 64 0 v-24 z" fill="#bfe6d3" />
+    <path d="M80 22 L146 50 L80 78 L14 50 z" fill="#ffffff" />
+    <path d="M80 50 L128 62 v22" fill="none" stroke="#ffd45c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="128" cy="88" r="6" fill="#ffd45c" />
+  </svg>
+</ng-template>
+
+<ng-template #illustrationPieces>
+  <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+    <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+    @for (pile of [{ x: 52, pieces: [0, 1, 2] }, { x: 88, pieces: [0, 1, 2, 3, 4] }, { x: 124, pieces: [0, 1, 2, 3, 4, 5, 6] }]; track pile.x) {
+      @for (i of pile.pieces; track i) {
+        <ellipse [attr.cx]="pile.x" [attr.cy]="98 - i * 9" rx="16" ry="6" fill="#d39b16" />
+        <rect [attr.x]="pile.x - 16" [attr.y]="90 - i * 9" width="32" height="8" fill="#e8b423" />
+        <ellipse [attr.cx]="pile.x" [attr.cy]="90 - i * 9" rx="16" ry="6" fill="#ffd45c" />
+      }
+    }
+  </svg>
+</ng-template>
+
+<ng-template #illustrationHorloge>
+  <svg class="illustration" viewBox="0 0 160 110" aria-hidden="true">
+    <ellipse cx="80" cy="102" rx="64" ry="5" fill="rgba(0,0,0,0.18)" />
+    <circle cx="80" cy="54" r="42" fill="#ffffff" />
+    <circle cx="80" cy="54" r="34" fill="#eaf5d0" />
+    <path d="M80 32 v22 l16 10" fill="none" stroke="#56631c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="80" cy="54" r="4" fill="#d39b16" />
+  </svg>
+</ng-template>
+
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+@if (chargement()) {
+  <div class="message vide">Chargement des indicateurs...</div>
+} @else if (donnees(); as d) {
+  <section class="cartes-tete">
+    <a class="carte-tete vert" routerLink="/ecole/inscriptions">
+      <span class="titre">Élèves inscrits</span>
+      <strong>{{ d.effectif | number: '1.0-0' }}<small>élèves</small></strong>
+      <span class="detail">{{ d.filles }} fille(s) · {{ d.garcons }} garçon(s) · {{ d.nouveaux }} nouveau(x) · {{ d.redoublants }} redoublant(s)</span>
+      <ng-container [ngTemplateOutlet]="illustrationToque" />
+    </a>
+    <a class="carte-tete olive" routerLink="/ecole/pointage">
+      <span class="titre">Arrivés aujourd'hui</span>
+      <strong>{{ part(d.presentsAujourdhui, d.effectif) }}<small>%</small></strong>
+      <span class="detail">{{ d.presentsAujourdhui }} badge(s) lu(s) sur {{ d.effectif }} élèves · {{ d.retardsAujourdhui }} en retard</span>
+      <ng-container [ngTemplateOutlet]="illustrationHorloge" />
+    </a>
+    <a class="carte-tete violet" routerLink="/ecole/encaissements">
+      <span class="titre">Encaissé</span>
+      <strong>{{ grosMontant(d.encaisse) }}<small>FCFA</small></strong>
+      <span class="detail">sur la période · {{ part(d.paye, d.du) }} % de l'année payé</span>
+      <ng-container [ngTemplateOutlet]="illustrationPieces" />
+    </a>
+  </section>
+
+  <section class="cartes-apercu indicateurs-resultat">
+    <a class="carte-apercu rouge" routerLink="/ecole/inscriptions" [class.calme]="!d.enRetard">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span>
+      <span class="textes"><span class="libelle">Échu non payé</span><strong>{{ d.enRetard | number: '1.0-0' }}<em> F</em></strong><small>{{ d.elevesEnRetard }} élève(s) en retard</small></span>
+    </a>
+    <a class="carte-apercu orange" routerLink="/ecole/inscriptions" [class.calme]="!d.reste">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
+      <span class="textes"><span class="libelle">Reste à payer</span><strong>{{ d.reste | number: '1.0-0' }}<em> F</em></strong><small>sur {{ d.du | number: '1.0-0' }} F dus dans l'année</small></span>
+    </a>
+    <a class="carte-apercu violet" routerLink="/ecole/appel" [class.calme]="!d.absences">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="calendrier" /></span>
+      <span class="textes"><span class="libelle">Journées d'absence</span><strong>{{ d.absences }}</strong><small>{{ d.retards }} retard(s), {{ d.sanctions }} sanction(s)</small></span>
+    </a>
+    <a class="carte-apercu bleu" routerLink="/ecole/preinscriptions" [class.calme]="!d.preinscriptions">
+      <span class="icone" aria-hidden="true"><app-icone-trait nom="document" /></span>
+      <span class="textes"><span class="libelle">Préinscriptions</span><strong>{{ d.preinscriptions }}</strong><small>à traiter · {{ d.livresEnRetard }} livre(s) en retard</small></span>
+    </a>
+  </section>
+
+  <section class="rangee etroit-large">
+    <div class="carte panneau">
+      <div class="entete-panneau">
+        <div><h2>Plus gros retards</h2><p class="sous-titre">Échéances passées non payées</p></div>
+        <a class="lien-tout" routerLink="/ecole/inscriptions">Tout voir</a>
+      </div>
+      <div class="table-billets">
+        @for (i of d.impayes; track i.inscriptionId) {
+          <a class="billet" routerLink="/ecole/inscriptions">
+            <span class="personne"><span class="avatar">{{ initiales(i.eleve) }}</span><span><strong>{{ i.eleve }}</strong><small>{{ i.telephoneParent ?? 'sans téléphone' }}</small></span></span>
+            <span><span class="pastille-km">{{ i.classe }}</span></span>
+            <span class="montant retard">{{ i.enRetard | number: '1.0-0' }} F</span>
+          </a>
+        } @empty { <p class="message vide">Aucun retard de paiement.</p> }
+      </div>
+    </div>
+
+    <figure class="carte panneau">
+      <figcaption><h2>Encaissements</h2><p class="sous-titre">Par jour — {{ libellePeriode() }}, en FCFA</p></figcaption>
+      @if (courbe(); as c) {
+        <svg class="courbes" [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur" role="img" aria-label="Scolarité encaissée par jour">
+          @for (g of c.graduations; track $index) {
+            <line [attr.x1]="44" [attr.x2]="largeur - 16" [attr.y1]="g.y" [attr.y2]="g.y" class="grille" />
+            <text [attr.x]="38" [attr.y]="g.y + 4" class="graduation">{{ abrege(g.valeur) }}</text>
+          }
+          <polyline [attr.points]="c.trace" fill="none" stroke="#2f6fd6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+          @for (p of c.points; track p.date) {
+            <circle [attr.cx]="p.x" [attr.cy]="p.y" r="3.5" fill="#fff" stroke="#2f6fd6" stroke-width="2"><title>{{ p.date | date: 'dd/MM' }} : {{ p.encaisse | number: '1.0-0' }} FCFA</title></circle>
+          }
+          @for (e of c.etiquettes; track e.date) { <text [attr.x]="e.x" [attr.y]="hauteur - 4" class="etiquette-mois">{{ e.date | date: 'dd/MM' }}</text> }
+        </svg>
+      }
+    </figure>
+  </section>
+
+  <figure class="carte panneau">
+    <figcaption><h2>Élèves absents par jour</h2><p class="sous-titre">{{ libellePeriode() }}</p></figcaption>
+    <div class="colonnes-camions affluence">
+      @for (p of d.parJour; track p.date; let i = $index) {
+        <span class="camion" [attr.title]="(p.date | date: 'EEEE dd/MM') + ' — ' + p.absences + ' élève(s) absent(s)'">
+          <span class="paire-barres"><span class="barre" [style.height.%]="part(p.absences, maximumAbsences())" style="background: #ff8c1a"></span></span>
+          <span class="etiquette-camion">{{ i % pasEtiquettes() === 0 ? (p.date | date: 'dd/MM') : '' }}</span>
+          <span class="valeur-colonne">{{ p.absences || '' }}</span>
+        </span>
+      }
+    </div>
+  </figure>
+
+  <div class="carte panneau">
+    <div class="entete-panneau">
+      <div><h2>Par classe</h2><p class="sous-titre">Moyenne : {{ periode() }} · absences : {{ libellePeriode() }}</p></div>
+      <a class="lien-tout" routerLink="/ecole/bulletins">Bulletins</a>
+    </div>
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Classe</th><th class="n">Effectif</th><th class="n">Filles / garçons</th><th class="n">Moyenne</th><th class="n">Heures d'absence</th><th class="n">Dû</th><th class="n">Payé</th><th class="n">Échu non payé</th></tr></thead>
+        <tbody>
+          @for (c of d.classes; track c.id) {
+            <tr><td><strong>{{ c.nom }}</strong></td><td class="n">{{ c.effectif }}</td><td class="n">{{ c.filles }} / {{ c.garcons }}</td>
+              <td class="n" [class.retard]="c.moyenne != null && c.moyenne < 10">{{ c.moyenne == null ? '—' : (c.moyenne | number: '1.2-2') }}</td><td class="n">{{ c.heuresAbsence }}</td>
+              <td class="n">{{ c.du | number: '1.0-0' }}</td><td class="n">{{ c.paye | number: '1.0-0' }}</td><td class="n" [class.retard]="c.enRetard > 0">{{ c.enRetard | number: '1.0-0' }}</td></tr>
+          } @empty {
+            <tr><td colspan="8"><p class="message vide">Aucun élève inscrit cette année.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}

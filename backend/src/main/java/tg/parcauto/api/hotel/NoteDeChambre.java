@@ -34,7 +34,23 @@ public class NoteDeChambre {
 
     @Transactional(readOnly = true)
     public boolean active() {
-        return modules.estActif(ContexteEntreprise.exiger(), ModuleApplicatif.HOTEL) && config.noteDeChambre();
+        return hotelActif() && config.noteDeChambre();
+    }
+
+    public boolean hotelActif() {
+        return modules.estActif(ContexteEntreprise.exiger(), ModuleApplicatif.HOTEL);
+    }
+
+    /** Client en sejour dans cette chambre, s'il y en a un. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<SejourOuvert> sejourDe(Chambre c) {
+        return reservations.findFirstByChambreIdAndStatut(c.getId(), "EN_COURS")
+                .map(r -> new SejourOuvert(r.getId(), c.getNumero(), r.getClientNom(), r.getDepart()));
+    }
+
+    /** Verrou jusqu'a la fin de la commande : un depart simultane attend, et la voit. Faux si le client est parti. */
+    public boolean verrouillerSejour(Long sejourId) {
+        return reservations.verrouiller(sejourId).filter(r -> "EN_COURS".equals(r.getStatut())).isPresent();
     }
 
     @Transactional(readOnly = true)

@@ -5,12 +5,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.ResourceNotFoundException;
+import tg.parcauto.api.hotel.Chambre;
+import tg.parcauto.api.hotel.ChambreRepository;
+import tg.parcauto.api.hotel.NoteDeChambre;
 import tg.parcauto.api.parametrage.SocieteService;
 import tg.parcauto.api.pointdevente.catalogue.ArticleRepository;
 import tg.parcauto.api.pointdevente.catalogue.CategorieRepository;
 import tg.parcauto.api.pointdevente.restauration.Commande;
 import tg.parcauto.api.pointdevente.restauration.CommandeRepository;
 import tg.parcauto.api.pointdevente.restauration.CommandeService;
+import tg.parcauto.api.pointdevente.restauration.CommandeService.PlaceClient;
 import tg.parcauto.api.pointdevente.restauration.LigneCommande;
 import tg.parcauto.api.pointdevente.restauration.ReglageRestauration;
 import tg.parcauto.api.pointdevente.restauration.ReglageService;
@@ -27,11 +31,12 @@ import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Carte en ligne d'une table : le client consulte la carte, commande, suit sa
- * commande, appelle un serveur ou demande l'addition. L'entreprise et la table
+ * Carte en ligne d'une table ou d'une chambre : le client consulte la carte, commande, suit sa
+ * commande, appelle un serveur ou demande l'addition. L'entreprise et le lieu
  * viennent du jeton du code QR (voir {@link ContexteTableInterceptor}).
  * <p>
  * Protection contre les abus : quantites et nombre de lignes bornes, au plus
@@ -46,6 +51,8 @@ public class CarteEnLigneService {
     static final int FENETRE_MINUTES = 5;
 
     private final TableRestaurantRepository tableRepository;
+    private final ChambreRepository chambreRepository;
+    private final NoteDeChambre noteDeChambre;
     private final CommandeRepository commandeRepository;
     private final CategorieRepository categorieRepository;
     private final ArticleRepository articleRepository;
@@ -58,11 +65,12 @@ public class CarteEnLigneService {
     /** Horodatage des derniers envois par table, pour freiner les envois en rafale. */
     static final int MAX_LIGNES_ENVOI_DIRECT = 10;
 
-    private final Map<Long, Deque<Instant>> envois = new ConcurrentHashMap<>();
+    private final Map<LieuQr, Deque<Instant>> envois = new ConcurrentHashMap<>();
 
     @Transactional(readOnly = true)
-    public CarteEnLigneDto.Carte carte(Long tableId) {
-        TableRestaurant table = table(tableId);
+    public CarteEnLigneDto.Carte carte(LieuQr lieu) {
+        String nom = lieu.chambre() ? chambre(lieu.id()).getNumero() : table(lieu.id()).getNom();
+        Optional<PlaceClient> place = place(lieu);
         ReglageRestauration reglage = reglageService.courant();
         var identite = societeService.lire();
         List<CarteEnLigneDto.Categorie> categories = categorieRepository.findAllByOrderByOrdreAscNomAsc().stream()
@@ -79,8 +87,9 @@ public class CarteEnLigneService {
         // Caisse fermee : la carte se consulte, mais ne prend ni commande ni appel.
         boolean caisseOuverte = sessionsTravail.uneCaisseOuverte();
         return new CarteEnLigneDto.Carte(identite.nom(), identite.logo(), reglage.getMessageAccueil(),
-                table.getNom(), reglage.isQrActif() && caisseOuverte, reglage.isQrValidation(),
-                categories, articles, suivi(tableId), caisseOuverte, optionsVisibles(categories));
+                nom, reglage.isQrActif() && caisseOuverte && place.isPresent(), reglage.isQrValidation(),
+                categories, articles, suivi(lieu), caisseOuverte, optionsVisibles(categories),
+                lieu.chambre() ? new CarteEnLigneDto.ChambreClient(place.isPresent(), noteDeChambre.active()) : null);
     }
 
     /** Options des seules categories a la carte : celles d'une categorie masquee restent privees. */
@@ -96,8 +105,8 @@ public class CarteEnLigneService {
     }
 
     @Transactional
-    public CarteEnLigneDto.Suivi commander(Long tableId, CarteEnLigneDto.Demande demande) {
-        TableRestaurant table = table(tableId);
+    public CarteEnLigneDto.Suivi commander(LieuQr lieu, CarteEnLigneDto.Demande demande) {
+        PlaceClient place = exigerPlace(lieu);
         ReglageRestauration reglage = reglageService.courant();
         if (!reglage.isQrActif()) {
             throw new BusinessException("La commande en ligne n'est pas ouverte : appelez un serveur");
@@ -107,9 +116,9 @@ public class CarteEnLigneService {
         if (!reglage.isQrValidation() && demande.lignes().size() > MAX_LIGNES_ENVOI_DIRECT) {
             throw new BusinessException("Envoyez au plus " + MAX_LIGNES_ENVOI_DIRECT + " articles a la fois");
         }
-        freiner(tableId);
+        freiner(lieu);
         try {
-            commandeService.commandeClient(table, demande.lignes().stream()
+            commandeService.commandeClient(place, demande.lignes().stream()
                     .map(l -> new RestaurationDto.AjoutLigne(l.articleId(), l.quantite(), l.note(), l.options()))
                     .toList(), reglage.isQrValidation());
         } catch (BusinessException e) {
@@ -120,15 +129,16 @@ public class CarteEnLigneService {
             }
             throw e;
         }
-        return suivi(tableId);
+        return suivi(lieu);
     }
 
     @Transactional
-    public CarteEnLigneDto.Suivi appeler(Long tableId, Commande.Appel motif) {
+    public CarteEnLigneDto.Suivi appeler(LieuQr lieu, Commande.Appel motif) {
         exigerCaisseOuverte();
-        freiner(tableId);
-        commandeService.appelClient(table(tableId), motif);
-        return suivi(tableId);
+        PlaceClient place = exigerPlace(lieu);
+        freiner(lieu);
+        commandeService.appelClient(place, motif);
+        return suivi(lieu);
     }
 
     private void exigerCaisseOuverte() {
@@ -138,10 +148,9 @@ public class CarteEnLigneService {
     }
 
     @Transactional(readOnly = true)
-    public CarteEnLigneDto.Suivi suivi(Long tableId) {
-        return commandeRepository.ouvertes().stream()
-                .filter(c -> c.occupe(tableId))
-                .findFirst()
+    public CarteEnLigneDto.Suivi suivi(LieuQr lieu) {
+        return place(lieu)
+                .flatMap(p -> commandeRepository.ouvertes().stream().filter(p::porte).findFirst())
                 .map(CarteEnLigneService::versSuivi)
                 .orElse(null);
     }
@@ -166,20 +175,37 @@ public class CarteEnLigneService {
                 reste.setScale(2, RoundingMode.HALF_UP), c.getAppelMotif(), c.getAppelLe());
     }
 
-    /** Au-dela de quelques envois rapproches, la table doit patienter ou appeler un serveur. */
-    private void freiner(Long tableId) {
+    /** Au-dela de quelques envois rapproches, le client doit patienter ou appeler un serveur. */
+    private void freiner(LieuQr lieu) {
         Instant maintenant = Instant.now();
         Instant limite = maintenant.minus(Duration.ofMinutes(FENETRE_MINUTES));
-        Deque<Instant> historique = envois.computeIfAbsent(tableId, id -> new ArrayDeque<>());
+        Deque<Instant> historique = envois.computeIfAbsent(lieu, id -> new ArrayDeque<>());
         synchronized (historique) {
             while (!historique.isEmpty() && historique.peekFirst().isBefore(limite)) {
                 historique.pollFirst();
             }
             if (historique.size() >= ENVOIS_MAX) {
-                throw new BusinessException("Trop de demandes depuis cette table : patientez un instant ou appelez un serveur");
+                throw new BusinessException("Trop de demandes depuis ce code QR : patientez un instant ou appelez un serveur");
             }
             historique.addLast(maintenant);
         }
+    }
+
+    /** Place du client ; vide dans une chambre sans client en sejour : la carte se consulte seulement. */
+    private Optional<PlaceClient> place(LieuQr lieu) {
+        return lieu.chambre() ? noteDeChambre.sejourDe(chambre(lieu.id())).map(PlaceClient::de)
+                : Optional.of(PlaceClient.de(table(lieu.id())));
+    }
+
+    private PlaceClient exigerPlace(LieuQr lieu) {
+        return place(lieu).orElseThrow(() -> new BusinessException(
+                "Aucun sejour n'est enregistre dans cette chambre : adressez-vous a la reception"));
+    }
+
+    private Chambre chambre(Long id) {
+        return chambreRepository.findById(id)
+                .filter(c -> c.isActif() && noteDeChambre.hotelActif())
+                .orElseThrow(() -> new ResourceNotFoundException("Ce code QR n'est plus valable : demandez a la reception"));
     }
 
     private TableRestaurant table(Long id) {

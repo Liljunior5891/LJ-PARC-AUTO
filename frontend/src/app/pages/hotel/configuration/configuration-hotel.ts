@@ -1,7 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { Chambre, Prestation, ReglagesHotel, Saison, TypeChambre, libelleEtat } from '../../../core/models/hotel';
 import { HotelService } from '../../../core/services/hotel.service';
 import { ChampMontant } from '../../../shared/champ-montant';
@@ -17,12 +18,14 @@ type Edition =
 /** Chambres et tarifs (types et prix, chambres, saisons, prestations) et reglages : une entree de menu par partie, choisie par la route. */
 @Component({
   selector: 'app-configuration-hotel',
-  imports: [FormsModule, DecimalPipe, DatePipe, Modale, ChampMontant],
+  imports: [FormsModule, RouterLink, DecimalPipe, DatePipe, Modale, ChampMontant],
   templateUrl: './configuration-hotel.html',
   styleUrls: ['../../pdv/reglages/reglages-blocs.scss', '../_hotel.scss']
 })
 export class ConfigurationHotel implements OnInit {
   private readonly service = inject(HotelService);
+  /** Le client commande au restaurant depuis sa chambre : seulement si l'hotel en tient un. */
+  readonly codesQr = inject(AuthService).estRestauration();
   readonly libelleEtat = libelleEtat;
   readonly onglet = signal<Onglet>(inject(ActivatedRoute).snapshot.data['onglet'] ?? 'types');
   readonly types = signal<TypeChambre[]>([]);

@@ -16,7 +16,7 @@
         }
         <div>
           <h1>{{ c.etablissement }}</h1>
-          <span class="table">Table {{ c.table }}</span>
+          <span class="table">{{ nomLieu() }}</span>
         </div>
       </div>
       @if (c.messageAccueil) {
@@ -45,6 +45,8 @@
     }
     @if (!c.caisseOuverte) {
       <div class="bandeau info">L'etablissement ne prend pas de commande pour le moment : vous pouvez consulter la carte.</div>
+    } @else if (c.chambre && !c.chambre.sejourEnCours) {
+      <div class="bandeau info">Aucun séjour n'est enregistré dans cette chambre : consultez la carte et adressez-vous à la réception pour commander.</div>
     } @else if (!c.commandeOuverte) {
       <div class="bandeau info">La commande en ligne est fermee pour le moment : consultez la carte et appelez un serveur.</div>
     }
@@ -112,7 +114,7 @@
             }
           </ul>
           <div class="total">
-            <span>Total de la table</span>
+            <span>{{ c.chambre ? 'Total de la commande' : 'Total de la table' }}</span>
             <strong>{{ s.total | number: '1.0-0' }} F</strong>
           </div>
           @if (s.total > s.resteAPayer) {
@@ -121,18 +123,24 @@
         } @else {
           <div class="vide grand">
             <span aria-hidden="true">🧾</span>
-            <p>Pas encore de commande pour cette table.</p>
+            <p>Pas encore de commande.</p>
             <button type="button" class="bouton-vert" (click)="onglet.set('carte')">Voir la carte</button>
           </div>
         }
 
-        @if (c.caisseOuverte) {
+        @if (c.caisseOuverte && c.chambre?.sejourEnCours !== false) {
           <div class="appels">
             <button type="button" class="appel" (click)="appeler('SERVEUR')">🙋 Appeler un serveur</button>
             <button type="button" class="appel" [disabled]="!suivi() || suivi()!.total <= 0" (click)="appeler('ADDITION')">🧾 Demander l'addition</button>
           </div>
         }
-        <p class="note-paiement">Le reglement se fait aupres du serveur, en especes, mobile money ou carte.</p>
+        <p class="note-paiement">
+          @if (c.chambre?.surLaNote) {
+            Votre commande peut être mise sur la note de votre chambre, ou réglée à la livraison.
+          } @else {
+            Le reglement se fait aupres du serveur, en especes, mobile money ou carte.
+          }
+        </p>
       </main>
     }
 
@@ -197,7 +205,7 @@
         </div>
         <p class="note-paiement">
           {{ c.validationServeur ? 'Un serveur confirme votre commande avant la cuisine.' : 'Votre commande part directement en cuisine.' }}
-          Vous reglez a la fin du repas.
+          {{ !c.chambre ? 'Vous reglez a la fin du repas.' : c.chambre.surLaNote ? 'Livrée dans votre chambre ; réglée sur votre note ou à la livraison.' : 'Livrée dans votre chambre ; réglée à la livraison.' }}
         </p>
         <button type="button" class="bouton-vert large" [disabled]="envoi()" (click)="envoyer()">
           {{ envoi() ? 'Envoi...' : 'Envoyer ma commande' }}

@@ -52,6 +52,7 @@ public class EcoleController {
     private final VieScolaireService vie;
     private final EmploiDuTempsService edt;
     private final ParentService parents;
+    private final BadgesService badges;
     private final tg.parcauto.api.examen.personne.PersonnesExamenService personnes;
     private final PerimetreExamen perimetre;
 
@@ -433,6 +434,42 @@ public class EcoleController {
     public void desactiverParent(@Valid @RequestBody Telephone t, @AuthenticationPrincipal UtilisateurPrincipal p) {
         acces.exigerAdmin(p);
         parents.desactiver(t.telephone());
+    }
+
+    // ------------------------------------------------------------- badges
+
+    @GetMapping("/badges")
+    public BadgesService.Planche badges(@RequestParam Long etablissementId, @RequestParam BadgesService.Type type,
+                                        @RequestParam(required = false) Long classeId, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        acces.exigerScolarite(p);
+        return badges.planche(etablissementId, type, classeId);
+    }
+
+    @PutMapping("/badges/photo")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void photoBadge(@Valid @RequestBody BadgesService.Photo r, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        acces.exigerScolarite(p);
+        badges.enregistrerPhoto(r);
+    }
+
+    @PostMapping("/personnel")
+    public BadgesService.Badge ajouterPersonnel(@Valid @RequestBody BadgesService.Personnel r, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        acces.exigerScolarite(p);
+        return badges.enregistrerPersonnel(null, r);
+    }
+
+    @PutMapping("/personnel/{id}")
+    public BadgesService.Badge modifierPersonnel(@PathVariable Long id, @Valid @RequestBody BadgesService.Personnel r,
+                                                 @AuthenticationPrincipal UtilisateurPrincipal p) {
+        acces.exigerScolarite(p);
+        return badges.enregistrerPersonnel(id, r);
+    }
+
+    @DeleteMapping("/personnel/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirerPersonnel(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        acces.exigerScolarite(p);
+        badges.retirerPersonnel(id);
     }
 
     // ------------------------------------------------------------- outils

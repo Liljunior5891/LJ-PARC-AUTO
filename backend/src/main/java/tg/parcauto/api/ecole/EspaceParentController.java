@@ -5,13 +5,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import tg.parcauto.api.examen.structure.StructureService;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleRequis;
@@ -29,6 +32,8 @@ public class EspaceParentController {
 
     private final ParentService parents;
     private final StructureService structure;
+    private final PreinscriptionService preinscriptions;
+    private final PaiementEcolePayGate enLigne;
 
     @GetMapping("/etablissements/{code}")
     public Map<String, Object> etablissement(@PathVariable String code, HttpServletRequest requete) {
@@ -46,6 +51,29 @@ public class EspaceParentController {
     public ParentService.Ouverture connecter(@PathVariable String code, @Valid @RequestBody ParentService.Connexion c,
                                              HttpServletRequest requete) {
         return parents.connecter(c, requete.getRemoteAddr());
+    }
+
+    @GetMapping("/etablissements/{code}/preinscription")
+    public PreinscriptionService.Page preinscription(@PathVariable String code, HttpServletRequest requete) {
+        return preinscriptions.page((Long) requete.getAttribute(ContexteParentInterceptor.ETABLISSEMENT));
+    }
+
+    @PostMapping(value = "/etablissements/{code}/preinscription", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public PreinscriptionService.Recue deposer(@PathVariable String code, @Valid @RequestPart("demande") PreinscriptionService.Demande d,
+                                               @RequestPart(value = "pieces", required = false) List<MultipartFile> pieces,
+                                               HttpServletRequest requete) {
+        return preinscriptions.deposer((Long) requete.getAttribute(ContexteParentInterceptor.ETABLISSEMENT), d, pieces, requete.getRemoteAddr());
+    }
+
+    @PostMapping("/parent/enfants/{id}/paiement-en-ligne")
+    public EnLigneEcoleService.Etat payer(@PathVariable Long id, @Valid @RequestBody EnLigneEcoleService.Demande d, HttpServletRequest requete) {
+        return enLigne.payer(parent(requete), id, d);
+    }
+
+    @GetMapping("/parent/paiements-en-ligne/{identifiant}")
+    public EnLigneEcoleService.Etat suivrePaiement(@PathVariable String identifiant, HttpServletRequest requete) {
+        return enLigne.suivre(parent(requete), identifiant);
     }
 
     @GetMapping("/parent/moi")

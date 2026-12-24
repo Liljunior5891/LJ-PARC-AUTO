@@ -18,7 +18,8 @@ export class ReglagesEcolePage implements OnInit {
   readonly reglages = signal<ReglagesEcole | null>(null);
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
-  form: ReglagesEcole = { poidsClasse: 1, poidsComposition: 1, seuilPassage: 10, notifierAbsences: true, notifierBulletins: true, notifierPaiements: true };
+  form: ReglagesEcole = { poidsClasse: 1, poidsComposition: 1, seuilPassage: 10, notifierAbsences: true, notifierBulletins: true, notifierPaiements: true,
+    heureEntree: '07:30', toleranceMinutes: 5, notifierPointages: false, paiementEnLigne: false, preinscriptionEnLigne: false, signataire: '', ville: '' };
   readonly universite = computed(() => this.reglages()?.variante === 'UNIVERSITE');
 
   readonly ues = signal<Ue[]>([]);

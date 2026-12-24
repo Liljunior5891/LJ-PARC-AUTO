@@ -130,7 +130,7 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
   },
   ECOLE: {
     icone: '🎓',
-    accueil: '/ecole/inscriptions',
+    accueil: '/ecole/tableau-de-bord',
     fonctionnalites: [
       'Inscriptions de l\'annee, frais et echeancier, remises, encaissements avec recu',
       'Impayes et relances des parents par WhatsApp',
@@ -138,7 +138,11 @@ export const PRESENTATION_MODULES: Record<CodeModule, { icone: string; accueil: 
       'Bulletins avec moyennes, rangs et mentions, publies aux parents',
       'Appel par seance, absences et retards, sanctions',
       'Emploi du temps sans chevauchement de classe, de prof ou de salle',
-      'Espace parent sur telephone : bulletins, absences, reste a payer'
+      'Espace parent sur telephone : bulletins, absences, cahier de texte, paiement par mobile money',
+      'Badges et pointage a l\'entree, retards calcules tout seuls',
+      'Preinscription en ligne avec pieces jointes, reinscriptions de fin d\'annee en une fois',
+      'Certificats et attestations numerotes, tableau de bord de la direction',
+      'Cantine, transport et bibliotheque'
     ]
   },
   HOTEL: {

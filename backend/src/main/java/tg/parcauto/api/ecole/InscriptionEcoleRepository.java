@@ -11,5 +11,8 @@ public interface InscriptionEcoleRepository extends JpaRepository<InscriptionEco
     List<InscriptionEcole> findByClasseIdAndStatut(Long classeId, String statut);
     List<InscriptionEcole> findByEleveIdOrderByIdDesc(Long eleveId);
     List<InscriptionEcole> findByEleveIdInAndStatut(Collection<Long> eleveIds, String statut);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select i from InscriptionEcole i where i.id = :id")
+    Optional<InscriptionEcole> verrouiller(@org.springframework.data.repository.query.Param("id") Long id);
     Optional<InscriptionEcole> findFirstByEleveIdAndAnneeIdAndStatutNot(Long eleveId, Long anneeId, String statut);
 }

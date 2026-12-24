@@ -250,6 +250,11 @@ public class StructureService {
                     annees.saveAndFlush(x);
                 });
         a.setCourante(true);
+        // Eleves deja inscrits pour cette annee (module Ecole) : ils passent dans leur nouvelle classe a son ouverture.
+        jdbc.update("""
+                update exa_eleve e set classe_id = i.classe_id from ecl_inscription i
+                where i.eleve_id = e.id and i.annee_id = ? and i.statut = 'ACTIVE' and e.classe_id is distinct from i.classe_id
+                """, a.getId());
     }
 
     public PeriodeVue modifierPeriode(Long id, PeriodeRequete r) {

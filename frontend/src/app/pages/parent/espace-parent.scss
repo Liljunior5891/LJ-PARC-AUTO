@@ -33,3 +33,19 @@ th { font-size: 0.72rem; text-transform: uppercase; color: var(--couleur-texte-d
 .jour { margin-bottom: 0.8rem; }
 .jour h3 { margin: 0 0 0.3rem; font-size: 0.8rem; text-transform: uppercase; color: var(--couleur-texte-doux); }
 .entete-espace { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+
+.payer { margin: 0.9rem 0; padding: 0.9rem; border: 1px solid var(--couleur-bordure); border-radius: 10px; background: #fff; }
+.payer select { padding: 0.7rem 0.8rem; border: 1px solid var(--couleur-bordure); border-radius: 10px; font-size: 1rem; background: #fff; }
+table + .bouton.large { margin: 0.9rem 0; }
+
+.lecon {
+  margin-bottom: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 10px;
+  background: #fff;
+
+  .doux { float: right; }
+  p { margin: 0.35rem 0 0; white-space: pre-line; }
+  .devoirs { padding: 0.45rem 0.6rem; border-radius: 8px; background: #fff4e0; }
+}

@@ -7,6 +7,7 @@ import { PostePreparation } from '../models/pdv';
 import {
   Bon,
   CarteEnLigne,
+  ChambreQr,
   CommandeDetail,
   EcranPreparation,
   EcranRequete,
@@ -76,15 +77,20 @@ export class RestaurationService {
   }
 
   /** Code QR de la table en SVG ; il pointe vers la carte en ligne de cette application. */
-  codeQr(id: number): Observable<string> {
-    return this.http.get(`${this.base}/tables/${id}/qr`, {
+  codeQr(id: number, lieu: 'tables' | 'chambres-qr' = 'tables'): Observable<string> {
+    return this.http.get(`${this.base}/${lieu}/${id}/qr`, {
       params: new HttpParams().set('origine', window.location.origin),
       responseType: 'text'
     });
   }
 
-  renouvelerJeton(id: number): Observable<TableRestaurant> {
-    return this.http.post<TableRestaurant>(`${this.base}/tables/${id}/jeton`, {});
+  /** Chambres de l'hotel ; liste vide sans le module Hotel. */
+  chambresQr(): Observable<ChambreQr[]> {
+    return this.http.get<ChambreQr[]>(`${this.base}/chambres-qr`);
+  }
+
+  renouvelerJeton(id: number, lieu: 'tables' | 'chambres-qr' = 'tables'): Observable<unknown> {
+    return this.http.post(`${this.base}/${lieu}/${id}/jeton`, {});
   }
 
   reglages(): Observable<ReglagesRestauration> {

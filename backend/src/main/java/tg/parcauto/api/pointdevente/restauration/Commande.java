@@ -56,6 +56,10 @@ public class Commande extends BaseEntity {
     @Column(length = 80)
     private String libelle;
 
+    /** Sejour du client qui a commande par le code QR de sa chambre. */
+    @Column(name = "sejour_id")
+    private Long sejourId;
+
     /** Nul tant qu'aucun serveur n'a pris en charge une commande ouverte par le client. */
     @Column(name = "serveur_id")
     private Long serveurId;

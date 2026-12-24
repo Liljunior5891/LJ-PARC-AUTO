@@ -1,0 +1,15 @@
+/* Complements au tableau de bord du parc, dont l'ecran reprend la mise en page. */
+.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.retard { color: var(--couleur-danger); font-weight: 700; }
+
+.table-billets .billet {
+  color: inherit;
+  text-decoration: none;
+  /* Trois colonnes : l'eleve, la classe, le montant. */
+  grid-template-columns: minmax(0, 1.6fr) auto auto;
+}
+
+/* Une colonne par jour : jusqu'a un mois sur la largeur. */
+.colonnes-camions.affluence .camion { min-width: 0; }
+
+section + figure, figure + .panneau { margin-top: 1rem; }

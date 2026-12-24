@@ -1,0 +1,98 @@
+<div class="entete-page">
+  <div>
+    <h1>Fin d'année</h1>
+    <p class="sous-titre">Préparez l'année suivante, puis décidez des passages classe par classe : les élèves sont réinscrits en une fois.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton" type="button" (click)="ouvrirAnnee()" [disabled]="!ctx.annee()">Préparer l'année suivante</button>
+  </div>
+</div>
+
+<app-choix-ecole (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (passage(); as p) {
+  @if (!p.destinations.length) {
+    <div class="message avertissement">Aucune classe n'existe encore après {{ ctx.annee()?.libelle }} : préparez l'année suivante pour réinscrire les élèves.</div>
+  }
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span><span class="textes"><span class="libelle">Élèves</span>
+      <strong>{{ p.lignes.length }}</strong><small>{{ p.classe }}</small></span></div>
+    <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="diplome" /></span><span class="textes"><span class="libelle">Admis</span>
+      <strong>{{ compte('ADMIS') }}</strong><small>Moyenne de passage : {{ p.seuil | number: '1.0-2' }}</small></span></div>
+    <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="transfert" /></span><span class="textes"><span class="libelle">Redoublants</span>
+      <strong>{{ compte('REDOUBLE') }}</strong><small>{{ compte('EXCLU') }} exclu(s)</small></span></div>
+    <div class="carte-apercu violet"><span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span><span class="textes"><span class="libelle">Déjà réinscrits</span>
+      <strong>{{ reinscrits() }}</strong><small>Pour l'année suivante</small></span></div>
+  </div>
+
+  <div class="carte">
+    @if (p.destinations.length) {
+      <div class="filtres">
+        <label class="champ"><span>Admis vers</span>
+          <select [ngModel]="versAdmis()" (ngModelChange)="versAdmis.set($event); proposer('ADMIS', $event)">
+            <option [ngValue]="null">Choisir une classe...</option>
+            @for (d of p.destinations; track d.classeId) { <option [ngValue]="d.classeId">{{ d.classe }} ({{ d.annee }})</option> }
+          </select></label>
+        <label class="champ"><span>Redoublants vers</span>
+          <select [ngModel]="versRedouble()" (ngModelChange)="versRedouble.set($event); proposer('REDOUBLE', $event)">
+            <option [ngValue]="null">Choisir une classe...</option>
+            @for (d of p.destinations; track d.classeId) { <option [ngValue]="d.classeId">{{ d.classe }} ({{ d.annee }})</option> }
+          </select></label>
+      </div>
+    }
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Élève</th><th class="c">Moyenne</th><th>Décision</th><th>Classe suivante</th><th class="n">Reste à payer</th></tr></thead>
+        <tbody>
+          @for (l of p.lignes; track l.eleveId) {
+            @let c = choix()[l.eleveId];
+            <tr>
+              <td><strong>{{ l.eleve }}</strong><span class="sous-ligne">{{ l.matricule }}</span></td>
+              <td class="c" [class.retard]="l.moyenne != null && l.moyenne < p.seuil">{{ l.moyenne == null ? '—' : (l.moyenne | number: '1.2-2') }}</td>
+              <td><select [attr.aria-label]="'Décision pour ' + l.eleve" [disabled]="!!l.prochaineClasse" [ngModel]="c.decision" (ngModelChange)="decider(l.eleveId, $event)">
+                <option [ngValue]="null">À décider</option><option value="ADMIS">Admis</option><option value="REDOUBLE">Redouble</option><option value="EXCLU">Exclu</option></select></td>
+              <td>
+                @if (l.prochaineClasse) { <span class="statut paye">Réinscrit : {{ l.prochaineClasse }}</span> }
+                @else if (c.decision && c.decision !== 'EXCLU' && p.destinations.length) {
+                  <select [attr.aria-label]="'Classe suivante de ' + l.eleve" [ngModel]="c.classeId" (ngModelChange)="affecter(l.eleveId, $event)">
+                    <option [ngValue]="null">Ne pas réinscrire</option>
+                    @for (d of p.destinations; track d.classeId) { <option [ngValue]="d.classeId">{{ d.classe }} ({{ d.annee }})</option> }
+                  </select>
+                } @else { — }
+              </td>
+              <td class="n" [class.retard]="l.reste > 0">{{ l.reste | number: '1.0-0' }} F</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5"><p class="message vide">Aucun élève inscrit dans cette classe.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (aEnvoyer().length) {
+      <div class="actions-formulaire">
+        <span class="sous-ligne">{{ aReinscrire() }} élève(s) à réinscrire. Ce qui reste à payer cette année reste dû et visible du parent.</span>
+        <button class="bouton" type="button" (click)="appliquer()" [disabled]="enCours()">Appliquer les décisions</button>
+      </div>
+    }
+  </div>
+}
+
+@if (anneeOuverte()) {
+  <app-modale titre="Préparer l'année suivante" [sousTitre]="'À partir de ' + ctx.annee()!.libelle" largeur="600px" [erreur]="erreurFormulaire()" (ferme)="anneeOuverte.set(false)">
+    <form (ngSubmit)="preparer()">
+      <div class="grille-formulaire">
+        <div class="champ champ-pleine"><label for="an-lib">Libellé <span class="requis">*</span></label><input id="an-lib" name="libelle" required maxlength="40" [(ngModel)]="annee.libelle" /></div>
+        <div class="champ"><label for="an-du">Début <span class="requis">*</span></label><input id="an-du" name="debut" type="date" required [(ngModel)]="annee.debut" /></div>
+        <div class="champ"><label for="an-au">Fin <span class="requis">*</span></label><input id="an-au" name="fin" type="date" required [min]="annee.debut" [(ngModel)]="annee.fin" /></div>
+        <div class="champ champ-pleine"><label class="ligne-option"><span><strong>Reprendre les frais</strong><small>Mêmes montants, échéances décalées ; modifiables ensuite.</small></span><input class="bascule" type="checkbox" name="frais" [(ngModel)]="annee.copierFrais" /></label></div>
+      </div>
+      <p class="sous-ligne">Les classes et leurs coefficients sont repris. L'emploi du temps et les cours des professeurs restent à saisir. À la rentrée, rendez la nouvelle année courante dans Établissements et classes : les élèves réinscrits passent alors dans leur nouvelle classe.</p>
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="anneeOuverte.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!annee.libelle.trim() || !annee.debut || !annee.fin">Préparer</button>
+      </div>
+    </form>
+  </app-modale>
+}

@@ -66,6 +66,7 @@ interface Ressource {
 }
 
 const RESSOURCES: Record<string, Ressource> = {
+  personnel: { nom: 'membre du personnel', le: 'le ', un: 'un ' },
   fetes: { nom: 'décor de fête', le: 'le ', un: 'un ' },
   camions: { nom: 'vehicule', le: 'le ', un: 'un ' },
   chauffeurs: { nom: 'chauffeur', le: 'le ', un: 'un ' },
@@ -104,7 +105,12 @@ const RESSOURCES: Record<string, Ressource> = {
   soldes: { nom: 'solde du reste', le: 'le ', un: 'un ' },
   conges: { nom: 'absence autorisée', le: "l'", un: 'une ' },
   'jours-feries': { nom: 'jour férié', le: 'le ', un: 'un ' },
-  pointages: { nom: 'arrivée', le: "l'", un: 'une ' }
+  pointages: { nom: 'arrivée', le: "l'", un: 'une ' },
+  cahier: { nom: 'leçon', le: 'la ', un: 'une ' },
+  services: { nom: 'service', le: 'le ', un: 'un ' },
+  abonnements: { nom: 'abonnement', le: "l'", un: 'un ' },
+  livres: { nom: 'livre', le: 'le ', un: 'un ' },
+  emprunts: { nom: 'prêt', le: 'le ', un: 'un ' }
 };
 
 /** Actions designees par le dernier segment de l'adresse. */
@@ -131,6 +137,16 @@ const ACTIONS: Record<string, (r: Ressource) => DemandeConfirmation> = {
   'depuis-contrat': () => ({ titre: 'Generer la facture du contrat ?', libelleAction: 'Generer' }),
   'depuis-mission': () => ({ titre: 'Generer la facture de la mission ?', libelleAction: 'Generer' }),
   location: () => ({ titre: 'Enregistrer la recette et son contrat de location ?', libelleAction: 'Enregistrer' }),
+  absents: () => ({ titre: 'Marquer absents les élèves non arrivés ?',
+    message: 'Une absence est notée pour chaque cours du jour ; les parents sont prévenus si ce message est activé.', libelleAction: 'Marquer absents' }),
+  'annee-suivante': () => ({ titre: "Préparer l'année suivante ?", libelleAction: 'Préparer' }),
+  passages: () => ({ titre: 'Appliquer ces décisions ?',
+    message: "Les élèves admis et redoublants sont réinscrits dans la classe choisie de l'année suivante.", libelleAction: 'Appliquer' }),
+  certificats: () => ({ titre: 'Délivrer ce document ?', message: 'Il reçoit un numéro et reste au registre.', libelleAction: 'Délivrer' }),
+  accepter: () => ({ titre: 'Accepter cette préinscription ?', message: "L'élève est créé et inscrit ; le parent est prévenu.", libelleAction: 'Accepter' }),
+  refuser: () => ({ titre: 'Refuser cette préinscription ?', message: 'Le parent reçoit le motif.', libelleAction: 'Refuser', danger: true }),
+  retour: () => ({ titre: 'Enregistrer le retour de ce livre ?', libelleAction: 'Enregistrer' }),
+  rappels: () => ({ titre: 'Envoyer les rappels aux parents ?', message: 'Un message par livre en retard.', libelleAction: 'Envoyer' }),
   positions: () => ({ titre: 'Enregistrer le plan de salle ?', libelleAction: 'Enregistrer' }),
   PRODUITS: () => ({ titre: 'Importer les produits ?',
     message: 'Les produits du fichier sont crees ou mis a jour dans le catalogue.', libelleAction: 'Importer' }),
@@ -141,7 +157,7 @@ const ACTIONS: Record<string, (r: Ressource) => DemandeConfirmation> = {
     message: 'Les quantites recues entrent en stock ; la commande ne sera plus modifiable.', libelleAction: 'Receptionner' }),
   inventaire: () => ({ titre: "Valider l'inventaire ?",
     message: 'Le stock des articles comptes sera remplace par la quantite saisie.', libelleAction: 'Valider' }),
-  jeton: () => ({ titre: 'Renouveler le code QR de cette table ?',
+  jeton: () => ({ titre: 'Renouveler ce code QR ?',
     message: "L'ancien code imprime ne fonctionnera plus : il faudra imprimer le nouveau.", libelleAction: 'Renouveler',
     danger: true }),
   reglages: () => ({ titre: 'Enregistrer les reglages de la commande par code QR ?', libelleAction: 'Enregistrer' }),

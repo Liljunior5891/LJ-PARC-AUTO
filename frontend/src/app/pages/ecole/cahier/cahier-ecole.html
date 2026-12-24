@@ -1,0 +1,59 @@
+<div class="entete-page">
+  <div>
+    <h1>Cahier de texte</h1>
+    <p class="sous-titre">Leçons faites et devoirs donnés. Les parents les lisent dans leur espace, jusqu'à 30 jours en arrière.</p>
+  </div>
+  @if (matieres().length) {
+    <div class="actions-entete"><button class="bouton" type="button" (click)="ouvrir(null)">Ajouter une leçon</button></div>
+  }
+</div>
+
+<app-choix-ecole (change)="charger()"><app-filtre-periode [(du)]="du" [(au)]="au" (choisi)="charger()" /></app-choix-ecole>
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Date</th><th>Matière</th><th>Leçon</th><th>Devoirs</th><th>Pour le</th><th>Par</th></tr></thead>
+      <tbody>
+        @for (l of liste(); track l.id) {
+          <tr [class.cliquable]="modifiable(l)" (click)="modifiable(l) && ouvrir(l)">
+            <td>{{ l.dateCours | date: 'dd/MM/yyyy' }}</td><td><strong>{{ l.matiere }}</strong></td><td class="texte-long">{{ l.lecon }}</td>
+            <td class="texte-long">{{ l.devoirs ?? '—' }}</td><td>{{ l.devoirsPour ? (l.devoirsPour | date: 'dd/MM/yyyy') : '' }}</td><td>{{ l.auteur }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6"><p class="message vide">Aucune leçon sur la période pour cette classe.</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (ouvert()) {
+  <app-modale [titre]="fiche() ? 'Modifier la leçon' : 'Nouvelle leçon'" [sousTitre]="ctx.classe()?.nom ?? ''" largeur="640px" [erreur]="erreurFormulaire()" (ferme)="ouvert.set(false)">
+    <form (ngSubmit)="enregistrer()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="ca-mat">Matière <span class="requis">*</span></label>
+          <select id="ca-mat" name="matiere" required [(ngModel)]="formulaire.matiereId">
+            <option [ngValue]="null" disabled>Choisir...</option>
+            @for (m of matieres(); track m.id) { <option [ngValue]="m.id">{{ m.nom }}</option> }
+          </select></div>
+        <div class="champ"><label for="ca-date">Date du cours <span class="requis">*</span></label>
+          <input id="ca-date" name="date" type="date" required [(ngModel)]="formulaire.dateCours" /></div>
+        <div class="champ champ-pleine"><label for="ca-lecon">Leçon <span class="requis">*</span></label>
+          <textarea id="ca-lecon" name="lecon" rows="4" required maxlength="2000" [(ngModel)]="formulaire.lecon"></textarea></div>
+        <div class="champ champ-pleine"><label for="ca-dev">Devoirs à faire</label>
+          <textarea id="ca-dev" name="devoirs" rows="3" maxlength="2000" [(ngModel)]="formulaire.devoirs"></textarea></div>
+        @if (formulaire.devoirs.trim()) {
+          <div class="champ"><label for="ca-pour">Pour le</label>
+            <input id="ca-pour" name="pour" type="date" [min]="formulaire.dateCours" [(ngModel)]="formulaire.devoirsPour" /></div>
+        }
+      </div>
+      <div class="actions-formulaire">
+        @if (fiche()) { <button class="bouton danger" type="button" (click)="supprimer()">Supprimer</button> }
+        <button class="bouton secondaire annuler" type="button" (click)="ouvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!formulaire.matiereId || !formulaire.dateCours || !formulaire.lecon.trim()">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

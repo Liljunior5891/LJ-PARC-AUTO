@@ -1,0 +1,113 @@
+<div class="entete-page">
+  <div>
+    <h1>Cantine et transport</h1>
+    <p class="sous-titre">Services payants proposés aux élèves. Un abonnement ajoute ses échéances à la scolarité de l'élève : il se paie et se relance avec elle.</p>
+  </div>
+  @if (admin) {
+    <div class="actions-entete"><button class="bouton" type="button" (click)="ouvrirService(null)" [disabled]="!ctx.etablissement()">Ajouter un service</button></div>
+  }
+</div>
+
+<app-choix-ecole [avecClasse]="false" (change)="charger()" />
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+
+<div class="carte">
+  <div class="tableau-conteneur">
+    <table class="tableau">
+      <thead><tr><th>Service</th><th>Type</th><th class="n">Tarif</th><th>Élèves abonnés</th><th>État</th><th></th></tr></thead>
+      <tbody>
+        @for (s of services(); track s.id) {
+          <tr class="cliquable" [class.selection]="choisi()?.id === s.id" (click)="choisir(s)">
+            <td><strong>{{ s.nom }}</strong>@if (s.details) { <span class="sous-ligne">{{ s.details }}</span> }</td>
+            <td>{{ libelleType(s.type) }}</td><td class="n">{{ s.montant | number: '1.0-0' }} F{{ s.mensuel ? ' / mois' : '' }}</td>
+            <td>{{ s.abonnes }}{{ s.capacite ? ' sur ' + s.capacite + ' places' : '' }}</td>
+            <td><span class="statut" [class.actif]="s.actif" [class.parti]="!s.actif">{{ s.actif ? 'Actif' : 'Arrêté' }}</span></td>
+            <td class="actions-ligne">
+              @if (admin) { <button class="bouton secondaire petit" type="button" (click)="$event.stopPropagation(); ouvrirService(s)">Modifier</button> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6"><p class="message vide">Aucun service : ajoutez la cantine, une ligne de bus...</p></td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (choisi(); as s) {
+  <div class="carte">
+    <div class="entete-page">
+      <div><h2>{{ s.nom }}</h2><p class="sous-titre">Élèves abonnés</p></div>
+      <div class="actions-entete"><button class="bouton" type="button" (click)="ouvrirAbonnement(null)" [disabled]="!s.actif">Abonner un élève</button></div>
+    </div>
+    <div class="tableau-conteneur">
+      <table class="tableau">
+        <thead><tr><th>Élève</th><th>Classe</th><th>Parent</th><th>Du</th><th>Au</th><th class="n">Tarif</th><th class="n">Reste à payer (scolarité comprise)</th></tr></thead>
+        <tbody>
+          @for (a of abonnements(); track a.id) {
+            <tr class="cliquable" (click)="ouvrirAbonnement(a)">
+              <td><strong>{{ a.eleve }}</strong><span class="sous-ligne">{{ a.matricule }}</span></td><td>{{ a.classe }}</td><td>{{ a.telephoneParent ?? '—' }}</td>
+              <td>{{ a.debut | date: 'dd/MM/yyyy' }}</td><td [class.retard]="a.fin < aujourdhui">{{ a.fin | date: 'dd/MM/yyyy' }}@if (a.arret) { <span class="sous-ligne">{{ a.arret }}</span> }</td>
+              <td class="n">{{ a.montant | number: '1.0-0' }} F{{ a.mensuel ? ' / mois' : '' }}</td><td class="n">{{ a.resteScolarite | number: '1.0-0' }} F</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><p class="message vide">Aucun élève abonné.</p></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+@if (serviceOuvert()) {
+  <app-modale [titre]="ficheService() ? 'Modifier le service' : 'Nouveau service'" largeur="600px" [erreur]="erreurFormulaire()" (ferme)="serviceOuvert.set(false)">
+    <form (ngSubmit)="enregistrerService()">
+      <div class="grille-formulaire">
+        <div class="champ"><label for="se-type">Type</label>
+          <select id="se-type" name="type" [(ngModel)]="service.type">@for (t of types; track t.code) { <option [value]="t.code">{{ t.libelle }}</option> }</select></div>
+        <div class="champ"><label for="se-nom">Nom <span class="requis">*</span></label>
+          <input id="se-nom" name="nom" required maxlength="100" placeholder="Cantine midi, bus d'Agoè..." [(ngModel)]="service.nom" /></div>
+        <div class="champ"><label for="se-montant">Tarif <span class="requis">*</span></label>
+          <input id="se-montant" name="montant" appMontant min="0" required [(ngModel)]="service.montant" /></div>
+        <div class="champ"><label for="se-rythme">Se paie</label>
+          <select id="se-rythme" name="rythme" [(ngModel)]="service.mensuel"><option [ngValue]="true">Chaque mois</option><option [ngValue]="false">En une fois (forfait)</option></select></div>
+        <div class="champ"><label for="se-cap">Nombre de places</label>
+          <input id="se-cap" name="capacite" type="number" min="1" placeholder="Sans limite" [(ngModel)]="service.capacite" /></div>
+        <div class="champ champ-pleine"><label for="se-det">Détails</label>
+          <textarea id="se-det" name="details" rows="2" maxlength="500" placeholder="Arrêts et horaires du bus, jours de cantine..." [(ngModel)]="service.details"></textarea></div>
+        <div class="champ champ-pleine"><label class="ligne-option"><span><strong>Service actif</strong><small>Arrêté, il ne prend plus de nouvel abonné.</small></span><input class="bascule" type="checkbox" name="actif" [(ngModel)]="service.actif" /></label></div>
+      </div>
+      @if (ficheService()) { <p class="sous-ligne">Un nouveau tarif ne change pas les abonnements déjà pris.</p> }
+      <div class="actions-formulaire">
+        <button class="bouton secondaire annuler" type="button" (click)="serviceOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!service.nom.trim() || service.montant == null">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}
+
+@if (abonnementOuvert()) {
+  <app-modale [titre]="ficheAbonnement() ? ficheAbonnement()!.eleve : 'Abonner un élève'" [sousTitre]="choisi()!.nom" largeur="600px" [erreur]="erreurFormulaire()" (ferme)="abonnementOuvert.set(false)">
+    <form (ngSubmit)="abonner()">
+      <div class="grille-formulaire">
+        @if (!ficheAbonnement()) {
+          <div class="champ champ-pleine"><label for="ab-eleve">Élève <span class="requis">*</span></label>
+            <select id="ab-eleve" name="eleve" required [(ngModel)]="abonnement.inscriptionId">
+              <option [ngValue]="null" disabled>Choisir...</option>
+              @for (i of disponibles(); track i.id) { <option [ngValue]="i.id">{{ i.eleve }} — {{ i.classe }} ({{ i.matricule }})</option> }
+            </select></div>
+        }
+        <div class="champ"><label for="ab-du">Du <span class="requis">*</span></label><input id="ab-du" name="du" type="date" required [(ngModel)]="abonnement.debut" /></div>
+        <div class="champ"><label for="ab-au">Au <span class="requis">*</span></label><input id="ab-au" name="au" type="date" required [min]="abonnement.debut" [(ngModel)]="abonnement.fin" /></div>
+        <div class="champ champ-pleine"><label for="ab-arret">Remarque</label>
+          <input id="ab-arret" name="arret" maxlength="150" placeholder="Arrêt du bus, régime alimentaire..." [(ngModel)]="abonnement.arret" /></div>
+      </div>
+      @if (ficheAbonnement()) { <p class="sous-ligne">Pour arrêter l'abonnement, avancez sa date de fin : les mois suivants ne sont plus dus.</p> }
+      <div class="actions-formulaire">
+        @if (ficheAbonnement() && admin) { <button class="bouton danger" type="button" (click)="supprimerAbonnement()">Supprimer</button> }
+        <button class="bouton secondaire annuler" type="button" (click)="abonnementOuvert.set(false)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="!abonnement.inscriptionId || !abonnement.debut || !abonnement.fin">Enregistrer</button>
+      </div>
+    </form>
+  </app-modale>
+}

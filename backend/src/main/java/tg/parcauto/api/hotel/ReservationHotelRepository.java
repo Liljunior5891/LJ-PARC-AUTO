@@ -24,6 +24,8 @@ public interface ReservationHotelRepository extends JpaRepository<ReservationHot
 
     List<ReservationHotel> findByStatutOrderByArriveeAsc(String statut);
 
+    Optional<ReservationHotel> findFirstByChambreIdAndStatut(Long chambreId, String statut);
+
     List<ReservationHotel> findByStatutInOrderByArriveeAsc(java.util.Collection<String> statuts);
 
     List<ReservationHotel> findTop300ByOrderByArriveeDescIdDesc();

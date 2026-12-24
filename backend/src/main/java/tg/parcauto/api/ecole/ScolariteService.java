@@ -25,6 +25,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -40,10 +41,13 @@ public class ScolariteService {
 
     static final ZoneId FUSEAU = ZoneId.of("Africa/Lome");
     private static final String ANNULEE = "ANNULEE";
+    private static final DateTimeFormatter MOIS = DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.FRENCH);
 
     private final FraisScolariteRepository frais;
     private final InscriptionEcoleRepository inscriptions;
     private final PaiementScolariteRepository paiements;
+    private final AbonnementEcoleRepository abonnements;
+    private final ServiceEcoleRepository services;
     private final EleveRepository eleves;
     private final ClasseRepository classes;
     private final AnneeScolaireRepository annees;
@@ -139,6 +143,14 @@ public class ScolariteService {
     }
 
     @Transactional(readOnly = true)
+    public List<InscriptionVue> vues(List<InscriptionEcole> liste) {
+        Map<Long, Eleve> parId = eleves.findAllById(liste.stream().map(InscriptionEcole::getEleveId).distinct().toList()).stream()
+                .collect(Collectors.toMap(Eleve::getId, e -> e));
+        Contexte ctx = contexte(liste);
+        return liste.stream().map(i -> vue(i, parId.get(i.getEleveId()), ctx, null)).toList();
+    }
+
+    @Transactional(readOnly = true)
     public InscriptionVue inscription(Long id) {
         InscriptionEcole i = charger(id);
         return vue(i, eleves.findById(i.getEleveId()).orElseThrow(), contexte(List.of(i)), null);
@@ -183,8 +195,7 @@ public class ScolariteService {
         i.setRemise(r.remise() == null ? BigDecimal.ZERO : r.remise());
         i.setMotifRemise(vide(r.motifRemise()) ? null : r.motifRemise().trim());
         i = inscriptions.save(i);
-        // La classe de l'annee devient celle de l'eleve (Nova Examen la lit aussi).
-        eleve.setClasseId(classe.getId());
+        suivreClasse(eleve, classe);
         eleve.setActif(true);
         return vue(i, eleve, contexte(List.of(i)), motDePasse);
     }
@@ -207,8 +218,18 @@ public class ScolariteService {
             i.setStatut(r.statut());
         }
         Eleve e = eleves.findById(i.getEleveId()).orElseThrow();
-        e.setClasseId(c.getId());
+        suivreClasse(e, c);
         return vue(i, e, contexte(List.of(i)), null);
+    }
+
+    /**
+     * La classe de l'annee en cours devient celle de l'eleve (Nova Examen la lit aussi). Une inscription
+     * pour une autre annee attend son ouverture : StructureService la reprend quand l'annee devient courante.
+     */
+    private void suivreClasse(Eleve e, Classe c) {
+        if (e.getClasseId() == null || annees.findById(c.getAnneeId()).filter(AnneeScolaire::isCourante).isPresent()) {
+            e.setClasseId(c.getId());
+        }
     }
 
     /** Erreur de saisie : l'inscription disparait des listes, a condition qu'aucun paiement ne la touche. */
@@ -245,20 +266,32 @@ public class ScolariteService {
         if (date.isAfter(LocalDate.now(FUSEAU))) {
             throw new BusinessException("La date du paiement ne peut pas etre dans le futur");
         }
+        return enregistrer(i, s, r.montant(), date, r.mode(), r.reference(), r.payeur(), auteur);
+    }
+
+    /** Argent deja recu par mobile money : enregistre meme si le reste a payer a baisse entre-temps. */
+    Long encaisserEnLigne(Long inscriptionId, BigDecimal montant, String reference, String payeur) {
+        InscriptionEcole i = charger(inscriptionId);
+        return enregistrer(i, situation(i, contexte(List.of(i))), montant, LocalDate.now(FUSEAU), "MOBILE_MONEY", reference, payeur,
+                "Paiement en ligne").id();
+    }
+
+    private PaiementVue enregistrer(InscriptionEcole i, Situation s, BigDecimal montant, LocalDate date, String mode, String reference,
+                                    String payeur, String auteur) {
         PaiementScolarite p = new PaiementScolarite();
         p.setNumero(numerotation.prochainNumero("SCO"));
         p.setInscriptionId(i.getId());
-        p.setMontant(r.montant());
+        p.setMontant(montant);
         p.setDatePaiement(date);
-        p.setMode(r.mode());
-        p.setReference(vide(r.reference()) ? null : r.reference().trim());
-        p.setPayeur(vide(r.payeur()) ? null : r.payeur().trim());
+        p.setMode(mode);
+        p.setReference(vide(reference) ? null : reference.trim());
+        p.setPayeur(vide(payeur) ? null : payeur.trim());
         p.setAuteur(auteur);
         p = paiements.save(p);
         Eleve e = eleves.findById(i.getEleveId()).orElseThrow();
-        BigDecimal reste = s.reste().subtract(r.montant());
+        BigDecimal reste = s.reste().subtract(montant).max(BigDecimal.ZERO);
         if (reglages.reglage().isNotifierPaiements()) {
-            reglages.prevenirParent(e, "Recu " + p.getNumero() + " : " + montant(r.montant()) + " F recus pour la scolarite de "
+            reglages.prevenirParent(e, "Recu " + p.getNumero() + " : " + montant(montant) + " F recus pour la scolarite de "
                     + e.nomComplet() + ". Reste a payer : " + montant(reste) + " F.", "ECOLE_PAIEMENT");
         }
         return paiementVue(p, i, e, reste);
@@ -320,7 +353,8 @@ public class ScolariteService {
     // ------------------------------------------------------------- calcul
 
     /** Frais actifs de chaque annee, charges une fois pour une liste d'inscriptions. */
-    record Contexte(Map<Long, List<FraisScolarite>> fraisParAnnee, Map<Long, BigDecimal> payes, Map<Long, String> classes) {
+    record Contexte(Map<Long, List<FraisScolarite>> fraisParAnnee, Map<Long, List<FraisScolarite>> services, Map<Long, BigDecimal> payes,
+                    Map<Long, String> classes) {
     }
 
     Contexte contexte(List<InscriptionEcole> liste) {
@@ -330,15 +364,41 @@ public class ScolariteService {
         for (PaiementScolarite p : paiements.findByInscriptionIdInAndStatut(liste.stream().map(InscriptionEcole::getId).toList(), "VALIDE")) {
             payes.merge(p.getInscriptionId(), p.getMontant(), BigDecimal::add);
         }
-        return new Contexte(f, payes, nomsClasses());
+        Map<Long, List<FraisScolarite>> s = new HashMap<>();
+        List<AbonnementEcole> abonnes = abonnements.findByInscriptionIdIn(liste.stream().map(InscriptionEcole::getId).toList());
+        Map<Long, String> nomsServices = services.findAllById(abonnes.stream().map(AbonnementEcole::getServiceId).distinct().toList()).stream()
+                .collect(Collectors.toMap(ServiceEcole::getId, ServiceEcole::getNom));
+        abonnes.forEach(a -> s.computeIfAbsent(a.getInscriptionId(), k -> new ArrayList<>())
+                .addAll(echeancesDe(a, nomsServices.get(a.getServiceId()))));
+        return new Contexte(f, s, payes, nomsClasses());
     }
 
     Situation situation(InscriptionEcole i, Contexte ctx) {
-        List<FraisScolarite> dus = ctx.fraisParAnnee().getOrDefault(i.getAnneeId(), List.of()).stream()
+        List<FraisScolarite> dus = new ArrayList<>(ctx.fraisParAnnee().getOrDefault(i.getAnneeId(), List.of()).stream()
                 .filter(f -> f.getClasseId() == null || f.getClasseId().equals(i.getClasseId()))
                 .filter(f -> !f.isNouveauxSeulement() || i.isNouveau())
-                .toList();
+                .toList());
+        dus.addAll(ctx.services().getOrDefault(i.getId(), List.of()));
         return echeancier(dus, i.getRemise(), ctx.payes().getOrDefault(i.getId(), BigDecimal.ZERO), LocalDate.now(FUSEAU));
+    }
+
+    /** Cantine, transport... : une echeance par mois commence, ou une seule pour un forfait. */
+    static List<FraisScolarite> echeancesDe(AbonnementEcole a, String service) {
+        List<FraisScolarite> l = new ArrayList<>();
+        LocalDate date = a.getDebut();
+        for (int k = 1; a.getMontant().signum() > 0 && !date.isAfter(a.getFin()); k++) {
+            FraisScolarite f = new FraisScolarite();
+            f.setLibelle(a.isMensuel() ? service + " - " + date.format(MOIS) : service);
+            f.setMontant(a.getMontant());
+            f.setEcheance(date);
+            f.setOrdre(1000);
+            l.add(f);
+            if (!a.isMensuel()) {
+                break;
+            }
+            date = a.getDebut().plusMonths(k);
+        }
+        return l;
     }
 
     /**

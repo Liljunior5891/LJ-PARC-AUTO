@@ -1,0 +1,92 @@
+<div class="entete-page">
+  <div>
+    <h1>Pointage par badge</h1>
+    <p class="sous-titre">Les élèves et le personnel présentent leur badge à l'entrée et à la sortie. Le retard se calcule tout seul, d'après le premier cours du jour ou l'heure des réglages.</p>
+  </div>
+  <div class="actions-entete">
+    <button class="bouton secondaire" type="button" (click)="marquerAbsents()" [disabled]="!estAujourdhui() || !aNoter()">Marquer absents les non arrivés</button>
+  </div>
+</div>
+
+<app-choix-ecole [classeFacultative]="true" (change)="charger()">
+  <label class="champ"><span>Date</span><input type="date" [max]="aujourdhui" [ngModel]="jour()" (ngModelChange)="jour.set($event); charger()" /></label>
+</app-choix-ecole>
+@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
+@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+
+@if (estAujourdhui()) {
+  <div class="carte">
+    <form class="filtres lecture" (ngSubmit)="pointer(code)">
+      <div class="champ"><span>Sens</span>
+        <div class="appel-choix" role="group" aria-label="Sens du passage">
+          <button type="button" class="PRESENT" [class.choisi]="sens() === 'ENTREE'" [attr.aria-pressed]="sens() === 'ENTREE'" (click)="changerSens('ENTREE')">Arrivée</button>
+          <button type="button" class="RETARD" [class.choisi]="sens() === 'SORTIE'" [attr.aria-pressed]="sens() === 'SORTIE'" (click)="changerSens('SORTIE')">Sortie</button>
+        </div>
+      </div>
+      <label class="champ"><span>Badge ou matricule</span>
+        <input #champ name="code" type="text" autocomplete="off" autofocus maxlength="40" placeholder="Passez le badge devant le lecteur" [(ngModel)]="code" /></label>
+      <button class="bouton" type="submit" [disabled]="!code.trim()">Pointer</button>
+      <app-lecteur-camera (lu)="pointer($event)" />
+    </form>
+    <div aria-live="assertive">
+      @if (refus()) { <div class="message erreur">{{ refus() }}</div> }
+      @if (dernier(); as p) {
+        <div class="passage" [class.en-retard]="p.retardMinutes > 0" [class.deja]="p.deja">
+          @if (p.photo) { <img [src]="p.photo" alt="" /> } @else { <span class="initiales" aria-hidden="true">{{ p.nom.slice(0, 1) }}</span> }
+          <div>
+            <strong>{{ p.nom }}</strong>
+            <span class="sous-ligne">{{ p.fonction }} · {{ p.numero }}</span>
+          </div>
+          <span class="statut" [class.retard]="p.retardMinutes > 0" [class.paye]="!p.retardMinutes && !p.deja" [class.parti]="p.deja">
+            {{ p.deja ? 'Déjà pointé à ' : p.sens === 'ENTREE' ? 'Arrivée à ' : 'Sortie à ' }}{{ p.heure.slice(0, 5) }}{{ p.retardMinutes ? ' · ' + p.retardMinutes + ' min de retard' : '' }}
+          </span>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+@if (journee(); as j) {
+  <div class="cartes-apercu tete-ecran">
+    <div class="carte-apercu vert"><span class="icone" aria-hidden="true"><app-icone-trait nom="coche" /></span><span class="textes"><span class="libelle">Élèves arrivés</span>
+      <strong>{{ j.presents }}</strong><small>Sur {{ j.inscrits }} inscrits</small></span></div>
+    <div class="carte-apercu orange"><span class="icone" aria-hidden="true"><app-icone-trait nom="horloge" /></span><span class="textes"><span class="libelle">En retard</span>
+      <strong>{{ j.retards }}</strong><small>Au-delà de la tolérance</small></span></div>
+    <div class="carte-apercu rouge"><span class="icone" aria-hidden="true"><app-icone-trait nom="alerte" /></span><span class="textes"><span class="libelle">Non arrivés</span>
+      <strong>{{ j.nonPointes.length }}</strong><small>Sans badge lu à l'arrivée</small></span></div>
+    <div class="carte-apercu bleu"><span class="icone" aria-hidden="true"><app-icone-trait nom="equipe" /></span><span class="textes"><span class="libelle">Personnel arrivé</span>
+      <strong>{{ personnel() }}</strong><small>Professeurs et personnel</small></span></div>
+  </div>
+
+  <app-onglets-inclines [onglets]="onglets()" [actif]="onglet()" (choisir)="onglet.set($event)" />
+  <div class="carte">
+    <div class="tableau-conteneur">
+      @if (onglet() === 'passages') {
+        <table class="tableau">
+          <thead><tr><th>Heure</th><th>Nom</th><th>Classe ou fonction</th><th>Passage</th></tr></thead>
+          <tbody>
+            @for (p of j.passages; track p.id) {
+              <tr><td>{{ p.heure.slice(0, 5) }}</td><td><strong>{{ p.nom }}</strong><span class="sous-ligne">{{ p.numero }}</span></td><td>{{ p.fonction }}</td>
+                <td>@if (p.retardMinutes) { <span class="statut retard">Arrivée, {{ p.retardMinutes }} min de retard</span> }
+                  @else { <span class="statut" [class.paye]="p.sens === 'ENTREE'" [class.valide]="p.sens === 'SORTIE'">{{ p.sens === 'ENTREE' ? 'Arrivée' : 'Sortie' }}</span> }</td></tr>
+            } @empty {
+              <tr><td colspan="4"><p class="message vide">Aucun badge lu ce jour.</p></td></tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <table class="tableau">
+          <thead><tr><th>Élève</th><th>Classe</th><th>Téléphone du parent</th><th>État</th></tr></thead>
+          <tbody>
+            @for (e of j.nonPointes; track e.eleveId) {
+              <tr><td><strong>{{ e.eleve }}</strong><span class="sous-ligne">{{ e.matricule }}</span></td><td>{{ e.classe }}</td><td>{{ e.telephoneParent ?? '—' }}</td>
+                <td>@if (e.absenceNotee) { <span class="statut retard">Absence notée</span> } @else { <span class="statut brouillon">Pas encore arrivé</span> }</td></tr>
+            } @empty {
+              <tr><td colspan="4"><p class="message vide">Tous les élèves sont arrivés.</p></td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+}
