@@ -4,11 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tg.parcauto.api.common.BusinessException;
+import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -40,9 +42,12 @@ public class PayGateClient {
 
     private final String cle;
     private final RestClient http;
+    private final JdbcTemplate jdbc;
 
     public PayGateClient(@Value("${parcauto.paygate.auth-token:}") String cle,
-                         @Value("${parcauto.paygate.url:https://paygateglobal.com}") String url) {
+                         @Value("${parcauto.paygate.url:https://paygateglobal.com}") String url,
+                         JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
         this.cle = cle == null ? "" : cle.trim();
         SimpleClientHttpRequestFactory fabrique = new SimpleClientHttpRequestFactory();
         fabrique.setConnectTimeout(10_000);
@@ -65,6 +70,7 @@ public class PayGateClient {
 
     public Demande demanderPaiement(String telephone, long montant, String identifiant, String reseau,
                                     String description) {
+        refuserDemo();
         Map<String, Object> corps = new LinkedHashMap<>();
         corps.put("phone_number", telephone);
         corps.put("amount", montant);
@@ -73,6 +79,15 @@ public class PayGateClient {
         corps.put("network", reseau);
         JsonNode r = appeler("/api/v1/pay", corps);
         return new Demande(r.path("status").asInt(-1), texte(r, "tx_reference"));
+    }
+
+    /** L'entreprise de demonstration n'encaisse jamais de vrai argent. */
+    private void refuserDemo() {
+        ContexteEntreprise.courante().ifPresent(id -> {
+            if (!jdbc.queryForList("select 1 from entreprise where id = ? and demo", Integer.class, id).isEmpty()) {
+                throw new BusinessException("Compte de demonstration : aucun paiement reel n'est possible");
+            }
+        });
     }
 
     public Etat etat(String identifiant) {

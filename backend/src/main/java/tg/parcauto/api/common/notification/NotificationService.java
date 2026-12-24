@@ -181,8 +181,9 @@ public class NotificationService {
     /** Envoie un message enregistre ; appele apres validation, et par les nouvelles tentatives. */
     void traiter(Long id) {
         List<Map<String, Object>> lignes = jdbc.queryForList(
-                "select canal, destinataire, sujet, texte, tentatives from notification_envoi where id = ?"
-                        + " and statut in ('EN_ATTENTE', 'ECHEC')", id);
+                "select n.canal, n.destinataire, n.sujet, n.texte, n.tentatives, coalesce(e.demo, false) as demo"
+                        + " from notification_envoi n left join entreprise e on e.id = n.entreprise_id"
+                        + " where n.id = ? and n.statut in ('EN_ATTENTE', 'ECHEC')", id);
         if (lignes.isEmpty()) {
             return;
         }
@@ -193,7 +194,9 @@ public class NotificationService {
         String texte = (String) l.get("texte");
         int tentatives = ((Number) l.get("tentatives")).intValue() + 1;
         try {
-            String fournisseur = envoyerVraiment(canal, destinataire, sujet, texte);
+            // L'entreprise de demonstration n'ecrit jamais a personne.
+            String fournisseur = Boolean.TRUE.equals(l.get("demo")) ? null
+                    : envoyerVraiment(canal, destinataire, sujet, texte);
             String statut = fournisseur == null ? "SIMULE" : "ENVOYE";
             jdbc.update("update notification_envoi set statut = ?, fournisseur = ?, tentatives = ?, erreur = null,"
                     + " envoye_le = now() where id = ?", statut, fournisseur == null ? "simulation" : fournisseur,
