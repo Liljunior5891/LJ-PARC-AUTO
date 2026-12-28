@@ -1,10 +1,10 @@
-@if (p?.filigrane && c?.entree && !terminee()) {
+@if (copie.p?.filigrane && copie.c?.entree && !copie.terminee()) {
   <div class="filigrane" aria-hidden="true">
     @for (t of filigrane(); track $index) { <span>{{ t }}</span> }
   </div>
 }
 
-@if (terminee(); as t) {
+@if (copie.terminee(); as t) {
   <div class="ecran-central">
     <div class="carte-fin">
       <div class="icone">✔</div>
@@ -14,45 +14,45 @@
       <button class="bouton" type="button" (click)="retourEspace()">Retour a mes examens</button>
     </div>
   </div>
-} @else if (erreur() && !c) {
-  <div class="ecran-central"><div class="carte-fin"><p class="message erreur">{{ erreur() }}</p>
+} @else if (copie.erreur() && !copie.c) {
+  <div class="ecran-central"><div class="carte-fin"><p class="message erreur">{{ copie.erreur() }}</p>
     <button class="bouton" type="button" (click)="retourEspace()">Retour</button></div></div>
-} @else if (c && p) {
-  @if (!c.entree) {
+} @else if (copie.c && copie.p) {
+  @if (!copie.c.entree) {
     <div class="ecran-central">
       <div class="carte-fin consignes">
-        <h1>{{ p.titre }}</h1>
-        <p class="doux">{{ p.matiere }} · {{ p.questions.length }} question{{ p.questions.length > 1 ? 's' : '' }} · temps restant {{ chrono() }}</p>
-        @if (p.consignes) { <div class="texte-consignes">{{ p.consignes }}</div> }
+        <h1>{{ copie.p.titre }}</h1>
+        <p class="doux">{{ copie.p.matiere }} · {{ copie.p.questions.length }} question{{ copie.p.questions.length > 1 ? 's' : '' }} · temps restant {{ temps.chrono() }}</p>
+        @if (copie.p.consignes) { <div class="texte-consignes">{{ copie.p.consignes }}</div> }
         <ul class="regles">
-          @if (p.pleinEcran) { <li>L'examen s'affiche en plein ecran ; en sortir est note.</li> }
+          @if (copie.p.pleinEcran) { <li>L'examen s'affiche en plein ecran ; en sortir est note.</li> }
           <li>Quitter l'onglet ou passer a une autre application est note comme une sortie
-            ({{ p.sortiesTolerees }} toleree{{ p.sortiesTolerees > 1 ? 's' : '' }}).</li>
-          @if (p.bloquerCopier) { <li>Le copier-coller et le clic droit sont desactives.</li> }
-          @if (p.filigrane) { <li>Votre nom et votre matricule apparaissent en filigrane sur l'ecran.</li> }
-          @if (p.camera) { <li>La camera prend une photo de vous toutes les {{ p.cameraIntervalleSecondes }} secondes : autorisez-la.</li> }
+            ({{ copie.p.sortiesTolerees }} toleree{{ copie.p.sortiesTolerees > 1 ? 's' : '' }}).</li>
+          @if (copie.p.bloquerCopier) { <li>Le copier-coller et le clic droit sont desactives.</li> }
+          @if (copie.p.filigrane) { <li>Votre nom et votre matricule apparaissent en filigrane sur l'ecran.</li> }
+          @if (copie.p.camera) { <li>La camera prend une photo de vous toutes les {{ copie.p.cameraIntervalleSecondes }} secondes : autorisez-la.</li> }
           <li>Vos reponses sont gardees sur cet appareil si le reseau coupe : ne fermez pas la page.</li>
-          @if (!p.retourArriere) { <li>Vous ne pourrez pas revenir a une question deja passee.</li> }
+          @if (!copie.p.retourArriere) { <li>Vous ne pourrez pas revenir a une question deja passee.</li> }
         </ul>
         <button class="bouton large" type="button" (click)="entrer()">Entrer dans l'examen</button>
       </div>
     </div>
   } @else {
-    <div class="passation" [class.sans-selection]="p.bloquerCopier">
-      @if (cameraRefusee()) {
+    <div class="passation" [class.sans-selection]="copie.p.bloquerCopier">
+      @if (camera.cameraRefusee()) {
         <div class="alerte-camera">Camera refusee ou indisponible : le surveillant en est informe.
-          <button class="bouton secondaire petit" type="button" (click)="demarrerCamera()">Reessayer</button></div>
+          <button class="bouton secondaire petit" type="button" (click)="camera.demarrerCamera()">Reessayer</button></div>
       }
       <header class="barre">
-        <div class="titre"><strong>{{ p.titre }}</strong><small>{{ p.eleve }} · {{ p.matricule }}</small></div>
-        <div class="etat-reseau" [class.hors]="!enLigne()">
-          {{ enLigne() ? (envoiEnAttente() ? 'Envoi...' : 'Enregistre') : 'Hors ligne · reponses gardees' }}
+        <div class="titre"><strong>{{ copie.p.titre }}</strong><small>{{ copie.p.eleve }} · {{ copie.p.matricule }}</small></div>
+        <div class="etat-reseau" [class.hors]="!copie.enLigne()">
+          {{ copie.enLigne() ? (envoi.envoiEnAttente() ? 'Envoi...' : 'Enregistre') : 'Hors ligne · reponses gardees' }}
         </div>
-        <div class="chrono" [class.urgent]="restantMs() < 5 * 60000">{{ chrono() }}</div>
+        <div class="chrono" [class.urgent]="temps.restantMs() < 5 * 60000">{{ temps.chrono() }}</div>
       </header>
 
-      @if (avertissement()) {
-        <div class="bandeau" role="alert">{{ avertissement() }} <button type="button" (click)="avertissement.set(null)">OK</button></div>
+      @if (copie.avertissement()) {
+        <div class="bandeau" role="alert">{{ copie.avertissement() }} <button type="button" (click)="copie.avertissement.set(null)">OK</button></div>
       }
       @if (batterieFaible() !== null) {
         <div class="bandeau" role="alert">Batterie faible ({{ batterieFaible() }} %) : branchez votre appareil. Vos reponses restent gardees s'il s'eteint.</div>
@@ -60,24 +60,24 @@
 
       <div class="corps">
         <nav class="numeros" aria-label="Questions">
-          @for (q of p.questions; track q.id; let i = $index) {
-            <button type="button" [class.courante]="i === c.position" [class.repondue]="estRepondue(q)" [class.close]="estClose(q)"
-                    [disabled]="!p.retourArriere && i < c.position" (click)="aller(i)">{{ i + 1 }}</button>
+          @for (q of copie.p.questions; track q.id; let i = $index) {
+            <button type="button" [class.courante]="i === copie.c.position" [class.repondue]="reponses.estRepondue(q)" [class.close]="reponses.estClose(q)"
+                    [disabled]="!copie.p.retourArriere && i < copie.c.position" (click)="aller(i)">{{ i + 1 }}</button>
           }
         </nav>
 
-        @if (question; as q) {
-          <section class="question" [class.fermee]="estClose(q)">
+        @if (copie.question; as q) {
+          <section class="question" [class.fermee]="reponses.estClose(q)">
             <div class="entete-question">
-              <span>Question {{ c.position + 1 }} / {{ p.questions.length }}</span>
+              <span>Question {{ copie.c.position + 1 }} / {{ copie.p.questions.length }}</span>
               <span>{{ q.points }} pt{{ q.points > 1 ? 's' : '' }}</span>
-              @if (tempsQuestionRestant(q) !== null) {
-                <span class="temps-question" [class.urgent]="tempsQuestionRestant(q)! < 15">⏱ {{ tempsQuestionRestant(q) }} s</span>
+              @if (temps.tempsQuestionRestant(q) !== null) {
+                <span class="temps-question" [class.urgent]="temps.tempsQuestionRestant(q)! < 15">⏱ {{ temps.tempsQuestionRestant(q) }} s</span>
               }
             </div>
             <p class="enonce">{{ q.enonce }}</p>
 
-            @if (q.mediaNature && medias()[q.id]; as url) {
+            @if (q.mediaNature && illustrations.medias()[q.id]; as url) {
               <div class="media">
                 @switch (q.mediaNature) {
                   @case ('IMAGE') { <img [src]="url" alt="Illustration de la question" draggable="false" /> }
@@ -88,48 +88,48 @@
               </div>
             }
 
-            @if (estClose(q)) { <p class="message info">Le temps de cette question est ecoule.</p> }
+            @if (reponses.estClose(q)) { <p class="message info">Le temps de cette question est ecoule.</p> }
 
             <div class="reponse">
               @switch (q.type) {
                 @case ('QCM_UNIQUE') {
-                  <div class="liste-choix" [class.en-images]="enImages(q)">
+                  <div class="liste-choix" [class.en-images]="reponses.enImages(q)">
                     @for (ch of q.contenu.choix; track ch.id; let i = $index) {
-                      <label class="choix" [class.coche]="valeur(q) === ch.id">
-                        <input type="radio" [name]="'q' + q.id" [checked]="valeur(q) === ch.id" [disabled]="!active || estClose(q)"
-                               (change)="repondre(q, ch.id)" />
-                        @if (ch.image) { <img [src]="ch.image" [alt]="ch.texte || 'Image ' + (ch.lettre ?? lettre(i))" draggable="false" /> }
-                        <span>{{ ch.texte || (ch.image ? 'Image ' + (ch.lettre ?? lettre(i)) : '') }}</span>
+                      <label class="choix" [class.coche]="reponses.valeur(q) === ch.id">
+                        <input type="radio" [name]="'q' + q.id" [checked]="reponses.valeur(q) === ch.id" [disabled]="!copie.active || reponses.estClose(q)"
+                               (change)="reponses.repondre(q, ch.id)" />
+                        @if (ch.image) { <img [src]="ch.image" [alt]="ch.texte || 'Image ' + (ch.lettre ?? reponses.lettre(i))" draggable="false" /> }
+                        <span>{{ ch.texte || (ch.image ? 'Image ' + (ch.lettre ?? reponses.lettre(i)) : '') }}</span>
                       </label>
                     }
                   </div>
                 }
                 @case ('QCM_MULTIPLE') {
                   <p class="aide">{{ q.contenu.nombreBonnes }} bonne{{ (q.contenu.nombreBonnes ?? 0) > 1 ? 's' : '' }} reponse{{ (q.contenu.nombreBonnes ?? 0) > 1 ? 's' : '' }}</p>
-                  <div class="liste-choix" [class.en-images]="enImages(q)">
+                  <div class="liste-choix" [class.en-images]="reponses.enImages(q)">
                     @for (ch of q.contenu.choix; track ch.id; let i = $index) {
-                      <label class="choix" [class.coche]="coche(q, ch.id)">
-                        <input type="checkbox" [checked]="coche(q, ch.id)" [disabled]="!active || estClose(q)" (change)="cocherMultiple(q, ch.id)" />
-                        @if (ch.image) { <img [src]="ch.image" [alt]="ch.texte || 'Image ' + (ch.lettre ?? lettre(i))" draggable="false" /> }
-                        <span>{{ ch.texte || (ch.image ? 'Image ' + (ch.lettre ?? lettre(i)) : '') }}</span>
+                      <label class="choix" [class.coche]="reponses.coche(q, ch.id)">
+                        <input type="checkbox" [checked]="reponses.coche(q, ch.id)" [disabled]="!copie.active || reponses.estClose(q)" (change)="reponses.cocherMultiple(q, ch.id)" />
+                        @if (ch.image) { <img [src]="ch.image" [alt]="ch.texte || 'Image ' + (ch.lettre ?? reponses.lettre(i))" draggable="false" /> }
+                        <span>{{ ch.texte || (ch.image ? 'Image ' + (ch.lettre ?? reponses.lettre(i)) : '') }}</span>
                       </label>
                     }
                   </div>
                 }
                 @case ('VRAI_FAUX') {
                   <div class="vrai-faux">
-                    <button type="button" [class.coche]="valeur(q) === true" [disabled]="!active || estClose(q)" (click)="repondre(q, true)">Vrai</button>
-                    <button type="button" [class.coche]="valeur(q) === false" [disabled]="!active || estClose(q)" (click)="repondre(q, false)">Faux</button>
+                    <button type="button" [class.coche]="reponses.valeur(q) === true" [disabled]="!copie.active || reponses.estClose(q)" (click)="reponses.repondre(q, true)">Vrai</button>
+                    <button type="button" [class.coche]="reponses.valeur(q) === false" [disabled]="!copie.active || reponses.estClose(q)" (click)="reponses.repondre(q, false)">Faux</button>
                   </div>
                 }
                 @case ('REPONSE_COURTE') {
-                  <input class="saisie" type="text" maxlength="500" autocomplete="off" spellcheck="false" [value]="texte(q)"
-                         [disabled]="!active || estClose(q)" (input)="repondre(q, $any($event.target).value)" placeholder="Votre reponse" />
+                  <input class="saisie" type="text" maxlength="500" autocomplete="off" spellcheck="false" [value]="reponses.texte(q)"
+                         [disabled]="!copie.active || reponses.estClose(q)" (input)="reponses.repondre(q, $any($event.target).value)" placeholder="Votre reponse" />
                 }
                 @case ('NUMERIQUE') {
                   <div class="nombre">
-                    <input class="saisie" type="text" inputmode="decimal" maxlength="40" autocomplete="off" [value]="texte(q)"
-                           [disabled]="!active || estClose(q)" (input)="repondre(q, $any($event.target).value)" placeholder="Votre reponse" />
+                    <input class="saisie" type="text" inputmode="decimal" maxlength="40" autocomplete="off" [value]="reponses.texte(q)"
+                           [disabled]="!copie.active || reponses.estClose(q)" (input)="reponses.repondre(q, $any($event.target).value)" placeholder="Votre reponse" />
                     @if (q.contenu.unite) { <span>{{ q.contenu.unite }}</span> }
                   </div>
                 }
@@ -137,152 +137,152 @@
                   @for (g of q.contenu.gauche; track g.id) {
                     <div class="paire">
                       <span>{{ g.texte }}</span>
-                      <select [value]="paire(q, g.id)" [disabled]="!active || estClose(q)" (change)="apparier(q, g.id, $any($event.target).value)">
+                      <select [value]="reponses.paire(q, g.id)" [disabled]="!copie.active || reponses.estClose(q)" (change)="reponses.apparier(q, g.id, $any($event.target).value)">
                         <option value="">Choisir...</option>
-                        @for (d of q.contenu.droite; track d.id) { <option [value]="d.id" [selected]="paire(q, g.id) === d.id">{{ d.texte }}</option> }
+                        @for (d of q.contenu.droite; track d.id) { <option [value]="d.id" [selected]="reponses.paire(q, g.id) === d.id">{{ d.texte }}</option> }
                       </select>
                     </div>
                   }
                 }
                 @case ('ORDRE') {
                   <p class="aide">Remettez les elements dans le bon ordre avec les fleches.</p>
-                  @for (e of ordreActuel(q); track e.id; let i = $index; let dernier = $last) {
+                  @for (e of reponses.ordreActuel(q); track e.id; let i = $index; let dernier = $last) {
                     <div class="element-ordre">
                       <span class="rang">{{ i + 1 }}</span><span class="texte">{{ e.texte }}</span>
-                      <button type="button" [disabled]="!active || estClose(q) || i === 0" (click)="deplacer(q, i, -1)" aria-label="Monter">↑</button>
-                      <button type="button" [disabled]="!active || estClose(q) || dernier" (click)="deplacer(q, i, 1)" aria-label="Descendre">↓</button>
+                      <button type="button" [disabled]="!copie.active || reponses.estClose(q) || i === 0" (click)="reponses.deplacer(q, i, -1)" aria-label="Monter">↑</button>
+                      <button type="button" [disabled]="!copie.active || reponses.estClose(q) || dernier" (click)="reponses.deplacer(q, i, 1)" aria-label="Descendre">↓</button>
                     </div>
                   }
                 }
                 @case ('TEXTE_A_TROUS') {
                   <p class="texte-trous">
-                    @for (s of segments(q); track $index) {
-                      @if (estTrou(s)) {
-                        <input class="trou" type="text" maxlength="200" autocomplete="off" spellcheck="false" [value]="trou(q, s.trou)"
-                               [disabled]="!active || estClose(q)" (input)="remplirTrou(q, s.trou, $any($event.target).value)" />
+                    @for (s of reponses.segments(q); track $index) {
+                      @if (reponses.estTrou(s)) {
+                        <input class="trou" type="text" maxlength="200" autocomplete="off" spellcheck="false" [value]="reponses.trou(q, s.trou)"
+                               [disabled]="!copie.active || reponses.estClose(q)" (input)="reponses.remplirTrou(q, s.trou, $any($event.target).value)" />
                       } @else { <span>{{ $any(s).texte }}</span> }
                     }
                   </p>
                 }
                 @case ('REDACTION') {
-                  <textarea class="redaction" rows="12" spellcheck="false" [value]="texte(q)" [disabled]="!active || estClose(q)"
-                            (input)="repondre(q, $any($event.target).value)" placeholder="Votre reponse"></textarea>
-                  <p class="aide" [class.depasse]="q.contenu.motsMax && mots(q) > q.contenu.motsMax">
-                    {{ mots(q) }} mot{{ mots(q) > 1 ? 's' : '' }}{{ q.contenu.motsMax ? ' sur ' + q.contenu.motsMax + ' au plus' : '' }}</p>
+                  <textarea class="redaction" rows="12" spellcheck="false" [value]="reponses.texte(q)" [disabled]="!copie.active || reponses.estClose(q)"
+                            (input)="reponses.repondre(q, $any($event.target).value)" placeholder="Votre reponse"></textarea>
+                  <p class="aide" [class.depasse]="q.contenu.motsMax && reponses.mots(q) > q.contenu.motsMax">
+                    {{ reponses.mots(q) }} mot{{ reponses.mots(q) > 1 ? 's' : '' }}{{ q.contenu.motsMax ? ' sur ' + q.contenu.motsMax + ' au plus' : '' }}</p>
                 }
                 @case ('FICHIER') {
                   <label class="bouton secondaire depot">
-                    {{ envoiFichier() === q.id ? 'Envoi...' : (texte(q) ? 'Remplacer le fichier' : 'Choisir un fichier') }}
-                    <input type="file" hidden [disabled]="!active || estClose(q)" (change)="deposer(q, $event)"
+                    {{ reponses.envoiFichier() === q.id ? 'Envoi...' : (reponses.texte(q) ? 'Remplacer le fichier' : 'Choisir un fichier') }}
+                    <input type="file" hidden [disabled]="!copie.active || reponses.estClose(q)" (change)="reponses.deposer(q, $event)"
                            [attr.accept]="q.contenu.extensions?.length ? '.' + q.contenu.extensions!.join(',.') : null" />
                   </label>
-                  @if (texte(q)) { <p class="aide">✔ {{ texte(q) }}</p> }
+                  @if (reponses.texte(q)) { <p class="aide">✔ {{ reponses.texte(q) }}</p> }
                 }
               }
             </div>
 
             <div class="navigation">
-              <button class="bouton secondaire" type="button" [disabled]="!p.retourArriere || c.position === 0" (click)="aller(c.position - 1)">← Precedente</button>
-              @if (c.position < p.questions.length - 1) {
-                <button class="bouton" type="button" (click)="aller(c.position + 1)">Suivante →</button>
+              <button class="bouton secondaire" type="button" [disabled]="!copie.p.retourArriere || copie.c.position === 0" (click)="aller(copie.c.position - 1)">← Precedente</button>
+              @if (copie.c.position < copie.p.questions.length - 1) {
+                <button class="bouton" type="button" (click)="aller(copie.c.position + 1)">Suivante →</button>
               } @else {
-                <button class="bouton" type="button" [disabled]="!active" (click)="demanderRemise()">Remettre ma copie</button>
+                <button class="bouton" type="button" [disabled]="!copie.active" (click)="remise.demanderRemise()">Remettre ma copie</button>
               }
             </div>
           </section>
         }
       </div>
       <footer class="pied">
-        <span>{{ p.questions.length - nonRepondues() }} / {{ p.questions.length }} repondues</span>
-        @if (codesPossibles()) {
-          <button class="bouton secondaire petit" type="button" (click)="ouvrirSaisieCode()">Code du surveillant</button>
+        <span>{{ copie.p.questions.length - reponses.nonRepondues() }} / {{ copie.p.questions.length }} repondues</span>
+        @if (copie.codesPossibles()) {
+          <button class="bouton secondaire petit" type="button" (click)="codes.ouvrirSaisieCode()">Code du surveillant</button>
         }
-        <button class="bouton secondaire petit" type="button" [disabled]="!active" (click)="demanderRemise()">Remettre ma copie</button>
+        <button class="bouton secondaire petit" type="button" [disabled]="!copie.active" (click)="remise.demanderRemise()">Remettre ma copie</button>
       </footer>
     </div>
 
-    @if (c.verrouillee && !c.remise) {
+    @if (copie.c.verrouillee && !copie.c.remise) {
       <div class="voile-total">
         <div class="carte-fin">
           <div class="icone alerte">🔒</div>
           <h2>Copie bloquee</h2>
           <p>Vous avez quitte l'examen trop souvent. Appelez le surveillant : lui seul peut debloquer votre copie.</p>
-          <p class="doux">Le temps continue de s'ecouler · {{ chrono() }}</p>
+          <p class="doux">Le temps continue de s'ecouler · {{ temps.chrono() }}</p>
         </div>
       </div>
-    } @else if (c.remise) {
+    } @else if (copie.c.remise) {
       <div class="voile-total">
         <div class="carte-fin">
           <h2>Remise en cours</h2>
-          @if (enLigne() && c.passation.copieId > 0) {
+          @if (copie.enLigne() && copie.c.passation.copieId > 0) {
             <p>Envoi de votre copie...</p>
           } @else {
             <p><strong>Votre copie est gardee sur cet appareil.</strong> Elle sera envoyee des que la connexion reviendra.
               Ne fermez pas cette page et ne videz pas le navigateur.</p>
           }
-          @if (c.recu) {
-            <p>Votre recu de remise : <strong class="recu">{{ c.recu }}</strong><br /><small class="doux">Notez-le : il prouve que vous avez remis votre copie.</small></p>
+          @if (copie.c.recu) {
+            <p>Votre recu de remise : <strong class="recu">{{ copie.c.recu }}</strong><br /><small class="doux">Notez-le : il prouve que vous avez remis votre copie.</small></p>
           }
-          @if (c.horsLigne) {
+          @if (copie.c.horsLigne) {
             <p class="doux">Si cet appareil ne retrouve pas internet, enregistrez votre copie dans un fichier et donnez-le au surveillant.</p>
-            <button class="bouton secondaire" type="button" (click)="exporter()">Enregistrer ma copie dans un fichier</button>
+            <button class="bouton secondaire" type="button" (click)="remise.exporter()">Enregistrer ma copie dans un fichier</button>
           }
         </div>
       </div>
-    } @else if (graceJusqua() !== null) {
+    } @else if (copie.graceJusqua() !== null) {
       <div class="voile-total">
         <div class="carte-fin">
           <div class="icone alerte">⏱</div>
           <h2>Temps ecoule</h2>
-          <p>Votre copie sera remise automatiquement dans <strong>{{ graceRestante() }} s</strong>.</p>
+          <p>Votre copie sera remise automatiquement dans <strong>{{ temps.graceRestante() }} s</strong>.</p>
           <p class="doux">Si le surveillant vous rend du temps (coupure de courant ou de reseau), saisissez son code de prolongation.</p>
-          <button class="bouton large" type="button" (click)="ouvrirSaisieCode()">Saisir un code du surveillant</button>
+          <button class="bouton large" type="button" (click)="codes.ouvrirSaisieCode()">Saisir un code du surveillant</button>
         </div>
       </div>
-    } @else if (horsPleinEcran()) {
+    } @else if (surveillance.horsPleinEcran()) {
       <div class="voile-total">
         <div class="carte-fin">
           <div class="icone alerte">⚠</div>
           <h2>Vous avez quitte le plein ecran</h2>
           <p>Cette sortie a ete notee. Revenez en plein ecran pour continuer.</p>
-          <button class="bouton large" type="button" (click)="revenirPleinEcran()">Revenir a l'examen</button>
+          <button class="bouton large" type="button" (click)="surveillance.revenirPleinEcran()">Revenir a l'examen</button>
         </div>
       </div>
     }
 
-    @if (saisieCode()) {
+    @if (codes.saisieCode()) {
       <div class="voile-total">
-        <form class="carte-fin" (ngSubmit)="appliquerCode()">
+        <form class="carte-fin" (ngSubmit)="codes.appliquerCode()">
           <h2>Code du surveillant</h2>
           <p class="doux">Le surveillant donne un code pour rendre du temps a la salle. Saisissez-le tel qu'il est ecrit.</p>
           <label for="code-prolongation">Code de prolongation</label>
-          <input id="code-prolongation" name="codeProlongation" [(ngModel)]="codeProlongation" autocomplete="off"
+          <input id="code-prolongation" name="codeProlongation" [(ngModel)]="codes.codeProlongation" autocomplete="off"
             autocapitalize="characters" maxlength="14" placeholder="XXXXX-XXXXX" />
-          @if (messageCode()) { <p class="message erreur">{{ messageCode() }}</p> }
+          @if (codes.messageCode()) { <p class="message erreur">{{ codes.messageCode() }}</p> }
           <div class="actions">
-            <button class="bouton secondaire" type="button" (click)="saisieCode.set(false)">Annuler</button>
+            <button class="bouton secondaire" type="button" (click)="codes.saisieCode.set(false)">Annuler</button>
             <button class="bouton" type="submit">Valider</button>
           </div>
         </form>
       </div>
     }
 
-    @if (confirmation()) {
+    @if (remise.confirmation()) {
       <div class="voile-total">
         <div class="carte-fin">
           <h2>Remettre votre copie ?</h2>
-          @if (nonRepondues()) { <p><strong>{{ nonRepondues() }} question(s) sans reponse.</strong></p> }
+          @if (reponses.nonRepondues()) { <p><strong>{{ reponses.nonRepondues() }} question(s) sans reponse.</strong></p> }
           <p>Une fois remise, vous ne pourrez plus modifier vos reponses.</p>
           <div class="actions">
-            <button class="bouton secondaire" type="button" (click)="confirmation.set(false)">Continuer l'examen</button>
-            <button class="bouton" type="button" (click)="remettre(false)">Remettre</button>
+            <button class="bouton secondaire" type="button" (click)="remise.confirmation.set(false)">Continuer l'examen</button>
+            <button class="bouton" type="button" (click)="remise.remettre(false)">Remettre</button>
           </div>
         </div>
       </div>
     }
   }
 
-  @if (sessionExpiree()) {
+  @if (copie.sessionExpiree()) {
     <div class="voile-total">
       <div class="carte-fin">
         <h2>Session expiree</h2>
