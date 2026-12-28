@@ -4,7 +4,7 @@
     <p class="sous-titre">
       Depenses des vehicules et charges generales de l'entreprise (loyer, salaires du bureau...).
       Les charges generales ne pesent pas sur la marge des vehicules, mais sur le resultat de l'entreprise.
-      @if (validationActive() && !estAdmin) { Vos depenses attendent l'approbation de l'administrateur avant de compter. }
+      @if (validation.validationActive() && !estAdmin) { Vos depenses attendent l'approbation de l'administrateur avant de compter. }
     </p>
   </div>
   @if (peutGerer) {
@@ -12,12 +12,12 @@
   }
 </div>
 
-@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
-@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+@if (messages.erreur()) { <div class="message erreur">{{ messages.erreur() }}</div> }
+@if (messages.succes()) { <div class="message succes">{{ messages.succes() }}</div> }
 
 @if (formulaireVisible()) {
   <!-- Formulaire partage avec la fiche vehicule : le chauffeur suit l'affectation du vehicule. -->
-  <app-modale titre="Enregistrer une depense" largeur="1060px" [erreur]="erreur()" (ferme)="basculerFormulaire()">
+  <app-modale titre="Enregistrer une depense" largeur="1060px" [erreur]="messages.erreur()" (ferme)="basculerFormulaire()">
     <app-formulaire-depense
       [camionImpose]="camionImposeSaisie"
       (enregistree)="depenseEnregistree($event)"
@@ -32,32 +32,32 @@
   @case ('liste') {
     <div class="carte" style="margin-bottom: 1rem">
       <div class="filtres-ligne">
-        <app-filtre-periode [(du)]="debut" [(au)]="fin" (choisi)="filtrer()" />
+        <app-filtre-periode [(du)]="liste.debut" [(au)]="liste.fin" (choisi)="liste.filtrer()" />
         <div class="filtre">
-          <select [(ngModel)]="type" (change)="filtrer()" aria-label="Type">
+          <select [(ngModel)]="liste.type" (change)="liste.filtrer()" aria-label="Type">
             <option value="">Vehicules et charges generales</option>
             <option value="VEHICULE">Depenses des vehicules</option>
             <option value="GENERALE">Charges generales</option>
           </select>
         </div>
-        @if (type !== 'GENERALE') {
+        @if (liste.type !== 'GENERALE') {
           <div class="filtre">
-            <select [(ngModel)]="camionId" (change)="filtrer()" aria-label="Vehicule">
+            <select [(ngModel)]="liste.camionId" (change)="liste.filtrer()" aria-label="Vehicule">
               <option [ngValue]="undefined">Tout le parc</option>
-              @for (camion of camions(); track camion.id) {
+              @for (camion of synthese.camions(); track camion.id) {
                 <option [ngValue]="camion.id">{{ camion.immatriculation }}</option>
               }
             </select>
           </div>
         }
         <div class="filtre">
-          <select [(ngModel)]="categorie" (change)="filtrer()" aria-label="Categorie">
+          <select [(ngModel)]="liste.categorie" (change)="liste.filtrer()" aria-label="Categorie">
             <option value="">Toutes les categories</option>
             @for (c of categories; track c.valeur) { <option [value]="c.valeur">{{ c.libelle }}</option> }
           </select>
         </div>
         <div class="filtre">
-          <select [(ngModel)]="statut" (change)="filtrer()" aria-label="Statut">
+          <select [(ngModel)]="liste.statut" (change)="liste.filtrer()" aria-label="Statut">
             <option value="">Tous les statuts</option>
             <option value="VALIDEE">Validees</option>
             <option value="ATTENTE_ADMIN">Attendent l'administrateur</option>
@@ -66,7 +66,7 @@
           </select>
         </div>
         <input class="recherche" type="search" placeholder="Numero, libelle, fournisseur, vehicule..."
-               [(ngModel)]="recherche" (keyup.enter)="filtrer()" (search)="filtrer()" aria-label="Recherche" />
+               [(ngModel)]="liste.recherche" (keyup.enter)="liste.filtrer()" (search)="liste.filtrer()" aria-label="Recherche" />
       </div>
       <p class="note-phase">
         Totaux : depenses validees seulement. Les depenses refacturees au client en sont exclues.
@@ -79,13 +79,13 @@
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M12 9v6M9.5 11.5L12 9l2.5 2.5" /></svg></span>
         <span class="textes">
           <span class="libelle">Total des depenses</span>
-          <strong>{{ totalPeriode() | number }}<em> F</em></strong>
+          <strong>{{ synthese.totalPeriode() | number }}<em> F</em></strong>
           <small>
-            @if (evolution() !== null) {
-              <span [class.hausse]="evolution()! > 0" [class.baisse]="evolution()! < 0">{{ evolution()! > 0 ? '▲ +' : evolution()! < 0 ? '▼ ' : '' }}{{ evolution() }} %</span>
-              vs periode precedente ({{ totalPrecedent() | number }} F)
+            @if (synthese.evolution() !== null) {
+              <span [class.hausse]="synthese.evolution()! > 0" [class.baisse]="synthese.evolution()! < 0">{{ synthese.evolution()! > 0 ? '▲ +' : synthese.evolution()! < 0 ? '▼ ' : '' }}{{ synthese.evolution() }} %</span>
+              vs periode precedente ({{ synthese.totalPrecedent() | number }} F)
             } @else {
-              {{ nombreOperations() }} operation(s) validee(s)
+              {{ synthese.nombreOperations() }} operation(s) validee(s)
             }
           </small>
         </span>
@@ -94,31 +94,31 @@
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7" /><circle cx="7" cy="18" r="1.8" /><circle cx="17" cy="18" r="1.8" /></svg></span>
         <span class="textes">
           <span class="libelle">Depenses des vehicules</span>
-          <strong>{{ totalVehicules() | number }}<em> F</em></strong>
+          <strong>{{ synthese.totalVehicules() | number }}<em> F</em></strong>
           <small>
-            @if (!camionId && camions().length) { {{ coutParVehicule() | number }} F par vehicule actif ({{ camions().length }}) }
-            @else { {{ operationsVehicules() }} operation(s) }
+            @if (!liste.camionId && synthese.camions().length) { {{ synthese.coutParVehicule() | number }} F par vehicule actif ({{ synthese.camions().length }}) }
+            @else { {{ synthese.operationsVehicules() }} operation(s) }
           </small>
         </span>
-        <span class="jauge"><i [style.width.%]="pourcent(totalVehicules())"></i></span>
+        <span class="jauge"><i [style.width.%]="synthese.pourcent(synthese.totalVehicules())"></i></span>
       </div>
-      <div class="carte-apercu violet" [class.calme]="!totalCharges()">
+      <div class="carte-apercu violet" [class.calme]="!synthese.totalCharges()">
         <span class="icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6" /></svg></span>
         <span class="textes">
           <span class="libelle">Charges generales</span>
-          <strong>{{ totalCharges() | number }}<em> F</em></strong>
-          <small>{{ pourcent(totalCharges()) }} % du total · loyer, salaires du bureau...</small>
+          <strong>{{ synthese.totalCharges() | number }}<em> F</em></strong>
+          <small>{{ synthese.pourcent(synthese.totalCharges()) }} % du total · loyer, salaires du bureau...</small>
         </span>
-        <span class="jauge"><i [style.width.%]="pourcent(totalCharges())"></i></span>
+        <span class="jauge"><i [style.width.%]="synthese.pourcent(synthese.totalCharges())"></i></span>
       </div>
     </div>
 
     <!-- Une carte par categorie de depense. -->
-    @if (repartition().length) {
+    @if (liste.repartition().length) {
       <h2 class="titre-section">Par categorie</h2>
     }
     <div class="cartes-apercu resume-depenses compactes-categories">
-      @for (ligne of repartition(); track ligne.categorie) {
+      @for (ligne of liste.repartition(); track ligne.categorie) {
         <div class="carte-apercu {{ couleurCategorie(ligne.categorie) }}">
           <span class="icone" aria-hidden="true">
             <svg viewBox="0 0 24 24">
@@ -137,18 +137,18 @@
           <span class="textes">
             <span class="libelle">{{ ligne.libelle }}</span>
             <strong>{{ ligne.total | number }}<em> F</em></strong>
-            <small>{{ part(ligne) }} % · {{ ligne.nombre }} operation(s)</small>
+            <small>{{ synthese.part(ligne) }} % · {{ ligne.nombre }} operation(s)</small>
           </span>
-          <span class="jauge"><i [style.width.%]="part(ligne)"></i></span>
+          <span class="jauge"><i [style.width.%]="synthese.part(ligne)"></i></span>
         </div>
       }
     </div>
 
-    @if (repartitionCharges().length && !camionId) {
+    @if (liste.repartitionCharges().length && !liste.camionId) {
       <div class="carte charges-detail">
         <h3>Charges generales par categorie</h3>
         <div class="puces-charges">
-          @for (c of repartitionCharges(); track c.categorieId) {
+          @for (c of liste.repartitionCharges(); track c.categorieId) {
             <span class="puce">{{ c.icone }} {{ c.categorie }} : <b>{{ c.total | number }} F</b> <small>({{ c.nombre }})</small></span>
           }
         </div>
@@ -171,8 +171,8 @@
             </tr>
           </thead>
           <tbody>
-            @for (depense of page()?.content ?? []; track depense.id) {
-              <tr class="cliquable" [class.annulee]="depense.statut === 'ANNULEE' || depense.statut === 'REFUSEE'" (click)="detail.set(depense)">
+            @for (depense of liste.page()?.content ?? []; track depense.id) {
+              <tr class="cliquable" [class.annulee]="depense.statut === 'ANNULEE' || depense.statut === 'REFUSEE'" (click)="fiche.detail.set(depense)">
                 <td><strong>{{ depense.numero }}</strong>@if (depense.justificatifJoint) { <span title="Justificatif"> 📎</span> }</td>
                 <td>{{ depense.dateDepense | date: 'dd/MM/yyyy' }}</td>
                 <td>
@@ -213,16 +213,16 @@
             } @empty {
               <tr>
                 <td colspan="8">
-                  <div class="message vide">{{ chargement() ? 'Chargement...' : 'Aucune depense sur cette periode.' }}</div>
+                  <div class="message vide">{{ liste.chargement() ? 'Chargement...' : 'Aucune depense sur cette periode.' }}</div>
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      @if (page(); as p) {
+      @if (liste.page(); as p) {
         @if (p.totalPages > 1) {
-          <app-suite-liste [page]="p" (suite)="changerPage()" />
+          <app-suite-liste [page]="p" (suite)="liste.changerPage()" />
         }
       }
     </div>
@@ -235,7 +235,7 @@
         <table class="tableau">
           <thead><tr><th>Echeance</th><th>Depense</th><th>Vehicule ou charge</th><th>Mois</th><th>Fournisseur</th><th class="numerique">Montant</th><th></th></tr></thead>
           <tbody>
-            @for (m of aPayer(); track m.recurrenteId + m.periode) {
+            @for (m of echeances.aPayer(); track m.recurrenteId + m.periode) {
               <tr>
                 <td [class.retard]="m.enRetard">{{ m.echeance | date: 'dd/MM/yyyy' }}@if (m.enRetard) { <br /><small>en retard</small> }</td>
                 <td><strong>{{ m.libelle }}</strong></td>
@@ -244,7 +244,7 @@
                 <td>{{ m.fournisseurNom || '—' }}</td>
                 <td class="numerique"><strong>{{ m.montant | number }}</strong></td>
                 <td style="text-align: right">
-                  @if (peutGerer) { <button class="bouton petit succes" type="button" (click)="ouvrirPaiement(m)">Payer</button> }
+                  @if (peutGerer) { <button class="bouton petit succes" type="button" (click)="echeances.ouvrirPaiement(m)">Payer</button> }
                 </td>
               </tr>
             } @empty {
@@ -260,13 +260,13 @@
     <div class="carte">
       <div class="entete-carte">
         <p class="aide">Modeles mensuels : loyer, salaires, assurance d'un vehicule, abonnements. Ils sont proposes chaque mois dans « A payer ».</p>
-        @if (peutGerer) { <button class="bouton" type="button" (click)="ouvrirModele('nouveau')">+ Nouveau modele</button> }
+        @if (peutGerer) { <button class="bouton" type="button" (click)="modeles.ouvrirModele('nouveau')">+ Nouveau modele</button> }
       </div>
       <div class="tableau-conteneur">
         <table class="tableau">
           <thead><tr><th>Libelle</th><th>Vehicule ou charge</th><th>Fournisseur</th><th>Echeance</th><th>Periode</th><th class="numerique">Montant</th><th></th></tr></thead>
           <tbody>
-            @for (r of recurrentes(); track r.id) {
+            @for (r of modeles.recurrentes(); track r.id) {
               <tr [class.annulee]="!r.actif">
                 <td><strong>{{ r.libelle }}</strong>@if (!r.actif) { <br /><small>desactivee</small> }</td>
                 <td>
@@ -279,8 +279,8 @@
                 <td class="numerique"><strong>{{ r.montant | number }}</strong></td>
                 <td style="white-space: nowrap; text-align: right">
                   @if (peutGerer) {
-                    <button class="bouton secondaire petit" type="button" (click)="ouvrirModele(r)">Modifier</button>
-                    @if (!r.paiements) { <button class="bouton danger petit" type="button" (click)="supprimerModele(r)">Supprimer</button> }
+                    <button class="bouton secondaire petit" type="button" (click)="modeles.ouvrirModele(r)">Modifier</button>
+                    @if (!r.paiements) { <button class="bouton danger petit" type="button" (click)="modeles.supprimerModele(r)">Supprimer</button> }
                   }
                 </td>
               </tr>
@@ -296,17 +296,17 @@
   @case ('a-valider') {
     <div class="carte">
       <p class="aide">
-        @if (validationActive()) { Les depenses saisies par le gestionnaire attendent votre approbation avant de compter dans les resultats. }
+        @if (validation.validationActive()) { Les depenses saisies par le gestionnaire attendent votre approbation avant de compter dans les resultats. }
         @else { La validation est desactivee (onglet « Categories et reglage ») : celles deja en attente restent a traiter ici. }
       </p>
       <div class="tableau-conteneur">
         <table class="tableau">
           <thead><tr><th>Saisie</th><th>Numero</th><th>Vehicule ou charge</th><th>Libelle</th><th>Fournisseur</th><th class="numerique">Montant</th><th></th></tr></thead>
           <tbody>
-            @for (d of aValider(); track d.id) {
+            @for (d of validation.aValider(); track d.id) {
               <tr>
                 <td>{{ d.dateDepense | date: 'dd/MM/yyyy' }}<br /><small>{{ d.auteurNom }}</small></td>
-                <td class="cliquable" (click)="detail.set(d)"><strong>{{ d.numero }}</strong></td>
+                <td class="cliquable" (click)="fiche.detail.set(d)"><strong>{{ d.numero }}</strong></td>
                 <td>@if (d.chargeGenerale) { 🏢 {{ d.categorieChargeNom }} } @else { {{ d.camionImmatriculation }} · {{ d.sousCategorieLibelle }} }</td>
                 <td>{{ d.libelle }}
                   @if (d.correctionProposee) { <br /><small class="correction">Correction proposee : {{ d.correctionProposee }}</small> }
@@ -314,8 +314,8 @@
                 <td>{{ d.fournisseurNom || '—' }}@if (d.aPayer) { <br /><small>a payer</small> }</td>
                 <td class="numerique"><strong>{{ d.montant | number }}</strong></td>
                 <td style="white-space: nowrap; text-align: right">
-                  <button class="bouton petit succes" type="button" [disabled]="envoi()" (click)="valider(d)">Approuver</button>
-                  <button class="bouton petit danger" type="button" (click)="demanderRefus(d)">Refuser</button>
+                  <button class="bouton petit succes" type="button" [disabled]="validation.envoi()" (click)="validation.valider(d)">Approuver</button>
+                  <button class="bouton petit danger" type="button" (click)="validation.demanderRefus(d)">Refuser</button>
                 </td>
               </tr>
             } @empty {
@@ -330,7 +330,7 @@
   @case ('categories') {
     <div class="carte reglage-validation">
       <label class="case-a-cocher">
-        <input type="checkbox" [ngModel]="validationActive()" (ngModelChange)="basculerValidation($event)" />
+        <input type="checkbox" [ngModel]="validation.validationActive()" (ngModelChange)="validation.basculerValidation($event)" />
         <strong>Valider les depenses du gestionnaire</strong>
       </label>
       <p class="aide">Active, une depense saisie par le gestionnaire de parc (y compris celle creee par un entretien) attend votre
@@ -341,20 +341,20 @@
     <div class="carte">
       <div class="entete-carte">
         <p class="aide">Categories des charges generales. Une categorie deja utilisee ne se supprime pas : desactivez-la.</p>
-        <button class="bouton" type="button" (click)="ouvrirCategorie('nouvelle')">+ Nouvelle categorie</button>
+        <button class="bouton" type="button" (click)="categoriesCharges.ouvrirCategorie('nouvelle')">+ Nouvelle categorie</button>
       </div>
       <div class="tableau-conteneur">
         <table class="tableau">
           <thead><tr><th>Categorie</th><th>Depenses</th><th>Etat</th><th></th></tr></thead>
           <tbody>
-            @for (c of categoriesCharge(); track c.id) {
+            @for (c of categoriesCharges.categoriesCharge(); track c.id) {
               <tr [class.annulee]="!c.actif">
                 <td>{{ c.icone }} <strong>{{ c.nom }}</strong></td>
                 <td>{{ c.depenses }}</td>
                 <td>{{ c.actif ? 'Active' : 'Desactivee' }}</td>
                 <td style="white-space: nowrap; text-align: right">
-                  <button class="bouton secondaire petit" type="button" (click)="ouvrirCategorie(c)">Modifier</button>
-                  @if (!c.depenses) { <button class="bouton danger petit" type="button" (click)="supprimerCategorie(c)">Supprimer</button> }
+                  <button class="bouton secondaire petit" type="button" (click)="categoriesCharges.ouvrirCategorie(c)">Modifier</button>
+                  @if (!c.depenses) { <button class="bouton danger petit" type="button" (click)="categoriesCharges.supprimerCategorie(c)">Supprimer</button> }
                 </td>
               </tr>
             }
@@ -367,9 +367,9 @@
 
 <!-- ======================================================== fenetres -->
 
-@if (detail(); as d) {
+@if (fiche.detail(); as d) {
   <app-modale [titre]="d.numero + ' — ' + (d.chargeGenerale ? (d.categorieChargeNom ?? '') : (d.camionImmatriculation ?? ''))"
-              largeur="640px" (ferme)="detail.set(null)">
+              largeur="640px" (ferme)="fiche.detail.set(null)">
     <dl class="fiche">
       <dt>Date</dt><dd>{{ d.dateDepense | date: 'dd/MM/yyyy' }}@if (d.auteurNom) { · saisie par {{ d.auteurNom }} }</dd>
       <dt>Libelle</dt><dd>{{ d.libelle }}</dd>
@@ -394,162 +394,162 @@
       <dt>Justificatif</dt>
       <dd>
         @if (d.justificatifJoint) {
-          <button type="button" class="lien" (click)="ouvrirJustificatif(d)">📎 {{ d.justificatifNom }}</button>
+          <button type="button" class="lien" (click)="fiche.ouvrirJustificatif(d)">📎 {{ d.justificatifNom }}</button>
         } @else if (peutGerer && (d.statut === 'VALIDEE' || d.statut === 'ATTENTE_ADMIN')) {
-          <label class="bouton secondaire petit">Joindre<input type="file" accept="image/*,application/pdf" (change)="joindre(d, $event)" hidden /></label>
+          <label class="bouton secondaire petit">Joindre<input type="file" accept="image/*,application/pdf" (change)="fiche.joindre(d, $event)" hidden /></label>
         } @else { — }
       </dd>
     </dl>
     @if (enAttente(d)) { <div class="message info">En attente de l'administrateur : cette depense ne compte pas encore.</div> }
     <div class="actions-formulaire">
       @if (estAdmin && enAttente(d)) {
-        <button class="bouton danger" type="button" (click)="demanderRefus(d)">Refuser</button>
-        <button class="bouton succes" type="button" [disabled]="envoi()" (click)="valider(d)">Approuver</button>
+        <button class="bouton danger" type="button" (click)="validation.demanderRefus(d)">Refuser</button>
+        <button class="bouton succes" type="button" [disabled]="validation.envoi()" (click)="validation.valider(d)">Approuver</button>
       }
       @if (peutGerer && (d.statut === 'VALIDEE' || d.statut === 'ATTENTE_ADMIN')) {
-        <button class="bouton secondaire" type="button" (click)="demanderAnnulation(d)">Annuler la depense</button>
+        <button class="bouton secondaire" type="button" (click)="fiche.demanderAnnulation(d)">Annuler la depense</button>
       }
     </div>
   </app-modale>
 }
 
-@if (aAnnuler(); as d) {
+@if (fiche.aAnnuler(); as d) {
   <app-modale [titre]="'Annuler ' + d.numero" [sousTitre]="d.libelle + ' · ' + (d.montant | number) + ' F'" largeur="500px"
-              [erreur]="erreurModale()" (ferme)="aAnnuler.set(null)">
-    <form (ngSubmit)="annuler()">
+              [erreur]="messages.erreurModale()" (ferme)="fiche.aAnnuler.set(null)">
+    <form (ngSubmit)="fiche.annuler()">
       <div class="message info">La depense reste visible mais ne compte plus dans les resultats.</div>
       <div class="champ">
         <label for="motif-annulation">Motif *</label>
-        <input id="motif-annulation" name="motif" maxlength="255" [(ngModel)]="motif" placeholder="Erreur de saisie, doublon..." />
+        <input id="motif-annulation" name="motif" maxlength="255" [(ngModel)]="fiche.motif" placeholder="Erreur de saisie, doublon..." />
       </div>
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="aAnnuler.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motif.trim()">Annuler la depense</button>
+        <button class="bouton secondaire annuler" type="button" (click)="fiche.aAnnuler.set(null)">Retour</button>
+        <button class="bouton danger" type="submit" [disabled]="!fiche.motif.trim()">Annuler la depense</button>
       </div>
     </form>
   </app-modale>
 }
 
-@if (aRefuser(); as d) {
+@if (validation.aRefuser(); as d) {
   <app-modale [titre]="'Refuser ' + d.numero" [sousTitre]="d.libelle + ' · ' + (d.montant | number) + ' F'" largeur="500px"
-              [erreur]="erreurModale()" (ferme)="aRefuser.set(null)">
-    <form (ngSubmit)="refuser()">
+              [erreur]="messages.erreurModale()" (ferme)="validation.aRefuser.set(null)">
+    <form (ngSubmit)="validation.refuser()">
       <div class="champ">
         <label for="motif-refus">Motif *</label>
-        <input id="motif-refus" name="motif" maxlength="255" [(ngModel)]="motif" placeholder="Montant trop eleve, piece manquante..." />
+        <input id="motif-refus" name="motif" maxlength="255" [(ngModel)]="fiche.motif" placeholder="Montant trop eleve, piece manquante..." />
       </div>
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="aRefuser.set(null)">Retour</button>
-        <button class="bouton danger" type="submit" [disabled]="!motif.trim()">Refuser</button>
+        <button class="bouton secondaire annuler" type="button" (click)="validation.aRefuser.set(null)">Retour</button>
+        <button class="bouton danger" type="submit" [disabled]="!fiche.motif.trim()">Refuser</button>
       </div>
     </form>
   </app-modale>
 }
 
-@if (moisAPayer(); as m) {
+@if (echeances.moisAPayer(); as m) {
   <app-modale [titre]="'Payer ' + m.libelle" [sousTitre]="m.periodeLibelle + ' · ' + m.cible" largeur="560px"
-              [erreur]="erreurModale()" (ferme)="moisAPayer.set(null)">
-    <form (ngSubmit)="payer()">
+              [erreur]="messages.erreurModale()" (ferme)="echeances.moisAPayer.set(null)">
+    <form (ngSubmit)="echeances.payer()">
       <div class="grille-formulaire">
-        <div class="champ"><label for="p-date">Date</label><input id="p-date" name="date" type="date" [(ngModel)]="paiement.dateDepense" /></div>
-        <div class="champ"><label for="p-montant">Montant (F)</label><input id="p-montant" name="montant" type="number" min="1" [(ngModel)]="paiement.montant" /></div>
+        <div class="champ"><label for="p-date">Date</label><input id="p-date" name="date" type="date" [(ngModel)]="echeances.paiement.dateDepense" /></div>
+        <div class="champ"><label for="p-montant">Montant (F)</label><input id="p-montant" name="montant" type="number" min="1" [(ngModel)]="echeances.paiement.montant" /></div>
         <div class="champ">
           <label for="p-mode">Mode de paiement</label>
-          <select id="p-mode" name="mode" [(ngModel)]="paiement.modePaiement">
+          <select id="p-mode" name="mode" [(ngModel)]="echeances.paiement.modePaiement">
             <option [ngValue]="null">Non precise</option>
             @for (mode of modes; track mode.valeur) { <option [ngValue]="mode.valeur">{{ mode.libelle }}</option> }
           </select>
         </div>
-        <div class="champ"><label for="p-ref">Reference</label><input id="p-ref" name="reference" [(ngModel)]="paiement.reference" /></div>
+        <div class="champ"><label for="p-ref">Reference</label><input id="p-ref" name="reference" [(ngModel)]="echeances.paiement.reference" /></div>
         @if (m.fournisseurNom) {
           <div class="champ champ-large">
-            <label class="case-a-cocher"><input type="checkbox" name="aPayer" [(ngModel)]="paiement.aPayer" /> Pas encore paye : dette envers {{ m.fournisseurNom }}</label>
+            <label class="case-a-cocher"><input type="checkbox" name="aPayer" [(ngModel)]="echeances.paiement.aPayer" /> Pas encore paye : dette envers {{ m.fournisseurNom }}</label>
           </div>
         }
       </div>
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="moisAPayer.set(null)">Retour</button>
-        <button class="bouton succes" type="submit" [disabled]="!paiement.montant">Enregistrer la depense</button>
+        <button class="bouton secondaire annuler" type="button" (click)="echeances.moisAPayer.set(null)">Retour</button>
+        <button class="bouton succes" type="submit" [disabled]="!echeances.paiement.montant">Enregistrer la depense</button>
       </div>
     </form>
   </app-modale>
 }
 
-@if (modele() !== null) {
-  <app-modale [titre]="modele() === 'nouveau' ? 'Nouvelle depense recurrente' : 'Modifier la depense recurrente'"
-              sousTitre="Proposee chaque mois dans « A payer »" largeur="760px" [erreur]="erreurModale()" (ferme)="modele.set(null)">
-    <form (ngSubmit)="enregistrerModele()">
+@if (modeles.modele() !== null) {
+  <app-modale [titre]="modeles.modele() === 'nouveau' ? 'Nouvelle depense recurrente' : 'Modifier la depense recurrente'"
+              sousTitre="Proposee chaque mois dans « A payer »" largeur="760px" [erreur]="messages.erreurModale()" (ferme)="modeles.modele.set(null)">
+    <form (ngSubmit)="modeles.enregistrerModele()">
       <div class="choix-rapide">
-        <label class="case-a-cocher"><input type="radio" name="genre" [value]="true" [(ngModel)]="fm.generale" /> Charge generale</label>
-        <label class="case-a-cocher"><input type="radio" name="genre" [value]="false" [(ngModel)]="fm.generale" /> Depense d'un vehicule</label>
+        <label class="case-a-cocher"><input type="radio" name="genre" [value]="true" [(ngModel)]="modeles.fm.generale" /> Charge generale</label>
+        <label class="case-a-cocher"><input type="radio" name="genre" [value]="false" [(ngModel)]="modeles.fm.generale" /> Depense d'un vehicule</label>
       </div>
       <div class="grille-formulaire">
-        <div class="champ champ-large"><label for="m-libelle">Libelle *</label><input id="m-libelle" name="libelle" maxlength="150" [(ngModel)]="fm.libelle" placeholder="Loyer du bureau, salaire du comptable, assurance..." /></div>
-        @if (fm.generale) {
+        <div class="champ champ-large"><label for="m-libelle">Libelle *</label><input id="m-libelle" name="libelle" maxlength="150" [(ngModel)]="modeles.fm.libelle" placeholder="Loyer du bureau, salaire du comptable, assurance..." /></div>
+        @if (modeles.fm.generale) {
           <div class="champ">
             <label for="m-categorie">Categorie *</label>
-            <select id="m-categorie" name="categorie" [(ngModel)]="fm.categorieChargeId">
+            <select id="m-categorie" name="categorie" [(ngModel)]="modeles.fm.categorieChargeId">
               <option [ngValue]="null">Choisir</option>
-              @for (c of categoriesCharge(); track c.id) { @if (c.actif) { <option [ngValue]="c.id">{{ c.icone }} {{ c.nom }}</option> } }
+              @for (c of categoriesCharges.categoriesCharge(); track c.id) { @if (c.actif) { <option [ngValue]="c.id">{{ c.icone }} {{ c.nom }}</option> } }
             </select>
           </div>
         } @else {
           <div class="champ">
             <label for="m-camion">Vehicule *</label>
-            <select id="m-camion" name="camion" [(ngModel)]="fm.camionId">
+            <select id="m-camion" name="camion" [(ngModel)]="modeles.fm.camionId">
               <option [ngValue]="null">Choisir</option>
-              @for (c of camions(); track c.id) { <option [ngValue]="c.id">{{ c.immatriculation }}</option> }
+              @for (c of synthese.camions(); track c.id) { <option [ngValue]="c.id">{{ c.immatriculation }}</option> }
             </select>
           </div>
           <div class="champ">
             <label for="m-nature">Nature *</label>
-            <select id="m-nature" name="nature" [(ngModel)]="fm.sousCategorie">
+            <select id="m-nature" name="nature" [(ngModel)]="modeles.fm.sousCategorie">
               <option [ngValue]="null">Choisir</option>
-              @for (n of naturesModele(); track n.valeur) { <option [ngValue]="n.valeur">{{ n.categorie }} · {{ n.libelle }}</option> }
+              @for (n of modeles.naturesModele(); track n.valeur) { <option [ngValue]="n.valeur">{{ n.categorie }} · {{ n.libelle }}</option> }
             </select>
           </div>
         }
         <div class="champ">
           <label for="m-fournisseur">Fournisseur</label>
-          <select id="m-fournisseur" name="fournisseur" [(ngModel)]="fm.fournisseurId">
+          <select id="m-fournisseur" name="fournisseur" [(ngModel)]="modeles.fm.fournisseurId">
             <option [ngValue]="null">Aucun</option>
             @for (f of fournisseurs(); track f.id) { @if (f.actif) { <option [ngValue]="f.id">{{ f.nom }}</option> } }
           </select>
         </div>
-        <div class="champ"><label for="m-montant">Montant (F) *</label><input id="m-montant" name="montant" type="number" min="1" [(ngModel)]="fm.montant" /></div>
-        <div class="champ"><label for="m-jour">Jour d'echeance (1 a 28)</label><input id="m-jour" name="jour" type="number" min="1" max="28" [(ngModel)]="fm.jourEcheance" /></div>
+        <div class="champ"><label for="m-montant">Montant (F) *</label><input id="m-montant" name="montant" type="number" min="1" [(ngModel)]="modeles.fm.montant" /></div>
+        <div class="champ"><label for="m-jour">Jour d'echeance (1 a 28)</label><input id="m-jour" name="jour" type="number" min="1" max="28" [(ngModel)]="modeles.fm.jourEcheance" /></div>
         <div class="champ">
           <label for="m-mode">Mode de paiement</label>
-          <select id="m-mode" name="mode" [(ngModel)]="fm.modePaiement">
+          <select id="m-mode" name="mode" [(ngModel)]="modeles.fm.modePaiement">
             <option [ngValue]="null">Non precise</option>
             @for (mode of modes; track mode.valeur) { <option [ngValue]="mode.valeur">{{ mode.libelle }}</option> }
           </select>
         </div>
-        <div class="champ"><label for="m-debut">Premier mois *</label><input id="m-debut" name="debut" type="month" [(ngModel)]="fm.debut" /></div>
-        <div class="champ"><label for="m-fin">Dernier mois (vide : sans fin)</label><input id="m-fin" name="fin" type="month" [(ngModel)]="fm.fin" /></div>
-        <div class="champ champ-large"><label for="m-note">Note</label><input id="m-note" name="note" maxlength="255" [(ngModel)]="fm.note" /></div>
-        <div class="champ champ-large"><label class="case-a-cocher"><input type="checkbox" name="actif" [(ngModel)]="fm.actif" /> Active (proposee chaque mois)</label></div>
+        <div class="champ"><label for="m-debut">Premier mois *</label><input id="m-debut" name="debut" type="month" [(ngModel)]="modeles.fm.debut" /></div>
+        <div class="champ"><label for="m-fin">Dernier mois (vide : sans fin)</label><input id="m-fin" name="fin" type="month" [(ngModel)]="modeles.fm.fin" /></div>
+        <div class="champ champ-large"><label for="m-note">Note</label><input id="m-note" name="note" maxlength="255" [(ngModel)]="modeles.fm.note" /></div>
+        <div class="champ champ-large"><label class="case-a-cocher"><input type="checkbox" name="actif" [(ngModel)]="modeles.fm.actif" /> Active (proposee chaque mois)</label></div>
       </div>
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="modele.set(null)">Retour</button>
-        <button class="bouton" type="submit" [disabled]="!fm.libelle.trim() || !fm.montant || !fm.debut">Enregistrer</button>
+        <button class="bouton secondaire annuler" type="button" (click)="modeles.modele.set(null)">Retour</button>
+        <button class="bouton" type="submit" [disabled]="!modeles.fm.libelle.trim() || !modeles.fm.montant || !modeles.fm.debut">Enregistrer</button>
       </div>
     </form>
   </app-modale>
 }
 
-@if (categorieOuverte() !== null) {
-  <app-modale [titre]="categorieOuverte() === 'nouvelle' ? 'Nouvelle categorie' : 'Modifier la categorie'" sousTitre="Charge generale"
-              largeur="520px" [erreur]="erreurModale()" (ferme)="categorieOuverte.set(null)">
-    <form (ngSubmit)="enregistrerCategorie()">
+@if (categoriesCharges.categorieOuverte() !== null) {
+  <app-modale [titre]="categoriesCharges.categorieOuverte() === 'nouvelle' ? 'Nouvelle categorie' : 'Modifier la categorie'" sousTitre="Charge generale"
+              largeur="520px" [erreur]="messages.erreurModale()" (ferme)="categoriesCharges.categorieOuverte.set(null)">
+    <form (ngSubmit)="categoriesCharges.enregistrerCategorie()">
       <div class="grille-formulaire">
-        <div class="champ"><label for="c-nom">Nom *</label><input id="c-nom" name="nom" maxlength="80" [(ngModel)]="fc.nom" /></div>
-        <div class="champ"><label for="c-icone">Icone (emoji)</label><input id="c-icone" name="icone" maxlength="16" [(ngModel)]="fc.icone" /></div>
-        <div class="champ champ-large"><label class="case-a-cocher"><input type="checkbox" name="actif" [(ngModel)]="fc.actif" /> Active (proposee a la saisie)</label></div>
+        <div class="champ"><label for="c-nom">Nom *</label><input id="c-nom" name="nom" maxlength="80" [(ngModel)]="categoriesCharges.fc.nom" /></div>
+        <div class="champ"><label for="c-icone">Icone (emoji)</label><input id="c-icone" name="icone" maxlength="16" [(ngModel)]="categoriesCharges.fc.icone" /></div>
+        <div class="champ champ-large"><label class="case-a-cocher"><input type="checkbox" name="actif" [(ngModel)]="categoriesCharges.fc.actif" /> Active (proposee a la saisie)</label></div>
       </div>
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="categorieOuverte.set(null)">Retour</button>
-        <button class="bouton" type="submit" [disabled]="!fc.nom.trim()">Enregistrer</button>
+        <button class="bouton secondaire annuler" type="button" (click)="categoriesCharges.categorieOuverte.set(null)">Retour</button>
+        <button class="bouton" type="submit" [disabled]="!categoriesCharges.fc.nom.trim()">Enregistrer</button>
       </div>
     </form>
   </app-modale>
