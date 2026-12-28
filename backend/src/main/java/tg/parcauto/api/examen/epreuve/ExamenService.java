@@ -1,6 +1,5 @@
 package tg.parcauto.api.examen.epreuve;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -8,11 +7,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.examen.PerimetreExamen;
@@ -40,8 +37,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Examens cote prof et administrateur : reglages, questions et medias,
- * publication. Les questions se figent des que la premiere copie existe.
+ * Examens : liste, reglages, statut et suppression.
  */
 @Service
 @RequiredArgsConstructor
@@ -60,8 +56,6 @@ public class ExamenService {
     private final StockageFichierService stockage;
     private final tg.parcauto.api.examen.passation.PreparationRepository preparations;
     private final SecureRandom hasard = new SecureRandom();
-
-    // ================================================================ vues et requetes
 
     public record ExamenRequete(@NotNull Long etablissementId, @NotNull Long matiereId, Long periodeId,
                                 @NotNull Set<@NotNull Long> classes,
@@ -100,11 +94,6 @@ public class ExamenService {
                                long aCorriger, boolean entreeQr) {
     }
 
-    public record QuestionVue(Long id, int ordre, TypeQuestion type, String enonce, BigDecimal points,
-                              Integer dureeSecondes, JsonNode donnees, String explication, String mediaNom,
-                              String mediaNature) {
-    }
-
     public record ExamenDetail(ExamenResume resume, String consignes, BigDecimal coefficient, String codeAcces,
                                boolean melangerQuestions, boolean melangerReponses, boolean retourArriere,
                                boolean pleinEcran, boolean bloquerCopier, boolean filigrane,
@@ -114,18 +103,8 @@ public class ExamenService {
                                boolean certificat, BigDecimal seuilCertificat, String intituleCertificat,
                                boolean inscriptionPublique, BigDecimal fraisInscription, Integer placesMax,
                                /** Des copies existent : les questions ne changent plus. */
-                               boolean questionsFigees, List<QuestionVue> questions) {
+                               boolean questionsFigees, List<QuestionExamenService.QuestionVue> questions) {
     }
-
-    public record QuestionRequete(@NotNull TypeQuestion type,
-                                  @NotBlank @Size(max = 20_000) String enonce,
-                                  @NotNull @DecimalMin("0") BigDecimal points,
-                                  @Min(5) @Max(7200) Integer dureeSecondes,
-                                  JsonNode donnees,
-                                  @Size(max = 10_000) String explication) {
-    }
-
-    // ================================================================ lecture
 
     @Transactional(readOnly = true)
     public List<ExamenResume> lister(Long etablissementId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
@@ -144,9 +123,9 @@ public class ExamenService {
             throw new AccessDeniedException("Cet examen ne fait pas partie de vos cours");
         }
         boolean auteur = peutModifier(pe, e, utilisateurId);
-        List<QuestionVue> qs = questions.findByExamenIdOrderByOrdreAsc(id).stream()
+        List<QuestionExamenService.QuestionVue> qs = questions.findByExamenIdOrderByOrdreAsc(id).stream()
                 // Surveillant et correcteur voient les enonces ; les bonnes reponses restent a l'auteur.
-                .map(q -> vue(q, auteur || pe.admin() || pe.correcteur()))
+                .map(q -> QuestionExamenService.vue(q, auteur || pe.admin() || pe.correcteur()))
                 .toList();
         return new ExamenDetail(resumes(List.of(e), pe, utilisateurId).get(0), e.getConsignes(), e.getCoefficient(),
                 auteur ? e.getCodeAcces() : (e.getCodeAcces() == null ? null : "••••"),
@@ -208,17 +187,6 @@ public class ExamenService {
         }
         return maintenant.isAfter(e.getFin()) ? "TERMINE" : "OUVERT";
     }
-
-    private static QuestionVue vue(Question q, boolean avecReponses) {
-        JsonNode d = ContenuQuestion.lire(q.getDonnees());
-        if (!avecReponses) {
-            d = ContenuQuestion.pourEleve(q.getType(), d, null);
-        }
-        return new QuestionVue(q.getId(), q.getOrdre(), q.getType(), q.getEnonce(), q.getPoints(), q.getDureeSecondes(),
-                d, avecReponses ? q.getExplication() : null, q.getMediaNom(), MediaExamen.nature(q.getMediaNom()));
-    }
-
-    // ================================================================ ecriture de l'examen
 
     public ExamenDetail creer(ExamenRequete r, PerimetreExamen.Perimetre pe, Long utilisateurId) {
         Examen e = new Examen();
@@ -371,128 +339,9 @@ public class ExamenService {
         return detail(id, pe, utilisateurId);
     }
 
-    // ================================================================ questions
-
-    public QuestionVue ajouterQuestion(Long examenId, QuestionRequete r, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen e = modifiable(examenId, pe, utilisateurId);
-        Question q = new Question();
-        q.setExamenId(e.getId());
-        q.setOrdre((int) questions.countByExamenId(examenId) + 1);
-        remplir(q, r);
-        return vue(questions.save(q), true);
-    }
-
-    public QuestionVue modifierQuestion(Long examenId, Long id, QuestionRequete r, PerimetreExamen.Perimetre pe,
-                                        Long utilisateurId) {
-        modifiable(examenId, pe, utilisateurId);
-        Question q = question(examenId, id);
-        remplir(q, r);
-        return vue(q, true);
-    }
-
-    public void supprimerQuestion(Long examenId, Long id, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        modifiable(examenId, pe, utilisateurId);
-        Question q = question(examenId, id);
-        stockage.supprimer(q.getMediaChemin());
-        questions.delete(q);
-        questions.flush();
-        renumeroter(questions.findByExamenIdOrderByOrdreAsc(examenId));
-    }
-
-    /** Nouvel ordre : la liste complete des identifiants. */
-    public List<QuestionVue> reordonner(Long examenId, List<Long> ordre, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        modifiable(examenId, pe, utilisateurId);
-        Map<Long, Question> parId = questions.findByExamenIdOrderByOrdreAsc(examenId).stream()
-                .collect(Collectors.toMap(Question::getId, Function.identity()));
-        if (ordre == null || ordre.size() != parId.size() || !parId.keySet().containsAll(ordre)) {
-            throw new BusinessException("Envoyez toutes les questions de l'examen, dans le nouvel ordre");
-        }
-        List<Question> rangees = ordre.stream().map(parId::get).toList();
-        renumeroter(rangees);
-        return rangees.stream().map(q -> vue(q, true)).toList();
-    }
-
-    private static void renumeroter(List<Question> liste) {
-        for (int i = 0; i < liste.size(); i++) {
-            liste.get(i).setOrdre(i + 1);
-        }
-    }
-
-    public QuestionVue joindreMedia(Long examenId, Long id, MultipartFile fichier, PerimetreExamen.Perimetre pe,
-                                    Long utilisateurId) {
-        modifiable(examenId, pe, utilisateurId);
-        Question q = question(examenId, id);
-        String chemin = stockage.enregistrer(fichier, "examens/" + examenId, MediaExamen.EXTENSIONS_MEDIA);
-        stockage.supprimer(q.getMediaChemin());
-        q.setMediaChemin(chemin);
-        q.setMediaNom(java.nio.file.Path.of(fichier.getOriginalFilename() == null ? "media"
-                : fichier.getOriginalFilename()).getFileName().toString());
-        return vue(q, true);
-    }
-
-    public QuestionVue retirerMedia(Long examenId, Long id, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        modifiable(examenId, pe, utilisateurId);
-        Question q = question(examenId, id);
-        stockage.supprimer(q.getMediaChemin());
-        q.setMediaChemin(null);
-        q.setMediaNom(null);
-        return vue(q, true);
-    }
-
-    @Transactional(readOnly = true)
-    public Media media(Long examenId, Long id, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen e = examen(examenId);
-        if (!perimetre.voit(pe, e, utilisateurId)) {
-            throw new AccessDeniedException("Cet examen ne fait pas partie de vos cours");
-        }
-        Question q = question(examenId, id);
-        if (q.getMediaChemin() == null) {
-            throw new ResourceNotFoundException("Cette question n'a pas de media");
-        }
-        return new Media(stockage.charger(q.getMediaChemin()), q.getMediaNom());
-    }
-
-    public record Media(Resource contenu, String nom) {
-    }
-
-    private void remplir(Question q, QuestionRequete r) {
-        q.setType(r.type());
-        q.setEnonce(r.enonce().trim());
-        q.setPoints(r.points());
-        q.setDureeSecondes(r.dureeSecondes());
-        q.setDonnees(ContenuQuestion.valider(r.type(), r.donnees()));
-        q.setExplication(r.explication() == null || r.explication().isBlank() ? null : r.explication().trim());
-    }
-
-    private Examen modifiable(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen e = examen(examenId);
-        perimetre.exigerEcriture(pe, e, utilisateurId);
-        if (copies.countByExamenId(examenId) > 0) {
-            throw new BusinessException("Des eleves ont deja compose : les questions ne changent plus");
-        }
-        if (e.getOrigineId() != null) {
-            throw new BusinessException("Examen importe depuis le serveur Nova : modifiez-le sur le serveur, "
-                    + "puis importez a nouveau le paquet sur le kit");
-        }
-        if (sujetTelecharge(e)) {
-            throw new BusinessException("Le sujet a deja ete telecharge pour composer sans internet (eleves ou kit de salle) : "
-                    + "les questions ne changent plus. Pour les modifier, annulez d'abord les sujets telecharges "
-                    + "(suivi des copies, bouton « Sans internet »).");
-        }
-        if (e.getStatut() == StatutExamen.CLOS) {
-            throw new BusinessException("Cet examen est clos");
-        }
-        return e;
-    }
-
     /** Sujet deja parti sur des appareils (hors ligne) ou dans un paquet de kit de salle, ou examen importe sur le kit. */
-    private boolean sujetTelecharge(Examen e) {
+    boolean sujetTelecharge(Examen e) {
         return preparations.countByExamenId(e.getId()) > 0 || e.getJetonSalle() != null || e.getOrigineId() != null;
-    }
-
-    private Question question(Long examenId, Long id) {
-        return questions.findById(id).filter(q -> q.getExamenId().equals(examenId))
-                .orElseThrow(() -> ResourceNotFoundException.of("Question", id));
     }
 
     public Examen examen(Long id) {

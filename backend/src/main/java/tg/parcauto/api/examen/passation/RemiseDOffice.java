@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Remet d'office les copies dont la fin prevue est depassee depuis plus de
- * {@link PassationService#DELAI_SYNCHRONISATION} : l'eleve a ferme son appareil
+ * {@link RemiseCopieService#DELAI_SYNCHRONISATION} : l'eleve a ferme son appareil
  * sans remettre, ou ne l'a jamais reconnecte. Les reponses deja recues sont corrigees.
  */
 @Slf4j
@@ -23,7 +23,7 @@ public class RemiseDOffice {
 
     private final JdbcTemplate jdbc;
     private final PlatformTransactionManager transactions;
-    private final PassationService passation;
+    private final RemiseCopieService remises;
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 120_000)
     public void remettre() {
@@ -32,12 +32,12 @@ public class RemiseDOffice {
                 where statut <> 'REMISE' and fin_prevue < now() - make_interval(mins => ?)
                 order by fin_prevue limit 500
                 """, (rs, i) -> new long[]{rs.getLong(1), rs.getLong(2)},
-                (int) PassationService.DELAI_SYNCHRONISATION.toMinutes());
+                (int) RemiseCopieService.DELAI_SYNCHRONISATION.toMinutes());
         TransactionTemplate tx = new TransactionTemplate(transactions);
         for (long[] c : perimees) {
             try {
                 ContexteEntreprise.definir(c[1]);
-                tx.executeWithoutResult(s -> passation.remettreDOffice(c[0]));
+                tx.executeWithoutResult(s -> remises.remettreDOffice(c[0]));
             } catch (RuntimeException e) {
                 log.warn("Remise d'office de la copie {} impossible : {}", c[0], e.getMessage());
             } finally {

@@ -31,33 +31,37 @@ import tg.parcauto.api.security.UtilisateurPrincipal;
 @Tag(name = "Examen - correction")
 public class CorrectionController {
 
-    private final CorrectionService service;
+    private final ListeCorrectionService listesCorrection;
+    private final FicheCorrectionService fichesCorrection;
+    private final CorrectionService corrections;
+    private final SuggestionCorrectionService suggestions;
+    private final PublicationNotesService publications;
     private final PerimetreExamen perimetre;
 
     @GetMapping("/examens/{id}/correction")
     @Operation(summary = "Copies remises, etat de leur correction et tours de chaque correcteur")
-    public CorrectionService.ListeCorrection liste(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.liste(id, perimetre.de(p), p.getId());
+    public ListeCorrectionService.ListeCorrection liste(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return listesCorrection.liste(id, perimetre.de(p), p.getId());
     }
 
     @GetMapping("/correction/copies/{id}")
     @Operation(summary = "Copie a corriger : reponses, reponses attendues, points saisis")
-    public CorrectionService.FicheCorrection ouvrir(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.ouvrir(id, perimetre.de(p), p.getId());
+    public FicheCorrectionService.FicheCorrection ouvrir(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return fichesCorrection.ouvrir(id, perimetre.de(p), p.getId());
     }
 
     @PutMapping("/correction/copies/{id}")
     @Operation(summary = "Enregistre la correction (brouillon) ou la termine")
-    public CorrectionService.FicheCorrection enregistrer(@PathVariable Long id,
+    public FicheCorrectionService.FicheCorrection enregistrer(@PathVariable Long id,
                                                          @Valid @RequestBody CorrectionService.Saisie s,
                                                          @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.enregistrer(id, s, perimetre.de(p), p.getId());
+        return corrections.enregistrer(id, s, perimetre.de(p), p.getId());
     }
 
     @GetMapping("/correction/copies/{id}/questions/{questionId}/fichier")
     public ResponseEntity<Resource> fichier(@PathVariable Long id, @PathVariable Long questionId,
                                             @AuthenticationPrincipal UtilisateurPrincipal p) {
-        CorrectionService.Fichier f = service.fichier(id, questionId, perimetre.de(p), p.getId());
+        FicheCorrectionService.Fichier f = fichesCorrection.fichier(id, questionId, perimetre.de(p), p.getId());
         return MediaExamen.reponse(f.contenu(), f.nom());
     }
 
@@ -65,28 +69,28 @@ public class CorrectionController {
     @Operation(summary = "Suggestion de points et de commentaire par l'IA (rien n'est enregistre)")
     public tg.parcauto.api.examen.ia.AssistantCorrection.Suggestion suggestion(@PathVariable Long id, @PathVariable Long questionId,
                                                                               @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.suggestion(id, questionId, perimetre.de(p), p.getId());
+        return suggestions.suggestion(id, questionId, perimetre.de(p), p.getId());
     }
 
     @GetMapping("/correction/ia")
     @Operation(summary = "L'aide de l'IA est-elle configuree sur le serveur ?")
     public java.util.Map<String, Boolean> ia() {
-        return java.util.Map.of("active", service.iaActive());
+        return java.util.Map.of("active", suggestions.iaActive());
     }
 
     @PostMapping("/examens/{id}/publication")
     @PreAuthorize("hasAnyRole('ADMIN','PROF')")
     @Operation(summary = "Publie les notes (toutes les copies corrigees) ; leve l'anonymat")
-    public CorrectionService.ListeCorrection publier(@PathVariable Long id,
-                                                     @RequestBody(required = false) CorrectionService.Publication pub,
+    public ListeCorrectionService.ListeCorrection publier(@PathVariable Long id,
+                                                     @RequestBody(required = false) PublicationNotesService.Publication pub,
                                                      @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.publier(id, pub, perimetre.de(p), p.getId());
+        return publications.publier(id, pub, perimetre.de(p), p.getId());
     }
 
     @DeleteMapping("/examens/{id}/publication")
     @PreAuthorize("hasAnyRole('ADMIN','PROF')")
     @Operation(summary = "Retire la publication des notes")
-    public CorrectionService.ListeCorrection retirer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.retirerPublication(id, perimetre.de(p), p.getId());
+    public ListeCorrectionService.ListeCorrection retirer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return publications.retirerPublication(id, perimetre.de(p), p.getId());
     }
 }

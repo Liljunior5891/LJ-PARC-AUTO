@@ -192,7 +192,7 @@ public final class PdfExamen {
     // ================================================================ copie corrigee
 
     public record DonneesCopie(String etablissement, String adresse, byte[] logo, String eleve, String matricule,
-                               String classe, tg.parcauto.api.examen.passation.PassationService.Resultat r) {
+                               String classe, tg.parcauto.api.examen.passation.ResultatCopieService.Resultat r) {
     }
 
     /** Copie corrigee de l'eleve : questions, sa reponse, ses points, le corrige si le prof l'a permis. */

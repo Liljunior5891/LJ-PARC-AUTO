@@ -41,25 +41,26 @@ public class ExamenController {
     /** Creer et modifier : administrateur et prof (dans ses cours, verifie par le service). */
     private static final String AUTEURS = "hasAnyRole('ADMIN','PROF')";
 
-    private final ExamenService service;
+    private final ExamenService fichesExamen;
+    private final QuestionExamenService questionsExamen;
     private final PerimetreExamen perimetre;
 
     @GetMapping
     public List<ExamenService.ExamenResume> lister(@RequestParam Long etablissementId,
                                                    @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.lister(etablissementId, perimetre.de(p), p.getId());
+        return fichesExamen.lister(etablissementId, perimetre.de(p), p.getId());
     }
 
     @GetMapping("/{id}")
     public ExamenService.ExamenDetail detail(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.detail(id, perimetre.de(p), p.getId());
+        return fichesExamen.detail(id, perimetre.de(p), p.getId());
     }
 
     @GetMapping("/code-acces")
     @PreAuthorize(AUTEURS)
     @Operation(summary = "Propose un code d'acces tire au hasard")
     public Map<String, String> code() {
-        return Map.of("code", service.nouveauCode());
+        return Map.of("code", fichesExamen.nouveauCode());
     }
 
     @PostMapping
@@ -67,21 +68,21 @@ public class ExamenController {
     @ResponseStatus(HttpStatus.CREATED)
     public ExamenService.ExamenDetail creer(@Valid @RequestBody ExamenService.ExamenRequete r,
                                             @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.creer(r, perimetre.de(p), p.getId());
+        return fichesExamen.creer(r, perimetre.de(p), p.getId());
     }
 
     @PutMapping("/{id}")
     @PreAuthorize(AUTEURS)
     public ExamenService.ExamenDetail modifier(@PathVariable Long id, @Valid @RequestBody ExamenService.ExamenRequete r,
                                                @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.modifier(id, r, perimetre.de(p), p.getId());
+        return fichesExamen.modifier(id, r, perimetre.de(p), p.getId());
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize(AUTEURS)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        service.supprimer(id, perimetre.de(p), p.getId());
+        fichesExamen.supprimer(id, perimetre.de(p), p.getId());
     }
 
     @PostMapping("/{id}/statut")
@@ -89,7 +90,7 @@ public class ExamenController {
     @Operation(summary = "Publie, remet en brouillon, clot ou rouvre l'examen")
     public ExamenService.ExamenDetail statut(@PathVariable Long id, @RequestParam StatutExamen statut,
                                              @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.changerStatut(id, statut, perimetre.de(p), p.getId());
+        return fichesExamen.changerStatut(id, statut, perimetre.de(p), p.getId());
     }
 
     // ------------------------------------------------------------- questions
@@ -97,17 +98,17 @@ public class ExamenController {
     @PostMapping("/{id}/questions")
     @PreAuthorize(AUTEURS)
     @ResponseStatus(HttpStatus.CREATED)
-    public ExamenService.QuestionVue ajouterQuestion(@PathVariable Long id, @Valid @RequestBody ExamenService.QuestionRequete r,
+    public QuestionExamenService.QuestionVue ajouterQuestion(@PathVariable Long id, @Valid @RequestBody QuestionExamenService.QuestionRequete r,
                                                      @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.ajouterQuestion(id, r, perimetre.de(p), p.getId());
+        return questionsExamen.ajouterQuestion(id, r, perimetre.de(p), p.getId());
     }
 
     @PutMapping("/{id}/questions/{questionId}")
     @PreAuthorize(AUTEURS)
-    public ExamenService.QuestionVue modifierQuestion(@PathVariable Long id, @PathVariable Long questionId,
-                                                      @Valid @RequestBody ExamenService.QuestionRequete r,
+    public QuestionExamenService.QuestionVue modifierQuestion(@PathVariable Long id, @PathVariable Long questionId,
+                                                      @Valid @RequestBody QuestionExamenService.QuestionRequete r,
                                                       @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.modifierQuestion(id, questionId, r, perimetre.de(p), p.getId());
+        return questionsExamen.modifierQuestion(id, questionId, r, perimetre.de(p), p.getId());
     }
 
     @DeleteMapping("/{id}/questions/{questionId}")
@@ -115,36 +116,36 @@ public class ExamenController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimerQuestion(@PathVariable Long id, @PathVariable Long questionId,
                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
-        service.supprimerQuestion(id, questionId, perimetre.de(p), p.getId());
+        questionsExamen.supprimerQuestion(id, questionId, perimetre.de(p), p.getId());
     }
 
     @PutMapping("/{id}/questions/ordre")
     @PreAuthorize(AUTEURS)
-    public List<ExamenService.QuestionVue> reordonner(@PathVariable Long id, @RequestBody List<Long> ordre,
+    public List<QuestionExamenService.QuestionVue> reordonner(@PathVariable Long id, @RequestBody List<Long> ordre,
                                                       @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.reordonner(id, ordre, perimetre.de(p), p.getId());
+        return questionsExamen.reordonner(id, ordre, perimetre.de(p), p.getId());
     }
 
     @PostMapping(value = "/{id}/questions/{questionId}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(AUTEURS)
     @Operation(summary = "Joint une image, un son, une video ou un PDF a la question")
-    public ExamenService.QuestionVue joindreMedia(@PathVariable Long id, @PathVariable Long questionId,
+    public QuestionExamenService.QuestionVue joindreMedia(@PathVariable Long id, @PathVariable Long questionId,
                                                   @RequestPart("fichier") MultipartFile fichier,
                                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.joindreMedia(id, questionId, fichier, perimetre.de(p), p.getId());
+        return questionsExamen.joindreMedia(id, questionId, fichier, perimetre.de(p), p.getId());
     }
 
     @DeleteMapping("/{id}/questions/{questionId}/media")
     @PreAuthorize(AUTEURS)
-    public ExamenService.QuestionVue retirerMedia(@PathVariable Long id, @PathVariable Long questionId,
+    public QuestionExamenService.QuestionVue retirerMedia(@PathVariable Long id, @PathVariable Long questionId,
                                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return service.retirerMedia(id, questionId, perimetre.de(p), p.getId());
+        return questionsExamen.retirerMedia(id, questionId, perimetre.de(p), p.getId());
     }
 
     @GetMapping("/{id}/questions/{questionId}/media")
     public ResponseEntity<Resource> media(@PathVariable Long id, @PathVariable Long questionId,
                                           @AuthenticationPrincipal UtilisateurPrincipal p) {
-        ExamenService.Media m = service.media(id, questionId, perimetre.de(p), p.getId());
+        QuestionExamenService.Media m = questionsExamen.media(id, questionId, perimetre.de(p), p.getId());
         return MediaExamen.reponse(m.contenu(), m.nom());
     }
 }

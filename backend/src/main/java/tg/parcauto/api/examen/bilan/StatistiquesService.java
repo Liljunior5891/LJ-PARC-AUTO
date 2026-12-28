@@ -49,7 +49,7 @@ public class StatistiquesService {
 
     private static final int TRANCHES = 10;
 
-    private final ExamenService examens;
+    private final ExamenService fichesExamen;
     private final QuestionRepository questions;
     private final CopieRepository copies;
     private final ReponseRepository reponses;
@@ -78,7 +78,7 @@ public class StatistiquesService {
     }
 
     public Statistiques statistiques(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen x = examens.examen(examenId);
+        Examen x = fichesExamen.examen(examenId);
         if (!perimetre.peutCorriger(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Cet examen ne fait pas partie de vos cours");
         }

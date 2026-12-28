@@ -74,6 +74,9 @@ public class HorsLigneService {
     private final EleveRepository eleves;
     private final InscriptionRepository inscriptions;
     private final PassationService passation;
+    private final OuvertureCopieService ouverturesCopie;
+    private final IncidentCopieService incidentsCopie;
+    private final SynchronisationCopieService synchronisations;
     private final StockageFichierService stockage;
     private final PerimetreExamen perimetre;
     private final Validator validateur;
@@ -104,7 +107,7 @@ public class HorsLigneService {
 
     /** Copie exportee en fichier par un appareil reste sans internet. */
     public record CopieExportee(@NotNull Long examenId, @NotNull Long eleveId, @NotNull @Valid Demarrage demarrage,
-                                @NotNull @Valid PassationService.Lot lot) {
+                                @NotNull @Valid SynchronisationCopieService.Lot lot) {
     }
 
     public record ResultatImport(String fichier, boolean accepte, String eleve, String message) {
@@ -135,7 +138,7 @@ public class HorsLigneService {
         }
         Preparation p = preparations.findByExamenIdAndEleveId(examenId, eleveId).orElse(null);
         if (p == null) {
-            String[] ordres = passation.tirer(x, qs);
+            String[] ordres = ouverturesCopie.tirer(x, qs);
             p = new Preparation();
             p.setExamenId(examenId);
             p.setEleveId(eleveId);
@@ -157,8 +160,8 @@ public class HorsLigneService {
         sujet.put("consignes", x.getConsignes());
         sujet.put("type", x.getType().name());
         sujet.put("debut", x.getDebut().toString());
-        sujet.put("finFenetre", PassationService.finFenetre(x, e).toString());
-        sujet.put("dureeMinutes", PassationService.dureeEffective(x, e));
+        sujet.put("finFenetre", OuvertureCopieService.finFenetre(x, e).toString());
+        sujet.put("dureeMinutes", OuvertureCopieService.dureeEffective(x, e));
         sujet.put("sortiesTolerees", x.getSortiesTolerees());
         sujet.put("reactionSortie", x.getReactionSortie().name());
         sujet.put("retourArriere", x.isRetourArriere());
@@ -188,7 +191,7 @@ public class HorsLigneService {
             throw new IllegalStateException(ex);
         }
         List<Long> medias = vues.stream().filter(q -> q.mediaNature() != null).map(PassationService.QuestionEleve::id).toList();
-        return new Paquet(x.getId(), x.getTitre(), x.getDebut(), x.getFin(), PassationService.dureeEffective(x, e),
+        return new Paquet(x.getId(), x.getTitre(), x.getDebut(), x.getFin(), OuvertureCopieService.dureeEffective(x, e),
                 x.getSelHorsLigne(), ChiffrementHorsLigne.ITERATIONS, chiffre, medias, p.getPrepareeLe(), maintenant,
                 x.getCodeAcces() != null);
     }
@@ -273,11 +276,11 @@ public class HorsLigneService {
         if (debut.isAfter(maintenant)) {
             debut = maintenant;
         }
-        Copie c = passation.nouvelleCopie(x, e, debut, new String[]{p.getOrdreQuestions(), p.getOrdreChoix()});
+        Copie c = ouverturesCopie.nouvelleCopie(x, e, debut, new String[]{p.getOrdreQuestions(), p.getOrdreChoix()});
         c = copies.saveAndFlush(c);
-        passation.noter(c, "demarrage-hors-ligne", "DEMARRAGE_HORS_LIGNE", debut, detail);
+        incidentsCopie.noter(c, "demarrage-hors-ligne", "DEMARRAGE_HORS_LIGNE", debut, detail);
         if (x.isEntreeQr()) {
-            passation.noter(c, "entree-non-verifiee", "ENTREE_NON_VERIFIEE", debut,
+            incidentsCopie.noter(c, "entree-non-verifiee", "ENTREE_NON_VERIFIEE", debut,
                     "Copie hors ligne : l'entree en salle par QR n'a pas pu etre verifiee");
         }
         return c;
@@ -338,8 +341,8 @@ public class HorsLigneService {
                 }
                 Eleve e = eleves.findById(copie.eleveId()).orElseThrow(() -> new BusinessException("eleve inconnu"));
                 Copie c = demarrerCopie(e, x, copie.demarrage());
-                PassationService.Etat etat = passation.synchroniser(e.getId(), c.getId(), copie.lot());
-                passation.noter(c, "import-" + System.nanoTime(), "IMPORT_FICHIER", Instant.now(),
+                PassationService.Etat etat = synchronisations.synchroniser(e.getId(), c.getId(), copie.lot());
+                incidentsCopie.noter(c, "import-" + System.nanoTime(), "IMPORT_FICHIER", Instant.now(),
                         "Copie importee depuis un fichier par un surveillant");
                 resultats.add(new ResultatImport(nom, true, e.nomComplet() + " (" + e.getMatricule() + ")",
                         etat.acceptees() + " reponse(s) retenue(s)" + (etat.refusees() > 0 ? ", " + etat.refusees()

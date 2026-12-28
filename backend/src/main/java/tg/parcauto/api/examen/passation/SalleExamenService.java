@@ -78,7 +78,9 @@ public class SalleExamenService {
     private final EtablissementRepository etablissements;
     private final StructureService structure;
     private final StockageFichierService stockage;
-    private final PassationService passation;
+    private final OuvertureCopieService ouverturesCopie;
+    private final IncidentCopieService incidentsCopie;
+    private final RemiseCopieService remises;
     private final HorsLigneService horsLigne;
     private final PerimetreExamen perimetre;
 
@@ -303,10 +305,10 @@ public class SalleExamenService {
                 throw new BusinessException("copie sans question de cet examen");
             }
             String ordreChoix = cs.ordreChoix() == null || !cs.ordreChoix().isObject() ? "{}" : cs.ordreChoix().toString();
-            c = passation.nouvelleCopie(x, e, cs.commenceeLe(), new String[]{ContenuQuestion.ecrire(ordre), ordreChoix});
+            c = ouverturesCopie.nouvelleCopie(x, e, cs.commenceeLe(), new String[]{ContenuQuestion.ecrire(ordre), ordreChoix});
             c.setDepuisSalle(true);
             c = copies.saveAndFlush(c);
-            passation.noter(c, "salle-reception", "DEPUIS_SALLE", Instant.now(), "Copie passee sur le kit de salle");
+            incidentsCopie.noter(c, "salle-reception", "DEPUIS_SALLE", Instant.now(), "Copie passee sur le kit de salle");
         }
         c.setFinPrevue(cs.finPrevue());
         c.setSorties(Math.max(0, cs.sorties()));
@@ -344,14 +346,14 @@ public class SalleExamenService {
         }
 
         for (IncidentSalle i : Objects.requireNonNullElse(cs.incidents(), List.<IncidentSalle>of())) {
-            passation.noter(c, cleIncident(i.cle()), i.type().trim().toUpperCase(java.util.Locale.ROOT), i.survenuLe(),
+            incidentsCopie.noter(c, cleIncident(i.cle()), i.type().trim().toUpperCase(java.util.Locale.ROOT), i.survenuLe(),
                     i.detail());
         }
 
         if (cs.statut() == StatutCopie.REMISE) {
             Instant remise = cs.remiseLe() == null ? Instant.now() : cs.remiseLe();
             if (c.getStatut() != StatutCopie.REMISE || !remise.equals(c.getRemiseLe())) {
-                passation.remettre(c, x, cs.remiseAuto(), cs.motifRemise());
+                remises.remettre(c, x, cs.remiseAuto(), cs.motifRemise());
                 c.setRemiseLe(remise);
             }
         } else {

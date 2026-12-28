@@ -38,7 +38,12 @@ import java.util.Map;
 public class EspaceEleveController {
 
     private final SessionEleveService sessions;
+    private final ExamensEleveService examensEleve;
+    private final OuvertureCopieService ouverturesCopie;
     private final PassationService passation;
+    private final SynchronisationCopieService synchronisations;
+    private final FichierCopieService fichiersCopie;
+    private final ResultatCopieService resultats;
     private final HorsLigneService horsLigne;
     private final tg.parcauto.api.examen.structure.StructureService structure;
     private final tg.parcauto.api.examen.bilan.BulletinService bulletins;
@@ -93,15 +98,15 @@ public class EspaceEleveController {
 
     @GetMapping("/eleve/examens")
     @Operation(summary = "Examens de la classe de l'eleve : a venir, disponibles, remis, notes publiees")
-    public List<PassationService.ExamenEleve> examens(HttpServletRequest requete) {
-        return passation.mesExamens(eleve(requete));
+    public List<ExamensEleveService.ExamenEleve> examens(HttpServletRequest requete) {
+        return examensEleve.mesExamens(eleve(requete));
     }
 
     @PostMapping("/eleve/examens/{id}/commencer")
     @Operation(summary = "Ouvre la copie (ou la reprend) : questions dans l'ordre tire pour l'eleve, sans les reponses")
-    public PassationService.Passation commencer(@PathVariable Long id, @Valid @RequestBody(required = false) PassationService.Commencer c,
+    public PassationService.Passation commencer(@PathVariable Long id, @Valid @RequestBody(required = false) OuvertureCopieService.Commencer c,
                                                 HttpServletRequest requete) {
-        return passation.commencer(eleve(requete), id, c);
+        return ouverturesCopie.commencer(eleve(requete), id, c);
     }
 
     @PostMapping("/eleve/examens/{id}/preparation")
@@ -131,9 +136,9 @@ public class EspaceEleveController {
 
     @PostMapping("/eleve/copies/{id}/synchronisation")
     @Operation(summary = "Envoie les reponses et incidents gardes par l'appareil ; peut remettre la copie")
-    public PassationService.Etat synchroniser(@PathVariable Long id, @Valid @RequestBody PassationService.Lot lot,
+    public PassationService.Etat synchroniser(@PathVariable Long id, @Valid @RequestBody SynchronisationCopieService.Lot lot,
                                               HttpServletRequest requete) {
-        return passation.synchroniser(eleve(requete), id, lot);
+        return synchronisations.synchroniser(eleve(requete), id, lot);
     }
 
     @GetMapping("/eleve/copies/{id}/etat")
@@ -147,7 +152,7 @@ public class EspaceEleveController {
                                          @RequestPart("fichier") MultipartFile fichier,
                                          @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.Instant reponduLe,
                                          HttpServletRequest requete) {
-        return passation.deposerFichier(eleve(requete), id, questionId, fichier, reponduLe);
+        return fichiersCopie.deposerFichier(eleve(requete), id, questionId, fichier, reponduLe);
     }
 
     @PostMapping(value = "/eleve/copies/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -156,18 +161,18 @@ public class EspaceEleveController {
     public void photo(@PathVariable Long id, @RequestPart("photo") MultipartFile photo,
                       @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.Instant priseLe,
                       HttpServletRequest requete) {
-        passation.deposerPhoto(eleve(requete), id, photo, priseLe);
+        fichiersCopie.deposerPhoto(eleve(requete), id, photo, priseLe);
     }
 
     @GetMapping("/eleve/copies/{id}/resultat")
     @Operation(summary = "Copie corrigee, une fois les notes publiees")
-    public PassationService.Resultat resultat(@PathVariable Long id, HttpServletRequest requete) {
-        return passation.resultat(eleve(requete), id);
+    public ResultatCopieService.Resultat resultat(@PathVariable Long id, HttpServletRequest requete) {
+        return resultats.resultat(eleve(requete), id);
     }
 
     @GetMapping("/eleve/copies/{id}/questions/{questionId}/media")
     public ResponseEntity<Resource> media(@PathVariable Long id, @PathVariable Long questionId, HttpServletRequest requete) {
-        PassationService.Media m = passation.media(eleve(requete), id, questionId);
+        FichierCopieService.Media m = fichiersCopie.media(eleve(requete), id, questionId);
         return MediaExamen.reponse(m.contenu(), m.nom());
     }
 
@@ -196,7 +201,7 @@ public class EspaceEleveController {
     @GetMapping("/eleve/copies/{id}/pdf")
     @Operation(summary = "Copie corrigee en PDF, une fois l'examen termine et les notes visibles")
     public ResponseEntity<byte[]> copiePdf(@PathVariable Long id, HttpServletRequest requete) {
-        return tg.parcauto.api.examen.bilan.BilanController.fichierPdf(passation.copiePdf(eleve(requete), id), "copie-" + id);
+        return tg.parcauto.api.examen.bilan.BilanController.fichierPdf(resultats.copiePdf(eleve(requete), id), "copie-" + id);
     }
 
     @GetMapping("/eleve/copies/{id}/certificat")

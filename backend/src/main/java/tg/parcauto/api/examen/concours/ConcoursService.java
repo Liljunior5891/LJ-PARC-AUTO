@@ -61,7 +61,7 @@ public class ConcoursService {
     private static final String ALPHABET_MOT_DE_PASSE = "abcdefghjkmnpqrstuvwxyz23456789";
 
     private final ExamenRepository examens;
-    private final ExamenService examenService;
+    private final ExamenService fichesExamen;
     private final InscriptionRepository inscriptions;
     private final EleveRepository eleves;
     private final StructureService structure;
@@ -315,7 +315,7 @@ public class ConcoursService {
 
     @Transactional(readOnly = true)
     public ListeInscriptions liste(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen x = examenService.examen(examenId);
+        Examen x = fichesExamen.examen(examenId);
         if (!perimetre.arbitre(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Reserve a l'administrateur et au prof de l'examen");
         }

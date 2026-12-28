@@ -15,7 +15,7 @@ import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.notification.NotificationService;
 import tg.parcauto.api.examen.PerimetreExamen;
 import tg.parcauto.api.examen.epreuve.ContenuQuestion;
-import tg.parcauto.api.examen.epreuve.ExamenService;
+import tg.parcauto.api.examen.epreuve.QuestionExamenService;
 import tg.parcauto.api.examen.epreuve.TypeQuestion;
 import tg.parcauto.api.examen.personne.EleveRepository;
 import tg.parcauto.api.examen.personne.PersonnesExamenService;
@@ -53,7 +53,7 @@ public class ImportExamenService {
     private static final String[] LETTRES = {"a", "b", "c", "d", "e", "f"};
 
     private final PersonnesExamenService personnes;
-    private final ExamenService examens;
+    private final QuestionExamenService questionsExamen;
     private final StructureService structure;
     private final ClasseRepository classes;
     private final tg.parcauto.api.examen.structure.AnneeScolaireRepository annees;
@@ -214,7 +214,7 @@ public class ImportExamenService {
                                                Long utilisateurId) {
         List<LecteurTableau.Ligne> lignes = lire(fichier);
         List<ErreurImport> erreurs = new ArrayList<>();
-        List<ExamenService.QuestionRequete> requetes = new ArrayList<>();
+        List<QuestionExamenService.QuestionRequete> requetes = new ArrayList<>();
         for (LecteurTableau.Ligne l : lignes) {
             try {
                 requetes.add(question(l));
@@ -228,13 +228,13 @@ public class ImportExamenService {
             }
             return new ResultatQuestions(lignes.size(), 0, erreurs);
         }
-        for (ExamenService.QuestionRequete r : requetes) {
-            examens.ajouterQuestion(examenId, r, pe, utilisateurId);
+        for (QuestionExamenService.QuestionRequete r : requetes) {
+            questionsExamen.ajouterQuestion(examenId, r, pe, utilisateurId);
         }
         return new ResultatQuestions(lignes.size(), requetes.size(), List.of());
     }
 
-    private static ExamenService.QuestionRequete question(LecteurTableau.Ligne l) {
+    private static QuestionExamenService.QuestionRequete question(LecteurTableau.Ligne l) {
         String enonce = l.valeur("enonce", "question", "intitule");
         if (enonce == null) {
             throw new BusinessException("Enonce manquant");
@@ -330,7 +330,7 @@ public class ImportExamenService {
         if (secondes != null && (secondes < 5 || secondes > 7200)) {
             throw new BusinessException("Duree de la question : de 5 a 7200 secondes");
         }
-        return new ExamenService.QuestionRequete(type, borne(enonce, 20_000), points, secondes, d,
+        return new QuestionExamenService.QuestionRequete(type, borne(enonce, 20_000), points, secondes, d,
                 borne(l.valeur("explication", "commentaire"), 10_000));
     }
 

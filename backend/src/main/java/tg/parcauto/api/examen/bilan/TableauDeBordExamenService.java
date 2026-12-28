@@ -11,7 +11,7 @@ import tg.parcauto.api.examen.epreuve.TypeExamen;
 import tg.parcauto.api.examen.passation.Copie;
 import tg.parcauto.api.examen.passation.CopieRepository;
 import tg.parcauto.api.examen.passation.EtatCorrection;
-import tg.parcauto.api.examen.passation.PassationService;
+import tg.parcauto.api.examen.passation.ExamensEleveService;
 import tg.parcauto.api.examen.passation.StatutCopie;
 import tg.parcauto.api.examen.personne.Eleve;
 import tg.parcauto.api.examen.personne.EleveRepository;
@@ -53,7 +53,7 @@ public class TableauDeBordExamenService {
     private final StructureService structure;
     private final PerimetreExamen perimetre;
     private final BulletinService bulletins;
-    private final PassationService passation;
+    private final ExamensEleveService examensEleve;
 
     // ================================================================ prof et administrateur
 
@@ -189,18 +189,18 @@ public class TableauDeBordExamenService {
     }
 
     public record TableauEleve(BigDecimal moyenne, Integer rang, int effectif, BigDecimal moyenneClasse,
-                               long examensAVenir, List<PassationService.ExamenEleve> prochains,
+                               long examensAVenir, List<ExamensEleveService.ExamenEleve> prochains,
                                List<NoteEleve> notes, List<MatiereEleve> matieres) {
     }
 
     public TableauEleve eleve(Long eleveId) {
-        List<PassationService.ExamenEleve> liste = passation.mesExamens(eleveId);
-        List<PassationService.ExamenEleve> prochains = liste.stream()
+        List<ExamensEleveService.ExamenEleve> liste = examensEleve.mesExamens(eleveId);
+        List<ExamensEleveService.ExamenEleve> prochains = liste.stream()
                 .filter(x -> Set.of("DISPONIBLE", "A_VENIR", "EN_COURS", "VERROUILLEE").contains(x.etat()) || x.peutModifier())
-                .sorted(Comparator.comparing(PassationService.ExamenEleve::debut)).limit(6).toList();
+                .sorted(Comparator.comparing(ExamensEleveService.ExamenEleve::debut)).limit(6).toList();
         List<NoteEleve> notes = liste.stream()
                 .filter(x -> x.resultatDisponible() && x.note() != null && x.type() != TypeExamen.ENTRAINEMENT)
-                .sorted(Comparator.comparing(PassationService.ExamenEleve::debut))
+                .sorted(Comparator.comparing(ExamensEleveService.ExamenEleve::debut))
                 .map(x -> new NoteEleve(x.copieId(), x.titre(), x.matiere(), x.debut(), x.note(), x.noteSur(),
                         x.note().multiply(VINGT).divide(x.noteSur(), 2, RoundingMode.HALF_UP)))
                 .toList();

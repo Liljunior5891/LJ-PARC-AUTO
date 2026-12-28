@@ -46,7 +46,7 @@ public class CertificatService {
     private final CertificatRepository certificats;
     private final CopieRepository copies;
     private final EleveRepository eleves;
-    private final ExamenService examens;
+    private final ExamenService fichesExamen;
     private final StructureService structure;
     private final PerimetreExamen perimetre;
     private final JdbcTemplate jdbc;
@@ -103,7 +103,7 @@ public class CertificatService {
 
     @Transactional(readOnly = true)
     public List<CertificatVue> liste(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen x = examens.examen(examenId);
+        Examen x = fichesExamen.examen(examenId);
         if (!perimetre.arbitre(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Reserve a l'administrateur et au prof de l'examen");
         }
@@ -120,7 +120,7 @@ public class CertificatService {
     @Transactional(readOnly = true)
     public byte[] pdf(Long certificatId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
         Certificat k = certificats.findById(certificatId).orElseThrow(() -> ResourceNotFoundException.of("Certificat", certificatId));
-        Examen x = examens.examen(k.getExamenId());
+        Examen x = fichesExamen.examen(k.getExamenId());
         if (!perimetre.arbitre(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Reserve a l'administrateur et au prof de l'examen");
         }
@@ -135,7 +135,7 @@ public class CertificatService {
         if (k.isRevoque()) {
             throw new BusinessException("Ce certificat n'est plus valable");
         }
-        return rendre(k, examens.examen(k.getExamenId()));
+        return rendre(k, fichesExamen.examen(k.getExamenId()));
     }
 
     private byte[] rendre(Certificat k, Examen x) {

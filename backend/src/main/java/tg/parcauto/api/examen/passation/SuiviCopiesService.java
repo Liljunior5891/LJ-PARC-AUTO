@@ -36,10 +36,11 @@ public class SuiviCopiesService {
     private final CopieRepository copies;
     private final IncidentCopieRepository incidents;
     private final EleveRepository eleves;
-    private final ExamenService examens;
+    private final ExamenService fichesExamen;
     private final StructureService structure;
     private final PerimetreExamen perimetre;
-    private final PassationService passation;
+    private final IncidentCopieService incidentsCopie;
+    private final RemiseCopieService remises;
     private final PhotoCopieRepository photos;
     private final tg.parcauto.api.presence.SecuritePresence codesQr;
     private final tg.parcauto.api.parc.document.StockageFichierService stockage;
@@ -128,7 +129,7 @@ public class SuiviCopiesService {
             throw new BusinessException("Cette copie n'est pas bloquee");
         }
         c.setStatut(StatutCopie.EN_COURS);
-        passation.noterServeur(c, "DEBLOCAGE", "Debloquee par " + qui);
+        incidentsCopie.noterServeur(c, "DEBLOCAGE", "Debloquee par " + qui);
     }
 
     /** Temps supplementaire pour un eleve (incident technique, retard justifie). */
@@ -144,7 +145,7 @@ public class SuiviCopiesService {
         Instant base = c.getFinPrevue().isBefore(Instant.now()) ? Instant.now() : c.getFinPrevue();
         c.setFinPrevue(base.plus(Duration.ofMinutes(minutes)));
         c.setMinutesAjoutees(c.getMinutesAjoutees() + minutes);
-        passation.noterServeur(c, "TEMPS_AJOUTE", minutes + " min ajoutees par " + qui);
+        incidentsCopie.noterServeur(c, "TEMPS_AJOUTE", minutes + " min ajoutees par " + qui);
     }
 
     /** Remet une copie a la place de l'eleve (il est parti, l'appareil est en panne). */
@@ -154,7 +155,7 @@ public class SuiviCopiesService {
         if (c.getStatut() == StatutCopie.REMISE) {
             throw new BusinessException("Cette copie est deja remise");
         }
-        passation.remettre(c, examens.examen(c.getExamenId()), true, "Remise par " + qui);
+        remises.remettre(c, fichesExamen.examen(c.getExamenId()), true, "Remise par " + qui);
     }
 
     /**
@@ -183,7 +184,7 @@ public class SuiviCopiesService {
     }
 
     private Examen visible(Long examenId, PerimetreExamen.Perimetre pe, Long utilisateurId) {
-        Examen x = examens.examen(examenId);
+        Examen x = fichesExamen.examen(examenId);
         if (!perimetre.voit(pe, x, utilisateurId)) {
             throw new AccessDeniedException("Cet examen ne fait pas partie de vos cours");
         }
