@@ -1,5 +1,5 @@
-@if (erreur()) {
-  <div class="message erreur">{{ erreur() }}</div>
+@if (parc.erreur()) {
+  <div class="message erreur">{{ parc.erreur() }}</div>
 }
 
 <!-- La carte occupe tout l'ecran ; outils et tuiles flottent par-dessus. -->
@@ -8,32 +8,32 @@
 
   <div class="titre-flottant">
     <strong>Carte du parc</strong>
-    @if (enDirect()) {
-      <small class="en-direct" title="Positions recues des leur arrivee">● en direct@if (derniereMaj(); as maj) { · {{ maj | date: 'HH:mm:ss' }}}</small>
-    } @else if (derniereMaj(); as maj) {
+    @if (positions.enDirect()) {
+      <small class="en-direct" title="Positions recues des leur arrivee">● en direct@if (parc.derniereMaj(); as maj) { · {{ maj | date: 'HH:mm:ss' }}}</small>
+    } @else if (parc.derniereMaj(); as maj) {
       <small>actualise a {{ maj | date: 'HH:mm:ss' }}</small>
     }
   </div>
 
   <!-- Barre d'outils centrale, a la maniere d'une palette. -->
   <div class="barre-outils" role="toolbar" aria-label="Outils de la carte">
-    <button type="button" [class.actif]="afficherZones()" (click)="basculerZones()"
-            [attr.aria-pressed]="afficherZones()" title="Afficher ou masquer les zones">◎</button>
-    <button type="button" (click)="cadrerParc()" title="Voir tout le parc">⤢</button>
-    <button type="button" (click)="charger()" title="Actualiser les positions">↻</button>
+    <button type="button" [class.actif]="dessin.afficherZones()" (click)="dessin.basculerZones()"
+            [attr.aria-pressed]="dessin.afficherZones()" title="Afficher ou masquer les zones">◎</button>
+    <button type="button" (click)="dessin.cadrerParc()" title="Voir tout le parc">⤢</button>
+    <button type="button" (click)="positions.charger()" title="Actualiser les positions">↻</button>
     @if (estAdmin) {
       <button type="button" (click)="ouvrirJeton()" title="Relier les traceurs GPS (jeton)">🔑</button>
     }
     <label class="date-trajet" title="Journee du trajet">
-      <input type="date" [(ngModel)]="dateTrajet" aria-label="Journee du trajet" />
+      <input type="date" [(ngModel)]="itineraire.dateTrajet" aria-label="Journee du trajet" />
     </label>
   </div>
 
   <button class="bouton-alertes" type="button" (click)="alertesOuvertes.set(!alertesOuvertes())"
           [attr.aria-expanded]="alertesOuvertes()" title="Alertes GPS">
     🔔
-    @if (alertes().length) {
-      <span class="badge">{{ alertes().length }}</span>
+    @if (parc.alertes().length) {
+      <span class="badge">{{ parc.alertes().length }}</span>
     }
   </button>
 
@@ -41,14 +41,14 @@
     <div class="panneau-alertes">
       <h3>Alertes recentes</h3>
       <ul>
-        @for (alerte of alertes(); track alerte.id) {
+        @for (alerte of parc.alertes(); track alerte.id) {
           <li>
             <div>
               <span [class]="classeGravite(alerte)">{{ alerte.typeLibelle }}</span>
               <p>{{ alerte.message }}</p>
               <small>{{ alerte.horodatage | date: 'dd/MM HH:mm' }}</small>
             </div>
-            <button class="bouton secondaire petit info" type="button" (click)="traiter(alerte)">Traiter</button>
+            <button class="bouton secondaire petit info" type="button" (click)="positions.traiter(alerte)">Traiter</button>
           </li>
         } @empty {
           <li class="vide">Aucune alerte en attente.</li>
@@ -59,16 +59,16 @@
 
   <!-- Tuiles du bas : fiche du camion suivi, puis indicateurs du parc. -->
   <div class="tuiles">
-    @if (selection(); as m) {
+    @if (parc.selection(); as m) {
       <section class="tuile fiche-camion">
         <header>
           <span class="immat">{{ m.immatriculation }}</span>
-          <span class="statut" [style.--statut]="couleurStatut(m)">
+          <span class="statut" [style.--statut]="parc.couleurStatut(m)">
             {{ m.horsConnexion ? 'Hors connexion' : m.statutLibelle }}
           </span>
           <span class="fleches">
-            <button type="button" (click)="parcourir(-1)" aria-label="Vehicule precedent">←</button>
-            <button type="button" (click)="parcourir(1)" aria-label="Vehicule suivant">→</button>
+            <button type="button" (click)="dessin.parcourir(-1)" aria-label="Vehicule precedent">←</button>
+            <button type="button" (click)="dessin.parcourir(1)" aria-label="Vehicule suivant">→</button>
           </span>
         </header>
         <dl>
@@ -81,8 +81,8 @@
           </dd></div>
         </dl>
         <div class="actions-fiche">
-          <button class="bouton secondaire petit" type="button" (click)="suivre(m)">Centrer</button>
-          <button class="bouton petit" type="button" (click)="afficherTrajet(m.camionId)">Trajet du jour</button>
+          <button class="bouton secondaire petit" type="button" (click)="dessin.suivre(m)">Centrer</button>
+          <button class="bouton petit" type="button" (click)="itineraire.afficherTrajet(m.camionId)">Trajet du jour</button>
         </div>
         <app-dessin-vehicule class="illustration" [dessin]="m.typeDessin" />
       </section>
@@ -101,7 +101,7 @@
         </section>
         <section class="tuile trajet">
           <header><span>Trajet du jour</span></header>
-          @if (trajet(); as t) {
+          @if (itineraire.trajet(); as t) {
             <div class="frise">
               <span class="point"></span><span class="ligne"></span>
               <span class="point milieu"></span><span class="ligne"></span><span class="point"></span>
@@ -111,9 +111,9 @@
               <small><b>{{ t.distanceKm | number: '1.0-1' }} km</b> · {{ t.nombreArrets }} arret(s)</small>
               <small>{{ t.fin | date: 'HH:mm' }}</small>
             </div>
-            <button class="lien-effacer" type="button" (click)="effacerTrajet()">Effacer le trajet</button>
+            <button class="lien-effacer" type="button" (click)="itineraire.effacerTrajet()">Effacer le trajet</button>
           } @else {
-            <button class="lien-effacer" type="button" (click)="afficherTrajet(m.camionId)">
+            <button class="lien-effacer" type="button" (click)="itineraire.afficherTrajet(m.camionId)">
               Afficher l'itineraire →
             </button>
           }
@@ -140,7 +140,7 @@
             <span title="Exces de vitesse">⚡</span>
             <span title="Zones">◎</span>
             <span title="Signal">📡</span>
-            <strong>{{ alertes().length }}</strong>
+            <strong>{{ parc.alertes().length }}</strong>
           </div>
         </section>
       </div>
@@ -151,9 +151,9 @@
         <section class="tuile chiffre">
           <header><span>Vehicules localises</span></header>
           <div class="chiffre-graphe">
-            <strong>{{ marqueurs().length }}</strong>
+            <strong>{{ parc.marqueurs().length }}</strong>
             <span class="mini-barres">
-              @for (b of barresVitesse(); track b.immatriculation) {
+              @for (b of parc.barresVitesse(); track b.immatriculation) {
                 <i [style.height.%]="b.hauteur" [class.active]="b.active" [attr.title]="b.immatriculation"></i>
               }
             </span>
@@ -162,7 +162,7 @@
         <section class="tuile chiffre">
           <header><span>En mouvement</span></header>
           <div class="chiffre-graphe">
-            <strong>{{ nombreEnMouvement() }}</strong>
+            <strong>{{ parc.nombreEnMouvement() }}</strong>
             <svg class="courbe" viewBox="0 0 60 24" aria-hidden="true">
               <path d="M2 18 C10 18 12 6 20 10 S32 20 40 12 S52 4 58 6" />
             </svg>
@@ -172,7 +172,7 @@
       <section class="tuile repartition">
         <header><span>Etat du parc localise</span></header>
         <div class="segments">
-          @for (r of repartition(); track r.libelle) {
+          @for (r of parc.repartition(); track r.libelle) {
             <div>
               <strong>{{ r.pourcent }}%</strong>
               <i [style.background]="r.couleur"></i>
@@ -195,25 +195,25 @@
     <h3>Un jeton par traceur (conseille)</h3>
     <p>Chaque boitier ou telephone recoit son propre jeton : il n'envoie des positions que pour son vehicule.
       Un jeton perdu se revoque sans couper les autres. Le vehicule doit avoir l'identifiant de son traceur sur sa fiche.</p>
-    @if (erreurJeton()) { <p class="avertissement">{{ erreurJeton() }}</p> }
-    @if (traceurs().length === 0) {
+    @if (jetons.erreurJeton()) { <p class="avertissement">{{ jetons.erreurJeton() }}</p> }
+    @if (jetons.traceurs().length === 0) {
       <p class="etat">Aucun vehicule n'a encore d'identifiant de traceur sur sa fiche.</p>
     } @else {
       <ul class="traceurs">
-        @for (t of traceurs(); track t.camionId) {
+        @for (t of jetons.traceurs(); track t.camionId) {
           <li>
             <span><strong>{{ t.immatriculation }}</strong> · {{ t.deviceId }}<br />
               <small>@if (t.actif) { Jeton actif · dernier envoi : {{ t.dernierUsage ? (t.dernierUsage | date: 'dd/MM/yyyy HH:mm') : 'aucun' }} }
                 @else { Pas de jeton propre }</small></span>
             <span class="actions-traceur">
-              <button type="button" class="bouton secondaire" (click)="genererJetonTraceur(t)">{{ t.actif ? 'Nouveau' : 'Generer' }}</button>
-              @if (t.actif) { <button type="button" class="bouton secondaire" (click)="revoquerJetonTraceur(t)">Revoquer</button> }
+              <button type="button" class="bouton secondaire" (click)="jetons.genererJetonTraceur(t)">{{ t.actif ? 'Nouveau' : 'Generer' }}</button>
+              @if (t.actif) { <button type="button" class="bouton secondaire" (click)="jetons.revoquerJetonTraceur(t)">Revoquer</button> }
             </span>
           </li>
         }
       </ul>
     }
-    @if (nouveauJetonTraceur(); as j) {
+    @if (jetons.nouveauJetonTraceur(); as j) {
       <p class="avertissement">Jeton du traceur de {{ j.immatriculation }} : copiez-le maintenant, il ne sera plus affiche.</p>
       <label>Jeton<input type="text" readonly [value]="j.jeton" (focus)="$any($event.target).select()" /></label>
       <label>En-tete (boitier ou passerelle)<input type="text" readonly [value]="'X-Jeton-Gps: ' + j.jeton" (focus)="$any($event.target).select()" /></label>
@@ -223,11 +223,11 @@
     <h3>Jeton de passerelle de l'entreprise</h3>
     <p>Reserve a une passerelle Traccar que vous controlez : elle envoie les positions de tous vos vehicules avec ce jeton.
       Ne le mettez jamais dans un boitier ou un telephone. Il n'expire pas ; en generer un nouveau coupe l'ancien.</p>
-    @if (etatJeton(); as e) {
+    @if (jetons.etatJeton(); as e) {
       <p class="etat">@if (e.actif) { Jeton actif · dernier envoi : {{ e.dernierUsage ? (e.dernierUsage | date: 'dd/MM/yyyy HH:mm') : 'aucun' }} }
         @else { Aucun jeton : les traceurs ne peuvent pas encore envoyer de positions. }</p>
     }
-    @if (nouveauJeton(); as j) {
+    @if (jetons.nouveauJeton(); as j) {
       <p class="avertissement">Jeton de passerelle : copiez-le maintenant, il ne sera plus affiche.</p>
       <label>Jeton<input type="text" readonly [value]="j.jeton" (focus)="$any($event.target).select()" /></label>
       <label>Adresse a donner a Traccar (forward.url)<input type="text" readonly [value]="j.adresse" (focus)="$any($event.target).select()" /></label>
@@ -235,27 +235,27 @@
       <p>Passez le jeton par l'en-tete plutot que dans l'adresse : une adresse se retrouve dans les journaux des serveurs.</p>
     }
     <footer>
-      <button type="button" class="bouton" (click)="genererJeton()">{{ etatJeton()?.actif ? 'Nouveau jeton de passerelle' : 'Generer le jeton de passerelle' }}</button>
+      <button type="button" class="bouton" (click)="jetons.genererJeton()">{{ jetons.etatJeton()?.actif ? 'Nouveau jeton de passerelle' : 'Generer le jeton de passerelle' }}</button>
     </footer>
 
     <h3>Horaires de service</h3>
     <p>Un vehicule en mouvement en dehors de ces heures declenche l'alerte « Utilisation hors horaires ».
       Une fin avant le debut couvre un service de nuit (ex. 18 h → 6 h) ; deux heures egales desactivent l'alerte.</p>
-    @if (horaires(); as h) {
+    @if (plages.horaires(); as h) {
       <div class="horaires">
         <label>Debut
           <select [(ngModel)]="h.heureDebut">
-            @for (n of heures; track n) { <option [ngValue]="n">{{ n }} h</option> }
+            @for (n of plages.heures; track n) { <option [ngValue]="n">{{ n }} h</option> }
           </select>
         </label>
         <label>Fin
           <select [(ngModel)]="h.heureFin">
-            @for (n of heures; track n) { <option [ngValue]="n">{{ n }} h</option> }
+            @for (n of plages.heures; track n) { <option [ngValue]="n">{{ n }} h</option> }
           </select>
         </label>
-        <button type="button" class="bouton secondaire" (click)="enregistrerHoraires()">Enregistrer</button>
+        <button type="button" class="bouton secondaire" (click)="plages.enregistrerHoraires()">Enregistrer</button>
       </div>
-      @if (messageHoraires()) { <p class="etat">{{ messageHoraires() }}</p> }
+      @if (plages.messageHoraires()) { <p class="etat">{{ plages.messageHoraires() }}</p> }
     }
   </section>
 }
