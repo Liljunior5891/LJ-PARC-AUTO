@@ -18,6 +18,17 @@ import java.util.List;
 
 /**
  * Qui corrige quelle copie, et a quel tour : premiere, seconde correction ou arbitrage.
+ * <p>
+ * <ul>
+ *   <li>Correction simple : un correcteur (tour 1) note chaque question ; la
+ *       note tombe quand il termine.</li>
+ *   <li>Double correction : deux correcteurs differents (tours 1 et 2), sans voir
+ *       les points l'un de l'autre. Si leurs notes s'ecartent de plus que
+ *       l'ecart permis, la copie part en arbitrage (tour 3, prof ou
+ *       administrateur) ; sinon chaque question recoit la moyenne des deux.</li>
+ *   <li>Anonymat : jusqu'a la publication, les ecrans de correction ne montrent
+ *       que le numero tire au hasard pour la copie.</li>
+ * </ul>
  */
 @Service
 @RequiredArgsConstructor

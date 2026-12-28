@@ -25,6 +25,16 @@ import java.util.List;
 
 /**
  * Remise du caissier : il envoie sa recette comptee, le gerant la recompte et la valide.
+ * <p>
+ * Circuit des especes, quand l'option est activee : le caissier remet sa recette
+ * au gerant (billettage), le gerant la recompte et la valide, l'argent passe du
+ * tiroir a son coffre ; le gerant degage ensuite son coffre vers
+ * l'administrateur, qui recompte et valide : l'argent arrive sur le compte de
+ * l'entreprise. Seules les especes suivent ce circuit.
+ * <p>
+ * Une seule somme circule a chaque etape : celle recomptee par qui la recoit.
+ * Ce qu'il manquerait par rapport a la declaration reste donc a la charge de
+ * l'etape precedente (le tiroir, puis le coffre), ou il apparait en ecart.
  */
 @Service
 @RequiredArgsConstructor

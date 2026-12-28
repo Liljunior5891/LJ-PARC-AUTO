@@ -26,6 +26,14 @@ import java.util.stream.Collectors;
 
 /**
  * Reponses et incidents envoyes par l'appareil de l'eleve, et temps rendu par le surveillant.
+ * <p>
+ * L'appareil garde chaque reponse et chaque incident des qu'ils se produisent,
+ * puis les envoie par lots ({@link #synchroniser}) : une coupure de reseau ne fait
+ * rien perdre. Une reponse est retenue si l'heure ou l'eleve l'a donnee precede
+ * la fin prevue de sa copie (a {@value #TOLERANCE_SECONDES} s pres, pour l'ecart
+ * des horloges) ; si elle arrive apres cette fin, la copie est marquee « remise
+ * tardive » pour que le prof juge. Le serveur remet d'office les copies dont la
+ * fin est depassee depuis {@link RemiseCopieService#DELAI_SYNCHRONISATION} (eleve parti sans remettre).
  */
 @Service
 @RequiredArgsConstructor

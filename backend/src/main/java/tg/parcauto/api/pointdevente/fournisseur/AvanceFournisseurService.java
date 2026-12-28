@@ -27,6 +27,12 @@ import java.util.Map;
 
 /**
  * Avances versees aux fournisseurs avant la livraison, et leur remboursement.
+ * <p>
+ * Avances : l'entreprise verse de l'argent a un fournisseur sans marchandise.
+ * A chaque reception, la dette est reglee d'office avec l'avance disponible
+ * (reglement de mode AVANCE, sans mouvement d'argent). Le fournisseur peut
+ * rembourser une avance, sur le compte de l'entreprise.
+ * Solde d'avance = avances valides - remboursements - dettes reglees avec l'avance.
  */
 @Service
 @RequiredArgsConstructor

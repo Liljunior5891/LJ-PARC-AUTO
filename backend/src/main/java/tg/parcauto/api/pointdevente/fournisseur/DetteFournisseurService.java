@@ -18,6 +18,9 @@ import java.util.stream.Collectors;
 
 /**
  * Dettes envers les fournisseurs : une par commande recue, avec son echeance et ce qui reste du.
+ * <p>
+ * Une commande recue doit sa valeur recue ; son reste est cette valeur moins
+ * ses reglements valides. Rien n'est stocke en double : le solde ne derive pas.
  */
 @Service
 @RequiredArgsConstructor

@@ -20,6 +20,16 @@ import java.util.Map;
 
 /**
  * Commande passee dans la boutique en ligne : controle, prix, stock reserve et enregistrement.
+ * <p>
+ * Sans point de vente, le stock est reserve des la commande (un produit libre
+ * voit sa quantite baisser) et rendu si elle est annulee.
+ * <p>
+ * Avec le point de vente, la commande est confiee a la caisse et suit le
+ * circuit d'une commande sur place : elle n'est acceptee que si une caisse
+ * est ouverte ; au restaurant, elle devient une commande de salle a valider,
+ * qui part sur les ecrans de preparation puis s'encaisse ; en boutique, la
+ * caisse l'accepte puis l'encaisse a la remise. Le stock sort alors avec le
+ * point de vente, et la vente est comptee comme vente en ligne.
  */
 @Service
 @RequiredArgsConstructor
