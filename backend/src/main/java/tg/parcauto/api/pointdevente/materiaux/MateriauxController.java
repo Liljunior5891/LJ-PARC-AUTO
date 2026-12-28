@@ -60,7 +60,10 @@ public class MateriauxController {
     private final CompteClientService comptes;
     private final DevisService devis;
     private final ConditionnementService conditionnements;
-    private final DocumentMateriauxPdf documents;
+    private final AvoirPdf avoirsPdf;
+    private final BonLivraisonPdf bonsLivraisonPdf;
+    private final DevisMateriauxPdf devisPdf;
+    private final FactureMateriauxPdf factures;
     private final VenteService ventes;
     private final DocumentService piecesClients;
     private final LivraisonClientService livraisons;
@@ -187,7 +190,7 @@ public class MateriauxController {
     @Operation(summary = "Avoir au format PDF (A4), a signer par le client")
     public ResponseEntity<byte[]> soldePdf(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         livraisons.exigerSolde(id, principal);
-        return pdf(documents.avoir(id), documents.nomAvoir(id));
+        return pdf(avoirsPdf.avoir(id), avoirsPdf.nomAvoir(id));
     }
 
     @PostMapping("/ventes/{id}/livraisons")
@@ -221,7 +224,7 @@ public class MateriauxController {
     @Operation(summary = "Bon de livraison au format PDF (A4), a signer par le client")
     public ResponseEntity<byte[]> bonPdf(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         livraisons.exigerBon(id, principal);
-        return pdf(documents.bonLivraison(id), documents.nomBonLivraison(id));
+        return pdf(bonsLivraisonPdf.bonLivraison(id), bonsLivraisonPdf.nomBonLivraison(id));
     }
 
     // ------------------------------------------- pieces justificatives des clients
@@ -432,7 +435,7 @@ public class MateriauxController {
     @PreAuthorize(Autorisations.PDV_CAISSE)
     @Operation(summary = "Devis au format PDF (A4)")
     public ResponseEntity<byte[]> devisPdf(@PathVariable Long id) {
-        return pdf(documents.devis(id), documents.nomDevis(id));
+        return pdf(devisPdf.devis(id), devisPdf.nomDevis(id));
     }
 
     // ----------------------------------------------------- conditionnements
@@ -466,7 +469,7 @@ public class MateriauxController {
     @Operation(summary = "Facture A4 d'une vente")
     public ResponseEntity<byte[]> facture(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         livraisons.exigerVente(id, principal);
-        return pdf(documents.facture(id), documents.nomFacture(id));
+        return pdf(factures.facture(id), factures.nomFacture(id));
     }
 
     private static ResponseEntity<byte[]> pdf(byte[] contenu, String nom) {

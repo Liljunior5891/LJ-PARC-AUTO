@@ -41,7 +41,7 @@ import java.util.List;
 public class RetourClientController {
 
     private final RetourClientService service;
-    private final DocumentMateriauxPdf documents;
+    private final BonRetourPdf bonsRetourPdf;
 
     @GetMapping("/vente")
     @PreAuthorize(Autorisations.PDV_CAISSE)
@@ -113,6 +113,6 @@ public class RetourClientController {
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.inline().filename("retour_" + r.numero() + ".pdf").build().toString())
-                .body(documents.retour(id));
+                .body(bonsRetourPdf.retour(id));
     }
 }

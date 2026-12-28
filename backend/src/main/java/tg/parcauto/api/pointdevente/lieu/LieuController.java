@@ -25,7 +25,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleRequis;
-import tg.parcauto.api.pointdevente.materiaux.DocumentMateriauxPdf;
+import tg.parcauto.api.pointdevente.materiaux.BonLivraisonPdf;
+import tg.parcauto.api.pointdevente.materiaux.BonRetraitPdf;
+import tg.parcauto.api.pointdevente.materiaux.BonTransfertPdf;
 import tg.parcauto.api.pointdevente.materiaux.MateriauxDto;
 import tg.parcauto.api.pointdevente.materiaux.ReglageMateriauxService;
 import tg.parcauto.api.security.Autorisations;
@@ -44,7 +46,9 @@ public class LieuController {
     private final LieuStockService lieux;
     private final RetraitService retraits;
     private final TransfertService transferts;
-    private final DocumentMateriauxPdf documents;
+    private final BonRetraitPdf bonsRetraitPdf;
+    private final BonLivraisonPdf bonsLivraisonPdf;
+    private final BonTransfertPdf bonsTransfertPdf;
 
     // ------------------------------------------------------------------- lieux
 
@@ -193,14 +197,14 @@ public class LieuController {
     @PreAuthorize(Autorisations.PDV_LIEUX)
     @Operation(summary = "Bon de retrait au format PDF, avec son code QR")
     public ResponseEntity<byte[]> retraitPdf(@PathVariable Long id) {
-        return pdf(documents.bonRetrait(id), documents.nomBonRetrait(id));
+        return pdf(bonsRetraitPdf.bonRetrait(id), bonsRetraitPdf.nomBonRetrait(id));
     }
 
     @GetMapping("/retraits/livraisons/{id}/pdf")
     @PreAuthorize(Autorisations.PDV_MAGASIN)
     @Operation(summary = "Bon de livraison (sans prix) a faire signer au moment de la remise")
     public ResponseEntity<byte[]> livraisonPdf(@PathVariable Long id) {
-        return pdf(documents.bonLivraison(id), documents.nomBonLivraison(id));
+        return pdf(bonsLivraisonPdf.bonLivraison(id), bonsLivraisonPdf.nomBonLivraison(id));
     }
 
     // --------------------------------------------------------------- transferts
@@ -275,7 +279,7 @@ public class LieuController {
     @PreAuthorize(Autorisations.PDV_MAGASIN)
     @Operation(summary = "Bon de transfert au format PDF (A4)")
     public ResponseEntity<byte[]> transfertPdf(@PathVariable Long id) {
-        return pdf(documents.bonTransfert(id), documents.nomBonTransfert(id));
+        return pdf(bonsTransfertPdf.bonTransfert(id), bonsTransfertPdf.nomBonTransfert(id));
     }
 
     private static ResponseEntity<byte[]> pdf(byte[] contenu, String nom) {

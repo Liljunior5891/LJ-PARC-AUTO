@@ -36,7 +36,8 @@ import java.util.List;
 public class CommandeFournisseurController {
 
     private final CommandeFournisseurService service;
-    private final tg.parcauto.api.pointdevente.depense.PiecesAchatPdf pieces;
+    private final tg.parcauto.api.pointdevente.depense.BonCommandePdf bonsCommandePdf;
+    private final tg.parcauto.api.pointdevente.depense.BonLivraisonFournisseurPdf bonsLivraisonFournisseurPdf;
 
     @GetMapping
     @Operation(summary = "Commandes fournisseurs, des plus recentes aux plus anciennes")
@@ -91,13 +92,13 @@ public class CommandeFournisseurController {
     @GetMapping("/{id}/bon-pdf")
     @Operation(summary = "Bon de commande a remettre au fournisseur")
     public org.springframework.http.ResponseEntity<byte[]> bon(@PathVariable Long id) {
-        return pdf(pieces.bonCommande(id), pieces.nomBonCommande(id));
+        return pdf(bonsCommandePdf.bonCommande(id), bonsCommandePdf.nomBonCommande(id));
     }
 
     @GetMapping("/{id}/bon-livraison-pdf")
     @Operation(summary = "Bon de livraison : quantites commandees et recues")
     public org.springframework.http.ResponseEntity<byte[]> bonLivraison(@PathVariable Long id) {
-        return pdf(pieces.bonLivraison(id), pieces.nomBonLivraison(id));
+        return pdf(bonsLivraisonFournisseurPdf.bonLivraison(id), bonsLivraisonFournisseurPdf.nomBonLivraison(id));
     }
 
     private static org.springframework.http.ResponseEntity<byte[]> pdf(byte[] contenu, String nom) {

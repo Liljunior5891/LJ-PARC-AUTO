@@ -47,7 +47,7 @@ public class DepensePdvController {
     private final JustificatifDepensePdvService justificatifs;
     private final CategorieDepensePdvService categoriesDepense;
     private final DepenseRecurrentePdvService recurrentes;
-    private final PiecesAchatPdf pieces;
+    private final FicheDepensePdf fichesDepensePdf;
 
     // ------------------------------------------------------------- depenses
 
@@ -124,7 +124,7 @@ public class DepensePdvController {
     @GetMapping("/{id}/fiche-pdf")
     @Operation(summary = "Fiche de depense a imprimer et a signer")
     public ResponseEntity<byte[]> fiche(@PathVariable Long id) {
-        return pdf(pieces.ficheDepense(id), pieces.nomFicheDepense(id));
+        return pdf(fichesDepensePdf.ficheDepense(id), fichesDepensePdf.nomFicheDepense(id));
     }
 
     @DeleteMapping("/{id}/justificatif")
