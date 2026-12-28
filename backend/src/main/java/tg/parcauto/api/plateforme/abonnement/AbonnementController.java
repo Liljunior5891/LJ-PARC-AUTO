@@ -33,62 +33,66 @@ import java.util.List;
 @Tag(name = "Abonnement")
 public class AbonnementController {
 
-    private final AbonnementService service;
+    private final AbonnementService abonnements;
+    private final FormuleService formulesAbonnement;
+    private final DevisAbonnementService devisAbonnement;
+    private final PaiementAbonnementService paiementsAbonnement;
+    private final PreuvePaiementService preuves;
     private final tg.parcauto.api.plateforme.abonnement.paygate.PaiementEnLigneService enLigne;
 
     @GetMapping("/etat")
     @PreAuthorize("isAuthenticated() and !hasRole('SUPER_ADMIN')")
     @Operation(summary = "Etat resume de l'abonnement, pour le bandeau de rappel")
     public AbonnementService.EtatCourt etat() {
-        return service.etatCourt(ContexteEntreprise.exiger());
+        return abonnements.etatCourt(ContexteEntreprise.exiger());
     }
 
     @GetMapping
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Abonnement en cours, modules payes et consommation des limites")
     public AbonnementService.AbonnementVue abonnement() {
-        return service.vueAbonnement(ContexteEntreprise.exiger());
+        return abonnements.vueAbonnement(ContexteEntreprise.exiger());
     }
 
     @GetMapping("/offre")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Formules proposees avec leurs prix par module, et remises")
-    public AbonnementService.Offre offre() {
-        return service.offre();
+    public FormuleService.Offre offre() {
+        return formulesAbonnement.offre();
     }
 
     @PostMapping("/devis")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Montant a payer pour une formule, des modules et une periodicite")
-    public AbonnementService.Devis devis(@Valid @RequestBody AbonnementService.DemandeDevis demande) {
-        return service.devis(demande);
+    public DevisAbonnementService.Devis devis(@Valid @RequestBody DevisAbonnementService.DemandeDevis demande) {
+        return devisAbonnement.devis(demande);
     }
 
     @GetMapping("/paiements")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Paiements declares et factures de l'entreprise")
-    public List<AbonnementService.PaiementVue> paiements() {
-        return service.paiementsDe(ContexteEntreprise.exiger());
+    public List<PaiementAbonnementService.PaiementVue> paiements() {
+        return paiementsAbonnement.paiementsDe(ContexteEntreprise.exiger());
     }
 
     @PostMapping("/paiements")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Declare un paiement, a valider par l'exploitant de la plateforme")
-    public AbonnementService.PaiementVue declarer(@Valid @RequestBody AbonnementService.Declaration declaration) {
-        return service.declarer(ContexteEntreprise.exiger(), declaration);
+    public PaiementAbonnementService.PaiementVue declarer(@Valid @RequestBody PaiementAbonnementService.Declaration declaration) {
+        return paiementsAbonnement.declarer(ContexteEntreprise.exiger(), declaration);
     }
 
     @PostMapping("/paiements/en-ligne")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Paie l'abonnement en ligne (Flooz, T-Money) : la demande arrive sur le telephone")
-    public AbonnementService.PaiementVue payerEnLigne(@Valid @RequestBody AbonnementService.DemandeEnLigne demande) {
+    public PaiementAbonnementService.PaiementVue payerEnLigne(@Valid @RequestBody PaiementPayGateService.DemandeEnLigne demande) {
         return enLigne.payer(tg.parcauto.api.plateforme.tenant.ContexteEntreprise.exiger(), demande);
     }
 
     @PostMapping("/paiements/{id}/verification")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Verifie aupres de PayGate l'etat d'un paiement en ligne")
-    public AbonnementService.PaiementVue verifierEnLigne(@PathVariable Long id) {
+    public PaiementAbonnementService.PaiementVue verifierEnLigne(@PathVariable Long id) {
         return enLigne.verifier(tg.parcauto.api.plateforme.tenant.ContexteEntreprise.exiger(), id);
     }
 
@@ -96,32 +100,32 @@ public class AbonnementController {
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Annule une declaration encore en attente")
     public void annuler(@PathVariable Long id) {
-        service.annulerDeclaration(ContexteEntreprise.exiger(), id);
+        paiementsAbonnement.annulerDeclaration(ContexteEntreprise.exiger(), id);
     }
 
     @PostMapping(value = "/paiements/{id}/preuve", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Joint la preuve du paiement (capture, recu, bordereau)")
-    public AbonnementService.PaiementVue joindre(@PathVariable Long id, @RequestPart("fichier") MultipartFile fichier) {
-        return service.joindrePreuve(ContexteEntreprise.exiger(), id, fichier);
+    public PaiementAbonnementService.PaiementVue joindre(@PathVariable Long id, @RequestPart("fichier") MultipartFile fichier) {
+        return preuves.joindrePreuve(ContexteEntreprise.exiger(), id, fichier);
     }
 
     @GetMapping("/paiements/{id}/preuve")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Telecharge la preuve du paiement")
     public ResponseEntity<Resource> preuve(@PathVariable Long id) {
-        return fichier(service, service.paiementAvecPreuve(ContexteEntreprise.exiger(), id));
+        return fichier(preuves, preuves.paiementAvecPreuve(ContexteEntreprise.exiger(), id));
     }
 
-    static ResponseEntity<Resource> fichier(AbonnementService service, PaiementAbonnement p) {
+    static ResponseEntity<Resource> fichier(PreuvePaiementService preuves, PaiementAbonnement p) {
         String nom = p.getPreuveNom() == null ? "preuve" : p.getPreuveNom().replaceAll("[\"\\r\\n\\\\]", "");
         // Type tire de l'extension : un fichier deguise en HTML part en telechargement, sans s'executer.
-        String type = AbonnementService.typePreuve(nom);
+        String type = PreuvePaiementService.typePreuve(nom);
         return ResponseEntity.ok()
                 .contentType(type == null ? MediaType.APPLICATION_OCTET_STREAM : MediaType.parseMediaType(type))
                 .header(HttpHeaders.CONTENT_DISPOSITION, (type == null ? "attachment" : "inline")
                         + "; filename=\"" + nom + "\"")
                 .header("X-Content-Type-Options", "nosniff")
-                .body(service.preuve(p));
+                .body(preuves.preuve(p));
     }
 }

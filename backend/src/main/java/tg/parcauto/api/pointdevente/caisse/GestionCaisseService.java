@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class GestionCaisseService {
 
-    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnement;
+    private final tg.parcauto.api.plateforme.abonnement.LimiteFormuleService limites;
 
     private final CaisseRepository repository;
     private final SessionCaisseRepository sessionRepository;
@@ -79,7 +79,7 @@ public class GestionCaisseService {
     }
 
     public Reponse creer(Requete r) {
-        abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.CAISSES);
+        limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.CAISSES);
         if (repository.existsByNomIgnoreCase(r.nom().trim())) {
             throw new BusinessException("Une caisse porte deja le nom " + r.nom().trim());
         }
@@ -144,7 +144,7 @@ public class GestionCaisseService {
         c.setDescription(r.description() == null || r.description().isBlank() ? null : r.description().trim());
         if (r.actif() != null) {
             if (r.actif() && !c.isActif() && c.getId() != null) {
-                abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.CAISSES);
+                limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.CAISSES);
             }
             c.setActif(r.actif());
         }

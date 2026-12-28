@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class AgenceService {
 
-    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnement;
+    private final tg.parcauto.api.plateforme.abonnement.LimiteFormuleService limites;
 
     private static final Set<Role> PROFILS_AGENCE = EnumSet.of(Role.SUPERVISEUR_AGENCE, Role.CAISSIER_AGENCE);
 
@@ -86,7 +86,7 @@ public class AgenceService {
     }
 
     public Reponse creer(Requete r) {
-        abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.AGENCES);
+        limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.AGENCES);
         initialisation.assurer();
         Agence agence = new Agence();
         verifierUnicite(r, null);
@@ -105,7 +105,7 @@ public class AgenceService {
         verifierUnicite(r, id);
         if (!agence.isActif() && Boolean.TRUE.equals(r.actif())) {
             verifierLimite(id, true);
-            abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.AGENCES);
+            limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.AGENCES);
         }
         Reponse avant = versDto(agence, Map.of());
         appliquer(agence, r);

@@ -6,7 +6,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.LimiteurRequetes;
-import tg.parcauto.api.plateforme.abonnement.AbonnementService;
+import tg.parcauto.api.plateforme.abonnement.PaiementAbonnementService;
+import tg.parcauto.api.plateforme.abonnement.PaiementPayGateService;
 import tg.parcauto.api.plateforme.abonnement.MoyenPaiementAbonnement;
 import tg.parcauto.api.plateforme.abonnement.PaiementAbonnement;
 import tg.parcauto.api.plateforme.abonnement.PaiementAbonnementRepository;
@@ -36,25 +37,26 @@ public class PaiementEnLigneService {
     private static final Duration SUIVI_MAX = Duration.ofDays(3);
 
     private final PayGateClient payGate;
-    private final AbonnementService abonnements;
+    private final PaiementPayGateService paiementsPayGate;
+    private final PaiementAbonnementService paiementsAbonnement;
     private final PaiementAbonnementRepository paiements;
     private final LimiteurRequetes limiteur;
 
     /** Lance le paiement : la demande arrive sur le telephone du client. */
-    public AbonnementService.PaiementVue payer(Long entrepriseId, AbonnementService.DemandeEnLigne d) {
+    public PaiementAbonnementService.PaiementVue payer(Long entrepriseId, PaiementPayGateService.DemandeEnLigne d) {
         if (!payGate.actif()) {
             throw new BusinessException("Le paiement en ligne n'est pas encore disponible : declarez votre paiement");
         }
         limiteur.exiger("paygate-paiement:" + entrepriseId, 5, Duration.ofMinutes(15),
                 "Trop de demandes de paiement a la suite : patientez quelques minutes");
         String telephone = telephone(d.telephone());
-        PaiementAbonnement p = abonnements.preparerPaiementEnLigne(entrepriseId, d, telephone);
+        PaiementAbonnement p = paiementsPayGate.preparerPaiementEnLigne(entrepriseId, d, telephone);
         PayGateClient.Demande reponse;
         try {
             reponse = payGate.demanderPaiement(telephone, p.getMontant().longValueExact(), p.getPaygateIdentifiant(),
                     d.reseau(), "Abonnement " + p.getFormuleNom() + " - " + p.getPeriodicite().getLibelle());
         } catch (BusinessException e) {
-            abonnements.demandeRefusee(p.getId(), "PayGate injoignable : demande non envoyee");
+            paiementsPayGate.demandeRefusee(p.getId(), "PayGate injoignable : demande non envoyee");
             throw e;
         }
         if (reponse.statut() != PayGateClient.DEMANDE_ENREGISTREE) {
@@ -64,20 +66,20 @@ public class PaiementEnLigneService {
                 case 6 -> "Demande en double refusee par PayGate";
                 default -> "Demande refusee par PayGate";
             };
-            abonnements.demandeRefusee(p.getId(), motif);
+            paiementsPayGate.demandeRefusee(p.getId(), motif);
             if (reponse.statut() == 2) {
                 log.error("PayGate refuse la cle configuree (PAYGATE_AUTH_TOKEN)");
             }
             throw new BusinessException(motif);
         }
-        return abonnements.demandeEnvoyee(p.getId(), reponse.txReference());
+        return paiementsPayGate.demandeEnvoyee(p.getId(), reponse.txReference());
     }
 
     /** Etat du paiement verifie aupres de PayGate, a la demande de l'ecran de l'entreprise. */
-    public AbonnementService.PaiementVue verifier(Long entrepriseId, Long id) {
-        PaiementAbonnement p = abonnements.paiementEnLigneDe(entrepriseId, id);
+    public PaiementAbonnementService.PaiementVue verifier(Long entrepriseId, Long id) {
+        PaiementAbonnement p = paiementsPayGate.paiementEnLigneDe(entrepriseId, id);
         if (p.getStatut() == StatutPaiementAbonnement.VALIDE) {
-            return abonnements.vuePaiement(id);
+            return paiementsAbonnement.vuePaiement(id);
         }
         limiteur.exiger("paygate-verif:" + id, 30, Duration.ofMinutes(5),
                 "Verification trop frequente : patientez un instant");
@@ -129,9 +131,9 @@ public class PaiementEnLigneService {
      * Validation en mode systeme, comme la bascule nocturne des abonnements : elle active les
      * modules de l'entreprise du paiement, quel que soit l'appelant (rappel, tache, ecran).
      */
-    private AbonnementService.PaiementVue appliquer(String identifiant, PayGateClient.Etat etat) {
+    private PaiementAbonnementService.PaiementVue appliquer(String identifiant, PayGateClient.Etat etat) {
         return tg.parcauto.api.plateforme.tenant.ContexteEntreprise.enModeSysteme(
-                () -> abonnements.appliquerEtatPayGate(identifiant, etat));
+                () -> paiementsPayGate.appliquerEtatPayGate(identifiant, etat));
     }
 
     /** Numero mobile money togolais : les 8 chiffres locaux, sans indicatif ni espaces. */

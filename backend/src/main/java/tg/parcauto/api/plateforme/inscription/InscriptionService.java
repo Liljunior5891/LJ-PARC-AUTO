@@ -41,7 +41,7 @@ public class InscriptionService {
     private final UtilisateurRepository utilisateurRepository;
     private final SocieteRepository societeRepository;
     private final ModuleService moduleService;
-    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnementService;
+    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnements;
     private final PasswordEncoder encodeur;
     private final TransactionTemplate transaction;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
@@ -214,7 +214,7 @@ public class InscriptionService {
         admin.setRoles(EnumSet.of(Role.ADMIN));
         admin.setActif(true);
         utilisateurRepository.save(admin);
-        abonnementService.ouvrirEssai(entreprise.getId(), joursEssai);
+        abonnements.ouvrirEssai(entreprise.getId(), joursEssai);
 
         if (demande.modules() != null) {
             for (ModuleApplicatif module : demande.modules()) {

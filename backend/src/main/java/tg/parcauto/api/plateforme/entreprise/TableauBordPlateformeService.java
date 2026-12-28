@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.plateforme.abonnement.AbonnementService;
+import tg.parcauto.api.plateforme.abonnement.ParametresAbonnementService;
 import tg.parcauto.api.plateforme.abonnement.AbonnementService.AbonnementVue;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 
@@ -35,6 +36,7 @@ public class TableauBordPlateformeService {
 
     private final EntrepriseRepository entreprises;
     private final AbonnementService abonnements;
+    private final ParametresAbonnementService parametresAbonnement;
     private final JdbcTemplate jdbc;
 
     public record Point(String cle, String libelle, BigDecimal valeur) {
@@ -78,7 +80,7 @@ public class TableauBordPlateformeService {
         List<AbonnementVue> abos = abonnements.tousLesAbonnements();
         Map<Long, AbonnementVue> aboParId = abos.stream()
                 .collect(Collectors.toMap(AbonnementVue::entrepriseId, Function.identity()));
-        String devise = abonnements.parametres().getDevise();
+        String devise = parametresAbonnement.parametres().getDevise();
 
         ZoneId zone = ZoneId.systemDefault();
         YearMonth moisCourant = YearMonth.now();

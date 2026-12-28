@@ -17,7 +17,7 @@ import java.util.Map;
 @Transactional
 public class CamionService {
 
-    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnement;
+    private final tg.parcauto.api.plateforme.abonnement.LimiteFormuleService limites;
 
     private final CamionRepository repository;
     private final tg.parcauto.api.parc.affectation.AffectationRepository affectations;
@@ -77,7 +77,7 @@ public class CamionService {
     }
 
     public CamionDto.Reponse creer(CamionDto.Requete requete) {
-        abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.VEHICULES);
+        limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.VEHICULES);
         if (repository.existsByImmatriculationIgnoreCase(requete.immatriculation())) {
             throw new BusinessException("Un vehicule existe deja avec l'immatriculation " + requete.immatriculation());
         }
@@ -228,7 +228,7 @@ public class CamionService {
         }
         if (r.actif() != null) {
             if (r.actif() && !camion.isActif() && camion.getId() != null) {
-                abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.VEHICULES);
+                limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.VEHICULES);
             }
             camion.setActif(r.actif());
         }

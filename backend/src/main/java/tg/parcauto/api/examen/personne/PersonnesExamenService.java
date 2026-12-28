@@ -17,7 +17,7 @@ import tg.parcauto.api.examen.PerimetreExamen;
 import tg.parcauto.api.examen.structure.Classe;
 import tg.parcauto.api.examen.structure.Matiere;
 import tg.parcauto.api.examen.structure.StructureService;
-import tg.parcauto.api.plateforme.abonnement.AbonnementService;
+import tg.parcauto.api.plateforme.abonnement.LimiteFormuleService;
 import tg.parcauto.api.plateforme.abonnement.Ressource;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 import tg.parcauto.api.security.Role;
@@ -54,7 +54,7 @@ public class PersonnesExamenService {
     private final UtilisateurRepository utilisateurs;
     private final UtilisateurService comptes;
     private final StructureService structure;
-    private final AbonnementService abonnement;
+    private final LimiteFormuleService limites;
     private final PasswordEncoder encodeur;
     private final SecureRandom hasard = new SecureRandom();
 
@@ -250,7 +250,7 @@ public class PersonnesExamenService {
     }
 
     public EleveAvecMotDePasse creerEleve(EleveRequete r) {
-        abonnement.verifierLimite(Ressource.ELEVES);
+        limites.verifierLimite(Ressource.ELEVES);
         String code = structure.etablissement(r.etablissementId()).getCodePublic();
         Eleve e = new Eleve();
         e.setEtablissementId(r.etablissementId());
@@ -271,7 +271,7 @@ public class PersonnesExamenService {
         Eleve e = eleve(id);
         boolean reactivation = !e.isActif() && Boolean.TRUE.equals(r.actif());
         if (reactivation) {
-            abonnement.verifierLimite(Ressource.ELEVES);
+            limites.verifierLimite(Ressource.ELEVES);
         }
         remplir(e, r);
         if (!e.isActif()) {

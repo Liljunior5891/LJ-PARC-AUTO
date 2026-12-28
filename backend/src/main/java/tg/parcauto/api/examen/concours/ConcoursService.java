@@ -21,7 +21,7 @@ import tg.parcauto.api.examen.personne.Eleve;
 import tg.parcauto.api.examen.personne.EleveRepository;
 import tg.parcauto.api.examen.structure.Etablissement;
 import tg.parcauto.api.examen.structure.StructureService;
-import tg.parcauto.api.plateforme.abonnement.AbonnementService;
+import tg.parcauto.api.plateforme.abonnement.LimiteFormuleService;
 import tg.parcauto.api.plateforme.abonnement.Ressource;
 import tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient;
 import tg.parcauto.api.presence.SecuritePresence;
@@ -67,7 +67,7 @@ public class ConcoursService {
     private final StructureService structure;
     private final PerimetreExamen perimetre;
     private final PasswordEncoder encodeur;
-    private final AbonnementService abonnement;
+    private final LimiteFormuleService limites;
     private final NotificationService notifications;
     private final PayGateClient payGate;
     private final SecureRandom hasard = new SecureRandom();
@@ -165,7 +165,7 @@ public class ConcoursService {
             throw new BusinessException("Plus de place disponible pour ce concours");
         }
         // Le plafond d'eleves de l'abonnement s'applique aux candidats : verifie avant de faire payer.
-        abonnement.verifierLimite(Ressource.ELEVES);
+        limites.verifierLimite(Ressource.ELEVES);
         boolean gratuite = x.getFraisInscription().signum() == 0;
         String telPaiement = null;
         String reseau = null;

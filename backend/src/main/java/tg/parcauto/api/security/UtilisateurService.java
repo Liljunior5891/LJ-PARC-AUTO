@@ -33,7 +33,7 @@ import java.util.Set;
 @Transactional
 public class UtilisateurService {
 
-    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnement;
+    private final tg.parcauto.api.plateforme.abonnement.LimiteFormuleService limites;
 
     private final UtilisateurRepository repository;
     private final PasswordEncoder encodeur;
@@ -61,7 +61,7 @@ public class UtilisateurService {
     }
 
     public UtilisateurDto.Reponse creer(UtilisateurDto.Creation demande) {
-        abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.UTILISATEURS);
+        limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.UTILISATEURS);
         if (repository.existsByEmailIgnoreCase(demande.email())) {
             throw new BusinessException(ADRESSE_INDISPONIBLE);
         }
@@ -141,7 +141,7 @@ public class UtilisateurService {
             }
         }
         if (actif && !utilisateur.isActif()) {
-            abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.UTILISATEURS);
+            limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.UTILISATEURS);
         }
         if (utilisateur.isActif() != actif) {
             tracer(utilisateur, actif ? "ACTIVATION" : "DESACTIVATION", actif ? "compte active" : "compte desactive",

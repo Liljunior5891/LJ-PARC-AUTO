@@ -17,7 +17,7 @@ import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 @RequiredArgsConstructor
 public class BasculeAbonnements {
 
-    private final AbonnementService service;
+    private final PeriodeAbonnementService periodes;
 
     @Scheduled(cron = "0 5 0 * * *")
     public void chaqueNuit() {
@@ -31,7 +31,7 @@ public class BasculeAbonnements {
 
     private void basculer() {
         try {
-            int n = ContexteEntreprise.enModeSysteme(service::basculerPeriodes);
+            int n = ContexteEntreprise.enModeSysteme(periodes::basculerPeriodes);
             if (n > 0) {
                 log.info("{} abonnement(s) passe(s) a leur nouvelle periode payee", n);
             }

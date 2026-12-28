@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class PresenceService {
 
-    private final tg.parcauto.api.plateforme.abonnement.AbonnementService abonnement;
+    private final tg.parcauto.api.plateforme.abonnement.LimiteFormuleService limites;
 
     private static final Duration VALIDITE_CODE_APPAIRAGE = Duration.ofMinutes(15);
 
@@ -126,7 +126,7 @@ public class PresenceService {
     }
 
     public EmployeAvecPin creerEmploye(EmployeRequete r, UtilisateurPrincipal p) {
-        abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.EMPLOYES);
+        limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.EMPLOYES);
         EmployePresence e = new EmployePresence();
         e.setMatricule(numerotation.prochainNumero("EMP"));
         appliquer(e, r, p);
@@ -162,7 +162,7 @@ public class PresenceService {
         e.setDateEmbauche(r.dateEmbauche());
         if (r.actif() != null) {
             if (r.actif() && !e.isActif() && e.getId() != null) {
-                abonnement.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.EMPLOYES);
+                limites.verifierLimite(tg.parcauto.api.plateforme.abonnement.Ressource.EMPLOYES);
             }
             if (r.actif() != e.isActif()) {
                 e.setDesactiveLe(r.actif() ? null : LocalDate.now(PointageService.FUSEAU));

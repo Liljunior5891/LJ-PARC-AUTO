@@ -21,7 +21,7 @@ public class LectureSeuleInterceptor implements HandlerInterceptor {
 
     private static final Set<String> LECTURES = Set.of("GET", "HEAD", "OPTIONS");
 
-    private final AbonnementService service;
+    private final AbonnementService abonnements;
     private final tg.parcauto.api.plateforme.installation.InstallationPrivee installation;
 
     @Override
@@ -31,7 +31,7 @@ public class LectureSeuleInterceptor implements HandlerInterceptor {
             return true;
         }
         Long entrepriseId = ContexteEntreprise.courante().orElse(null);
-        if (entrepriseId != null && service.lectureSeule(entrepriseId)) {
+        if (entrepriseId != null && abonnements.lectureSeule(entrepriseId)) {
             throw new AbonnementExpireException(installation.active());
         }
         return true;

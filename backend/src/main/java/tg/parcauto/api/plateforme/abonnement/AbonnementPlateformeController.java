@@ -29,7 +29,12 @@ import java.util.List;
 @Tag(name = "Plateforme - abonnements")
 public class AbonnementPlateformeController {
 
-    private final AbonnementService service;
+    private final AbonnementService abonnements;
+    private final PaiementAbonnementService paiementsAbonnement;
+    private final FormuleService formulesAbonnement;
+    private final ParametresAbonnementService parametresAbonnement;
+    private final DevisAbonnementService devisAbonnement;
+    private final PreuvePaiementService preuves;
 
     public record Rejet(String motif) {
     }
@@ -37,93 +42,93 @@ public class AbonnementPlateformeController {
     @GetMapping
     @Operation(summary = "Abonnement de chaque entreprise : etat, echeance, formule et consommation")
     public List<AbonnementService.AbonnementVue> abonnements() {
-        return service.tousLesAbonnements();
+        return abonnements.tousLesAbonnements();
     }
 
     @GetMapping("/entreprises/{id}")
     public AbonnementService.AbonnementVue abonnement(@PathVariable Long id) {
-        return service.vueAbonnement(id);
+        return abonnements.vueAbonnement(id);
     }
 
     @GetMapping("/entreprises/{id}/paiements")
-    public List<AbonnementService.PaiementVue> paiementsEntreprise(@PathVariable Long id) {
-        return service.paiementsDe(id);
+    public List<PaiementAbonnementService.PaiementVue> paiementsEntreprise(@PathVariable Long id) {
+        return paiementsAbonnement.paiementsDe(id);
     }
 
     @PostMapping("/entreprises/{id}/paiements")
     @Operation(summary = "Enregistre un paiement recu ; il est valide aussitot")
-    public AbonnementService.PaiementVue enregistrer(@PathVariable Long id,
-                                                     @Valid @RequestBody AbonnementService.Saisie saisie,
-                                                     Authentication auth) {
-        return service.enregistrer(id, saisie, auth.getName());
+    public PaiementAbonnementService.PaiementVue enregistrer(@PathVariable Long id,
+                                                             @Valid @RequestBody PaiementAbonnementService.Saisie saisie,
+                                                             Authentication auth) {
+        return paiementsAbonnement.enregistrer(id, saisie, auth.getName());
     }
 
     @PostMapping("/entreprises/{id}/prolongation")
     @Operation(summary = "Prolonge l'echeance (essai compris) sans paiement")
     public AbonnementService.AbonnementVue prolonger(@PathVariable Long id, @RequestParam int jours) {
-        return service.prolonger(id, jours);
+        return abonnements.prolonger(id, jours);
     }
 
     // ---------------------------------------------------------- formules
 
     @GetMapping("/formules")
-    public List<AbonnementService.FormuleVue> formules() {
-        return service.formules(false);
+    public List<FormuleService.FormuleVue> formules() {
+        return formulesAbonnement.formules(false);
     }
 
     @PostMapping("/formules")
-    public AbonnementService.FormuleVue creerFormule(@Valid @RequestBody AbonnementService.FormuleRequete r) {
-        return service.creerFormule(r);
+    public FormuleService.FormuleVue creerFormule(@Valid @RequestBody FormuleService.FormuleRequete r) {
+        return formulesAbonnement.creerFormule(r);
     }
 
     @PutMapping("/formules/{id}")
-    public AbonnementService.FormuleVue modifierFormule(@PathVariable Long id,
-                                                        @Valid @RequestBody AbonnementService.FormuleRequete r) {
-        return service.modifierFormule(id, r);
+    public FormuleService.FormuleVue modifierFormule(@PathVariable Long id,
+                                                     @Valid @RequestBody FormuleService.FormuleRequete r) {
+        return formulesAbonnement.modifierFormule(id, r);
     }
 
     @DeleteMapping("/formules/{id}")
     public void supprimerFormule(@PathVariable Long id) {
-        service.supprimerFormule(id);
+        formulesAbonnement.supprimerFormule(id);
     }
 
     // ----------------------------------------------------------- reglages
 
     @GetMapping("/parametres")
-    public AbonnementService.ParametresVue parametres() {
-        return service.parametresVue();
+    public ParametresAbonnementService.ParametresVue parametres() {
+        return parametresAbonnement.parametresVue();
     }
 
     @PutMapping("/parametres")
-    public AbonnementService.ParametresVue modifierParametres(@Valid @RequestBody AbonnementService.ParametresRequete r) {
-        return service.modifierParametres(r);
+    public ParametresAbonnementService.ParametresVue modifierParametres(@Valid @RequestBody ParametresAbonnementService.ParametresRequete r) {
+        return parametresAbonnement.modifierParametres(r);
     }
 
     @PostMapping("/devis")
-    public AbonnementService.Devis devis(@Valid @RequestBody AbonnementService.DemandeDevis demande) {
-        return service.devis(demande);
+    public DevisAbonnementService.Devis devis(@Valid @RequestBody DevisAbonnementService.DemandeDevis demande) {
+        return devisAbonnement.devis(demande);
     }
 
     // --------------------------------------------------------- paiements
 
     @GetMapping("/paiements")
-    public List<AbonnementService.PaiementVue> paiements() {
-        return service.tousLesPaiements();
+    public List<PaiementAbonnementService.PaiementVue> paiements() {
+        return paiementsAbonnement.tousLesPaiements();
     }
 
     @PostMapping("/paiements/{id}/validation")
     @Operation(summary = "Valide un paiement declare : ouvre la periode et numerote la facture")
-    public AbonnementService.PaiementVue valider(@PathVariable Long id, Authentication auth) {
-        return service.valider(id, auth.getName());
+    public PaiementAbonnementService.PaiementVue valider(@PathVariable Long id, Authentication auth) {
+        return paiementsAbonnement.valider(id, auth.getName());
     }
 
     @PostMapping("/paiements/{id}/rejet")
-    public AbonnementService.PaiementVue rejeter(@PathVariable Long id, @RequestBody Rejet rejet, Authentication auth) {
-        return service.rejeter(id, rejet.motif(), auth.getName());
+    public PaiementAbonnementService.PaiementVue rejeter(@PathVariable Long id, @RequestBody Rejet rejet, Authentication auth) {
+        return paiementsAbonnement.rejeter(id, rejet.motif(), auth.getName());
     }
 
     @GetMapping("/paiements/{id}/preuve")
     public ResponseEntity<Resource> preuve(@PathVariable Long id) {
-        return AbonnementController.fichier(service, service.paiementAvecPreuve(null, id));
+        return AbonnementController.fichier(preuves, preuves.paiementAvecPreuve(null, id));
     }
 }
