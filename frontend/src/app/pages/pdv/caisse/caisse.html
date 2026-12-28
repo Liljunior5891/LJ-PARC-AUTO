@@ -34,25 +34,25 @@
       <app-bouton-especes />
       <app-bouton-remise />
       @if (session()) {
-        <button type="button" class="bouton-en-ligne" (click)="ouvrirCommandes()" title="Commandes encaissees sur cette caisse : reimprimer ticket, facture ou bons">
+        <button type="button" class="bouton-en-ligne" (click)="encaissees.ouvrirFenetre()" title="Commandes encaissees sur cette caisse : reimprimer ticket, facture ou bons">
           🧾 Commandes
         </button>
       }
-      @if (materiaux) {
-        <button type="button" class="bouton-en-ligne" (click)="fenetreRetour.set(true)" title="Le client rapporte une marchandise pour l'echanger">
+      @if (reglages.materiaux) {
+        <button type="button" class="bouton-en-ligne" (click)="retour.fenetre.set(true)" title="Le client rapporte une marchandise pour l'echanger">
           ↩ Retour / echange
         </button>
       }
-      @if (materiaux && reglages()?.devisActif) {
+      @if (reglages.materiaux && reglages.valeurs()?.devisActif) {
         <button type="button" class="bouton-en-ligne" (click)="devis.ouvrirFenetre()" title="Devis en cours : les charger pour les modifier ou les encaisser">
           📄 Devis
         </button>
       }
       @if (marketplace) {
-        <button type="button" class="bouton-en-ligne" [class.alerte]="nouvellesEnLigne() > 0"
-                (click)="chargerEnLigne(); fenetreEnLigne.set(true)" title="Commandes passees dans la boutique en ligne">
+        <button type="button" class="bouton-en-ligne" [class.alerte]="enLigne.nouvelles() > 0"
+                (click)="enLigne.lire(); enLigne.fenetre.set(true)" title="Commandes passees dans la boutique en ligne">
           🌐 En ligne
-          @if (commandesEnLigne().length) { <b>{{ commandesEnLigne().length }}</b> }
+          @if (enLigne.commandes().length) { <b>{{ enLigne.commandes().length }}</b> }
         </button>
       }
     </div>
@@ -155,7 +155,7 @@
 
     <app-bandeau-session />
 
-    @if (commandeEnLigne(); as cel) {
+    @if (enLigne.chargee(); as cel) {
       <div class="bandeau-en-ligne">
         <strong>🌐 Commande en ligne {{ cel.numero }}</strong>
         <span>{{ cel.clientNom }} · {{ cel.clientTelephone }} · {{ cel.modeRemiseLibelle }}
@@ -173,7 +173,7 @@
       </div>
     }
 
-    @if (echange(); as r) {
+    @if (retour.echange(); as r) {
       <div class="bandeau-echange" [class]="'bandeau-echange ' + r.statut" role="status">
         <div>
           <strong>↩ Retour {{ r.numero }}</strong> · {{ r.clientNom }} · {{ r.montant | number: '1.0-0' }} F
@@ -193,15 +193,15 @@
         </div>
         <div class="actions-echange">
           @if (r.statut === 'EN_ATTENTE') {
-            <button type="button" class="bouton petit" (click)="verifierRetour()">Verifier</button>
+            <button type="button" class="bouton petit" (click)="retour.verifier()">Verifier</button>
           }
-          <button type="button" class="bouton secondaire petit" (click)="imprimerRetour(r)">Bon</button>
-          <button type="button" class="carre" (click)="echange.set(null)" aria-label="Masquer le retour" title="Masquer">✕</button>
+          <button type="button" class="bouton secondaire petit" (click)="impression.retour(r)">Bon</button>
+          <button type="button" class="carre" (click)="retour.echange.set(null)" aria-label="Masquer le retour" title="Masquer">✕</button>
         </div>
       </div>
     }
 
-    @if (materiaux) {
+    @if (reglages.materiaux) {
       @if (client.fiche(); as c) {
         <div class="client-choisi">
           <div>
@@ -225,7 +225,7 @@
         </div>
       } @else {
         <div class="client-comptoir recherche-client">
-          <span>Client{{ reglages()?.clientObligatoire ? ' (obligatoire)' : ' (facultatif)' }}</span>
+          <span>Client{{ reglages.valeurs()?.clientObligatoire ? ' (obligatoire)' : ' (facultatif)' }}</span>
           <div class="ligne-client">
             <input name="rechercheClient" autocomplete="off" [ngModel]="client.recherche()" (ngModelChange)="client.chercher($event); client.nom = $event"
                    placeholder="Nom, telephone ou code du client" aria-label="Rechercher un client" />
@@ -284,7 +284,7 @@
               <s class="avant-remise" title="Prix avant remise">{{ prixLigne(l) * l.quantite | number: '1.0-0' }} F</s>
             }
             <strong>{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
-            @if (!commandeEnLigne()) {
+            @if (!enLigne.chargee()) {
               <button type="button" class="remiser" [attr.aria-expanded]="remiseOuverte() === panier.cleLigne(l)"
                       [attr.aria-label]="'Remise sur ' + l.article.nom" (click)="basculerRemiseLigne(l)">
                 {{ remiseLigne(l) > 0 ? '−' + (remiseLigne(l) | number: '1.0-0') + ' F' : 'Remise' }}
@@ -292,7 +292,7 @@
             }
             <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + l.article.nom" (click)="retirer(l)">Retirer</button>
           </div>
-          @if (remiseOuverte() === panier.cleLigne(l) && !commandeEnLigne()) {
+          @if (remiseOuverte() === panier.cleLigne(l) && !enLigne.chargee()) {
             <div class="saisie-remise">
               <span>Remise sur ce produit</span>
               <input type="number" min="0" step="any" [ngModel]="l.remise?.valeur || null"
@@ -328,7 +328,7 @@
       </div>
     </div>
 
-    @if (materiaux && reglages()?.devisActif && panier.lignes().length > 0 && !commandeEnLigne()) {
+    @if (reglages.materiaux && reglages.valeurs()?.devisActif && panier.lignes().length > 0 && !enLigne.chargee()) {
       <button type="button" class="bouton secondaire bouton-devis" [disabled]="devis.enregistrement()" (click)="devis.enregistrer()">
         📄 {{ devis.charge() ? 'Mettre a jour le devis ' + devis.charge()!.numero : 'Enregistrer en devis' }}
       </button>
@@ -362,15 +362,15 @@
 }
 
 <!-- Commandes encaissees sur la session : on deplie une commande pour reimprimer ticket, facture ou bons. -->
-@if (fenetreCommandes()) {
+@if (encaissees.fenetre()) {
   <app-modale titre="Commandes de la caisse"
               [sousTitre]="(session()?.caisseNom ?? '') + ' · session ' + (session()?.numero ?? '') + ' · cliquez une commande pour la reimprimer'"
-              largeur="780px" [erreur]="erreurCommandes()" (ferme)="fenetreCommandes.set(false)">
+              largeur="780px" [erreur]="encaissees.erreur()" (ferme)="encaissees.fenetre.set(false)">
     <div class="fenetre-caisse">
       <div class="resume-fenetre">
         <div class="tuile-resume">
           <small>Commandes</small>
-          <strong>{{ pageCommandes()?.totalElements ?? 0 }}</strong>
+          <strong>{{ encaissees.page()?.totalElements ?? 0 }}</strong>
         </div>
         <div class="tuile-resume">
           <small>Session</small>
@@ -379,14 +379,14 @@
         <label class="recherche recherche-commandes">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
           <input type="search" placeholder="Numero, client ou telephone..." autocomplete="off"
-                 [(ngModel)]="rechercheCommandes" (ngModelChange)="rechercherCommandes()" aria-label="Rechercher une commande" />
+                 [(ngModel)]="encaissees.recherche" (ngModelChange)="encaissees.rechercher()" aria-label="Rechercher une commande" />
         </label>
       </div>
 
       <ul class="cartes-fenetre liste-defilante">
-        @for (v of pageCommandes()?.content ?? []; track v.id) {
-          <li class="carte-fenetre" [class.ouverte]="commandeOuverte() === v.id" [class.annulee]="v.statut === 'ANNULEE'">
-            <button type="button" class="tete-carte" [attr.aria-expanded]="commandeOuverte() === v.id" (click)="deplierCommande(v)">
+        @for (v of encaissees.page()?.content ?? []; track v.id) {
+          <li class="carte-fenetre" [class.ouverte]="encaissees.ouverte() === v.id" [class.annulee]="v.statut === 'ANNULEE'">
+            <button type="button" class="tete-carte" [attr.aria-expanded]="encaissees.ouverte() === v.id" (click)="encaissees.deplier(v)">
               <span class="pastille-carte" aria-hidden="true">🧾</span>
               <span class="infos-carte">
                 <strong>{{ v.numero }}</strong>
@@ -402,32 +402,32 @@
               </span>
               <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </button>
-            @if (commandeOuverte() === v.id) {
+            @if (encaissees.ouverte() === v.id) {
               <div class="corps-carte">
                 <small class="titre-corps">Reimprimer</small>
                 <div class="documents-carte">
-                  @if (detailCommande(); as d) {
-                    <button type="button" class="document" (click)="imprimer(d.ticket)">
+                  @if (encaissees.detail(); as d) {
+                    <button type="button" class="document" (click)="impression.recu(d.ticket)">
                       <span aria-hidden="true">🧾</span><span>Ticket<small>de caisse</small></span>
                     </button>
-                    @if (materiaux) {
-                      <button type="button" class="document" (click)="facture(d.ticket)">
+                    @if (reglages.materiaux) {
+                      <button type="button" class="document" (click)="impression.facture(d.ticket)">
                         <span aria-hidden="true">📄</span><span>Facture<small>format A4</small></span>
                       </button>
                     }
                     @for (b of d.retraits; track b.id) {
-                      <button type="button" class="document" (click)="imprimerRetrait(b)">
+                      <button type="button" class="document" (click)="impression.retrait(b)">
                         <span aria-hidden="true">🏷</span>
                         <span>Bon {{ b.numero }}<small>{{ b.lieuNom }}@if (b.statut === 'SERVI') { · servi }</small></span>
                       </button>
                     }
                     @for (b of d.livraisons; track b.id) {
-                      <button type="button" class="document" (click)="imprimerLivraison(b)">
+                      <button type="button" class="document" (click)="impression.livraison(b, encaissees.erreur.set)">
                         <span aria-hidden="true">🚚</span>
                         <span>Livraison<small>{{ b.numero }}@if (b.statut === 'ANNULE') { · annule }</small></span>
                       </button>
                     }
-                  } @else if (!erreurCommandes()) {
+                  } @else if (!encaissees.erreur()) {
                     <small class="chargement-carte">Chargement des documents...</small>
                   }
                 </div>
@@ -437,22 +437,22 @@
         } @empty {
           <li class="vide-fenetre">
             <span aria-hidden="true">🧾</span>
-            {{ !pageCommandes() ? 'Chargement...' : rechercheCommandes.trim() ? 'Aucune commande ne correspond a cette recherche.' : 'Aucune commande encaissee sur cette session.' }}
+            {{ !encaissees.page() ? 'Chargement...' : encaissees.recherche.trim() ? 'Aucune commande ne correspond a cette recherche.' : 'Aucune commande encaissee sur cette session.' }}
           </li>
         }
       </ul>
     </div>
-    @if (pageCommandes(); as p) { <app-suite-liste [page]="p" (suite)="suiteDesCommandes()" /> }
+    @if (encaissees.page(); as p) { <app-suite-liste [page]="p" (suite)="encaissees.chargerSuite()" /> }
   </app-modale>
 }
 
 <!-- Encaissement -->
 <!-- Commandes de la boutique en ligne : accepter, preparer, refuser, puis encaisser a la remise. -->
-@if (fenetreEnLigne()) {
+@if (enLigne.fenetre()) {
   <app-modale titre="Commandes en ligne" sousTitre="A accepter, a preparer puis a encaisser a la remise"
-              largeur="720px" [erreur]="avis.erreur()" (ferme)="fenetreEnLigne.set(false)">
+              largeur="720px" [erreur]="avis.erreur()" (ferme)="enLigne.fenetre.set(false)">
     <ul class="liste-en-ligne">
-      @for (c of commandesEnLigne(); track c.id) {
+      @for (c of enLigne.commandes(); track c.id) {
         <li [class.nouvelle]="c.statut === 'NOUVELLE'">
           <div class="entete-ligne">
             <strong>{{ c.numero }} · {{ c.clientNom }}</strong>
@@ -469,17 +469,17 @@
           @if (c.note) { <p class="note">« {{ c.note }} »</p> }
           <div class="actions">
             <strong class="montant">{{ c.total | number: '1.0-0' }} F</strong>
-            @if (refusEnCours() === c.id) {
-              <input [(ngModel)]="motifRefus" placeholder="Motif (vu par le client)" aria-label="Motif du refus" />
-              <button class="bouton secondaire annuler petit" type="button" (click)="refusEnCours.set(null)">Retour</button>
-              <button class="bouton danger petit" type="button" (click)="avancerEnLigne(c, 'ANNULEE')">Refuser</button>
+            @if (enLigne.refusEnCours() === c.id) {
+              <input [(ngModel)]="enLigne.motifRefus" placeholder="Motif (vu par le client)" aria-label="Motif du refus" />
+              <button class="bouton secondaire annuler petit" type="button" (click)="enLigne.refusEnCours.set(null)">Retour</button>
+              <button class="bouton danger petit" type="button" (click)="enLigne.avancer(c, 'ANNULEE')">Refuser</button>
             } @else {
-              <button class="bouton danger petit" type="button" (click)="refusEnCours.set(c.id); motifRefus = ''">Refuser</button>
+              <button class="bouton danger petit" type="button" (click)="enLigne.refusEnCours.set(c.id); enLigne.motifRefus = ''">Refuser</button>
               @if (c.statut === 'NOUVELLE') {
-                <button class="bouton petit succes" type="button" (click)="avancerEnLigne(c, 'CONFIRMEE')">Accepter</button>
+                <button class="bouton petit succes" type="button" (click)="enLigne.avancer(c, 'CONFIRMEE')">Accepter</button>
               } @else {
                 @if (c.statut === 'CONFIRMEE') {
-                  <button class="bouton secondaire petit succes" type="button" (click)="avancerEnLigne(c, 'PRETE')">Prete</button>
+                  <button class="bouton secondaire petit succes" type="button" (click)="enLigne.avancer(c, 'PRETE')">Prete</button>
                 }
                 <button class="bouton-vert petit" type="button" (click)="encaisserEnLigne(c)">Encaisser et remettre</button>
               }
@@ -627,9 +627,9 @@
               </div>
             }
             <div class="ligne-total"><span>Total</span><strong>{{ panier.total() | number: '1.0-0' }} F</strong></div>
-            @if (materiaux) {
+            @if (reglages.materiaux) {
               <label class="choix-remises" title="Sans le detail : chaque ligne porte son prix net, seul le total s'imprime">
-                <input type="checkbox" [checked]="!remisesMasquees()" (change)="basculerRemisesMasquees(!$any($event.target).checked)" />
+                <input type="checkbox" [checked]="!reglages.remisesMasquees()" (change)="reglages.masquerRemises(!$any($event.target).checked)" />
                 <span>Afficher les remises sur la facture et le recu</span>
               </label>
             }
@@ -655,12 +655,12 @@
             @if (credit()) {
               <div class="bloc-apparition">
                 <div class="champ">
-                  <label for="acompte">Acompte verse maintenant (F){{ (reglages()?.acompteMinimum ?? 0) > 0 ? ' · minimum ' + reglages()!.acompteMinimum + ' %' : '' }}</label>
+                  <label for="acompte">Acompte verse maintenant (F){{ (reglages.valeurs()?.acompteMinimum ?? 0) > 0 ? ' · minimum ' + reglages.valeurs()!.acompteMinimum + ' %' : '' }}</label>
                   <input id="acompte" name="acompte" type="number" min="0" step="any"
                          [ngModel]="acompte()" (ngModelChange)="changerAcompte($event)" />
                 </div>
                 <small class="aide-credit">Reste du par {{ client.fiche()?.nom }} : <strong>{{ panier.total() - aPayer() | number: '1.0-0' }} F</strong>,
-                  echeance dans {{ client.fiche()?.delaiPaiementJours ?? reglages()?.delaiPaiementJours }} jours.</small>
+                  echeance dans {{ client.fiche()?.delaiPaiementJours ?? reglages.valeurs()?.delaiPaiementJours }} jours.</small>
               </div>
             }
           }
@@ -795,24 +795,24 @@
 
       <p class="titre-documents">Documents a imprimer</p>
       <div class="documents-vente">
-        <button type="button" class="document-vente" (click)="imprimer(t)">
+        <button type="button" class="document-vente" (click)="impression.recu(t)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h12v19l-2.4-1.6-2.4 1.6-2.4-1.6L8.4 21.5 6 19.9z" /><path d="M9 7.5h6M9 11h6M9 14.5h4" /></svg>
           <span>Recu<small>ticket de caisse</small></span>
         </button>
-        @if (materiaux && reglages()?.factureA4) {
-          <button type="button" class="document-vente" (click)="facture(t)">
+        @if (reglages.materiaux && reglages.valeurs()?.factureA4) {
+          <button type="button" class="document-vente" (click)="impression.facture(t)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z" /><path d="M14 2.5V8h5.5" /><path d="M8.5 13h7M8.5 16.5h5" /></svg>
-            <span>Facture<small>{{ formatDocuments() }}</small></span>
+            <span>Facture<small>{{ impression.formatDocuments() }}</small></span>
           </button>
         }
-        @if (aUnBon(t)) {
-          <button type="button" class="document-vente" (click)="bonLivraison(t)">
+        @if (impression.aUnBon(t)) {
+          <button type="button" class="document-vente" (click)="impression.premierBonDeLivraison(t)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9h-11z" /><path d="M13.5 9.5h4l3 3.2v2.8h-7z" /><circle cx="6.5" cy="17.5" r="1.8" /><circle cx="16.5" cy="17.5" r="1.8" /></svg>
             <span>Bon de livraison<small>a signer</small></span>
           </button>
         }
         @for (b of bonsRetrait(); track b.id) {
-          <button type="button" class="document-vente retrait" (click)="imprimerRetrait(b)">
+          <button type="button" class="document-vente retrait" (click)="impression.retrait(b)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h17v12h-17z" /><path d="M3.5 7.5l2-4h13l2 4" /><path d="M10 11.5h4" /></svg>
             <span>Bon {{ b.numero }}<small>a retirer a {{ b.lieuNom }}</small></span>
           </button>
@@ -940,6 +940,6 @@
                          (ferme)="compteOuvert.set(null)" (modifie)="client.rafraichir()" />
 }
 
-@if (fenetreRetour()) {
-  <app-saisie-retour-pdv (enregistre)="retourEnregistre($event)" (ferme)="fenetreRetour.set(false)" />
+@if (retour.fenetre()) {
+  <app-saisie-retour-pdv (enregistre)="retour.enregistre($event)" (ferme)="retour.fenetre.set(false)" />
 }

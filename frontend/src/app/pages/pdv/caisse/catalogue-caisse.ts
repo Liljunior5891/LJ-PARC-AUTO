@@ -74,7 +74,7 @@ export class CatalogueCaisse {
     });
   }
 
-  article(id: number): ArticlePdv | undefined {
+  article(id?: number): ArticlePdv | undefined {
     return this.articles().find((a) => a.id === id);
   }
 

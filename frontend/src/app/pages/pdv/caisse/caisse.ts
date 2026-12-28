@@ -3,21 +3,14 @@ import { ChoixSejour } from '../../../shared/choix-sejour';
 import { NoteDeChambreCaisse } from '../../../shared/note-de-chambre';
 import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
 import { CommandeEnLigne } from '../../../core/models/marketplace';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AffichageCaisseService } from '../../../core/services/affichage-caisse.service';
-import {
-  ArticlePdv,
-  ModePaiementPdv,
-  Ticket,
-  VenteResume
-} from '../../../core/models/pdv';
-import { Page } from '../../../core/models/models';
-import { BonLivraison, ClientPdv, Conditionnement, Devis, ReglagesMateriaux, RetourClient } from '../../../core/models/materiaux';
+import { ArticlePdv, ModePaiementPdv, Ticket } from '../../../core/models/pdv';
+import { ClientPdv, Conditionnement, Devis } from '../../../core/models/materiaux';
 import { SaisieRetourPdv } from '../../../shared/saisie-retour-pdv';
-import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
+import { SuiteListe } from '../../../shared/suite-liste';
 import { PdvService } from '../../../core/services/pdv.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
 import { LieuxService } from '../../../core/services/lieux.service';
@@ -27,9 +20,7 @@ import { FinDeSaisie, LecteurDouchette, normaliserCodeBarres } from '../../../sh
 import { BandeauSession } from '../../../shared/bandeau-session';
 import { BoutonEspeces } from '../../../shared/bouton-especes';
 import { BoutonRemise } from '../../../shared/tresorerie-pdv';
-import { SocieteService } from '../../../core/services/societe.service';
 import { Modale } from '../../../shared/modale';
-import { imprimerTicket } from '../../../shared/ticket-pdv';
 import { CompteClientPdv } from '../../../shared/compte-client-pdv';
 import { OperationService } from '../../../core/operation/operation.service';
 import { FormulaireClientPdv } from '../../../shared/formulaire-client-pdv';
@@ -43,9 +34,14 @@ import { RemiseSaisie, remiseAuDelaDuPlafond, repartirRemise } from './remise-li
 import { AvisCaisse } from './avis-caisse';
 import { CatalogueCaisse, decouperQuantite } from './catalogue-caisse';
 import { ClientCaisse } from './client-caisse';
+import { CommandesEnLigneCaisse } from './commandes-en-ligne-caisse';
+import { CommandesEncaissees } from './commandes-encaissees';
 import { DevisCaisse } from './devis-caisse';
+import { ImpressionCaisse } from './impression-caisse';
 import { LignePanier, arrondi, cle, prix, remiseDe, unitesDeBase } from './ligne-panier';
 import { PanierCaisse } from './panier-caisse';
+import { ReglagesCaisse } from './reglages-caisse';
+import { RetourCaisse } from './retour-caisse';
 
 /** Part d'une ligne retiree dans un lieu : quantite de la ligne, et ce qui en est emporte tout de suite. */
 interface PartLieu {
@@ -77,7 +73,8 @@ const MODES_PAR_TOUCHE: Record<string, ModePaiementPdv> = { F6: 'ESPECES', F7: '
 @Component({
   selector: 'app-caisse',
   imports: [SaisieNombre, FormsModule, DecimalPipe, DatePipe, Modale, BandeauSession, BoutonEspeces, BoutonRemise, CompteClientPdv, FormulaireClientPdv, SuiteListe, SaisieRetourPdv, ChoixSejour],
-  providers: [NoteDeChambreCaisse, AvisCaisse, PanierCaisse, CatalogueCaisse, ClientCaisse, DevisCaisse],
+  providers: [NoteDeChambreCaisse, AvisCaisse, PanierCaisse, CatalogueCaisse, ClientCaisse, DevisCaisse, CommandesEnLigneCaisse, ReglagesCaisse,
+    RetourCaisse, ImpressionCaisse, CommandesEncaissees],
   templateUrl: './caisse.html',
   styleUrls: ['../commande/commande.scss', './caisse.scss'],
   host: { '(document:keydown)': 'captureDouchette($event)', '[class.sombre]': 'affichage.sombre()' }
@@ -86,7 +83,6 @@ export class Caisse implements OnInit, OnDestroy {
   private readonly service = inject(PdvService);
   private readonly auth = inject(AuthService);
   private readonly options = inject(OptionsPdvService);
-  private readonly societeService = inject(SocieteService);
   private readonly materiauxService = inject(MateriauxService);
   private readonly router = inject(Router);
   /** Vente sans connexion : copies du catalogue et file des ventes a envoyer. */
@@ -111,6 +107,11 @@ export class Caisse implements OnInit, OnDestroy {
   readonly catalogue = inject(CatalogueCaisse);
   readonly client = inject(ClientCaisse);
   readonly devis = inject(DevisCaisse);
+  readonly enLigne = inject(CommandesEnLigneCaisse);
+  readonly reglages = inject(ReglagesCaisse);
+  readonly retour = inject(RetourCaisse);
+  readonly impression = inject(ImpressionCaisse);
+  readonly encaissees = inject(CommandesEncaissees);
   /** Sur telephone, une seule vue a la fois : les produits ou la commande. */
   readonly vueMobile = signal<'carte' | 'commande'>('carte');
 
@@ -129,20 +130,8 @@ export class Caisse implements OnInit, OnDestroy {
   /** Confirmation des operations importantes (encaissement, commandes en ligne). */
   private readonly operation = inject(OperationService);
 
-  // Commandes de la boutique en ligne : elles arrivent a la caisse, qui les accepte puis les encaisse.
   readonly marketplace = this.auth.aModule('MARKETPLACE');
-  readonly commandesEnLigne = signal<CommandeEnLigne[]>([]);
-  readonly fenetreEnLigne = signal(false);
-  readonly nouvellesEnLigne = computed(() => this.commandesEnLigne().filter((c) => c.statut === 'NOUVELLE').length);
-  /** Commande en ligne chargee dans le panier : le ticket la reglera et la clora. */
-  readonly commandeEnLigne = signal<CommandeEnLigne | null>(null);
-  motifRefus = '';
-  readonly refusEnCours = signal<number | null>(null);
-  private minuterie?: ReturnType<typeof setInterval>;
 
-  // ------------------------------------------------ quincaillerie et materiaux
-  readonly materiaux = this.auth.estMateriaux();
-  readonly reglages = signal<ReglagesMateriaux | null>(null);
   /** Produit dont on choisit l'unite de vente (sac, tonne...). */
   readonly choixUnite = signal<ArticlePdv | null>(null);
   /** Fiche client ouverte en creation depuis le comptoir. */
@@ -154,17 +143,11 @@ export class Caisse implements OnInit, OnDestroy {
   readonly acompte = signal<number | null>(0);
   /** Moyen « Compte client » choisi : l'argent depose par le client paie l'achat. */
   readonly parCompte = signal(false);
-  // Retour / echange saisi depuis la caisse
-  readonly fenetreRetour = signal(false);
-  /** Retour en cours d'echange : son avoir paie le panier une fois valide. */
-  readonly echange = signal<RetourClient | null>(null);
   // Livraison en plusieurs fois : ce que le client emporte maintenant, par ligne du panier.
   readonly resteALivrer = signal(false);
   readonly emportes = signal<Record<string, number | null>>({});
   /** Le caissier a confirme une vente qui entame le stock reserve ou depasse le stock (commerce general). */
   readonly stockConfirme = signal(false);
-  /** Facture et recu sans le detail des remises (prix nets), choisi a la caisse et retenu sur l'appareil. */
-  readonly remisesMasquees = signal(localStorage.getItem('pdv.remises-masquees') === '1');
   // Magasins et entrepots : chaque ligne se retire dans un lieu, le client part avec un bon.
   private readonly lieuxService = inject(LieuxService);
   readonly multiLieux = this.lieuxService.actif;
@@ -175,7 +158,7 @@ export class Caisse implements OnInit, OnDestroy {
   readonly parts = signal<Record<string, PartLieu[]>>({});
   readonly bonsRetrait = signal<BonRetrait[]>([]);
   /** Le choix des lieux s'applique, sauf a une commande en ligne, remise en une fois au comptoir. */
-  readonly choixLieux = computed(() => this.multiLieux() && !this.commandeEnLigne());
+  readonly choixLieux = computed(() => this.multiLieux() && !this.enLigne.chargee());
 
   initialesClient(nom: string): string {
     return (nom || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m[0].toUpperCase()).join('');
@@ -235,11 +218,11 @@ export class Caisse implements OnInit, OnDestroy {
   });
   /** Livraison en plusieurs fois proposee a l'encaissement, si l'administrateur l'a activee. */
   readonly livraisonPossible = computed(() =>
-    this.materiaux && !!this.reglages()?.livraisonDifferee && !this.commandeEnLigne()
+    this.reglages.materiaux && !!this.reglages.valeurs()?.livraisonDifferee && !this.enLigne.chargee()
       && this.panier.lignes().some((l) => l.article.suiviStock));
   /** Reglage de l'administrateur : on peut vendre au-dela du disponible, le surplus etant livre a l'arrivage. */
   readonly surArrivagePermis = computed(() =>
-    this.livraisonPossible() && !!this.reglages()?.venteSurArrivage);
+    this.livraisonPossible() && !!this.reglages.valeurs()?.venteSurArrivage);
   /** Le panier depasse le disponible d'un produit : le client ne peut pas tout emporter. */
   readonly surVente = computed(() =>
     this.panier.lignes().some((l) => l.article.suiviStock && this.panier.unitesPrises(l.article.id) > this.limiteEmporte(l.article)));
@@ -254,7 +237,7 @@ export class Caisse implements OnInit, OnDestroy {
    * physique (le reserve d'autres clients peut etre entame, apres confirmation) ; sinon le disponible.
    */
   limiteEmporte(article: ArticlePdv): number {
-    return this.materiaux ? Math.max(0, this.physique(article)) : article.stockDisponible;
+    return this.reglages.materiaux ? Math.max(0, this.physique(article)) : article.stockDisponible;
   }
 
   /**
@@ -265,12 +248,12 @@ export class Caisse implements OnInit, OnDestroy {
     if (this.surArrivagePermis()) {
       return true;
     }
-    return this.materiaux && (besoin <= this.physique(article) || !!this.reglages()?.livraisonDifferee);
+    return this.reglages.materiaux && (besoin <= this.physique(article) || !!this.reglages.valeurs()?.livraisonDifferee);
   }
 
   /** Ce que le caissier doit confirmer avant d'encaisser : stock reserve entame, stock manquant. */
   readonly alertesStock = computed(() => {
-    if (!this.materiaux) {
+    if (!this.reglages.materiaux) {
       return [] as string[];
     }
     const vus = new Set<number>();
@@ -298,10 +281,6 @@ export class Caisse implements OnInit, OnDestroy {
     return alertes;
   });
 
-  basculerRemisesMasquees(masquer: boolean): void {
-    this.remisesMasquees.set(masquer);
-    localStorage.setItem('pdv.remises-masquees', masquer ? '1' : '0');
-  }
   /** Seuls les produits en stock se remettent ; un service compte comme livre. */
   readonly lignesARemettre = computed(() => this.panier.lignes().filter((l) => l.article.suiviStock));
   /** Chaque quantite est possible et il reste bien quelque chose a livrer. */
@@ -341,7 +320,7 @@ export class Caisse implements OnInit, OnDestroy {
         return `${l.article.nom} : la quantite emportee depasse ce qui est disponible au comptoir.`;
       }
     }
-    if (!this.reglages()?.venteSurArrivage && !this.stockConfirme()) {
+    if (!this.reglages.valeurs()?.venteSurArrivage && !this.stockConfirme()) {
       for (const [c, besoin] of parLieu) {
         const [articleId, lieuId] = c.split(':').map(Number);
         if (arrondi(besoin) > this.dispoAuLieu(articleId, lieuId)) {
@@ -355,8 +334,8 @@ export class Caisse implements OnInit, OnDestroy {
   });
   /** Credit propose a l'encaissement : active par l'administrateur, et permis a ce profil. */
   readonly creditPossible = computed(() => {
-    const r = this.reglages();
-    return this.materiaux && !!r?.creditActif && (r.creditCaissier || this.estGestionnaire) && !this.commandeEnLigne();
+    const r = this.reglages.valeurs();
+    return this.reglages.materiaux && !!r?.creditActif && (r.creditCaissier || this.estGestionnaire) && !this.enLigne.chargee();
   });
 
   /** Nombre entier de conditionnements que couvre le stock disponible. */
@@ -364,34 +343,28 @@ export class Caisse implements OnInit, OnDestroy {
     return coefficient > 0 ? Math.floor(stock / coefficient) : 0;
   }
 
-  /** Format des documents choisi par l'administrateur, affiche sur le bouton de la facture. */
-  readonly formatDocuments = signal<'A4' | 'A5'>('A4');
-
   ngOnInit(): void {
     this.horsLigne.demarrer();
     this.chambre.charger(() => {
       this.client.nom = this.chambre.nomDemande(this.route.snapshot.queryParamMap.get('sejour')) ?? this.client.nom;
     });
-    this.horsLigne.avecCopie('societe', this.societeService.lire())
-      .subscribe({ next: (s) => this.formatDocuments.set(s.formatDocuments ?? 'A4') });
+    this.impression.lireFormat();
     this.catalogue.charger();
     this.avis.focusDemande.subscribe(() => this.refocaliser());
     this.refocaliser();
     if (this.marketplace) {
-      this.chargerEnLigne();
-      this.minuterie = setInterval(() => this.chargerEnLigne(), 30_000);
+      this.enLigne.suivre();
       // Ouverte depuis la notification d'une nouvelle commande en ligne.
       if (this.route.snapshot.queryParamMap.has('enLigne')) {
-        this.fenetreEnLigne.set(true);
+        this.enLigne.fenetre.set(true);
       }
     }
-    if (this.materiaux) {
+    if (this.reglages.materiaux) {
       this.initialiserMateriaux();
     }
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.minuterie);
     this.finDeSaisie.arreter();
     this.douchette.arreter();
     this.douchetteRemise.arreter();
@@ -399,57 +372,11 @@ export class Caisse implements OnInit, OnDestroy {
 
   // ---------------------------------------------------- commandes en ligne
 
-  chargerEnLigne(): void {
-    this.service.commandesEnLigne().subscribe({
-      next: (commandes) => this.commandesEnLigne.set(commandes),
-      error: () => this.commandesEnLigne.set([])
-    });
-  }
-
-  async avancerEnLigne(commande: CommandeEnLigne, statut: 'CONFIRMEE' | 'PRETE' | 'EN_LIVRAISON' | 'ANNULEE'): Promise<void> {
-    const libelles = {
-      CONFIRMEE: { titre: 'Accepter', action: 'Accepter' },
-      PRETE: { titre: 'Marquer prete', action: 'Marquer prete' },
-      EN_LIVRAISON: { titre: 'Mettre en livraison', action: 'Mettre en livraison' },
-      ANNULEE: { titre: 'Refuser', action: 'Refuser' }
-    }[statut];
-    const accepte = await this.operation.demander({
-      titre: `${libelles.titre} la commande ${commande.numero} ?`,
-      message: statut === 'ANNULEE' ? 'Le client verra le refus sur son lien de suivi.' : undefined,
-      libelleAction: libelles.action,
-      danger: statut === 'ANNULEE'
-    });
-    if (!accepte) {
-      return;
-    }
-    this.avis.erreur.set(null);
-    this.service.changerStatutEnLigne(commande.id, statut, statut === 'ANNULEE' ? this.motifRefus.trim() || undefined : undefined)
-      .subscribe({
-        next: () => {
-          this.refusEnCours.set(null);
-          this.motifRefus = '';
-          this.chargerEnLigne();
-        },
-        error: (e) => this.avis.erreur.set(this.avis.message(e, 'Operation impossible.'))
-      });
-  }
-
   /** Remise au client : la commande en ligne passe dans le panier, puis s'encaisse comme une vente. */
   encaisserEnLigne(commande: CommandeEnLigne): void {
-    const lignes: LignePanier[] = [];
-    for (const l of commande.lignes) {
-      const article = this.catalogue.articles().find((a) => a.id === l.articleId);
-      if (!article) {
-        this.avis.erreur.set(`${l.libelle} n'est plus au catalogue de la caisse : encaissez cette commande a la main.`);
-        return;
-      }
-      lignes.push({ article, quantite: l.quantite });
+    if (!this.enLigne.charger(commande)) {
+      return;
     }
-    this.panier.lignes.set(lignes);
-    this.panier.remise.set(0);
-    this.client.nom = commande.clientNom;
-    this.commandeEnLigne.set(commande);
-    this.fenetreEnLigne.set(false);
     this.vueMobile.set('commande');
     // Deja payee en ligne : le reglement est du mobile money, reference de la commande.
     this.ouvrirPaiement(commande.statutPaiement === 'PAYEE' ? 'MOBILE_MONEY' : 'ESPECES');
@@ -572,7 +499,7 @@ export class Caisse implements OnInit, OnDestroy {
       this.avis.signaler(`Stock insuffisant pour ${article.nom}${conditionnement ? ' (' + conditionnement.nom + ')' : ''}`);
       return;
     }
-    if (article.suiviStock && this.materiaux && besoin > article.stockDisponible) {
+    if (article.suiviStock && this.reglages.materiaux && besoin > article.stockDisponible) {
       this.avertirStock(article, besoin);
     }
     this.panier.ajouter({ article, conditionnement, quantite: nombre });
@@ -593,13 +520,13 @@ export class Caisse implements OnInit, OnDestroy {
     }
     const coefficientLigne = ligne.conditionnement?.coefficient ?? 1;
     const besoinLigne = this.panier.unitesPrises(ligne.article.id) - unitesDeBase(ligne) + quantite * coefficientLigne;
-    if (ligne.article.suiviStock && this.materiaux && besoinLigne > ligne.article.stockDisponible
+    if (ligne.article.suiviStock && this.reglages.materiaux && besoinLigne > ligne.article.stockDisponible
         && this.depassementPermis(ligne.article, besoinLigne)) {
       this.avertirStock(ligne.article, besoinLigne);
     } else if (ligne.article.suiviStock && !this.surArrivagePermis()) {
       const coefficient = ligne.conditionnement?.coefficient ?? 1;
       const autres = this.panier.unitesPrises(ligne.article.id) - unitesDeBase(ligne);
-      const plafond = this.materiaux ? this.physique(ligne.article) : ligne.article.stockDisponible;
+      const plafond = this.reglages.materiaux ? this.physique(ligne.article) : ligne.article.stockDisponible;
       const maximum = Math.floor(((plafond - autres) / coefficient) * 1000) / 1000;
       if (quantite > maximum) {
         this.avis.signaler(`Seulement ${ligne.article.stockDisponible} ${ligne.article.unite ?? ''} de ${ligne.article.nom} disponible(s)`);
@@ -627,7 +554,7 @@ export class Caisse implements OnInit, OnDestroy {
   }
 
   viderPanier(): void {
-    this.commandeEnLigne.set(null);
+    this.enLigne.chargee.set(null);
     this.devis.quitter();
     this.refocaliser();
   }
@@ -722,7 +649,7 @@ export class Caisse implements OnInit, OnDestroy {
         : 'Caisse fermee : un gerant doit ouvrir la session avant toute vente.');
       return;
     }
-    if (this.materiaux && this.reglages()?.clientObligatoire && !this.client.fiche()) {
+    if (this.reglages.materiaux && this.reglages.valeurs()?.clientObligatoire && !this.client.fiche()) {
       this.avis.signaler('Choisissez d\'abord le client : chaque vente doit etre rattachee a une fiche client.');
       return;
     }
@@ -742,7 +669,7 @@ export class Caisse implements OnInit, OnDestroy {
       this.basculerLivraison(true);
     }
     this.montantRecu.set(this.panier.total());
-    if (this.avoirAppliquable()) {
+    if (this.retour.avoirAppliquable()) {
       // Echange : l'avoir du retour paie d'abord le panier.
       this.parCompte.set(true);
       this.montantRecu.set(this.aPayer());
@@ -1009,13 +936,6 @@ export class Caisse implements OnInit, OnDestroy {
     this.changerLieuPart(l, 0, lieuId);
   }
 
-  imprimerRetrait(b: BonRetrait): void {
-    this.lieuxService.retraitPdf(b.id).subscribe({
-      next: (pdf) => this.materiauxService.ouvrirPdf(pdf),
-      error: () => this.avis.signaler('Bon de retrait indisponible.')
-    });
-  }
-
   /** Bascule : le client emporte tout, ou seulement une partie (rien par defaut, a ajuster ligne par ligne). */
   basculerLivraison(reste: boolean): void {
     this.resteALivrer.set(reste);
@@ -1058,34 +978,11 @@ export class Caisse implements OnInit, OnDestroy {
     this.emportes.update((e) => ({ ...e, [cle(l)]: valeur }));
   }
 
-  /** Reste a livrer d'un ticket, pour la fenetre de fin de vente. */
-  resteDuTicket(t: Ticket): { libelle: string; reste: number }[] {
-    return t.lignes
-      .map((l) => ({ libelle: l.libelle, reste: l.quantite - (l.quantiteLivree ?? l.quantite) }))
-      .filter((l) => l.reste > 0);
-  }
-
-  /** Une partie a deja ete emportee : un premier bon existe. */
-  aUnBon(t: Ticket): boolean {
-    return this.resteDuTicket(t).length > 0 && t.lignes.some((l) => (l.quantiteLivree ?? l.quantite) > 0);
-  }
-
-  bonLivraison(t: Ticket): void {
-    this.materiauxService.bonsDeLaVente(t.id).subscribe({
-      next: (bons) => {
-        if (bons.length) {
-          this.materiauxService.bonPdf(bons[0].id).subscribe({ next: (pdf) => this.materiauxService.ouvrirPdf(pdf) });
-        }
-      },
-      error: () => this.avis.signaler('Bon de livraison indisponible.')
-    });
-  }
-
   /** Bascule comptant / credit : le montant recu suit ce qui est a payer maintenant. */
   basculerCredit(credit: boolean): void {
     this.credit.set(credit);
     if (credit) {
-      const minimum = Math.ceil((this.panier.total() * (this.reglages()?.acompteMinimum ?? 0)) / 100);
+      const minimum = Math.ceil((this.panier.total() * (this.reglages.valeurs()?.acompteMinimum ?? 0)) / 100);
       this.acompte.set(minimum);
     }
     this.montantRecu.set(this.aPayer());
@@ -1153,7 +1050,7 @@ export class Caisse implements OnInit, OnDestroy {
         referencePaiement: this.reference || undefined,
         clientNom: this.client.nom.trim() || undefined,
         sessionId: this.session()?.id,
-        commandeEnLigneId: this.commandeEnLigne()?.id ?? null,
+        commandeEnLigneId: this.enLigne.chargee()?.id ?? null,
         clientId: this.client.fiche()?.id ?? null,
         credit: this.credit(),
         acompte: this.credit() ? this.acompte() ?? 0 : null,
@@ -1161,7 +1058,7 @@ export class Caisse implements OnInit, OnDestroy {
         sejourId: this.modeEnvoye() === 'CHAMBRE' ? this.chambre.sejourId() : null,
         depot: this.depotUtilise() || null,
         stockConfirme: this.stockConfirme(),
-        remisesMasquees: this.materiaux && this.remisesMasquees()
+        remisesMasquees: this.reglages.materiaux && this.reglages.remisesMasquees()
       })
       .subscribe({
         next: (ticket) => {
@@ -1204,7 +1101,7 @@ export class Caisse implements OnInit, OnDestroy {
     if (this.credit() || this.client.fiche()) {
       return 'la vente sur compte client attend le retour du reseau';
     }
-    if (this.devis.charge() || this.commandeEnLigne()) {
+    if (this.devis.charge() || this.enLigne.chargee()) {
       return 'un devis ou une commande en ligne s\'encaisse avec le reseau';
     }
     if (this.resteALivrer() || (this.choixLieux() && this.panier.lignes().some((l) => l.article.suiviStock
@@ -1293,7 +1190,7 @@ export class Caisse implements OnInit, OnDestroy {
           acompte: this.credit() ? this.acompte() ?? 0 : null,
           depot: this.depotUtilise() || null,
           stockConfirme: this.stockConfirme(),
-          remisesMasquees: this.remisesMasquees(),
+          remisesMasquees: this.reglages.remisesMasquees(),
           emportes: this.resteALivrer() || this.choixLieux()
             ? this.panier.lignes().flatMap((l) => {
                 if (!l.article.suiviStock) {
@@ -1332,7 +1229,7 @@ export class Caisse implements OnInit, OnDestroy {
     this.paiement.set(false);
     this.dernierTicket.set(ticket);
     if (this.affichage.impressionAuto()) {
-      this.imprimer(ticket);
+      this.impression.recu(ticket);
     }
     // Entree passe au client suivant ; scanner un produit aussi.
     setTimeout(() => this.boutonClientSuivant()?.nativeElement.focus(), 50);
@@ -1341,114 +1238,14 @@ export class Caisse implements OnInit, OnDestroy {
       this.lieuxService.retraitsDeLaVente(ticket.id).subscribe({ next: (b) => this.bonsRetrait.set(b) });
     }
     this.catalogue.decompter(this.panier.lignes());
-    if (this.commandeEnLigne()) {
-      this.commandeEnLigne.set(null);
-      this.chargerEnLigne();
-    }
+    this.enLigne.terminer();
     this.devis.quitter();
     this.credit.set(false);
     this.parCompte.set(false);
-    this.echange.set(null);
+    this.retour.echange.set(null);
     this.resteALivrer.set(false);
     this.vueMobile.set('carte');
     this.sessions.rafraichir();
-  }
-
-  imprimer(ticket: Ticket): void {
-    // Le parametrage complet porte l'adresse et le NIF imprimes en tete du recu (copie de l'appareil hors ligne).
-    // Commerce general : recu en plus gros caracteres, avec la mention de non-reprise des reglages.
-    const options = this.materiaux ? { grand: true, mentionNonRetour: this.reglages()?.mentionNonRetour } : {};
-    this.horsLigne.avecCopie('societe', this.societeService.lire()).subscribe({
-      next: (societe) => imprimerTicket(ticket, societe, options),
-      error: () => imprimerTicket(ticket, null, options)
-    });
-  }
-
-  /** Facture A4 de la vente, ouverte dans un nouvel onglet pour l'imprimer ou l'enregistrer. */
-  facture(ticket: Ticket): void {
-    this.materiauxService.facturePdf(ticket.id).subscribe({
-      next: (pdf) => this.materiauxService.ouvrirPdf(pdf),
-      error: () => this.avis.signaler('Facture indisponible.')
-    });
-  }
-
-  // ------------------------------------------ commandes de la caisse : reimpressions
-
-  readonly fenetreCommandes = signal(false);
-  readonly pageCommandes = signal<Page<VenteResume> | null>(null);
-  private readonly suiteCommandes = new SuiteDePages();
-  readonly commandeOuverte = signal<number | null>(null);
-  readonly detailCommande = signal<{ ticket: Ticket; retraits: BonRetrait[]; livraisons: BonLivraison[] } | null>(null);
-  readonly erreurCommandes = signal<string | null>(null);
-  rechercheCommandes = '';
-  private minuterieCommandes?: ReturnType<typeof setTimeout>;
-
-  /** Commandes encaissees sur la session de caisse en cours, les plus recentes d'abord. */
-  ouvrirCommandes(): void {
-    this.fenetreCommandes.set(true);
-    this.commandeOuverte.set(null);
-    this.detailCommande.set(null);
-    this.erreurCommandes.set(null);
-    this.pageCommandes.set(null);
-    this.rechercheCommandes = '';
-    this.chargerCommandes();
-  }
-
-  /** Recherche par numero de commande, nom ou telephone du client, relancee apres la frappe. */
-  rechercherCommandes(): void {
-    clearTimeout(this.minuterieCommandes);
-    this.minuterieCommandes = setTimeout(() => {
-      this.commandeOuverte.set(null);
-      this.chargerCommandes();
-    }, 250);
-  }
-
-  suiteDesCommandes(): void {
-    if (this.suiteCommandes.demander(this.pageCommandes())) {
-      this.chargerCommandes();
-    }
-  }
-
-  private chargerCommandes(): void {
-    const session = this.session();
-    if (!session) {
-      return;
-    }
-    this.service.ventes({ sessionId: session.id, q: this.rechercheCommandes, page: this.suiteCommandes.numero() }).subscribe({
-      next: (p) => this.pageCommandes.set(cumulerPage(this.pageCommandes(), p)),
-      error: (e) => this.erreurCommandes.set(this.avis.message(e, 'Chargement des commandes impossible.'))
-    });
-  }
-
-  /** Deplie une commande : son ticket et ses bons, prets a reimprimer. */
-  deplierCommande(v: VenteResume): void {
-    if (this.commandeOuverte() === v.id) {
-      this.commandeOuverte.set(null);
-      return;
-    }
-    this.commandeOuverte.set(v.id);
-    this.detailCommande.set(null);
-    this.erreurCommandes.set(null);
-    const sansBons = of([] as never[]);
-    forkJoin({
-      ticket: this.service.ticket(v.id),
-      retraits: this.multiLieux() ? this.lieuxService.retraitsDeLaVente(v.id).pipe(catchError(() => sansBons)) : sansBons,
-      livraisons: this.materiaux ? this.materiauxService.bonsDeLaVente(v.id).pipe(catchError(() => sansBons)) : sansBons
-    }).subscribe({
-      next: (d) => {
-        if (this.commandeOuverte() === v.id) {
-          this.detailCommande.set(d);
-        }
-      },
-      error: (e) => this.erreurCommandes.set(this.avis.message(e, 'Commande ' + v.numero + ' introuvable.'))
-    });
-  }
-
-  imprimerLivraison(b: BonLivraison): void {
-    this.materiauxService.bonPdf(b.id).subscribe({
-      next: (pdf) => this.materiauxService.ouvrirPdf(pdf),
-      error: () => this.erreurCommandes.set('Bon de livraison ' + b.numero + ' indisponible.')
-    });
   }
 
   /** Premier produit du client suivant : l'ecran de la vente precedente se ferme seul. */
@@ -1471,7 +1268,7 @@ export class Caisse implements OnInit, OnDestroy {
     this.lieuxService.chargerEtat();
     this.materiauxService.reglages().subscribe({
       next: (r) => {
-        this.reglages.set(r);
+        this.reglages.valeurs.set(r);
         if (r.conditionnementsActifs) {
           this.catalogue.chargerConditionnements();
         }
@@ -1517,67 +1314,6 @@ export class Caisse implements OnInit, OnDestroy {
     this.choisirClient(client);
   }
 
-  // ------------------------------------------- quincaillerie : retour / echange
-
-  /** Le retour valide du client choisi a laisse un avoir : « Compte client » est propose d'office. */
-  avoirAppliquable(): boolean {
-    const r = this.echange();
-    return !!r && r.statut === 'VALIDE' && this.client.fiche()?.id === r.clientId && this.client.soldeDepot() > 0;
-  }
-
-  /** Retour enregistre depuis la caisse : valide, l'echange se poursuit sur le panier. */
-  retourEnregistre(r: RetourClient): void {
-    this.fenetreRetour.set(false);
-    this.echange.set(r);
-    if (r.statut === 'VALIDE') {
-      this.appliquerRetour(r);
-    }
-  }
-
-  /** Le gerant a-t-il valide le retour en attente ? */
-  verifierRetour(): void {
-    const r = this.echange();
-    if (!r) {
-      return;
-    }
-    this.materiauxService.retoursDeLaVente(r.venteId).subscribe({
-      next: (liste) => {
-        const maj = liste.find((x) => x.id === r.id);
-        if (!maj) {
-          return;
-        }
-        this.echange.set(maj);
-        if (maj.statut === 'VALIDE') {
-          this.appliquerRetour(maj);
-        }
-      },
-      error: (e) => this.avis.signaler(e?.error?.message ?? 'Lecture du retour impossible.')
-    });
-  }
-
-  /** Le client du retour devient celui de la vente, avec son avoir a jour. */
-  private appliquerRetour(r: RetourClient): void {
-    if (r.montantAvoir <= 0) {
-      return;
-    }
-    this.materiauxService.client(r.clientId).subscribe({
-      next: (c) => {
-        if (this.client.fiche()?.id !== c.id) {
-          this.choisirClient(c);
-        } else {
-          this.client.fiche.set(c);
-        }
-      }
-    });
-  }
-
-  imprimerRetour(r: RetourClient): void {
-    this.materiauxService.retourPdf(r.id).subscribe({
-      next: (pdf) => this.materiauxService.ouvrirPdf(pdf),
-      error: () => this.avis.signaler('Bon de retour indisponible.')
-    });
-  }
-
   /** Quitte le devis charge sans le modifier. */
   quitterDevis(): void {
     this.viderPanier();
@@ -1591,9 +1327,9 @@ export class Caisse implements OnInit, OnDestroy {
   // ------------------------------------------------------------- interne
 
   captureDouchette(e: KeyboardEvent): void {
-    const fenetreOuverte = this.paiement() || this.fenetreEnLigne() || !!this.choixUnite() || this.devis.fenetre()
+    const fenetreOuverte = this.paiement() || this.enLigne.fenetre() || !!this.choixUnite() || this.devis.fenetre()
       || this.nouveauClient() || !!this.compteOuvert();
-    if (!fenetreOuverte && !this.fenetreCommandes() && !this.fenetreRetour() && this.raccourci(e)) {
+    if (!fenetreOuverte && !this.encaissees.fenetre() && !this.retour.fenetre() && this.raccourci(e)) {
       return;
     }
     // Fenetre d'encaissement : F9 valide, comme le bouton ; F6, F7, F8 changent le moyen de paiement.
