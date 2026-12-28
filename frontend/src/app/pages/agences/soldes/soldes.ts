@@ -5,7 +5,10 @@ import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { RouterLink } from '@angular/router';
 import { Agence, CompteAgence, EtatSoldes, FamilleCompte, LigneRegistre, RequeteCompte, SoldesAgence, TypeCompte, VerificationSolde, ServiceFinancier } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
 import { AgencesService } from '../../../core/services/agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
 import { LogoService } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
@@ -52,7 +55,10 @@ export class SoldesAgences implements OnInit {
   logoService(id?: number | null): string | null | undefined {
     return this.catalogueLogos().find((s) => s.id === id)?.logo;
   }
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceAgences = inject(AgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
 
   readonly etat = signal<EtatSoldes | null>(null);
   readonly chargement = signal(true);
@@ -68,7 +74,7 @@ export class SoldesAgences implements OnInit {
     return e && this.agenceChoisie() ? e.agences.find((a) => a.id === this.agenceChoisie()) ?? null : null;
   });
   private readonly agenceChoisie = signal<number | null>(null);
-  readonly plusieurs = computed(() => (this.service.moi()?.agences.length ?? 0) > 1);
+  readonly plusieurs = computed(() => (this.serviceDroits.moi()?.agences.length ?? 0) > 1);
 
   // Registre d'un compte
   readonly compteRegistre = signal<CompteAgence | null>(null);
@@ -118,8 +124,8 @@ export class SoldesAgences implements OnInit {
     .filter((m) => m.actif && m.codes.includes('CAISSIER_AGENCE')));
 
   ngOnInit(): void {
-    this.service.catalogue().subscribe({ next: (c) => this.catalogueLogos.set(c) });
-    this.service.chargerMoi().subscribe({
+    this.serviceCatalogue.catalogue().subscribe({ next: (c) => this.catalogueLogos.set(c) });
+    this.serviceDroits.chargerMoi().subscribe({
       next: (moi) => {
         if (!moi.permissions.includes('SOLDES_CONSULTER')) {
           this.interdit.set(true);
@@ -141,7 +147,7 @@ export class SoldesAgences implements OnInit {
 
   charger(): void {
     this.chargement.set(true);
-    this.service.soldes(this.agenceId).subscribe({
+    this.serviceSoldes.soldes(this.agenceId).subscribe({
       next: (e) => {
         this.etat.set(e);
         this.agenceChoisie.set(this.agenceId);
@@ -190,7 +196,7 @@ export class SoldesAgences implements OnInit {
     if (!compte) {
       return;
     }
-    this.service.registre(compte.id, this.suite.numero(), this.filtreDu || undefined, this.filtreAu || undefined).subscribe({
+    this.serviceSoldes.registre(compte.id, this.suite.numero(), this.filtreDu || undefined, this.filtreAu || undefined).subscribe({
       next: (p) => this.lignes.set(cumulerPage(this.lignes(), p)),
       error: (e) => this.erreurModale.set(this.message(e, 'Lecture du registre impossible.'))
     });
@@ -212,7 +218,7 @@ export class SoldesAgences implements OnInit {
     if (!compte || !this.jourReconstitue) {
       return;
     }
-    this.service.soldeAu(compte.id, this.jourReconstitue).subscribe({
+    this.serviceSoldes.soldeAu(compte.id, this.jourReconstitue).subscribe({
       next: (r) => this.soldeReconstitue.set({ jour: r.jour, solde: r.solde }),
       error: (e) => this.erreurModale.set(this.message(e, 'Calcul impossible.'))
     });
@@ -254,7 +260,7 @@ export class SoldesAgences implements OnInit {
       this.erreurModale.set('Saisissez au moins un solde.');
       return;
     }
-    this.service.ouvrir(agence.id, soldes, this.observationOuverture.trim() || undefined).subscribe({
+    this.serviceSoldes.ouvrir(agence.id, soldes, this.observationOuverture.trim() || undefined).subscribe({
       next: (e) => {
         this.etat.set(e);
         this.ouverture.set(false);
@@ -271,7 +277,7 @@ export class SoldesAgences implements OnInit {
   // -------------------------------------------------------------- comptes
   nouveauCompte(type: TypeCompte = 'BANQUE'): void {
     this.formulaireCompte = { type, libelle: '', banque: '', numeroCompte: '', decouvertAutorise: 0, bloque: false, utilisateurId: null };
-    const agences = (this.service.moi()?.agences ?? []).filter((a) => a.actif);
+    const agences = (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif);
     this.agenceFormulaire.set(this.agence()?.id ?? (agences.length === 1 ? agences[0].id : null));
     this.chargerPersonnel();
     this.erreurModale.set(null);
@@ -306,7 +312,7 @@ export class SoldesAgences implements OnInit {
       seuilAlerte: f.seuilAlerte == null || (f.seuilAlerte as unknown) === '' ? null : Math.max(0, Math.round(f.seuilAlerte)),
       utilisateurId: f.type === 'PETITE_CAISSE' ? f.utilisateurId : undefined
     };
-    const appel = edition === 'nouveau' ? this.service.creerCompte(agenceId, requete) : this.service.modifierCompte(edition.id, requete);
+    const appel = edition === 'nouveau' ? this.serviceSoldes.creerCompte(agenceId, requete) : this.serviceSoldes.modifierCompte(edition.id, requete);
     appel.subscribe({
       next: (c) => {
         this.compteEdite.set(null);
@@ -319,7 +325,7 @@ export class SoldesAgences implements OnInit {
 
   private chargerPersonnel(): void {
     if (!this.agencesDetail().length) {
-      this.service.agences().subscribe({ next: (l) => this.agencesDetail.set(l) });
+      this.serviceAgences.agences().subscribe({ next: (l) => this.agencesDetail.set(l) });
     }
   }
 
@@ -330,7 +336,7 @@ export class SoldesAgences implements OnInit {
       return;
     }
     this.succes.set(null);
-    this.service.verifier(agence.id).subscribe({
+    this.serviceSoldes.verifier(agence.id).subscribe({
       next: (r) => {
         const ecarts = r.filter((v) => v.ecart !== 0);
         this.verification.set(ecarts);

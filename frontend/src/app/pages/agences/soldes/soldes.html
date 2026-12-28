@@ -12,25 +12,25 @@
         <div class="choix-agence-entete">
           <select [ngModel]="agenceId" (ngModelChange)="choisirAgence($event)" aria-label="Agence affichée">
             <option [ngValue]="null">Toutes les agences</option>
-            @for (a of service.moi()?.agences ?? []; track a.id) {
+            @for (a of serviceDroits.moi()?.agences ?? []; track a.id) {
               <option [ngValue]="a.id">{{ a.nom }}{{ a.actif ? '' : ' (fermée)' }}</option>
             }
           </select>
         </div>
       }
-      @if (service.peut('PARAMETRAGE')) {
+      @if (serviceDroits.peut('PARAMETRAGE')) {
         <!-- Visible aussi sur la vue de toutes les agences : l'agence se choisit alors dans le formulaire. -->
         <button class="bouton secondaire" type="button" (click)="nouveauCompte('PETITE_CAISSE')"
                 title="Espèces mises à la disposition d'un caissier pour ses dépenses">+ Petite caisse</button>
       }
       @if (agence()) {
-        @if (service.peut('SOLDES_INITIAUX') && comptesOuvrables().length) {
+        @if (serviceDroits.peut('SOLDES_INITIAUX') && comptesOuvrables().length) {
           <button class="bouton" type="button" (click)="ouvrirSaisieOuverture()">Soldes de départ</button>
         }
-        @if (service.peut('PARAMETRAGE')) {
+        @if (serviceDroits.peut('PARAMETRAGE')) {
           <button class="bouton secondaire" type="button" (click)="nouveauCompte()">+ Compte bancaire</button>
         }
-        @if (service.peut('SOLDES_INITIAUX')) {
+        @if (serviceDroits.peut('SOLDES_INITIAUX')) {
           <button class="bouton secondaire" type="button" (click)="verifier()"
                   title="Recalcule chaque solde à partir du registre">Vérifier les soldes</button>
         }
@@ -60,7 +60,7 @@
   @if (!e.agences.length) {
     <div class="carte vide">
       Aucune agence pour l'instant.
-      @if (service.peut('AGENCES_GERER')) { <a routerLink="/agences/agences">Créez votre première agence</a> : sa caisse et ses floats seront créés d'office. }
+      @if (serviceDroits.peut('AGENCES_GERER')) { <a routerLink="/agences/agences">Créez votre première agence</a> : sa caisse et ses floats seront créés d'office. }
     </div>
   } @else {
     @let t = agence()?.totaux ?? e.totaux;
@@ -149,7 +149,7 @@
       </div>
     } @else {
       @let a = agence()!;
-      @if (premiereOuverture() && service.peut('SOLDES_INITIAUX')) {
+      @if (premiereOuverture() && serviceDroits.peut('SOLDES_INITIAUX')) {
         <div class="message info-ouverture">
           Première utilisation de {{ a.nom }} : saisissez les <button type="button" class="lien" (click)="ouvrirSaisieOuverture()">soldes de départ</button>
           (espèces de la caisse générale et float de chaque service), de préférence avant les premières opérations.
@@ -198,11 +198,11 @@
                   <td class="montant numerique">{{ c.decouvertAutorise ? (c.decouvertAutorise | number: '1.0-0') : '—' }}</td>
                   <td class="actions">
                     <button class="bouton secondaire petit" type="button" (click)="ouvrirRegistre(c)">Registre</button>
-                    @if (c.type === 'PETITE_CAISSE' && c.actif && service.peut('MOUVEMENT_SAISIR')) {
+                    @if (c.type === 'PETITE_CAISSE' && c.actif && serviceDroits.peut('MOUVEMENT_SAISIR')) {
                       <a class="bouton secondaire petit" routerLink="/agences/mouvements"
                          [queryParams]="{ approvisionner: c.id, agence: c.agenceId }" title="Mettre de l'argent dans la petite caisse">Alimenter</a>
                     }
-                    @if (service.peut('PARAMETRAGE')) {
+                    @if (serviceDroits.peut('PARAMETRAGE')) {
                       <button class="bouton secondaire petit" type="button" (click)="modifierCompte(c)" title="Découvert, blocage, banque">Régler</button>
                     }
                   </td>
@@ -378,7 +378,7 @@
             <label for="agencePc">Agence</label>
             <select id="agencePc" name="agencePc" required [ngModel]="agenceFormulaire()" (ngModelChange)="agenceFormulaire.set($event); formulaireCompte.utilisateurId = null">
               <option [ngValue]="null">—</option>
-              @for (a of service.moi()?.agences ?? []; track a.id) { @if (a.actif) { <option [ngValue]="a.id">{{ a.nom }}</option> } }
+              @for (a of serviceDroits.moi()?.agences ?? []; track a.id) { @if (a.actif) { <option [ngValue]="a.id">{{ a.nom }}</option> } }
             </select>
           </div>
         }

@@ -84,7 +84,7 @@
         <label for="obs">Observations</label>
         <input id="obs" maxlength="1000" [(ngModel)]="observations" />
       </div>
-      @if (service.peut('CLOTURE_SOUMETTRE')) {
+      @if (serviceDroits.peut('CLOTURE_SOUMETTRE')) {
         <div class="actions-formulaire">
           <button class="bouton" type="button" [disabled]="!peutSoumettre()" (click)="soumettre()">Soumettre la clôture</button>
         </div>
@@ -111,7 +111,7 @@
         · écart total {{ c.ecartTotal | number: '1.0-0' }} F
         @if (c.observations) { · {{ c.observations }} }</p>
       <div class="actions-formulaire">
-        @if (c.statut === 'SOUMISE' && service.peut('CLOTURE_VALIDER')) {
+        @if (c.statut === 'SOUMISE' && serviceDroits.peut('CLOTURE_VALIDER')) {
           <button class="bouton secondaire" type="button" (click)="demander(c, 'rejet')">Rejeter</button>
           <button class="bouton" type="button" (click)="valider(c)">Valider et verrouiller la journée</button>
         }

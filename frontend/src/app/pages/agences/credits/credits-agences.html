@@ -12,7 +12,7 @@
         </select>
       </div>
     }
-    @if (service.peut('CREDIT_GERER')) {
+    @if (serviceDroits.peut('CREDIT_GERER')) {
       <button class="bouton" type="button" (click)="nouveau()">+ Nouveau crédit ou dette</button>
     }
   </div>
@@ -124,7 +124,7 @@
           }
         </div>
         <div class="action" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
-          @if (c.statut === 'EN_COURS' && c.remboursable && service.peut('CREDIT_GERER')) {
+          @if (c.statut === 'EN_COURS' && c.remboursable && serviceDroits.peut('CREDIT_GERER')) {
             <button class="bouton petit" [class.secondaire]="!c.enRetard" type="button" (click)="demanderRemboursement(c)">
               {{ c.dette ? 'Rembourser' : 'Encaisser' }}</button>
           }
@@ -308,7 +308,7 @@
               <small>{{ r.date | date: 'dd/MM/yyyy HH:mm' }} · {{ r.compteNom }}</small>
               @if (r.statut === 'ANNULE') { <small class="motif">Annulé : {{ r.motifAnnulation }}</small> }
             </div>
-            @if (r.statut === 'VALIDE' && service.peut('CREDIT_GERER')) {
+            @if (r.statut === 'VALIDE' && serviceDroits.peut('CREDIT_GERER')) {
               <button class="bouton secondaire petit" type="button" (click)="demanderAnnulation(r)">Annuler</button>
             }
           </li>
@@ -318,7 +318,7 @@
       <p class="liste-vide petite">Aucun {{ c.dette ? 'remboursement' : 'encaissement' }} pour l'instant.</p>
     }
 
-    @if (c.statut === 'EN_COURS' && c.remboursable && service.peut('CREDIT_GERER')) {
+    @if (c.statut === 'EN_COURS' && c.remboursable && serviceDroits.peut('CREDIT_GERER')) {
       <div class="actions-formulaire">
         <button class="bouton" type="button" (click)="demanderRemboursement(c)">{{ c.dette ? 'Enregistrer un remboursement' : 'Encaisser un remboursement' }}</button>
       </div>

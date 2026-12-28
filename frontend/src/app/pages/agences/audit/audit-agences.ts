@@ -3,7 +3,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LigneAudit } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { AuditAgencesService } from '../../../core/services/audit-agences.service';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { datesDePeriode } from '../../../shared/periodes';
 import { FiltrePeriode } from '../../../shared/filtre-periode';
@@ -35,7 +36,8 @@ const OBJETS: { code: string; libelle: string }[] = [
   styleUrl: './audit-agences.scss'
 })
 export class AuditAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceAudit = inject(AuditAgencesService);
   readonly objets = OBJETS;
 
   readonly page = signal<Page<LigneAudit> | null>(null);
@@ -46,12 +48,12 @@ export class AuditAgences implements OnInit {
   f: { agenceId: number | null; du: string; au: string; objet: string; q: string } = { agenceId: null, ...datesDePeriode('CE_MOIS'), objet: '', q: '' };
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe();
+    this.serviceDroits.chargerMoi().subscribe();
     this.charger();
   }
 
   charger(): void {
-    this.service.audit(this.f, this.suite.numero()).subscribe({
+    this.serviceAudit.audit(this.f, this.suite.numero()).subscribe({
       next: (p) => this.page.set(cumulerPage(this.page(), p)),
       error: (e) => this.erreur.set((e as { error?: { message?: string } })?.error?.message ?? 'Lecture du journal impossible.')
     });

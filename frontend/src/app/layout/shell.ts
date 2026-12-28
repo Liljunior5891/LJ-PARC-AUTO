@@ -8,7 +8,7 @@ import { SocieteService } from '../core/services/societe.service';
 import { ClocheNotifications } from '../shared/cloche-notifications';
 import { IconeDemandesEnLigne } from '../shared/icone-demandes-en-ligne';
 import { VerrouService } from '../core/services/verrou.service';
-import { AgencesService } from '../core/services/agences.service';
+import { ReglagesAgencesService } from '../core/services/reglages-agences.service';
 import { VerrouCaisse } from './verrou-caisse';
 import { EtatHorsLigneAgences } from './etat-hors-ligne-agences';
 import { BonsAImprimer } from './bons-a-imprimer';
@@ -845,7 +845,7 @@ export class Shell {
       }
     };
     if (this.verrouAgence) {
-      inject(AgencesService).reglages().subscribe({ next: (r) => appliquer(r.minutesVerrouCaisse) });
+      inject(ReglagesAgencesService).reglages().subscribe({ next: (r) => appliquer(r.minutesVerrouCaisse) });
     } else {
       // Les reglages du point de vente sont deja lus au demarrage (options).
       effect(() => appliquer(this.optionsPdv.reglages()?.minutesVerrouCaisse));

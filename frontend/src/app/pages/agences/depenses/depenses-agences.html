@@ -12,7 +12,7 @@
         </select>
       </div>
     }
-    @if (service.peut('DEPENSE_SAISIR')) {
+    @if (serviceDroits.peut('DEPENSE_SAISIR')) {
       <button class="bouton" type="button" (click)="nouvelle()" [disabled]="caissierSeul && petiteCaisseLue() && !petiteCaisse()">+ Nouvelle dépense</button>
     }
   </div>
@@ -230,7 +230,7 @@
             Régler les charges du mois ({{ totalARegler() | number: '1.0-0' }} F)
           </button>
         </div>
-        @if (service.peut('PARAMETRAGE')) {
+        @if (serviceDroits.peut('PARAMETRAGE')) {
           <button class="bouton secondaire" type="button" (click)="editerCharge('nouvelle')">+ Charge récurrente</button>
         }
       </div>
@@ -246,7 +246,7 @@
                 <td>le {{ r.jourEcheance }}</td>
                 <td class="montant numerique">{{ r.montant | number: '1.0-0' }}</td>
                 <td>@if (!r.actif) { <span class="etiquette">Désactivée</span> } @else if (r.regleeCeMois) { <span class="etiquette actif">Réglée</span> } @else { <span class="etiquette a-regler">À régler</span> }</td>
-                <td class="actions">@if (service.peut('PARAMETRAGE')) { <button class="bouton secondaire petit" type="button" (click)="editerCharge(r)">Modifier</button> }</td>
+                <td class="actions">@if (serviceDroits.peut('PARAMETRAGE')) { <button class="bouton secondaire petit" type="button" (click)="editerCharge(r)">Modifier</button> }</td>
               </tr>
             } @empty {
               <tr><td colspan="6"><div class="message vide">Aucune charge récurrente : ajoutez le loyer, l'internet, le transport...</div></td></tr>

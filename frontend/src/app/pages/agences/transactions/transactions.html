@@ -1,10 +1,10 @@
 <div class="entete-page">
   <div>
     <h1>Transactions</h1>
-    <p class="sous-titre">{{ service.peut('HISTORIQUE_COMPLET') ? 'Toutes les transactions de vos agences.' : 'Les transactions que vous avez saisies.' }}
+    <p class="sous-titre">{{ serviceDroits.peut('HISTORIQUE_COMPLET') ? 'Toutes les transactions de vos agences.' : 'Les transactions que vous avez saisies.' }}
       Une transaction validée ne se modifie pas : une erreur se corrige par une annulation motivée.</p>
   </div>
-  @if (service.peut('TRANSACTION_SAISIR')) {
+  @if (serviceDroits.peut('TRANSACTION_SAISIR')) {
     <div class="actions-entete">
       <button class="bouton" type="button" (click)="saisieOuverte.set(true)">+ Nouvelle transaction</button>
     </div>
@@ -19,11 +19,11 @@
 <section class="carte barre-filtres">
   <div class="filtres-ligne">
     <app-filtre-periode [(du)]="f.du" [(au)]="f.au" (choisi)="filtrer()" />
-    @if ((service.moi()?.agences?.length ?? 0) > 1) {
+    @if ((serviceDroits.moi()?.agences?.length ?? 0) > 1) {
       <div class="filtre">
         <select [(ngModel)]="f.agenceId" (ngModelChange)="filtrer()" aria-label="Agence">
           <option [ngValue]="null">Toutes les agences</option>
-          @for (a of service.moi()?.agences ?? []; track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
+          @for (a of serviceDroits.moi()?.agences ?? []; track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
         </select>
       </div>
     }
@@ -125,7 +125,7 @@
             <td>{{ t.reference }}@if (t.referenceOperateur) { <small class="sous-ligne">{{ t.referenceOperateur }}</small> }</td>
             <td><app-logo-service class="logo-ligne" [nom]="t.reseauNom ?? t.serviceNom" [logo]="logoDe(t)" [taille]="24" />
               {{ t.typeLibelle }} <strong>{{ t.reseauNom ?? t.serviceNom }}</strong>
-              @if ((service.moi()?.agences?.length ?? 0) > 1) { <small class="sous-ligne">{{ t.agenceNom }}</small> }</td>
+              @if ((serviceDroits.moi()?.agences?.length ?? 0) > 1) { <small class="sous-ligne">{{ t.agenceNom }}</small> }</td>
             <td class="montant numerique">{{ t.montant | number: '1.0-0' }}</td>
             <td class="montant numerique">{{ t.commission | number: '1.0-0' }}@if (t.commissionModifiee) { <span title="Commission modifiée"> ✎</span> }</td>
             <td>{{ t.clientNom ?? '' }}@if (t.clientTelephone) { <small class="sous-ligne">{{ t.clientTelephone }}</small> }</td>

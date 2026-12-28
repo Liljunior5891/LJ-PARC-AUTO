@@ -26,11 +26,11 @@
 <!-- Filtres d'activite : agence, service, reseau, caissier. -->
 <div class="carte barre-filtres">
   <div class="filtres-ligne">
-    @if ((service.moi()?.agences?.length ?? 0) > 1) {
+    @if ((serviceDroits.moi()?.agences?.length ?? 0) > 1) {
       <div class="filtre">
         <select [(ngModel)]="agenceId" (ngModelChange)="charger()" aria-label="Agence">
           <option [ngValue]="null">Toutes les agences</option>
-          @for (a of service.moi()?.agences ?? []; track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
+          @for (a of serviceDroits.moi()?.agences ?? []; track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
         </select>
       </div>
     }
@@ -223,7 +223,7 @@
     <div class="carte panneau">
       <div class="entete-panneau">
         <h2>Trésorerie maintenant</h2>
-        @if (service.peut('SOLDES_CONSULTER')) { <a class="lien-tout" routerLink="/agences/soldes">Voir les soldes</a> }
+        @if (serviceDroits.peut('SOLDES_CONSULTER')) { <a class="lien-tout" routerLink="/agences/soldes">Voir les soldes</a> }
       </div>
       <!-- Cash, virtuel et banque en barre continue, comme l'etat du parc. -->
       <div class="barre-etats">

@@ -2,7 +2,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SessionCaisseAgence } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CaissesAgencesService } from '../../../core/services/caisses-agences.service';
 import { Modale } from '../../../shared/modale';
 import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared/session-caisse';
 
@@ -100,7 +101,8 @@ import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared
   `
 })
 export class MaCaisseAgence implements OnInit {
-  private readonly service = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCaisses = inject(CaissesAgencesService);
 
   /** Emis apres la soumission, pour que la page recharge ce qui en depend. */
   readonly change = output<SessionCaisseAgence>();
@@ -111,7 +113,7 @@ export class MaCaisseAgence implements OnInit {
   readonly quantites = signal<Record<number, number | null>>({});
   /** Comptage par montant total (reglage de l'administrateur) : le montant saisi. */
   readonly montant = signal<number | null>(null);
-  readonly parBillettage = computed(() => this.service.moi()?.comptageParBillettage !== false);
+  readonly parBillettage = computed(() => this.serviceDroits.moi()?.comptageParBillettage !== false);
   justification = '';
 
   readonly total = computed(() => !this.parBillettage() ? Math.max(0, this.montant() ?? 0) :
@@ -124,7 +126,7 @@ export class MaCaisseAgence implements OnInit {
 
   /** Premiere caisse en cours de l'utilisateur parmi ses agences. */
   charger(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         const agences = m.agences.filter((a) => a.actif);
         const suivante = (i: number): void => {
@@ -132,7 +134,7 @@ export class MaCaisseAgence implements OnInit {
             this.session.set(null);
             return;
           }
-          this.service.maSession(agences[i].id).subscribe({
+          this.serviceCaisses.maSession(agences[i].id).subscribe({
             next: (s) => (s ? this.session.set(s) : suivante(i + 1)),
             error: () => suivante(i + 1)
           });
@@ -156,7 +158,7 @@ export class MaCaisseAgence implements OnInit {
     if (!s) {
       return;
     }
-    this.service.soumettreCaisse(s.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
+    this.serviceCaisses.soumettreCaisse(s.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
       this.justification.trim() || undefined, this.parBillettage() ? null : this.montant() ?? 0).subscribe({
       next: (r) => {
         this.comptage.set(false);

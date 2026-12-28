@@ -9,7 +9,9 @@ import {
   SyntheseDepenses
 } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
+import { DepensesAgencesService } from '../../../core/services/depenses-agences.service';
 import { Modale } from '../../../shared/modale';
 import { PieceJointe } from '../../../shared/piece-jointe';
 import { OngletsInclines } from '../../../shared/onglets-inclines';
@@ -38,7 +40,9 @@ function moisCourant(): string {
   styleUrl: './depenses-agences.scss'
 })
 export class DepensesAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
+  private readonly serviceDepenses = inject(DepensesAgencesService);
   private readonly horsLigne = inject(AgencesHorsLigneService);
   /** Le caissier paie depuis sa petite caisse de depenses : pas de choix de compte, pas de charges recurrentes. */
   readonly caissierSeul = !inject(AuthService).aRole('ADMIN', 'SUPERVISEUR_AGENCE');
@@ -49,15 +53,15 @@ export class DepensesAgences implements OnInit {
   onglet: Onglet = 'liste';
   readonly onglets = computed(() => [
     { id: 'liste', libelle: 'Dépenses', icone: '🧾' },
-    ...(this.service.peut('DEPENSE_VALIDER')
+    ...(this.serviceDroits.peut('DEPENSE_VALIDER')
       ? [{ id: 'a-valider', libelle: 'À valider' + (this.aValider().length ? ' (' + this.aValider().length + ')' : ''), icone: '⏳' }] : []),
-    ...(this.service.peut('SOLDES_CONSULTER') ? [{ id: 'suivi', libelle: 'Suivi mensuel', icone: '📊' }] : []),
+    ...(this.serviceDroits.peut('SOLDES_CONSULTER') ? [{ id: 'suivi', libelle: 'Suivi mensuel', icone: '📊' }] : []),
     ...(this.caissierSeul ? [] : [{ id: 'recurrentes', libelle: 'Charges récurrentes', icone: '🔁' }])
   ]);
   /** Petite caisse du caissier dans l'agence choisie ; null : aucune ne lui est affectee. */
   readonly petiteCaisse = signal<PetiteCaisseAgence | null>(null);
   readonly petiteCaisseLue = signal(false);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
   agenceId: number | null = null;
   readonly categories = signal<CategorieDepense[]>([]);
   readonly comptes = signal<CompteAgence[]>([]);
@@ -98,10 +102,10 @@ export class DepensesAgences implements OnInit {
   motifRefus = '';
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         this.agenceId = m.agences.find((a) => a.actif)?.id ?? null;
-        if (this.route.snapshot.queryParamMap.get('aValider') && this.service.peut('DEPENSE_VALIDER')) {
+        if (this.route.snapshot.queryParamMap.get('aValider') && this.serviceDroits.peut('DEPENSE_VALIDER')) {
           this.onglet = 'a-valider';
         }
         this.chargerComptes();
@@ -109,7 +113,7 @@ export class DepensesAgences implements OnInit {
         this.chargerAValider();
       }
     });
-    this.service.categoriesDepense().subscribe({ next: (c) => this.categories.set(c) });
+    this.serviceDepenses.categoriesDepense().subscribe({ next: (c) => this.categories.set(c) });
   }
 
   changerOnglet(o: Onglet): void {
@@ -127,28 +131,28 @@ export class DepensesAgences implements OnInit {
     if (this.onglet === 'liste') {
       this.page.set(null);
       this.chargerListe();
-      this.service.resumeDepenses({ agenceId: this.agenceId, ...this.filtre }).subscribe({ next: (r) => this.resume.set(r) });
+      this.serviceDepenses.resumeDepenses({ agenceId: this.agenceId, ...this.filtre }).subscribe({ next: (r) => this.resume.set(r) });
     } else if (this.onglet === 'a-valider') {
       this.chargerAValider();
     } else if (this.onglet === 'suivi') {
-      this.service.syntheseDepenses(this.agenceId, this.mois).subscribe({ next: (s) => this.synthese.set(s) });
+      this.serviceDepenses.syntheseDepenses(this.agenceId, this.mois).subscribe({ next: (s) => this.synthese.set(s) });
     } else if (this.agenceId) {
-      this.service.chargesRecurrentes(this.agenceId, this.moisGeneration).subscribe({ next: (r) => this.recurrentes.set(r) });
+      this.serviceDepenses.chargesRecurrentes(this.agenceId, this.moisGeneration).subscribe({ next: (r) => this.recurrentes.set(r) });
     }
   }
 
   chargerListe(): void {
-    this.service.depenses({ agenceId: this.agenceId, ...this.filtre }, this.suite.numero()).subscribe({
+    this.serviceDepenses.depenses({ agenceId: this.agenceId, ...this.filtre }, this.suite.numero()).subscribe({
       next: (p) => this.page.set(cumulerPage(this.page(), p)),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des dépenses impossible.'))
     });
   }
 
   chargerAValider(): void {
-    if (!this.service.peut('DEPENSE_VALIDER')) {
+    if (!this.serviceDroits.peut('DEPENSE_VALIDER')) {
       return;
     }
-    this.service.depensesAValider(this.agenceId).subscribe({
+    this.serviceDepenses.depensesAValider(this.agenceId).subscribe({
       next: (l) => this.aValider.set(l),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des dépenses à valider impossible.'))
     });
@@ -162,7 +166,7 @@ export class DepensesAgences implements OnInit {
     this.envoiValidation.set(d.id);
     this.erreur.set(null);
     this.succes.set(null);
-    this.service.validerDepense(d.id).subscribe({
+    this.serviceDepenses.validerDepense(d.id).subscribe({
       next: (r) => {
         this.envoiValidation.set(null);
         this.detail.set(null);
@@ -190,7 +194,7 @@ export class DepensesAgences implements OnInit {
     if (!d || !this.motifRefus.trim()) {
       return;
     }
-    this.service.refuserDepense(d.id, this.motifRefus.trim()).subscribe({
+    this.serviceDepenses.refuserDepense(d.id, this.motifRefus.trim()).subscribe({
       next: (r) => {
         this.aRefuser.set(null);
         this.detail.set(null);
@@ -220,7 +224,7 @@ export class DepensesAgences implements OnInit {
     if (!this.agenceId) {
       return;
     }
-    this.service.soldes(this.agenceId).subscribe({
+    this.serviceSoldes.soldes(this.agenceId).subscribe({
       next: (e) => {
         const liste = (e.agences[0]?.comptes ?? []).filter((c) => c.actif && c.type !== 'CAISSE_CAISSIER');
         this.comptes.set(liste);
@@ -235,7 +239,7 @@ export class DepensesAgences implements OnInit {
     if (!this.agenceId) {
       return;
     }
-    this.service.petiteCaisse(this.agenceId).subscribe({
+    this.serviceDepenses.petiteCaisse(this.agenceId).subscribe({
       next: (p) => {
         this.petiteCaisse.set(p ?? null);
         this.petiteCaisseLue.set(true);
@@ -266,7 +270,7 @@ export class DepensesAgences implements OnInit {
       reference: f.reference.trim() || undefined, observations: f.observations.trim() || undefined
     };
     const cle = nouvelleCleOperation();
-    this.service.creerDepense(depense, cle).subscribe({
+    this.serviceDepenses.creerDepense(depense, cle).subscribe({
       next: (d) => {
         const fin = () => {
           this.saisie.set(false);
@@ -279,7 +283,7 @@ export class DepensesAgences implements OnInit {
           this.charger();
         };
         if (this.fichier) {
-          this.service.joindreJustificatifDepense(d.id, this.fichier).subscribe({ next: fin, error: fin });
+          this.serviceDepenses.joindreJustificatifDepense(d.id, this.fichier).subscribe({ next: fin, error: fin });
         } else {
           fin();
         }
@@ -310,7 +314,7 @@ export class DepensesAgences implements OnInit {
     if (!d || !this.motif.trim()) {
       return;
     }
-    this.service.annulerDepense(d.id, this.motif.trim()).subscribe({
+    this.serviceDepenses.annulerDepense(d.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
         this.detail.set(null);
@@ -322,7 +326,7 @@ export class DepensesAgences implements OnInit {
   }
 
   ouvrirJustificatif(d: DepenseAgence): void {
-    this.service.justificatifDepense(d.id).subscribe({
+    this.serviceDepenses.justificatifDepense(d.id).subscribe({
       next: (b) => {
         const url = URL.createObjectURL(b);
         window.open(url, '_blank');
@@ -345,7 +349,7 @@ export class DepensesAgences implements OnInit {
     if (!c || !this.agenceId || !this.fc.categorieId || !this.fc.libelle.trim() || !this.fc.montant) {
       return;
     }
-    this.service.enregistrerChargeRecurrente(c === 'nouvelle' ? null : c.id, {
+    this.serviceDepenses.enregistrerChargeRecurrente(c === 'nouvelle' ? null : c.id, {
       agenceId: this.agenceId, categorieId: this.fc.categorieId, libelle: this.fc.libelle.trim(),
       montant: Math.round(this.fc.montant), jourEcheance: this.fc.jourEcheance, actif: this.fc.actif
     }).subscribe({
@@ -367,7 +371,7 @@ export class DepensesAgences implements OnInit {
     }
     this.succes.set(null);
     this.erreur.set(null);
-    this.service.genererCharges(this.agenceId, this.moisGeneration, this.caissierSeul ? null : this.compteGeneration).subscribe({
+    this.serviceDepenses.genererCharges(this.agenceId, this.moisGeneration, this.caissierSeul ? null : this.compteGeneration).subscribe({
       next: (g) => {
         const total = g.creees.reduce((s, d) => s + d.montant, 0);
         this.succes.set(g.creees.length

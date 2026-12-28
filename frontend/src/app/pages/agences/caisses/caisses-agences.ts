@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { CaissierAgence, EtatCaisses, SessionCaisseAgence } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CaissesAgencesService } from '../../../core/services/caisses-agences.service';
 import { Modale } from '../../../shared/modale';
 import { COUPURES_FCFA, SaisieBillettage, versBillettage } from '../../../shared/session-caisse';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
@@ -22,7 +23,8 @@ import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-lis
   styleUrls: ['../../pdv/caisses/caisses.scss', './caisses-agences.scss']
 })
 export class CaissesAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCaisses = inject(CaissesAgencesService);
 
   readonly etat = signal<EtatCaisses | null>(null);
   readonly historique = signal<Page<SessionCaisseAgence> | null>(null);
@@ -30,7 +32,7 @@ export class CaissesAgences implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly erreurModale = signal<string | null>(null);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
   agenceId: number | null = null;
 
   readonly aOuvrir = signal<CaissierAgence | null>(null);
@@ -41,7 +43,7 @@ export class CaissesAgences implements OnInit {
   readonly quantites = signal<Record<number, number | null>>({});
   /** Comptage par montant total (reglage de l'administrateur) : le montant saisi. */
   readonly montant = signal<number | null>(null);
-  readonly parBillettage = computed(() => this.service.moi()?.comptageParBillettage !== false);
+  readonly parBillettage = computed(() => this.serviceDroits.moi()?.comptageParBillettage !== false);
   justification = '';
 
   readonly totalCompte = computed(() => !this.parBillettage() ? Math.max(0, this.montant() ?? 0) :
@@ -49,7 +51,7 @@ export class CaissesAgences implements OnInit {
   readonly ecart = computed(() => this.totalCompte() - (this.aFermer()?.soldeCaisse ?? 0));
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         const actives = m.agences.filter((a) => a.actif);
         this.agenceId = actives[0]?.id ?? null;
@@ -62,7 +64,7 @@ export class CaissesAgences implements OnInit {
     if (!this.agenceId) {
       return;
     }
-    this.service.etatCaisses(this.agenceId).subscribe({
+    this.serviceCaisses.etatCaisses(this.agenceId).subscribe({
       next: (e) => this.etat.set(e),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des caisses impossible.'))
     });
@@ -71,7 +73,7 @@ export class CaissesAgences implements OnInit {
   }
 
   chargerHistorique(): void {
-    this.service.sessionsCaisse(this.agenceId, this.suite.numero()).subscribe({
+    this.serviceCaisses.sessionsCaisse(this.agenceId, this.suite.numero()).subscribe({
       next: (p) => this.historique.set(cumulerPage(this.historique(), p))
     });
   }
@@ -100,7 +102,7 @@ export class CaissesAgences implements OnInit {
     if (!c || !this.agenceId) {
       return;
     }
-    this.service.ouvrirCaisse(this.agenceId, c.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
+    this.serviceCaisses.ouvrirCaisse(this.agenceId, c.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
       this.parBillettage() ? null : this.montant() ?? 0).subscribe({
       next: (s) => {
         this.aOuvrir.set(null);
@@ -131,7 +133,7 @@ export class CaissesAgences implements OnInit {
     if (!s) {
       return;
     }
-    this.service.fermerCaisse(s.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
+    this.serviceCaisses.fermerCaisse(s.id, this.parBillettage() ? versBillettage(this.quantites()) : null,
       this.justification.trim() || undefined, this.parBillettage() ? null : this.montant() ?? 0).subscribe({
       next: (r) => {
         this.aFermer.set(null);
@@ -156,7 +158,7 @@ export class CaissesAgences implements OnInit {
     if (!s || !this.motifRejet.trim()) {
       return;
     }
-    this.service.rejeterCaisse(s.id, this.motifRejet.trim()).subscribe({
+    this.serviceCaisses.rejeterCaisse(s.id, this.motifRejet.trim()).subscribe({
       next: (r) => {
         this.aRejeter.set(null);
         this.succes.set(`Comptage de ${r.caissierNom} rejeté : sa caisse est rouverte pour qu'il recompte.`);

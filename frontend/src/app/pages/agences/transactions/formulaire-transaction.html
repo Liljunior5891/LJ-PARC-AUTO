@@ -28,7 +28,7 @@
     }
   }
 
-  @if (!agences().length && service.moi()) {
+  @if (!agences().length && serviceDroits.moi()) {
     <div class="message vide">Vous n'êtes rattaché à aucune agence ouverte : demandez à l'administrateur de vous y affecter.</div>
   } @else {
     <form class="colonnes-transaction" appValider (valider)="valider(continuer)">

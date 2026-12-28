@@ -3,7 +3,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { CompteVirtuel, NatureOperation, ReseauFinancier, ServiceFinancier, TypeOperation } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
 import { LogoService } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
 import { reduirePhoto } from '../../../shared/photo-article';
@@ -41,7 +42,8 @@ interface ModeleOperation {
   styleUrl: './services-agences.scss'
 })
 export class ServicesAgences implements OnInit {
-  readonly agencesService = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
 
   readonly services = signal<ServiceFinancier[]>([]);
   readonly categories = signal<string[]>([]);
@@ -92,12 +94,12 @@ export class ServicesAgences implements OnInit {
     { libelle: '', effetCash: 1, effetVirtuel: -1, compteVirtuel: 'FLOAT', nature: 'TRANSIT', actif: true };
 
   ngOnInit(): void {
-    this.agencesService.chargerMoi().subscribe({ next: (m) => this.modifiable.set(m.permissions.includes('PARAMETRAGE')) });
+    this.serviceDroits.chargerMoi().subscribe({ next: (m) => this.modifiable.set(m.permissions.includes('PARAMETRAGE')) });
     this.charger();
   }
 
   charger(): void {
-    this.agencesService.catalogue().subscribe({
+    this.serviceCatalogue.catalogue().subscribe({
       next: (s) => {
         this.services.set(s);
         this.chargement.set(false);
@@ -107,7 +109,7 @@ export class ServicesAgences implements OnInit {
         this.erreur.set(this.message(e, 'Chargement du catalogue impossible.'));
       }
     });
-    this.agencesService.categories().subscribe({ next: (c) => this.categories.set(c) });
+    this.serviceCatalogue.categories().subscribe({ next: (c) => this.categories.set(c) });
   }
 
   // ------------------------------------------------------------- ouverture
@@ -224,10 +226,10 @@ export class ServicesAgences implements OnInit {
       return;
     }
     const appel = e.genre === 'service'
-      ? this.agencesService.enregistrerService(e.id, { ...this.formService, nom: this.formService.nom.trim(), categorie: this.formService.categorie.trim() })
+      ? this.serviceCatalogue.enregistrerService(e.id, { ...this.formService, nom: this.formService.nom.trim(), categorie: this.formService.categorie.trim() })
       : e.genre === 'reseau'
-        ? this.agencesService.enregistrerReseau(e.id, { serviceId: e.service.id, ...this.formReseau, nom: this.formReseau.nom.trim() })
-        : this.agencesService.enregistrerType(e.id, {
+        ? this.serviceCatalogue.enregistrerReseau(e.id, { serviceId: e.service.id, ...this.formReseau, nom: this.formReseau.nom.trim() })
+        : this.serviceCatalogue.enregistrerType(e.id, {
             serviceId: e.service.id, reseauId: e.reseau?.id ?? null, ...this.formType, libelle: this.formType.libelle.trim()
           });
     appel.subscribe({
@@ -262,7 +264,7 @@ export class ServicesAgences implements OnInit {
     if (!d) {
       return;
     }
-    this.agencesService.detacherReseau(d.reseau.id).subscribe({
+    this.serviceCatalogue.detacherReseau(d.reseau.id).subscribe({
       next: (nouveau) => {
         this.aDetacher.set(null);
         this.succes.set(`${nouveau.nom} est maintenant un service à part, avec son propre float.`);

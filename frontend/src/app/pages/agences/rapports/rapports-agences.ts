@@ -3,7 +3,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RapportAgenceCatalogue } from '../../../core/models/agences';
 import { FormatColonne, Rapport } from '../../../core/models/rapport';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { RapportsAgencesService } from '../../../core/services/rapports-agences.service';
 import { enregistrerFichier } from '../../../core/services/rapport.service';
 import { dateIso, datesDePeriode } from '../../../shared/periodes';
 
@@ -22,7 +23,8 @@ type Periodicite = 'JOUR' | 'SEMAINE' | 'MOIS' | 'ANNEE' | 'LIBRE';
   styleUrls: ['../../pdv/rapports/rapports.scss', './rapports-agences.scss']
 })
 export class RapportsAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceRapports = inject(RapportsAgencesService);
 
   readonly catalogue = signal<RapportAgenceCatalogue[]>([]);
   readonly couleurs = ['bleu', 'vert', 'orange', 'violet'];
@@ -39,8 +41,8 @@ export class RapportsAgences implements OnInit {
   agenceId: number | null = null;
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe();
-    this.service.rapportsCatalogue().subscribe({
+    this.serviceDroits.chargerMoi().subscribe();
+    this.serviceRapports.rapportsCatalogue().subscribe({
       next: (c) => {
         this.catalogue.set(c);
         this.type = c.find((r) => r.autorise)?.code ?? '';
@@ -80,7 +82,7 @@ export class RapportsAgences implements OnInit {
     }
     this.chargement.set(true);
     this.erreur.set(null);
-    this.service.rapport(this.type, { agenceId: this.agenceId, du: this.du, au: this.au }).subscribe({
+    this.serviceRapports.rapport(this.type, { agenceId: this.agenceId, du: this.du, au: this.au }).subscribe({
       next: (r) => {
         this.rapport.set(r);
         this.chargement.set(false);
@@ -95,7 +97,7 @@ export class RapportsAgences implements OnInit {
 
   exporter(format: 'xlsx' | 'pdf' | 'csv'): void {
     this.exportEnCours.set(format);
-    this.service.exporterRapport(this.type, format, { agenceId: this.agenceId, du: this.du, au: this.au }).subscribe({
+    this.serviceRapports.exporterRapport(this.type, format, { agenceId: this.agenceId, du: this.du, au: this.au }).subscribe({
       next: (f) => {
         this.exportEnCours.set(null);
         enregistrerFichier(f);

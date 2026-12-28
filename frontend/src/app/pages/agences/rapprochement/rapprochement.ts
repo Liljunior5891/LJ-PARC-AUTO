@@ -4,7 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { AttenteOperateur, CommissionAttente, CompteAgence, VersementCommission, ServiceFinancier } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
+import { CommissionsAgencesService } from '../../../core/services/commissions-agences.service';
 import { LogoService } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
@@ -32,9 +35,12 @@ export class RapprochementCommissions implements OnInit {
   logoService(id?: number | null): string | null | undefined {
     return this.catalogueLogos().find((s) => s.id === id)?.logo;
   }
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
+  private readonly serviceCommissions = inject(CommissionsAgencesService);
 
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
   agenceId: number | null = null;
   readonly attentes = signal<AttenteOperateur[]>([]);
   readonly operateur = signal<AttenteOperateur | null>(null);
@@ -59,8 +65,8 @@ export class RapprochementCommissions implements OnInit {
   motif = '';
 
   ngOnInit(): void {
-    this.service.catalogue().subscribe({ next: (c) => this.catalogueLogos.set(c) });
-    this.service.chargerMoi().subscribe({
+    this.serviceCatalogue.catalogue().subscribe({ next: (c) => this.catalogueLogos.set(c) });
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         this.agenceId = m.agences.find((a) => a.actif)?.id ?? null;
         this.chargerTout();
@@ -72,7 +78,7 @@ export class RapprochementCommissions implements OnInit {
     if (!this.agenceId) {
       return;
     }
-    this.service.attentesCommissions(this.agenceId).subscribe({
+    this.serviceCommissions.attentesCommissions(this.agenceId).subscribe({
       next: (a) => {
         this.attentes.set(a);
         const courant = this.operateur();
@@ -81,7 +87,7 @@ export class RapprochementCommissions implements OnInit {
       },
       error: (e) => this.erreur.set(this.message(e, 'Lecture des commissions en attente impossible.'))
     });
-    this.service.soldes(this.agenceId).subscribe({
+    this.serviceSoldes.soldes(this.agenceId).subscribe({
       next: (e) => this.comptes.set((e.agences[0]?.comptes ?? []).filter((c) => c.actif && c.type !== 'CAISSE_CAISSIER'))
     });
   }
@@ -114,7 +120,7 @@ export class RapprochementCommissions implements OnInit {
     if (!o || !this.agenceId) {
       return;
     }
-    this.service.commissionsEnAttente(this.agenceId, o.serviceId, this.suite.numero(), this.du || undefined, this.au || undefined).subscribe({
+    this.serviceCommissions.commissionsEnAttente(this.agenceId, o.serviceId, this.suite.numero(), this.du || undefined, this.au || undefined).subscribe({
       next: (p) => this.commissions.set(cumulerPage(this.commissions(), p))
     });
   }
@@ -127,7 +133,7 @@ export class RapprochementCommissions implements OnInit {
 
   chargerVersements(): void {
     const o = this.operateur();
-    this.service.versementsCommissions(this.agenceId, o?.serviceId ?? null, this.suiteVersements.numero()).subscribe({
+    this.serviceCommissions.versementsCommissions(this.agenceId, o?.serviceId ?? null, this.suiteVersements.numero()).subscribe({
       next: (p) => this.versements.set(cumulerPage(this.versements(), p))
     });
   }
@@ -193,7 +199,7 @@ export class RapprochementCommissions implements OnInit {
     if (!o || !this.agenceId || this.fv.compteId == null || this.fv.montantVerse == null) {
       return;
     }
-    this.service.enregistrerVersement({
+    this.serviceCommissions.enregistrerVersement({
       agenceId: this.agenceId, serviceId: o.serviceId,
       transactionIds: mode === 'selection' ? [...this.choisies().keys()] : undefined,
       du: mode === 'periode' ? this.du || undefined : undefined, au: mode === 'periode' ? this.au || undefined : undefined,
@@ -221,7 +227,7 @@ export class RapprochementCommissions implements OnInit {
     if (!v || !this.motif.trim()) {
       return;
     }
-    this.service.annulerVersement(v.id, this.motif.trim()).subscribe({
+    this.serviceCommissions.annulerVersement(v.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
         this.succes.set(`${r.reference} annulé : ${r.nombreCommissions} commission(s) de nouveau en attente.`);

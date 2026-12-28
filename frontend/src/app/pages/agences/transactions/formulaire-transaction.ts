@@ -11,7 +11,10 @@ import {
   Transaction,
   TypeOperation
 } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { TransactionsAgencesService } from '../../../core/services/transactions-agences.service';
+import { CaissesAgencesService } from '../../../core/services/caisses-agences.service';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { AgencesHorsLigneService, erreurReseau, nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { Modale } from '../../../shared/modale';
@@ -35,7 +38,10 @@ const PIECES = ['CNI', 'Passeport', 'Permis de conduire', 'Carte consulaire', 'C
   styleUrl: './formulaire-transaction.scss'
 })
 export class FormulaireTransaction implements OnInit, OnDestroy {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceTransactions = inject(TransactionsAgencesService);
+  private readonly serviceCaisses = inject(CaissesAgencesService);
   readonly horsLigne = inject(AgencesHorsLigneService);
   /** Le serveur ne repond pas : apercu calcule sur l'appareil, transaction mise en file. */
   readonly sansReseau = signal(false);
@@ -60,7 +66,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
   readonly suggestions = signal<ClientAgence[]>([]);
   readonly maCaisse = signal<SessionCaisseAgence | null>(null);
   readonly caisseLue = signal(false);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
 
   /** Services proposes, par categorie : actifs, avec une operation de guichet, hors cartes prepayees. */
   readonly parCategorie = computed(() => {
@@ -110,14 +116,14 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
   private minuterieClient?: ReturnType<typeof setTimeout>;
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         const actives = m.agences.filter((a) => a.actif);
         this.agenceId = actives[0]?.id ?? null;
         this.chargerCaisse();
       }
     });
-    this.service.catalogue().subscribe({
+    this.serviceCatalogue.catalogue().subscribe({
       next: (c) => this.catalogue.set(c),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des services impossible.'))
     });
@@ -224,7 +230,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
       this.erreurApercu.set(null);
       return;
     }
-    this.service.apercuTransaction(saisie).subscribe({
+    this.serviceTransactions.apercuTransaction(saisie).subscribe({
       next: (a) => {
         this.sansReseau.set(false);
         this.apercu.set(a);
@@ -267,7 +273,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
       this.suggestions.set([]);
       return;
     }
-    this.minuterieClient = setTimeout(() => this.service.clientsAgence(texte.trim()).subscribe({
+    this.minuterieClient = setTimeout(() => this.serviceTransactions.clientsAgence(texte.trim()).subscribe({
       next: (c) => this.suggestions.set(c.filter((x) => x.telephone !== this.clientTelephone.trim() || !this.clientNom))
     }), 250);
   }
@@ -330,7 +336,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
     this.envoi.set(true);
     this.erreur.set(null);
     const cle = nouvelleCleOperation();
-    this.service.enregistrerTransaction(saisie, cle).subscribe({
+    this.serviceTransactions.enregistrerTransaction(saisie, cle).subscribe({
       next: (t) => {
         this.envoi.set(false);
         this.enregistree.emit(t);
@@ -392,7 +398,7 @@ export class FormulaireTransaction implements OnInit, OnDestroy {
     if (!this.agenceId) {
       return;
     }
-    this.service.maSession(this.agenceId).subscribe({
+    this.serviceCaisses.maSession(this.agenceId).subscribe({
       next: (s) => {
         this.maCaisse.set(s);
         this.caisseLue.set(true);

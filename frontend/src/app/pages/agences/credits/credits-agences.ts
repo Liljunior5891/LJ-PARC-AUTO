@@ -3,7 +3,9 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { CompteAgence, CreditAgence, RemboursementCredit, TypeCredit } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
+import { CreditsAgencesService } from '../../../core/services/credits-agences.service';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
 import { ChampMontant } from '../../../shared/champ-montant';
@@ -45,7 +47,9 @@ function plusMois(iso: string, mois: number): string {
   styleUrl: './credits-agences.scss'
 })
 export class CreditsAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
+  private readonly serviceCredits = inject(CreditsAgencesService);
   readonly types = TYPES;
   readonly ongletsType: { code: OngletType; libelle: string }[] = [
     { code: 'TOUS', libelle: 'Tout' }, { code: 'DOIT', libelle: 'Crédits reçus' },
@@ -58,7 +62,7 @@ export class CreditsAgences implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly erreurModale = signal<string | null>(null);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
   agenceId: number | null = null;
   filtreStatut = 'EN_COURS';
 
@@ -122,7 +126,7 @@ export class CreditsAgences implements OnInit {
   motif = '';
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         this.agenceId = m.agences.find((a) => a.actif)?.id ?? null;
         this.chargerComptes();
@@ -132,7 +136,7 @@ export class CreditsAgences implements OnInit {
   }
 
   charger(): void {
-    this.service.credits(this.agenceId, this.filtreStatut || undefined).subscribe({
+    this.serviceCredits.credits(this.agenceId, this.filtreStatut || undefined).subscribe({
       next: (c) => this.credits.set(c),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des crédits impossible.'))
     });
@@ -147,7 +151,7 @@ export class CreditsAgences implements OnInit {
     if (!this.agenceId) {
       return;
     }
-    this.service.soldes(this.agenceId).subscribe({
+    this.serviceSoldes.soldes(this.agenceId).subscribe({
       next: (e) => this.comptes.set((e.agences[0]?.comptes ?? []).filter((c) => c.actif && c.type !== 'CAISSE_CAISSIER'))
     });
   }
@@ -267,7 +271,7 @@ export class CreditsAgences implements OnInit {
     if (!this.agenceId || !f.libelle.trim() || !f.tiersNom.trim() || !f.montant) {
       return;
     }
-    this.service.creerCredit({
+    this.serviceCredits.creerCredit({
       agenceId: this.agenceId, type: f.type, libelle: f.libelle.trim(), tiersNom: f.tiersNom.trim(),
       tiersTelephone: f.tiersTelephone.trim() || undefined, montant: Math.round(f.montant), dateDebut: f.dateDebut || undefined,
       dateEcheance: f.dateEcheance || undefined, tauxInteret: f.tauxInteret, compteId: f.compteId,
@@ -295,7 +299,7 @@ export class CreditsAgences implements OnInit {
     if (!c || this.fr.compteId == null) {
       return;
     }
-    this.service.rembourserCredit(c.id, {
+    this.serviceCredits.rembourserCredit(c.id, {
       capital: Math.round(this.fr.capital ?? 0), interets: Math.round(this.fr.interets ?? 0), compteId: this.fr.compteId,
       observations: this.fr.observations.trim() || undefined
     }).subscribe({
@@ -320,7 +324,7 @@ export class CreditsAgences implements OnInit {
     if (!r || !this.motif.trim()) {
       return;
     }
-    this.service.annulerRemboursement(r.id, this.motif.trim()).subscribe({
+    this.serviceCredits.annulerRemboursement(r.id, this.motif.trim()).subscribe({
       next: (c) => {
         this.aAnnuler.set(null);
         this.fiche.set(c);

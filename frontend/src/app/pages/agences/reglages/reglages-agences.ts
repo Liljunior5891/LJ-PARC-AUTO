@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { DroitsAgences, ReglagesAgences } from '../../../core/models/agences';
 import { AuthService } from '../../../core/auth/auth.service';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { ReglagesAgencesService } from '../../../core/services/reglages-agences.service';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
 import { ChampMontant } from '../../../shared/champ-montant';
 
@@ -18,7 +19,8 @@ import { ChampMontant } from '../../../shared/champ-montant';
   styleUrl: './reglages-agences.scss'
 })
 export class ReglagesAgencesPage implements OnInit {
-  private readonly service = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceReglages = inject(ReglagesAgencesService);
   readonly administrateur = inject(AuthService).aRole('ADMIN');
 
   readonly heures = Array.from({ length: 24 }, (_, i) => i);
@@ -40,12 +42,12 @@ export class ReglagesAgencesPage implements OnInit {
   });
 
   ngOnInit(): void {
-    this.service.reglages().subscribe({
+    this.serviceReglages.reglages().subscribe({
       next: (r) => this.reglages.set({ ...r }),
       error: (e) => this.erreur.set(this.message(e, 'Lecture des réglages impossible.'))
     });
     if (this.administrateur) {
-      this.service.droits().subscribe({ next: (d) => this.appliquerDroits(d) });
+      this.serviceDroits.droits().subscribe({ next: (d) => this.appliquerDroits(d) });
     }
   }
 
@@ -56,7 +58,7 @@ export class ReglagesAgencesPage implements OnInit {
     }
     this.succes.set(null);
     this.erreur.set(null);
-    this.service.enregistrerReglages({
+    this.serviceReglages.enregistrerReglages({
       heureBascule: Number(r.heureBascule),
       delaiDoublonMinutes: Math.max(0, Math.round(r.delaiDoublonMinutes)),
       montantMaxTransaction: Math.round(r.montantMaxTransaction),
@@ -96,7 +98,7 @@ export class ReglagesAgencesPage implements OnInit {
     this.succes.set(null);
     this.erreur.set(null);
     const profils = Object.entries(this.coches()).map(([role, permissions]) => ({ role, permissions: [...permissions] }));
-    this.service.enregistrerDroits(profils).subscribe({
+    this.serviceDroits.enregistrerDroits(profils).subscribe({
       next: (d) => {
         this.appliquerDroits(d);
         this.succes.set('Droits enregistrés : ils s\'appliquent dès la prochaine action de chaque utilisateur.');

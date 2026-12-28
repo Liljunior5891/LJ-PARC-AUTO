@@ -16,7 +16,7 @@
     @if (peutEntrer()) {
       <button type="button" class="bouton secondaire" (click)="ouvrirEntree()" title="Achat ou stock initial de cartes">📦 Entrée en stock</button>
     }
-    @if (service.peut('TRANSACTION_SAISIR')) {
+    @if (serviceDroits.peut('TRANSACTION_SAISIR')) {
       <button type="button" class="bouton secondaire" [disabled]="!typeRecharge()" (click)="ouvrirRecharge()">⚡ Recharger une carte</button>
       <button type="button" class="bouton" (click)="ouvrirVente()">💳 Vendre une carte</button>
     }

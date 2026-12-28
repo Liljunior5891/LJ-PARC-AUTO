@@ -3,7 +3,9 @@ import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AlerteAgence, ServiceFinancier, TableauBordAgences } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { TableauBordAgencesService } from '../../../core/services/tableau-bord-agences.service';
 import { MaCaisseAgence } from '../caisses/ma-caisse-agence';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { grosMontant } from '../../../shared/montant';
@@ -36,13 +38,15 @@ interface Barre { x: number; y: number; largeur: number; hauteur: number; chemin
   styleUrls: ['../../tableau-bord/tableau-bord.scss', './tableau-bord-agences.scss']
 })
 export class TableauBordAgencesPage implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceTableauBord = inject(TableauBordAgencesService);
   private readonly locale = inject(LOCALE_ID);
   readonly periodes = PERIODES;
   readonly circonference = CIRCONFERENCE;
   readonly opt = attributsOption;
   /** Caissier sans le droit de voir toutes les operations : le tableau de bord ne montre que les siennes. */
-  readonly caissier = computed(() => !!this.service.moi() && !this.service.peut('HISTORIQUE_COMPLET'));
+  readonly caissier = computed(() => !!this.serviceDroits.moi() && !this.serviceDroits.peut('HISTORIQUE_COMPLET'));
   readonly couleurCommissions = '#22a27a';
   readonly couleurVolume = '#2f6fd6';
   readonly couleurTresorerie = '#1f7a5c';
@@ -73,7 +77,7 @@ export class TableauBordAgencesPage implements OnInit {
 
   /** Nom de l'agence affichee : celle choisie, ou la seule de l'utilisateur (superviseur, caissier). */
   readonly agenceAffichee = computed(() => {
-    const agences = this.service.moi()?.agences ?? [];
+    const agences = this.serviceDroits.moi()?.agences ?? [];
     const id = this.agenceFiltre();
     return id != null ? agences.find((a) => a.id === id)?.nom : agences.length === 1 ? agences[0].nom : undefined;
   });
@@ -85,7 +89,7 @@ export class TableauBordAgencesPage implements OnInit {
 
   /** Lien d'une carte, seulement si le profil a acces a l'ecran vise. */
   lien(permission: string, route: string): string | null {
-    return this.service.peut(permission) ? route : null;
+    return this.serviceDroits.peut(permission) ? route : null;
   }
 
   ngOnInit(): void {
@@ -95,8 +99,8 @@ export class TableauBordAgencesPage implements OnInit {
       this.agenceId = demandee;
       this.agenceFiltre.set(demandee);
     }
-    this.service.chargerMoi().subscribe();
-    this.service.catalogue().subscribe({ next: (c) => this.catalogue.set(c) });
+    this.serviceDroits.chargerMoi().subscribe();
+    this.serviceCatalogue.catalogue().subscribe({ next: (c) => this.catalogue.set(c) });
     this.charger();
   }
 
@@ -117,8 +121,8 @@ export class TableauBordAgencesPage implements OnInit {
 
   charger(): void {
     this.agenceFiltre.set(this.agenceId);
-    this.service.alertes(this.agenceId).subscribe({ next: (a) => this.alertes.set(a) });
-    this.service.tableauBord({ agenceId: this.agenceId, du: this.du, au: this.au, serviceId: this.serviceId,
+    this.serviceTableauBord.alertes(this.agenceId).subscribe({ next: (a) => this.alertes.set(a) });
+    this.serviceTableauBord.tableauBord({ agenceId: this.agenceId, du: this.du, au: this.au, serviceId: this.serviceId,
       reseauId: this.reseauId, caissierId: this.caissierId }).subscribe({
       next: (d) => {
         this.donnees.set(d);

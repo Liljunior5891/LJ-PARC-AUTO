@@ -5,7 +5,11 @@ import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { ApercuTransaction, CompteAgence, ProduitCarte, ServiceFinancier, StockCarte, SuiviCartes, TypeOperation, VenteCarte } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
 import { AuthService } from '../../../core/auth/auth.service';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
+import { TransactionsAgencesService } from '../../../core/services/transactions-agences.service';
+import { CartesAgencesService } from '../../../core/services/cartes-agences.service';
 import { Modale } from '../../../shared/modale';
 import { OngletsInclines } from '../../../shared/onglets-inclines';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
@@ -30,7 +34,11 @@ type Onglet = 'ventes' | 'stock';
   styleUrl: './cartes-agences.scss'
 })
 export class CartesAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
+  private readonly serviceTransactions = inject(TransactionsAgencesService);
+  private readonly serviceVentesCartes = inject(CartesAgencesService);
   private readonly horsLigne = inject(AgencesHorsLigneService);
 
   onglet: Onglet = 'ventes';
@@ -38,7 +46,7 @@ export class CartesAgences implements OnInit {
     { id: 'ventes', libelle: 'Ventes', icone: '💳' },
     { id: 'stock', libelle: 'Stock et lots', icone: '📦' }
   ];
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
   agenceId: number | null = null;
   readonly produits = signal<ProduitCarte[]>([]);
   readonly stock = signal<StockCarte[]>([]);
@@ -73,7 +81,7 @@ export class CartesAgences implements OnInit {
   private readonly auth = inject(AuthService);
   readonly entree = signal(false);
   /** Entree en stock : droit CARTE_STOCK et profil superviseur ou administrateur. */
-  readonly peutEntrer = computed(() => this.service.peut('CARTE_STOCK') && this.auth.aRole('ADMIN', 'SUPERVISEUR_AGENCE'));
+  readonly peutEntrer = computed(() => this.serviceDroits.peut('CARTE_STOCK') && this.auth.aRole('ADMIN', 'SUPERVISEUR_AGENCE'));
   fe = { produitId: null as number | null, quantite: null as number | null, coutUnitaire: null as number | null, compteId: null as number | null,
          fournisseur: '', autreFournisseur: '', reference: '' };
   /** Banques de l'UEMOA proposees comme fournisseur des cartes. */
@@ -84,14 +92,14 @@ export class CartesAgences implements OnInit {
   motif = '';
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         this.agenceId = m.agences.find((a) => a.actif)?.id ?? null;
         this.chargerTout();
       }
     });
-    this.service.produitsCartes().subscribe({ next: (p) => this.produits.set(p) });
-    this.service.catalogue().subscribe({
+    this.serviceVentesCartes.produitsCartes().subscribe({ next: (p) => this.produits.set(p) });
+    this.serviceCatalogue.catalogue().subscribe({
       next: (c) => this.serviceCartes.set(c.find((s) => s.actif && s.types.some((t) => t.compteVirtuel === 'RECHARGE')) ?? null)
     });
   }
@@ -100,9 +108,9 @@ export class CartesAgences implements OnInit {
     if (!this.agenceId) {
       return;
     }
-    this.service.stockCartes(this.agenceId).subscribe({ next: (s) => this.stock.set(s) });
-    if (this.service.peut('CARTE_STOCK') && this.service.peut('SOLDES_CONSULTER')) {
-      this.service.soldes(this.agenceId).subscribe({
+    this.serviceVentesCartes.stockCartes(this.agenceId).subscribe({ next: (s) => this.stock.set(s) });
+    if (this.serviceDroits.peut('CARTE_STOCK') && this.serviceDroits.peut('SOLDES_CONSULTER')) {
+      this.serviceSoldes.soldes(this.agenceId).subscribe({
         next: (e) => this.comptes.set((e.agences[0]?.comptes ?? []).filter((c) => c.actif && c.type !== 'CAISSE_CAISSIER'))
       });
     }
@@ -113,8 +121,8 @@ export class CartesAgences implements OnInit {
   /** Vente et recharge de la periode, affichees a cote du stock. */
   chargerSuivi(): void {
     // Chiffre d'affaires et marge : reserves aux profils qui consultent les soldes.
-    if (this.agenceId && this.du && this.au && this.service.peut('SOLDES_CONSULTER')) {
-      this.service.suiviCartes(this.agenceId, this.du, this.au).subscribe({ next: (s) => this.suivi.set(s) });
+    if (this.agenceId && this.du && this.au && this.serviceDroits.peut('SOLDES_CONSULTER')) {
+      this.serviceVentesCartes.suiviCartes(this.agenceId, this.du, this.au).subscribe({ next: (s) => this.suivi.set(s) });
     }
   }
 
@@ -136,7 +144,7 @@ export class CartesAgences implements OnInit {
   }
 
   chargerVentes(): void {
-    this.service.ventesCartes(this.agenceId, this.suite.numero()).subscribe({
+    this.serviceVentesCartes.ventesCartes(this.agenceId, this.suite.numero()).subscribe({
       next: (p) => this.ventes.set(cumulerPage(this.ventes(), p))
     });
   }
@@ -201,7 +209,7 @@ export class CartesAgences implements OnInit {
       clientNom: this.fv.clientNom.trim() || undefined, clientPrenom: this.fv.clientPrenom.trim() || undefined,
       clientTelephone: this.fv.clientTelephone.trim() };
     const cle = nouvelleCleOperation();
-    this.service.vendreCartes(vente, cle).subscribe({
+    this.serviceVentesCartes.vendreCartes(vente, cle).subscribe({
       next: (v) => {
         this.vente.set(false);
         this.succes.set(`${v.reference} : ${v.quantite} ${v.produitNom} vendue(s), ${v.montant.toLocaleString('fr-FR')} F encaissés (marge ${v.marge.toLocaleString('fr-FR')} F).`);
@@ -255,7 +263,7 @@ export class CartesAgences implements OnInit {
         this.apercu.set(null);
         return;
       }
-      this.service.apercuTransaction(s).subscribe({
+      this.serviceTransactions.apercuTransaction(s).subscribe({
         next: (a) => {
           this.apercu.set(a);
           this.erreurModale.set(null);
@@ -273,7 +281,7 @@ export class CartesAgences implements OnInit {
     if (!s) {
       return;
     }
-    this.service.enregistrerTransaction(s).subscribe({
+    this.serviceTransactions.enregistrerTransaction(s).subscribe({
       next: (t) => {
         this.recharge.set(false);
         this.succes.set(`${t.reference} : recharge de ${t.montant.toLocaleString('fr-FR')} F${t.carteMasquee ? ' sur la carte ' + t.carteMasquee : ''}, commission ${t.commission.toLocaleString('fr-FR')} F.`);
@@ -297,7 +305,7 @@ export class CartesAgences implements OnInit {
     if (!this.agenceId || !this.fe.produitId || !this.fe.quantite || this.fe.coutUnitaire == null) {
       return;
     }
-    this.service.entrerLotCartes({ agenceId: this.agenceId, produitId: this.fe.produitId, quantite: this.fe.quantite,
+    this.serviceVentesCartes.entrerLotCartes({ agenceId: this.agenceId, produitId: this.fe.produitId, quantite: this.fe.quantite,
       coutUnitaire: Math.round(this.fe.coutUnitaire), compteId: this.fe.compteId,
       fournisseur: this.fournisseurChoisi(), reference: this.fe.reference.trim() || undefined }).subscribe({
       next: (s) => {
@@ -326,7 +334,7 @@ export class CartesAgences implements OnInit {
     if (!v || !this.motif.trim()) {
       return;
     }
-    this.service.annulerVenteCartes(v.id, this.motif.trim()).subscribe({
+    this.serviceVentesCartes.annulerVenteCartes(v.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
         this.detail.set(null);

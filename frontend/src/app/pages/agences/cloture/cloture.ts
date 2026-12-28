@@ -5,7 +5,8 @@ import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Cloture, ClotureAFaire, FamilleCompte, PreparationCloture } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CloturesAgencesService } from '../../../core/services/clotures-agences.service';
 import { Modale } from '../../../shared/modale';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../../shared/suite-liste';
 import { ChampMontant } from '../../../shared/champ-montant';
@@ -39,7 +40,8 @@ const STATUTS: Record<string, string> = {
   styleUrl: './cloture.scss'
 })
 export class ClotureAgencePage implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceClotures = inject(CloturesAgencesService);
   readonly administrateur = inject(AuthService).aRole('ADMIN');
   readonly familles = FAMILLES;
   readonly statuts = STATUTS;
@@ -51,7 +53,7 @@ export class ClotureAgencePage implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly erreurModale = signal<string | null>(null);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
 
   agenceId: number | null = null;
   journee = '';
@@ -70,7 +72,7 @@ export class ClotureAgencePage implements OnInit {
   readonly detail = signal<Cloture | null>(null);
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         this.agenceId = m.agences.find((a) => a.actif)?.id ?? null;
         this.charger();
@@ -83,7 +85,7 @@ export class ClotureAgencePage implements OnInit {
       return;
     }
     this.erreur.set(null);
-    this.service.preparationCloture(this.agenceId, journee || this.journee || undefined).subscribe({
+    this.serviceClotures.preparationCloture(this.agenceId, journee || this.journee || undefined).subscribe({
       next: (p) => {
         this.preparation.set(p);
         this.journee = p.journee;
@@ -102,13 +104,13 @@ export class ClotureAgencePage implements OnInit {
       },
       error: (e) => this.erreur.set(this.message(e, 'Préparation de la clôture impossible.'))
     });
-    this.service.cloturesAFaire(this.agenceId).subscribe({ next: (a) => this.aFaire.set(a) });
+    this.serviceClotures.cloturesAFaire(this.agenceId).subscribe({ next: (a) => this.aFaire.set(a) });
     this.historique.set(null);
     this.chargerHistorique();
   }
 
   chargerHistorique(): void {
-    this.service.clotures(this.agenceId, this.suite.numero()).subscribe({
+    this.serviceClotures.clotures(this.agenceId, this.suite.numero()).subscribe({
       next: (p) => this.historique.set(cumulerPage(this.historique(), p))
     });
   }
@@ -162,7 +164,7 @@ export class ClotureAgencePage implements OnInit {
       soldeReel: this.reels[c.compteId] == null ? null : Math.round(this.reels[c.compteId] as number),
       justification: this.justifications[c.compteId]?.trim() || undefined
     }));
-    this.service.soumettreCloture(p.agenceId, p.journee, lignes, this.observations.trim() || undefined).subscribe({
+    this.serviceClotures.soumettreCloture(p.agenceId, p.journee, lignes, this.observations.trim() || undefined).subscribe({
       next: (c) => {
         this.succes.set(`Clôture du ${new Date(c.journee).toLocaleDateString('fr-FR')} soumise : un superviseur ou l'administrateur doit la valider.`);
         this.charger(c.journee);
@@ -172,7 +174,7 @@ export class ClotureAgencePage implements OnInit {
   }
 
   valider(c: Cloture): void {
-    this.service.validerCloture(c.id).subscribe({
+    this.serviceClotures.validerCloture(c.id).subscribe({
       next: (r) => {
         this.succes.set(`Journée du ${new Date(r.journee).toLocaleDateString('fr-FR')} clôturée et verrouillée.`);
         this.charger(r.journee);
@@ -192,8 +194,8 @@ export class ClotureAgencePage implements OnInit {
     if (!d || !this.motifDecision.trim()) {
       return;
     }
-    const appel = d.action === 'rejet' ? this.service.rejeterCloture(d.c.id, this.motifDecision.trim())
-      : this.service.rouvrirCloture(d.c.id, this.motifDecision.trim());
+    const appel = d.action === 'rejet' ? this.serviceClotures.rejeterCloture(d.c.id, this.motifDecision.trim())
+      : this.serviceClotures.rouvrirCloture(d.c.id, this.motifDecision.trim());
     appel.subscribe({
       next: (r) => {
         this.decision.set(null);

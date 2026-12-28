@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { FiltresTransactions, ResumeTransactions, ServiceFinancier, Transaction } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { TransactionsAgencesService } from '../../../core/services/transactions-agences.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { MaCaisseAgence } from '../caisses/ma-caisse-agence';
@@ -27,7 +29,9 @@ import { ChampMontant } from '../../../shared/champ-montant';
   styleUrl: './transactions.scss'
 })
 export class TransactionsAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceTransactions = inject(TransactionsAgencesService);
 
   readonly catalogue = signal<ServiceFinancier[]>([]);
   readonly opt = attributsOption;
@@ -65,18 +69,18 @@ export class TransactionsAgences implements OnInit {
         this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
       }
     });
-    this.service.chargerMoi().subscribe();
-    this.service.catalogue().subscribe({ next: (c) => this.catalogue.set(c) });
+    this.serviceDroits.chargerMoi().subscribe();
+    this.serviceCatalogue.catalogue().subscribe({ next: (c) => this.catalogue.set(c) });
     this.charger();
   }
 
   charger(): void {
-    this.service.transactions(this.f, this.suite.numero()).subscribe({
+    this.serviceTransactions.transactions(this.f, this.suite.numero()).subscribe({
       next: (p) => this.page.set(cumulerPage(this.page(), p)),
       error: (e) => this.erreur.set(this.message(e, 'Chargement de l\'historique impossible.'))
     });
     if (this.page() == null || this.page()!.number === 0) {
-      this.service.resumeTransactions(this.f).subscribe({ next: (r) => this.resume.set(r) });
+      this.serviceTransactions.resumeTransactions(this.f).subscribe({ next: (r) => this.resume.set(r) });
     }
   }
 
@@ -116,7 +120,7 @@ export class TransactionsAgences implements OnInit {
     if (!t || !this.motif.trim()) {
       return;
     }
-    this.service.annulerTransaction(t.id, this.motif.trim()).subscribe({
+    this.serviceTransactions.annulerTransaction(t.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
         this.detail.set(null);

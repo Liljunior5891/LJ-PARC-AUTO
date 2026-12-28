@@ -5,7 +5,9 @@ import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { ActivatedRoute } from '@angular/router';
 import { CompteAgence, MouvementAgence, StatutMouvement, TypeMouvement } from '../../../core/models/agences';
 import { Page } from '../../../core/models/models';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
+import { MouvementsAgencesService } from '../../../core/services/mouvements-agences.service';
 import { Modale } from '../../../shared/modale';
 import { PieceJointe } from '../../../shared/piece-jointe';
 import { OngletsInclines } from '../../../shared/onglets-inclines';
@@ -48,7 +50,9 @@ export class MouvementsAgences implements OnInit {
     { id: 'REJETE', libelle: 'Rejetés', icone: '⛔' },
     { id: 'ANNULE', libelle: 'Annulés', icone: '↩' }
   ];
-  readonly service = inject(AgencesService);
+  readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
+  private readonly serviceMouvements = inject(MouvementsAgencesService);
   private readonly route = inject(ActivatedRoute);
   readonly types = TYPES;
   readonly statuts = STATUTS;
@@ -58,7 +62,7 @@ export class MouvementsAgences implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly erreurModale = signal<string | null>(null);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
   readonly comptes = signal<CompteAgence[]>([]);
   readonly comptesActifs = computed(() => this.comptes().filter((c) => c.actif));
 
@@ -81,14 +85,14 @@ export class MouvementsAgences implements OnInit {
   motifDecision = '';
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: () => {
         this.charger();
         // Depuis les soldes (« Alimenter ») : approvisionnement d'une petite caisse, depuis la caisse generale.
         const parametres = this.route.snapshot.queryParamMap;
         const destination = Number(parametres.get('approvisionner'));
         const agence = Number(parametres.get('agence'));
-        if (destination && agence && this.service.peut('MOUVEMENT_SAISIR')) {
+        if (destination && agence && this.serviceDroits.peut('MOUVEMENT_SAISIR')) {
           this.f = this.vide();
           this.f.agenceId = agence;
           this.fichier = null;
@@ -101,7 +105,7 @@ export class MouvementsAgences implements OnInit {
   }
 
   charger(): void {
-    this.service.mouvements({ agenceId: this.filtreAgence, statut: this.filtreStatut }, this.suite.numero()).subscribe({
+    this.serviceMouvements.mouvements({ agenceId: this.filtreAgence, statut: this.filtreStatut }, this.suite.numero()).subscribe({
       next: (p) => this.page.set(cumulerPage(this.page(), p)),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des mouvements impossible.'))
     });
@@ -137,7 +141,7 @@ export class MouvementsAgences implements OnInit {
     if (!this.f.agenceId) {
       return;
     }
-    this.service.soldes(this.f.agenceId).subscribe({
+    this.serviceSoldes.soldes(this.f.agenceId).subscribe({
       next: (e) => {
         const comptes = e.agences[0]?.comptes ?? [];
         this.comptes.set(comptes);
@@ -160,7 +164,7 @@ export class MouvementsAgences implements OnInit {
       return;
     }
     const regularisation = f.type === 'REGULARISATION';
-    this.service.creerMouvement({
+    this.serviceMouvements.creerMouvement({
       agenceId: f.agenceId, type: f.type, montant: Math.round(f.montant), motif: f.motif.trim(),
       justification: f.justification.trim() || undefined,
       compteSourceId: regularisation ? null : f.source, compteDestinationId: regularisation ? null : f.destination,
@@ -175,7 +179,7 @@ export class MouvementsAgences implements OnInit {
           this.filtrer();
         };
         if (this.fichier) {
-          this.service.joindrePieceMouvement(m.id, this.fichier).subscribe({ next: fin, error: fin });
+          this.serviceMouvements.joindrePieceMouvement(m.id, this.fichier).subscribe({ next: fin, error: fin });
         } else {
           fin();
         }
@@ -186,7 +190,7 @@ export class MouvementsAgences implements OnInit {
 
   // ---------------------------------------------------------- decisions
   valider(m: MouvementAgence): void {
-    this.service.validerMouvement(m.id).subscribe({
+    this.serviceMouvements.validerMouvement(m.id).subscribe({
       next: (r) => {
         this.detail.set(null);
         this.succes.set(`${r.reference} validé : les soldes sont mis à jour.`);
@@ -208,8 +212,8 @@ export class MouvementsAgences implements OnInit {
       return;
     }
     const appel = d.action === 'rejet'
-      ? this.service.rejeterMouvement(d.m.id, this.motifDecision.trim())
-      : this.service.annulerMouvement(d.m.id, this.motifDecision.trim());
+      ? this.serviceMouvements.rejeterMouvement(d.m.id, this.motifDecision.trim())
+      : this.serviceMouvements.annulerMouvement(d.m.id, this.motifDecision.trim());
     appel.subscribe({
       next: (r) => {
         this.decision.set(null);
@@ -222,7 +226,7 @@ export class MouvementsAgences implements OnInit {
   }
 
   ouvrirPiece(m: MouvementAgence): void {
-    this.service.pieceMouvement(m.id).subscribe({
+    this.serviceMouvements.pieceMouvement(m.id).subscribe({
       next: (b) => {
         const url = URL.createObjectURL(b);
         window.open(url, '_blank');

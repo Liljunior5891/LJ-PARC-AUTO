@@ -4,7 +4,7 @@
     <p class="sous-titre">Approvisionnements, versements et retraits bancaires, transferts internes, régularisations. Ils ne créent ni recette
       ni dépense ; au-delà du seuil réglé, une autre personne habilitée les valide.</p>
   </div>
-  @if (service.peut('MOUVEMENT_SAISIR')) {
+  @if (serviceDroits.peut('MOUVEMENT_SAISIR')) {
     <div class="actions-entete">
       <button class="bouton" type="button" (click)="nouveau()">+ Nouveau mouvement</button>
     </div>

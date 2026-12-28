@@ -65,7 +65,7 @@
         </table>
       </div>
       <app-suite-liste [page]="p" (suite)="suiteCommissions()" />
-      @if (service.peut('COMMISSION_RAPPROCHER') && p.content.length) {
+      @if (serviceDroits.peut('COMMISSION_RAPPROCHER') && p.content.length) {
         <div class="actions-rapprochement">
           <span>{{ choisies().size }} cochée(s) · <strong class="numerique">{{ totalChoisi() | number: '1.0-0' }} F</strong></span>
           <button class="bouton secondaire" type="button" (click)="ouvrirVersement('periode')">Versement pour toute la période</button>
@@ -93,7 +93,7 @@
                 <td class="montant numerique" [class.moins]="v.ecart < 0" [class.plus]="v.ecart > 0">{{ v.ecart > 0 ? '+' : '' }}{{ v.ecart | number: '1.0-0' }}</td>
                 <td>{{ v.compteNom }}</td>
                 <td class="actions">
-                  @if (v.statut === 'VALIDE' && service.peut('COMMISSION_RAPPROCHER')) {
+                  @if (v.statut === 'VALIDE' && serviceDroits.peut('COMMISSION_RAPPROCHER')) {
                     <button class="bouton secondaire petit" type="button" (click)="demanderAnnulation(v)">Annuler</button>
                   } @else if (v.statut === 'ANNULE') { <small>Annulé : {{ v.motifAnnulation }}</small> }
                 </td>

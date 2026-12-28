@@ -50,6 +50,11 @@ export interface ConflitHorsLigne {
  */
 export const ENTETE_CLE_OPERATION = 'X-Cle-Operation';
 
+/** Cle de l'operation : un renvoi par la file hors ligne sera reconnu par le serveur. */
+export function avecCleOperation(cle?: string): { headers?: Record<string, string> } {
+  return cle ? { headers: { [ENTETE_CLE_OPERATION]: cle } } : {};
+}
+
 /** Cle unique d'une operation (envoi en ligne puis, au besoin, file hors ligne). */
 export function nouvelleCleOperation(): string {
   return typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID()

@@ -13,7 +13,9 @@ import {
   TrancheBareme,
   TypeOperation
 } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { CatalogueAgencesService } from '../../../core/services/catalogue-agences.service';
+import { BaremesAgencesService } from '../../../core/services/baremes-agences.service';
 import { LogoService, attributsOption } from '../../../shared/logo-service';
 import { Modale } from '../../../shared/modale';
 import { SaisieNombre } from '../../../shared/saisie-nombre';
@@ -62,7 +64,9 @@ function aujourdhui(): string {
   styleUrl: './baremes.scss'
 })
 export class BaremesAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceCatalogue = inject(CatalogueAgencesService);
+  private readonly serviceBaremes = inject(BaremesAgencesService);
 
   readonly catalogue = signal<ServiceFinancier[]>([]);
   readonly baremes = signal<Bareme[]>([]);
@@ -128,8 +132,8 @@ export class BaremesAgences implements OnInit {
   dateFinTerminer = aujourdhui();
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({ next: (m) => this.modifiable.set(m.permissions.includes('PARAMETRAGE')) });
-    this.service.catalogue().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({ next: (m) => this.modifiable.set(m.permissions.includes('PARAMETRAGE')) });
+    this.serviceCatalogue.catalogue().subscribe({
       next: (c) => {
         this.catalogue.set(c);
         const premier = c.find((s) => s.actif && s.types.length);
@@ -143,7 +147,7 @@ export class BaremesAgences implements OnInit {
   }
 
   charger(): void {
-    this.service.baremes(this.historique).subscribe({
+    this.serviceBaremes.baremes(this.historique).subscribe({
       next: (b) => {
         this.baremes.set(b);
         this.chargement.set(false);
@@ -153,7 +157,7 @@ export class BaremesAgences implements OnInit {
         this.erreur.set(this.message(e, 'Chargement des barèmes impossible.'));
       }
     });
-    this.service.controleBaremes().subscribe({ next: (c) => this.controle.set(c) });
+    this.serviceBaremes.controleBaremes().subscribe({ next: (c) => this.controle.set(c) });
   }
 
   serviceDe(id: number | null): ServiceFinancier | undefined {
@@ -173,7 +177,7 @@ export class BaremesAgences implements OnInit {
       this.simulation.set(null);
       return;
     }
-    this.service.simulerCommission(this.simService, Math.round(this.simMontant), this.simType, this.simReseau).subscribe({
+    this.serviceBaremes.simulerCommission(this.simService, Math.round(this.simMontant), this.simType, this.simReseau).subscribe({
       next: (r) => this.simulation.set(r),
       error: () => this.simulation.set(null)
     });
@@ -298,7 +302,7 @@ export class BaremesAgences implements OnInit {
     if (!e || !f.serviceId) {
       return;
     }
-    this.service.enregistrerBareme(e === 'nouveau' ? null : e.id, {
+    this.serviceBaremes.enregistrerBareme(e === 'nouveau' ? null : e.id, {
       serviceId: f.serviceId,
       typeOperationId: f.typeOperationId,
       reseauId: f.reseauId,
@@ -331,7 +335,7 @@ export class BaremesAgences implements OnInit {
 
   // ---------------------------------------------------- historique et fin
   voirHistorique(b: Bareme): void {
-    this.service.historiqueBareme(b.id).subscribe({
+    this.serviceBaremes.historiqueBareme(b.id).subscribe({
       next: (v) => this.versions.set(v),
       error: (e) => this.erreur.set(this.message(e, 'Lecture de l\'historique impossible.'))
     });
@@ -348,7 +352,7 @@ export class BaremesAgences implements OnInit {
     if (!b) {
       return;
     }
-    this.service.terminerBareme(b.id, this.dateFinTerminer || undefined).subscribe({
+    this.serviceBaremes.terminerBareme(b.id, this.dateFinTerminer || undefined).subscribe({
       next: (r) => {
         this.aTerminer.set(null);
         this.succes.set(r.actif ? `« ${r.libelle} » s'arrête le ${new Date(r.dateFin!).toLocaleDateString('fr-FR')}.`
@@ -362,7 +366,7 @@ export class BaremesAgences implements OnInit {
 
   chargerExemples(): void {
     this.succes.set(null);
-    this.service.chargerExemplesBaremes().subscribe({
+    this.serviceBaremes.chargerExemplesBaremes().subscribe({
       next: (crees) => {
         this.succes.set(crees.length
           ? `${crees.length} barème(s) d'exemple chargé(s). Ils reproduisent les exemples du cahier : remplacez-les par vos barèmes réels.`

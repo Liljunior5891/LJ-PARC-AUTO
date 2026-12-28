@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { Agence, RequeteAgence } from '../../../core/models/agences';
 import { MembrePersonnel } from '../../../core/models/pdv';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
 import { AgencesService } from '../../../core/services/agences.service';
 import { Modale } from '../../../shared/modale';
 
@@ -19,7 +20,8 @@ import { Modale } from '../../../shared/modale';
   styleUrl: './agences-liste.scss'
 })
 export class AgencesListe implements OnInit {
-  readonly service = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceAgences = inject(AgencesService);
 
   readonly agences = signal<Agence[]>([]);
   readonly personnel = signal<MembrePersonnel[]>([]);
@@ -39,12 +41,12 @@ export class AgencesListe implements OnInit {
   readonly choisis = signal<Set<number>>(new Set());
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (moi) => {
         this.gestion.set(moi.permissions.includes('AGENCES_GERER'));
         this.multiples.set(!!moi.agencesMultiples);
         if (this.gestion()) {
-          this.service.personnel().subscribe({ next: (p) => this.personnel.set(p) });
+          this.serviceAgences.personnel().subscribe({ next: (p) => this.personnel.set(p) });
         }
       }
     });
@@ -52,7 +54,7 @@ export class AgencesListe implements OnInit {
   }
 
   charger(): void {
-    this.service.agences().subscribe({
+    this.serviceAgences.agences().subscribe({
       next: (a) => {
         this.agences.set(a);
         this.chargement.set(false);
@@ -106,7 +108,7 @@ export class AgencesListe implements OnInit {
       responsableId: f.responsableId || null,
       utilisateurIds: [...this.choisis()]
     };
-    const appel = edition === 'nouvelle' ? this.service.creerAgence(requete) : this.service.modifierAgence(edition.id, requete);
+    const appel = edition === 'nouvelle' ? this.serviceAgences.creerAgence(requete) : this.serviceAgences.modifierAgence(edition.id, requete);
     appel.subscribe({
       next: (a) => {
         this.edition.set(null);
@@ -114,7 +116,7 @@ export class AgencesListe implements OnInit {
           ? `Agence ${a.nom} créée : sa caisse générale, ses floats et son compte de commissions sont prêts.`
           : `Agence ${a.nom} enregistrée.`);
         this.charger();
-        this.service.chargerMoi().subscribe();
+        this.serviceDroits.chargerMoi().subscribe();
       },
       error: (e) => this.erreurFormulaire.set(this.message(e, 'Enregistrement impossible.'))
     });

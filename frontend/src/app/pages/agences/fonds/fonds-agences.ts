@@ -3,7 +3,9 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VALIDATION_FORMULAIRE } from '../../../shared/validation-formulaire';
 import { ApportAgence, Apporteur, CompteAgence, LigneFonds, SourceApport, SyntheseFonds } from '../../../core/models/agences';
-import { AgencesService } from '../../../core/services/agences.service';
+import { DroitsAgencesService } from '../../../core/services/droits-agences.service';
+import { SoldesAgencesService } from '../../../core/services/soldes-agences.service';
+import { FondsAgencesService } from '../../../core/services/fonds-agences.service';
 import { Modale } from '../../../shared/modale';
 import { ChampMontant } from '../../../shared/champ-montant';
 
@@ -25,7 +27,9 @@ import { ChampMontant } from '../../../shared/champ-montant';
   styleUrl: './fonds-agences.scss'
 })
 export class FondsAgences implements OnInit {
-  readonly service = inject(AgencesService);
+  private readonly serviceDroits = inject(DroitsAgencesService);
+  private readonly serviceSoldes = inject(SoldesAgencesService);
+  private readonly serviceFonds = inject(FondsAgencesService);
 
   readonly synthese = signal<SyntheseFonds | null>(null);
   readonly apports = signal<ApportAgence[]>([]);
@@ -33,8 +37,8 @@ export class FondsAgences implements OnInit {
   readonly erreur = signal<string | null>(null);
   readonly succes = signal<string | null>(null);
   readonly erreurModale = signal<string | null>(null);
-  readonly agences = computed(() => (this.service.moi()?.agences ?? []).filter((a) => a.actif));
-  readonly admin = computed(() => this.service.moi()?.administrateur ?? false);
+  readonly agences = computed(() => (this.serviceDroits.moi()?.agences ?? []).filter((a) => a.actif));
+  readonly admin = computed(() => this.serviceDroits.moi()?.administrateur ?? false);
   readonly apporteursActifs = computed(() => this.apporteurs().filter((a) => a.actif));
   /** Vide : toutes les agences (seulement s'il y en a plusieurs). */
   agenceId: number | null = null;
@@ -58,7 +62,7 @@ export class FondsAgences implements OnInit {
   motif = '';
 
   ngOnInit(): void {
-    this.service.chargerMoi().subscribe({
+    this.serviceDroits.chargerMoi().subscribe({
       next: (m) => {
         const actives = m.agences.filter((a) => a.actif);
         this.agenceId = actives.length === 1 ? actives[0].id : null;
@@ -69,7 +73,7 @@ export class FondsAgences implements OnInit {
   }
 
   charger(): void {
-    this.service.fonds(this.agenceId).subscribe({
+    this.serviceFonds.fonds(this.agenceId).subscribe({
       next: (s) => {
         this.synthese.set(s);
         this.saisieFonds = {};
@@ -77,14 +81,14 @@ export class FondsAgences implements OnInit {
       },
       error: (e) => this.erreur.set(this.message(e, 'Chargement des fonds impossible.'))
     });
-    this.service.apports(this.agenceId).subscribe({
+    this.serviceFonds.apports(this.agenceId).subscribe({
       next: (a) => this.apports.set(a),
       error: (e) => this.erreur.set(this.message(e, 'Chargement des apports impossible.'))
     });
   }
 
   chargerApporteurs(): void {
-    this.service.apporteurs().subscribe({ next: (a) => this.apporteurs.set(a) });
+    this.serviceFonds.apporteurs().subscribe({ next: (a) => this.apporteurs.set(a) });
   }
 
   // ------------------------------------------------------------ fonds alloues
@@ -99,7 +103,7 @@ export class FondsAgences implements OnInit {
     }
     const saisi = this.saisieFonds[l.compteId];
     const valeur = saisi === null || saisi === undefined || (saisi as unknown) === '' ? null : Math.max(0, Math.round(saisi));
-    this.service.fixerFond(l.compteId, valeur).subscribe({
+    this.serviceFonds.fixerFond(l.compteId, valeur).subscribe({
       next: () => {
         this.succes.set(`Fond alloué de ${l.libelle} : ${valeur === null ? 'retire' : valeur.toLocaleString('fr-FR') + ' F'}.`);
         this.erreur.set(null);
@@ -132,7 +136,7 @@ export class FondsAgences implements OnInit {
     if (!agenceId) {
       return;
     }
-    this.service.soldes(agenceId).subscribe({
+    this.serviceSoldes.soldes(agenceId).subscribe({
       next: (e) => {
         const liste = (e.agences[0]?.comptes ?? []).filter((c) => c.actif && c.type !== 'CAISSE_CAISSIER' && c.type !== 'PETITE_CAISSE');
         this.comptes.set(liste);
@@ -140,7 +144,7 @@ export class FondsAgences implements OnInit {
         this.f.compteSourceId = liste.find((c) => c.type === 'COMMISSIONS')?.id ?? null;
       }
     });
-    this.service.fonds(agenceId).subscribe({
+    this.serviceFonds.fonds(agenceId).subscribe({
       next: (s) => this.reperesBenefice.set({ resultat: s.resultatMois, reinvesti: s.reinvestiMois })
     });
   }
@@ -158,7 +162,7 @@ export class FondsAgences implements OnInit {
       this.erreurModale.set('Choisissez le compte d\'ou sort le bénéfice.');
       return;
     }
-    this.service.enregistrerApport({
+    this.serviceFonds.enregistrerApport({
       agenceId: f.agenceId, source: f.source, montant: Math.round(f.montant), dateApport: f.dateApport || undefined,
       compteId: f.compteId, observations: f.observations.trim() || undefined,
       apporteurId: f.source === 'APPORTEUR' ? f.apporteurId : null,
@@ -186,7 +190,7 @@ export class FondsAgences implements OnInit {
     if (!a || !this.motif.trim()) {
       return;
     }
-    this.service.annulerApport(a.id, this.motif.trim()).subscribe({
+    this.serviceFonds.annulerApport(a.id, this.motif.trim()).subscribe({
       next: (r) => {
         this.aAnnuler.set(null);
         this.succes.set(`${r.numero} annulé.`);
@@ -213,7 +217,7 @@ export class FondsAgences implements OnInit {
       return;
     }
     const existant = this.apporteurs().find((a) => a.id === this.fa.id);
-    this.service.enregistrerApporteur(this.fa.id, {
+    this.serviceFonds.enregistrerApporteur(this.fa.id, {
       nom: this.fa.nom.trim(), telephone: this.fa.telephone.trim() || undefined, observations: existant?.observations, actif: existant?.actif ?? true
     }).subscribe({
       next: (a) => {
@@ -230,14 +234,14 @@ export class FondsAgences implements OnInit {
   }
 
   basculerApporteur(a: Apporteur): void {
-    this.service.enregistrerApporteur(a.id, { nom: a.nom, telephone: a.telephone, observations: a.observations, actif: !a.actif }).subscribe({
+    this.serviceFonds.enregistrerApporteur(a.id, { nom: a.nom, telephone: a.telephone, observations: a.observations, actif: !a.actif }).subscribe({
       next: () => this.chargerApporteurs(),
       error: (e) => this.erreurModale.set(this.message(e, 'Modification impossible.'))
     });
   }
 
   supprimerApporteur(a: Apporteur): void {
-    this.service.supprimerApporteur(a.id).subscribe({
+    this.serviceFonds.supprimerApporteur(a.id).subscribe({
       next: () => this.chargerApporteurs(),
       error: (e) => this.erreurModale.set(this.message(e, 'Suppression impossible.'))
     });

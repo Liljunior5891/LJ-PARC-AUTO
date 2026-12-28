@@ -10,11 +10,11 @@
 
 <div class="carte">
   <div class="filtres-ligne">
-    @if ((service.moi()?.agences?.length ?? 0) > 1) {
+    @if ((serviceDroits.moi()?.agences?.length ?? 0) > 1) {
       <div class="filtre">
         <select [(ngModel)]="f.agenceId" (ngModelChange)="filtrer()" aria-label="Agence">
           <option [ngValue]="null">Toutes les agences</option>
-          @for (a of service.moi()?.agences ?? []; track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
+          @for (a of serviceDroits.moi()?.agences ?? []; track a.id) { <option [ngValue]="a.id">{{ a.nom }}</option> }
         </select>
       </div>
     }
