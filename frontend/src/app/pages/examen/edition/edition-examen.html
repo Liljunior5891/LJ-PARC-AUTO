@@ -2,15 +2,15 @@
   <div>
     <a class="retour" routerLink="/examen/examens">← Examens</a>
     <h1>
-      {{ nouveau() ? 'Nouvel examen' : f.titre }}
-      @if (detail(); as d) { <span class="phase" [class]="'phase ' + d.resume.phase">{{ libellesPhase[d.resume.phase] }}</span> }
+      {{ examen.nouveau() ? 'Nouvel examen' : examen.f.titre }}
+      @if (examen.detail(); as d) { <span class="phase" [class]="'phase ' + d.resume.phase">{{ libellesPhase[d.resume.phase] }}</span> }
     </h1>
-    @if (detail(); as d) {
-      <p class="sous-titre">{{ d.questions.length }} question(s) · {{ totalPoints() }} points · note sur {{ d.resume.noteSur }}
+    @if (examen.detail(); as d) {
+      <p class="sous-titre">{{ d.questions.length }} question(s) · {{ examen.totalPoints() }} points · note sur {{ d.resume.noteSur }}
         @if (d.resume.auteur) { · par {{ d.resume.auteur }} }</p>
     }
   </div>
-  @if (detail(); as d) {
+  @if (examen.detail(); as d) {
     <div class="actions-entete">
       @if (d.resume.phase !== 'BROUILLON') {
         <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'suivi']">Suivi des copies</a>
@@ -18,56 +18,56 @@
           <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'correction']">Correction{{ d.resume.aCorriger ? ' (' + d.resume.aCorriger + ')' : '' }}</a>
           <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'statistiques']">Statistiques</a>
         }
-        @if (d.inscriptionPublique && modifiable()) {
+        @if (d.inscriptionPublique && examen.modifiable()) {
           <a class="bouton secondaire" [routerLink]="['/examen/examens', d.resume.id, 'inscriptions']">Inscriptions</a>
         }
       }
-      @if (modifiable()) {
+      @if (examen.modifiable()) {
         @switch (d.resume.statut) {
-          @case ('BROUILLON') { <button class="bouton" type="button" (click)="changerStatut('PUBLIE')">Publier</button> }
+          @case ('BROUILLON') { <button class="bouton" type="button" (click)="publication.changerStatut('PUBLIE')">Publier</button> }
           @case ('PUBLIE') {
-            @if (!d.questionsFigees) { <button class="bouton secondaire" type="button" (click)="changerStatut('BROUILLON')">Remettre en brouillon</button> }
-            <button class="bouton secondaire" type="button" (click)="changerStatut('CLOS')">Clore</button>
+            @if (!d.questionsFigees) { <button class="bouton secondaire" type="button" (click)="publication.changerStatut('BROUILLON')">Remettre en brouillon</button> }
+            <button class="bouton secondaire" type="button" (click)="publication.changerStatut('CLOS')">Clore</button>
           }
-          @case ('CLOS') { <button class="bouton secondaire" type="button" (click)="changerStatut('PUBLIE')">Rouvrir</button> }
+          @case ('CLOS') { <button class="bouton secondaire" type="button" (click)="publication.changerStatut('PUBLIE')">Rouvrir</button> }
         }
       }
     </div>
   }
 </div>
 
-@if (erreur()) { <div class="message erreur">{{ erreur() }}</div> }
-@if (succes()) { <div class="message succes">{{ succes() }}</div> }
+@if (examen.erreur()) { <div class="message erreur">{{ examen.erreur() }}</div> }
+@if (examen.succes()) { <div class="message succes">{{ examen.succes() }}</div> }
 
 <div class="disposition-edition">
-<form class="reglages" (ngSubmit)="enregistrer()">
-  <fieldset class="sans-cadre" [disabled]="!modifiable()">
+<form class="reglages" (ngSubmit)="examen.enregistrer()">
+  <fieldset class="sans-cadre" [disabled]="!examen.modifiable()">
     <div class="grille-reglages">
       <section class="carte section-reglage">
         <h2 class="titre-icone"><span class="pastille-titre bleu" aria-hidden="true"><app-icone-trait nom="document" /></span>Epreuve</h2>
         <div class="grille-formulaire">
           <div class="champ champ-pleine"><label for="x-titre">Titre <span class="requis">*</span></label>
-            <input id="x-titre" name="titre" required maxlength="150" [(ngModel)]="f.titre" placeholder="Ex. Composition du 1er trimestre" /></div>
+            <input id="x-titre" name="titre" required maxlength="150" [(ngModel)]="examen.f.titre" placeholder="Ex. Composition du 1er trimestre" /></div>
           <div class="champ"><label for="x-type">Type</label>
-            <select id="x-type" name="type" [(ngModel)]="f.type">
+            <select id="x-type" name="type" [(ngModel)]="examen.f.type">
               @for (t of typesExamen; track t) { <option [value]="t">{{ libellesType[t] }}</option> }
             </select></div>
           <div class="champ"><label for="x-mat">Matiere <span class="requis">*</span></label>
-            <select id="x-mat" name="matiere" [(ngModel)]="f.matiereId" [disabled]="figees()">
+            <select id="x-mat" name="matiere" [(ngModel)]="examen.f.matiereId" [disabled]="examen.figees()">
               <option [ngValue]="null" disabled>Choisir</option>
-              @for (m of structure()?.matieres ?? []; track m.id) { <option [ngValue]="m.id">{{ m.nom }}</option> }
+              @for (m of examen.structure()?.matieres ?? []; track m.id) { <option [ngValue]="m.id">{{ m.nom }}</option> }
             </select></div>
           <div class="champ"><label for="x-per">Periode</label>
-            <select id="x-per" name="periode" [(ngModel)]="f.periodeId">
+            <select id="x-per" name="periode" [(ngModel)]="examen.f.periodeId">
               <option [ngValue]="null">Aucune</option>
-              @for (p of periodes(); track p.id) { <option [ngValue]="p.id">{{ p.annee }} · {{ p.libelle }}</option> }
+              @for (p of examen.periodes(); track p.id) { <option [ngValue]="p.id">{{ p.annee }} · {{ p.libelle }}</option> }
             </select></div>
           <div class="champ"><label for="x-note">Note sur</label>
-            <input id="x-note" name="noteSur" type="number" min="1" step="1" [(ngModel)]="f.noteSur" /></div>
+            <input id="x-note" name="noteSur" type="number" min="1" step="1" [(ngModel)]="examen.f.noteSur" /></div>
           <div class="champ"><label for="x-coef">Coefficient</label>
-            <input id="x-coef" name="coef" type="number" min="0.01" step="0.5" [(ngModel)]="f.coefficient" /></div>
+            <input id="x-coef" name="coef" type="number" min="0.01" step="0.5" [(ngModel)]="examen.f.coefficient" /></div>
           <div class="champ champ-pleine"><label for="x-consignes">Consignes</label>
-            <textarea id="x-consignes" name="consignes" rows="2" maxlength="20000" [(ngModel)]="f.consignes"
+            <textarea id="x-consignes" name="consignes" rows="2" maxlength="20000" [(ngModel)]="examen.f.consignes"
                       placeholder="Montrees avant de commencer"></textarea></div>
         </div>
       </section>
@@ -76,23 +76,23 @@
         <h2 class="titre-icone"><span class="pastille-titre vert" aria-hidden="true"><app-icone-trait nom="calendrier" /></span>Date et acces</h2>
         <div class="grille-formulaire">
           <div class="champ"><label for="x-deb">Ouverture <span class="requis">*</span></label>
-            <input id="x-deb" name="debut" type="datetime-local" required [(ngModel)]="f.debutLocal" /></div>
+            <input id="x-deb" name="debut" type="datetime-local" required [(ngModel)]="examen.f.debutLocal" /></div>
           <div class="champ"><label for="x-fin">Fermeture <span class="requis">*</span></label>
-            <input id="x-fin" name="fin" type="datetime-local" required [(ngModel)]="f.finLocal" /></div>
+            <input id="x-fin" name="fin" type="datetime-local" required [(ngModel)]="examen.f.finLocal" /></div>
           <div class="champ"><label for="x-duree">Duree (min)</label>
-            <input id="x-duree" name="duree" type="number" min="1" max="1440" [(ngModel)]="f.dureeMinutes" /></div>
+            <input id="x-duree" name="duree" type="number" min="1" max="1440" [(ngModel)]="examen.f.dureeMinutes" /></div>
           <div class="champ"><label for="x-code">Code d'acces</label>
             <div class="avec-bouton">
-              <input id="x-code" name="code" maxlength="8" [(ngModel)]="f.codeAcces" placeholder="Aucun" />
-              <button class="bouton secondaire petit" type="button" (click)="genererCode()">Generer</button>
+              <input id="x-code" name="code" maxlength="8" [(ngModel)]="examen.f.codeAcces" placeholder="Aucun" />
+              <button class="bouton secondaire petit" type="button" (click)="examen.genererCode()">Generer</button>
             </div></div>
         </div>
         <h3>Classes <span class="requis">*</span></h3>
         <div class="puces-classes">
-          @for (c of structure()?.classes ?? []; track c.id) {
+          @for (c of examen.structure()?.classes ?? []; track c.id) {
             @if (c.actif) {
-              <label [class.coche]="classesChoisies().has(c.id)">
-                <input type="checkbox" [checked]="classesChoisies().has(c.id)" (change)="basculerClasse(c.id)" /> {{ c.nom }}
+              <label [class.coche]="examen.classesChoisies().has(c.id)">
+                <input type="checkbox" [checked]="examen.classesChoisies().has(c.id)" (change)="examen.basculerClasse(c.id)" /> {{ c.nom }}
               </label>
             }
           } @empty { <p class="aucun">Aucune classe.</p> }
@@ -103,27 +103,27 @@
       <section class="carte section-reglage">
         <h2 class="titre-icone"><span class="pastille-titre orange" aria-hidden="true"><app-icone-trait nom="bouclier" /></span>Surveillance</h2>
         <div class="options">
-          <label class="option"><input type="checkbox" name="pleinEcran" [(ngModel)]="f.pleinEcran" /><span>Plein ecran</span></label>
-          <label class="option"><input type="checkbox" name="bloquerCopier" [(ngModel)]="f.bloquerCopier" /><span>Bloquer copier-coller</span></label>
-          <label class="option"><input type="checkbox" name="filigrane" [(ngModel)]="f.filigrane" /><span>Filigrane</span></label>
-          <label class="option"><input type="checkbox" name="melQ" [(ngModel)]="f.melangerQuestions" /><span>Melanger les questions</span></label>
-          <label class="option"><input type="checkbox" name="melR" [(ngModel)]="f.melangerReponses" /><span>Melanger les reponses</span></label>
-          <label class="option"><input type="checkbox" name="retour" [(ngModel)]="f.retourArriere" /><span>Retour en arriere</span></label>
-          <label class="option"><input type="checkbox" name="camera" [(ngModel)]="f.camera" /><span>Photos camera</span></label>
-          <label class="option"><input type="checkbox" name="entreeQr" [(ngModel)]="f.entreeQr" /><span>Entree par QR</span></label>
+          <label class="option"><input type="checkbox" name="pleinEcran" [(ngModel)]="examen.f.pleinEcran" /><span>Plein ecran</span></label>
+          <label class="option"><input type="checkbox" name="bloquerCopier" [(ngModel)]="examen.f.bloquerCopier" /><span>Bloquer copier-coller</span></label>
+          <label class="option"><input type="checkbox" name="filigrane" [(ngModel)]="examen.f.filigrane" /><span>Filigrane</span></label>
+          <label class="option"><input type="checkbox" name="melQ" [(ngModel)]="examen.f.melangerQuestions" /><span>Melanger les questions</span></label>
+          <label class="option"><input type="checkbox" name="melR" [(ngModel)]="examen.f.melangerReponses" /><span>Melanger les reponses</span></label>
+          <label class="option"><input type="checkbox" name="retour" [(ngModel)]="examen.f.retourArriere" /><span>Retour en arriere</span></label>
+          <label class="option"><input type="checkbox" name="camera" [(ngModel)]="examen.f.camera" /><span>Photos camera</span></label>
+          <label class="option"><input type="checkbox" name="entreeQr" [(ngModel)]="examen.f.entreeQr" /><span>Entree par QR</span></label>
         </div>
         <div class="grille-formulaire">
           <div class="champ"><label for="x-sorties" title="Sortie : changer d'onglet ou quitter le plein ecran">Sorties tolerees</label>
-            <input id="x-sorties" name="sorties" type="number" min="0" max="100" [(ngModel)]="f.sortiesTolerees" /></div>
+            <input id="x-sorties" name="sorties" type="number" min="0" max="100" [(ngModel)]="examen.f.sortiesTolerees" /></div>
           <div class="champ"><label for="x-reaction">Au-dela</label>
-            <select id="x-reaction" name="reaction" [(ngModel)]="f.reactionSortie">
+            <select id="x-reaction" name="reaction" [(ngModel)]="examen.f.reactionSortie">
               @for (r of reactions; track r) { <option [value]="r">{{ libellesReaction[r] }}</option> }
             </select></div>
           <div class="champ"><label for="x-tiers">Tiers-temps (%)</label>
-            <input id="x-tiers" name="tiers" type="number" min="0" max="200" [(ngModel)]="f.tiersTempsPourcent" /></div>
-          @if (f.camera) {
+            <input id="x-tiers" name="tiers" type="number" min="0" max="200" [(ngModel)]="examen.f.tiersTempsPourcent" /></div>
+          @if (examen.f.camera) {
             <div class="champ"><label for="x-cam">Photo toutes les (s)</label>
-              <input id="x-cam" name="cam" type="number" min="15" max="600" [(ngModel)]="f.cameraIntervalleSecondes" /></div>
+              <input id="x-cam" name="cam" type="number" min="15" max="600" [(ngModel)]="examen.f.cameraIntervalleSecondes" /></div>
           }
         </div>
       </section>
@@ -131,71 +131,71 @@
       <section class="carte section-reglage">
         <h2 class="titre-icone"><span class="pastille-titre violet" aria-hidden="true"><app-icone-trait nom="crayon" /></span>Correction et certificat</h2>
         <div class="options">
-          <label class="option"><input type="checkbox" name="anonymat" [(ngModel)]="f.anonymat" /><span>Copies anonymes</span></label>
-          <label class="option"><input type="checkbox" name="double" [(ngModel)]="f.doubleCorrection" /><span>Double correction</span></label>
-          <label class="option"><input type="checkbox" name="certificat" [(ngModel)]="f.certificat" /><span>Certificat de reussite</span></label>
-          @if (f.type === 'CONCOURS') {
-            <label class="option"><input type="checkbox" name="publique" [(ngModel)]="f.inscriptionPublique" /><span>Inscription en ligne</span></label>
+          <label class="option"><input type="checkbox" name="anonymat" [(ngModel)]="examen.f.anonymat" /><span>Copies anonymes</span></label>
+          <label class="option"><input type="checkbox" name="double" [(ngModel)]="examen.f.doubleCorrection" /><span>Double correction</span></label>
+          <label class="option"><input type="checkbox" name="certificat" [(ngModel)]="examen.f.certificat" /><span>Certificat de reussite</span></label>
+          @if (examen.f.type === 'CONCOURS') {
+            <label class="option"><input type="checkbox" name="publique" [(ngModel)]="examen.f.inscriptionPublique" /><span>Inscription en ligne</span></label>
           }
         </div>
         <div class="grille-formulaire">
-          @if (f.doubleCorrection) {
+          @if (examen.f.doubleCorrection) {
             <div class="champ"><label for="x-ecart">Ecart d'arbitrage (pts)</label>
-              <input id="x-ecart" name="ecart" type="number" min="0" step="0.5" [(ngModel)]="f.ecartArbitrage" /></div>
+              <input id="x-ecart" name="ecart" type="number" min="0" step="0.5" [(ngModel)]="examen.f.ecartArbitrage" /></div>
           }
-          @if (f.certificat) {
+          @if (examen.f.certificat) {
             <div class="champ"><label for="x-seuil">Note minimale</label>
-              <input id="x-seuil" name="seuil" type="number" min="0" step="0.5" placeholder="Tous" [(ngModel)]="f.seuilCertificat" /></div>
+              <input id="x-seuil" name="seuil" type="number" min="0" step="0.5" placeholder="Tous" [(ngModel)]="examen.f.seuilCertificat" /></div>
             <div class="champ"><label for="x-intitule">Intitule</label>
-              <input id="x-intitule" name="intitule" maxlength="150" placeholder="Certificat de reussite" [(ngModel)]="f.intituleCertificat" /></div>
+              <input id="x-intitule" name="intitule" maxlength="150" placeholder="Certificat de reussite" [(ngModel)]="examen.f.intituleCertificat" /></div>
           }
-          @if (f.type === 'CONCOURS' && f.inscriptionPublique) {
+          @if (examen.f.type === 'CONCOURS' && examen.f.inscriptionPublique) {
             <div class="champ"><label for="x-frais">Frais (FCFA)</label>
-              <input id="x-frais" name="frais" type="number" min="0" step="100" placeholder="Gratuit" [(ngModel)]="f.fraisInscription" /></div>
+              <input id="x-frais" name="frais" type="number" min="0" step="100" placeholder="Gratuit" [(ngModel)]="examen.f.fraisInscription" /></div>
             <div class="champ"><label for="x-places">Places</label>
-              <input id="x-places" name="places" type="number" min="1" placeholder="Illimite" [(ngModel)]="f.placesMax" /></div>
+              <input id="x-places" name="places" type="number" min="1" placeholder="Illimite" [(ngModel)]="examen.f.placesMax" /></div>
           }
         </div>
       </section>
       </div>
     </div>
 
-    @if (modifiable()) {
+    @if (examen.modifiable()) {
       <div class="barre-enregistrer">
-        @if (detail() && !detail()!.questionsFigees) {
-          <button class="bouton secondaire annuler" type="button" (click)="aSupprimer.set('examen')">Supprimer</button>
+        @if (examen.detail() && !examen.detail()!.questionsFigees) {
+          <button class="bouton secondaire annuler" type="button" (click)="suppression.aSupprimer.set('examen')">Supprimer</button>
         }
-        <button class="bouton" type="submit" [disabled]="enCours()">{{ enCours() ? 'Enregistrement...' : (nouveau() ? 'Creer l\'examen' : 'Enregistrer') }}</button>
+        <button class="bouton" type="submit" [disabled]="examen.enCours()">{{ examen.enCours() ? 'Enregistrement...' : (examen.nouveau() ? 'Creer l\'examen' : 'Enregistrer') }}</button>
       </div>
     }
   </fieldset>
 </form>
 
 <aside class="colonne-questions">
-  @if (detail(); as d) {
+  @if (examen.detail(); as d) {
     <div class="carte panneau-questions">
       <div class="titre-questions">
         <h2 class="titre-icone"><span class="pastille-titre violet" aria-hidden="true"><app-icone-trait nom="liste" /></span>Questions</h2>
-        <span class="total-questions">{{ d.questions.length }} · {{ totalPoints() }} pts</span>
+        <span class="total-questions">{{ d.questions.length }} · {{ examen.totalPoints() }} pts</span>
       </div>
 
-      @if (figees()) {
+      @if (examen.figees()) {
         <p class="aide">Figees : des eleves ont compose.</p>
-      } @else if (modifiable()) {
+      } @else if (examen.modifiable()) {
         <div class="ajout-question">
           @for (t of typesQuestion; track t.code) {
-            <button class="type-question" type="button" [title]="t.aide" (click)="nouvelleQuestion(t.code)">
+            <button class="type-question" type="button" [title]="t.aide" (click)="saisie.nouvelleQuestion(t.code)">
               <app-icone-trait [nom]="t.icone" /><span>{{ t.libelle }}</span>
             </button>
           }
         </div>
         <div class="import-questions">
-          <label class="lien">{{ importEnCours() ? 'Import...' : 'Importer depuis Excel' }}
-            <input type="file" accept=".xlsx,.csv" hidden (change)="importerQuestions($event)" [disabled]="importEnCours()" /></label>
-          <button class="lien" type="button" (click)="modeleQuestions()">modele</button>
+          <label class="lien">{{ importation.importEnCours() ? 'Import...' : 'Importer depuis Excel' }}
+            <input type="file" accept=".xlsx,.csv" hidden (change)="importation.importerQuestions($event)" [disabled]="importation.importEnCours()" /></label>
+          <button class="lien" type="button" (click)="importation.modeleQuestions()">modele</button>
         </div>
       }
-      @if (importQuestions(); as r) {
+      @if (importation.importQuestions(); as r) {
         @if (r.creees) {
           <div class="message succes">{{ r.creees }} question(s) importee(s).</div>
         } @else {
@@ -215,25 +215,25 @@
               @if (x.dureeSecondes) { <span class="sous-ligne">· {{ x.dureeSecondes }} s</span> }
             </div>
             <p class="enonce">{{ x.enonce }}</p>
-            @if (imagesDe(x).length) {
+            @if (liste.imagesDe(x).length) {
               <div class="vignettes-question">
-                @for (c of imagesDe(x); track c.id; let j = $index) {
+                @for (c of liste.imagesDe(x); track c.id; let j = $index) {
                   <img [src]="c.image" [alt]="'Choix ' + c.lettre" [class.bonne]="c.bonne" [title]="c.bonne ? 'Bonne reponse' : ''" />
                 }
               </div>
             }
-            <p class="reponse">✔ {{ resumeReponse(x) }}</p>
+            <p class="reponse">✔ {{ liste.resumeReponse(x) }}</p>
             @if (x.mediaNom) {
-              <p class="media">📎 <button type="button" class="lien" (click)="voirMedia(x)">{{ x.mediaNom }}</button>
-                @if (modifiable() && !figees()) { <button type="button" class="lien danger" (click)="retirerMedia(x)">retirer</button> }</p>
+              <p class="media">📎 <button type="button" class="lien" (click)="illustrations.voirMedia(x)">{{ x.mediaNom }}</button>
+                @if (examen.modifiable() && !examen.figees()) { <button type="button" class="lien danger" (click)="illustrations.retirerMedia(x)">retirer</button> }</p>
             }
-            @if (modifiable() && !figees()) {
+            @if (examen.modifiable() && !examen.figees()) {
               <div class="outils">
-                <button class="bouton secondaire petit info" type="button" (click)="modifierQuestion(x)">Modifier</button>
-                <label class="bouton secondaire petit">📎 Media<input type="file" hidden accept="image/*,audio/*,video/*,.pdf" (change)="joindre(x, $event)" /></label>
-                <button class="bouton secondaire petit" type="button" (click)="deplacerQuestion(i, -1)" [disabled]="i === 0" aria-label="Monter">↑</button>
-                <button class="bouton secondaire petit" type="button" (click)="deplacerQuestion(i, 1)" [disabled]="i === d.questions.length - 1" aria-label="Descendre">↓</button>
-                <button class="bouton secondaire petit" type="button" (click)="aSupprimer.set(x)" aria-label="Supprimer">✕</button>
+                <button class="bouton secondaire petit info" type="button" (click)="saisie.modifierQuestion(x)">Modifier</button>
+                <label class="bouton secondaire petit">📎 Media<input type="file" hidden accept="image/*,audio/*,video/*,.pdf" (change)="illustrations.joindre(x, $event)" /></label>
+                <button class="bouton secondaire petit" type="button" (click)="liste.deplacerQuestion(i, -1)" [disabled]="i === 0" aria-label="Monter">↑</button>
+                <button class="bouton secondaire petit" type="button" (click)="liste.deplacerQuestion(i, 1)" [disabled]="i === d.questions.length - 1" aria-label="Descendre">↓</button>
+                <button class="bouton secondaire petit" type="button" (click)="suppression.aSupprimer.set(x)" aria-label="Supprimer">✕</button>
               </div>
             }
           </div>
@@ -251,10 +251,10 @@
 </aside>
 </div>
 
-@if (question(); as q) {
+@if (saisie.question(); as q) {
   <app-modale [titre]="(q.id ? 'Modifier la question' : 'Nouvelle question') + ' · ' + libelleTypeQuestion(q.type)" largeur="760px"
-              [erreur]="erreurQuestion()" (ferme)="question.set(null)">
-    <form (ngSubmit)="enregistrerQuestion()">
+              [erreur]="saisie.erreurQuestion()" (ferme)="saisie.question.set(null)">
+    <form (ngSubmit)="saisie.enregistrerQuestion()">
       <div class="grille-formulaire">
         <div class="champ champ-pleine"><label for="q-enonce">Enonce <span class="requis">*</span></label>
           <textarea id="q-enonce" name="enonce" rows="4" required maxlength="20000" [(ngModel)]="q.enonce"></textarea></div>
@@ -270,19 +270,19 @@
             <p class="aide">Cochez la bonne reponse. Un choix peut etre une image.</p>
             @for (c of q.choix; track c.id; let i = $index) {
               <div class="ligne-choix">
-                <input type="radio" name="bonne" [checked]="c.bonne" (change)="bonneUnique(q, c.id)" [attr.aria-label]="'Bonne reponse ' + (i + 1)" />
+                <input type="radio" name="bonne" [checked]="c.bonne" (change)="saisie.bonneUnique(q, c.id)" [attr.aria-label]="'Bonne reponse ' + (i + 1)" />
                 <input [name]="'choix' + c.id" [(ngModel)]="c.texte" maxlength="2000" [placeholder]="c.image ? 'Legende (facultatif)' : 'Choix ' + (i + 1)" />
                 @if (c.image) {
                   <img class="vignette-choix" [src]="c.image" alt="Image du choix {{ i + 1 }}" />
                   <button type="button" class="bouton secondaire petit" (click)="c.image = null" aria-label="Retirer l'image">Retirer l'image</button>
                 } @else {
                   <label class="bouton secondaire petit" title="Ajouter une image">Image
-                    <input type="file" hidden accept="image/png,image/jpeg" (change)="choisirImage(c, $event)" /></label>
+                    <input type="file" hidden accept="image/png,image/jpeg" (change)="saisie.choisirImage(c, $event)" /></label>
                 }
-                <button type="button" class="bouton secondaire petit" (click)="retirer(q.choix, i)" aria-label="Retirer">✕</button>
+                <button type="button" class="bouton secondaire petit" (click)="saisie.retirer(q.choix, i)" aria-label="Retirer">✕</button>
               </div>
             }
-            <button type="button" class="bouton secondaire petit" (click)="ajouterChoix(q)">+ Choix</button>
+            <button type="button" class="bouton secondaire petit" (click)="saisie.ajouterChoix(q)">+ Choix</button>
           }
           @case ('QCM_MULTIPLE') {
             <p class="aide">Cochez les bonnes reponses. Un choix peut etre une image.</p>
@@ -295,12 +295,12 @@
                   <button type="button" class="bouton secondaire petit" (click)="c.image = null" aria-label="Retirer l'image">Retirer l'image</button>
                 } @else {
                   <label class="bouton secondaire petit" title="Ajouter une image">Image
-                    <input type="file" hidden accept="image/png,image/jpeg" (change)="choisirImage(c, $event)" /></label>
+                    <input type="file" hidden accept="image/png,image/jpeg" (change)="saisie.choisirImage(c, $event)" /></label>
                 }
-                <button type="button" class="bouton secondaire petit" (click)="retirer(q.choix, i)" aria-label="Retirer">✕</button>
+                <button type="button" class="bouton secondaire petit" (click)="saisie.retirer(q.choix, i)" aria-label="Retirer">✕</button>
               </div>
             }
-            <button type="button" class="bouton secondaire petit" (click)="ajouterChoix(q)">+ Choix</button>
+            <button type="button" class="bouton secondaire petit" (click)="saisie.ajouterChoix(q)">+ Choix</button>
             <label class="case" title="Une mauvaise case retire autant qu'une bonne en rapporte"><input type="checkbox" name="partiel" [(ngModel)]="q.partiel" /> Points partiels</label>
           }
           @case ('VRAI_FAUX') {
@@ -331,10 +331,10 @@
                 <input [name]="'g' + p.id" [(ngModel)]="p.gauche" placeholder="Element" />
                 <span>→</span>
                 <input [name]="'d' + p.id" [(ngModel)]="p.droite" placeholder="Correspondant" />
-                <button type="button" class="bouton secondaire petit" (click)="retirer(q.paires, i)" aria-label="Retirer">✕</button>
+                <button type="button" class="bouton secondaire petit" (click)="saisie.retirer(q.paires, i)" aria-label="Retirer">✕</button>
               </div>
             }
-            <button type="button" class="bouton secondaire petit" (click)="ajouterPaire(q)">+ Paire</button>
+            <button type="button" class="bouton secondaire petit" (click)="saisie.ajouterPaire(q)">+ Paire</button>
           }
           @case ('ORDRE') {
             <p class="aide">Dans le bon ordre (melange chez l'eleve).</p>
@@ -342,18 +342,18 @@
               <div class="ligne-choix">
                 <span class="rang">{{ i + 1 }}</span>
                 <input [name]="'e' + e.id" [(ngModel)]="e.texte" placeholder="Element {{ i + 1 }}" />
-                <button type="button" class="bouton secondaire petit" (click)="deplacer(q.elements, i, -1)" aria-label="Monter">↑</button>
-                <button type="button" class="bouton secondaire petit" (click)="deplacer(q.elements, i, 1)" aria-label="Descendre">↓</button>
-                <button type="button" class="bouton secondaire petit" (click)="retirer(q.elements, i)" aria-label="Retirer">✕</button>
+                <button type="button" class="bouton secondaire petit" (click)="saisie.deplacer(q.elements, i, -1)" aria-label="Monter">↑</button>
+                <button type="button" class="bouton secondaire petit" (click)="saisie.deplacer(q.elements, i, 1)" aria-label="Descendre">↓</button>
+                <button type="button" class="bouton secondaire petit" (click)="saisie.retirer(q.elements, i)" aria-label="Retirer">✕</button>
               </div>
             }
-            <button type="button" class="bouton secondaire petit" (click)="ajouterElement(q)">+ Element</button>
+            <button type="button" class="bouton secondaire petit" (click)="saisie.ajouterElement(q)">+ Element</button>
           }
           @case ('TEXTE_A_TROUS') {
             <div class="champ"><label for="q-texte">Texte (marquez chaque trou [[1]], [[2]]...)</label>
               <textarea id="q-texte" name="texte" rows="4" [(ngModel)]="q.texte"></textarea></div>
-            <button type="button" class="bouton secondaire petit" (click)="ajouterTrou(q)">+ Trou</button>
-            @for (t of trousDuTexte(q); track t) {
+            <button type="button" class="bouton secondaire petit" (click)="saisie.ajouterTrou(q)">+ Trou</button>
+            @for (t of saisie.trousDuTexte(q); track t) {
               <div class="ligne-choix">
                 <span class="rang">[[{{ t }}]]</span>
                 <input [name]="'t' + t" [(ngModel)]="q.trous[t]" placeholder="Reponses acceptees, separees par |" />
@@ -378,25 +378,25 @@
         <textarea id="q-expl" name="explication" rows="2" maxlength="10000" [(ngModel)]="q.explication"></textarea></div>
 
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="question.set(null)">Annuler</button>
-        <button class="bouton" type="submit" [disabled]="enCours() || !q.enonce.trim()">{{ enCours() ? 'Enregistrement...' : 'Enregistrer' }}</button>
+        <button class="bouton secondaire annuler" type="button" (click)="saisie.question.set(null)">Annuler</button>
+        <button class="bouton" type="submit" [disabled]="examen.enCours() || !q.enonce.trim()">{{ examen.enCours() ? 'Enregistrement...' : 'Enregistrer' }}</button>
       </div>
     </form>
   </app-modale>
 }
 
-@if (aSupprimer(); as cible) {
-  <app-modale titre="Supprimer" largeur="460px" (ferme)="aSupprimer.set(null)">
+@if (suppression.aSupprimer(); as cible) {
+  <app-modale titre="Supprimer" largeur="460px" (ferme)="suppression.aSupprimer.set(null)">
     <p>{{ cible === 'examen' ? 'Supprimer cet examen et toutes ses questions ?' : 'Supprimer cette question ?' }}</p>
     <div class="actions-formulaire">
-      <button class="bouton secondaire annuler" type="button" (click)="aSupprimer.set(null)">Annuler</button>
-      <button class="bouton danger" type="button" (click)="confirmerSuppression()">Supprimer</button>
+      <button class="bouton secondaire annuler" type="button" (click)="suppression.aSupprimer.set(null)">Annuler</button>
+      <button class="bouton danger" type="button" (click)="suppression.confirmerSuppression()">Supprimer</button>
     </div>
   </app-modale>
 }
 
-@if (apercuMedia(); as a) {
-  <app-modale titre="Media de la question" largeur="760px" (ferme)="fermerApercu()">
+@if (illustrations.apercuMedia(); as a) {
+  <app-modale titre="Media de la question" largeur="760px" (ferme)="illustrations.fermerApercu()">
     @switch (a.nature) {
       @case ('IMAGE') { <img class="apercu" [src]="a.url" alt="Media de la question" /> }
       @case ('AUDIO') { <audio controls [src]="a.url"></audio> }
