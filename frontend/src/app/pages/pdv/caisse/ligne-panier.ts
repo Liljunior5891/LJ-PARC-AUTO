@@ -27,3 +27,15 @@ export const remiseDe = (l: LignePanier) => montantRemise(prix(l) * l.quantite, 
 
 /** Unites de base sorties du stock par une ligne. */
 export const unitesDeBase = (l: LignePanier) => l.quantite * (l.conditionnement?.coefficient ?? 1);
+
+export const libelleUnite = (l: LignePanier) => l.conditionnement?.nom ?? l.article.unite ?? 'unite';
+
+export const uniteBase = (l: LignePanier) => l.article.unite ?? 'unite';
+
+/**
+ * Vendu en tonne, botte ou carton : ce qui est emporte se compte dans l'unite du stock
+ * (233 barres d'une tonne de 270), le reste partant avec le bon.
+ */
+export const enBase = (l: LignePanier, quantite: number | null) => arrondi((quantite ?? 0) * (l.conditionnement?.coefficient ?? 1));
+
+export const depuisBase = (l: LignePanier, base: number | null) => (base == null ? null : base / (l.conditionnement?.coefficient ?? 1));

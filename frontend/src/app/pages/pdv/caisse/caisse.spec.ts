@@ -153,6 +153,19 @@ describe('Caisse', () => {
     expect(c.texte()).toContain(sansEspaces('Stock insuffisant pour Ciment'));
   });
 
+  it('envoie au panier un article scanne pendant la saisie d\'une remise', async () => {
+    const c = await ouvrir({ materiaux: false });
+    await c.scanner('11111111');
+    await c.cliquer('Remise sur Ciment');
+    const remise = c.page.querySelector('.saisie-remise input')!;
+    for (const key of [...'22222222', 'Enter']) {
+      remise.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    }
+    await c.stable();
+    expect(c.page.querySelector('.saisie-remise')).toBeNull();
+    expect(c.texte()).toContain(sansEspaces('Total a payer 1,500 F'));
+  });
+
   it('charge un devis et l\'encaisse a ses prix, sans le modifier', async () => {
     const c = await ouvrir();
     await c.cliquer('📄 Devis');
@@ -338,6 +351,15 @@ describe('Caisse', () => {
     await c.payer();
     expect(c.vente()).toEqual(jasmine.objectContaining({ clientId: 7, modePaiement: 'COMPTE_CLIENT', depot: 1000, montantRecu: null }));
     expect(c.texte()).not.toContain(sansEspaces('RT-6'));
+  });
+
+  it('affiche le motif d\'un retour refuse', async () => {
+    const c = await ouvrir();
+    await c.cliquer('↩ Retour / echange');
+    c.f.debugElement.query(By.directive(SaisieRetourPdv)).triggerEventHandler('enregistre',
+      { id: 6, numero: 'RT-6', venteId: 50, clientId: 7, clientNom: 'Awa', montant: 1500, montantDeduit: 0, montantAvoir: 0, statut: 'REFUSE', motifRefus: 'Sac ouvert' });
+    await c.stable();
+    expect(c.texte()).toContain(sansEspaces('Refuse : Sac ouvert.'));
   });
 
   it('retrouve une commande encaissee et ses documents', async () => {

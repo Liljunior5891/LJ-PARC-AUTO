@@ -24,8 +24,8 @@
     <div class="barre-recherche">
       <label class="recherche">
         <span aria-hidden="true">⌕</span>
-        <input #saisie type="search" placeholder="Scanner ou rechercher (F2) · 3* pour 3" autocomplete="off"
-               [ngModel]="catalogue.recherche()" (ngModelChange)="saisir($event)" (keydown.enter)="valider()"
+        <input #champRecherche type="search" placeholder="Scanner ou rechercher (F2) · 3* pour 3" autocomplete="off"
+               [ngModel]="catalogue.recherche()" (ngModelChange)="saisie.saisir($event)" (keydown.enter)="saisie.valider()"
                aria-label="Code-barres ou nom du produit" />
         @if (catalogue.quantiteSaisie() > 1) {
           <span class="multiplicateur" title="Quantite ajoutee au prochain produit">× {{ catalogue.quantiteSaisie() | number: '1.0-3' }}</span>
@@ -78,10 +78,10 @@
       @for (a of catalogue.affiches(); track a.id) {
         @let pris = panier.parProduit().get(a.id);
         @let rupture = a.suiviStock && a.stockDisponible <= 0;
-        @let epuise = rupture && !depassementPermis(a, 1);
+        @let epuise = rupture && !stock.depassementPermis(a, 1);
         @let niveau = !a.suiviStock ? '' : rupture ? 'rouge' : a.stockBas ? 'orange' : 'vert';
         <article class="plat" [class.choisi]="!!pris" [class.epuise]="epuise">
-          <button type="button" class="tuile-produit" [disabled]="epuise" (click)="ajouter(a)" [attr.aria-label]="'Ajouter ' + a.nom">
+          <button type="button" class="tuile-produit" [disabled]="epuise" (click)="ajout.ajouter(a)" [attr.aria-label]="'Ajouter ' + a.nom">
             <span class="visuel">
               @if (a.image) {
                 <img [src]="a.image" [alt]="a.nom" loading="lazy" />
@@ -99,7 +99,7 @@
             <span class="pied-produit">
               @if (niveau) {
                 <span [class]="'stock-pastille ' + niveau">
-                  @if (rupture) { {{ a.stockReserve > 0 && physique(a) > 0 ? 'Tout reserve' : 'Epuise' }} }
+                  @if (rupture) { {{ a.stockReserve > 0 && stock.physique(a) > 0 ? 'Tout reserve' : 'Epuise' }} }
                   @else { {{ a.stockDisponible | number: '1.0-3' }} en stock }
                 </span>
               } @else if (a.categorieNom) {
@@ -112,9 +112,9 @@
           </button>
           @if (pris) {
             <div class="compteur">
-              <button type="button" aria-label="Retirer un" (click)="changerQuantite(pris, pris.quantite - 1)">−</button>
+              <button type="button" aria-label="Retirer un" (click)="ajout.changerQuantite(pris, pris.quantite - 1)">−</button>
               <span>{{ pris.quantite | number: '1.0-3' }}</span>
-              <button type="button" aria-label="Ajouter un" (click)="ajouter(a)">+</button>
+              <button type="button" aria-label="Ajouter un" (click)="ajout.ajouter(a)">+</button>
             </div>
           }
         </article>
@@ -252,7 +252,7 @@
       </label>
     }
 
-    @if (avis.erreur() && !paiement()) {
+    @if (avis.erreur() && !fenetrePaiement()) {
       <div class="message erreur">{{ avis.erreur() }}</div>
     }
     @if (avis.information()) {
@@ -273,10 +273,10 @@
             <strong>{{ l.article.nom }}{{ l.conditionnement ? ' (' + l.conditionnement.nom + ')' : '' }}</strong>
             <small>{{ prixLigne(l) | number: '1.0-0' }} F / {{ libelleUnite(l) }}</small>
             <div class="compteur petit">
-              <button type="button" [attr.aria-label]="'Retirer un ' + l.article.nom" (click)="changerQuantite(l, l.quantite - 1)">−</button>
-              <input type="number" min="0" step="any" [ngModel]="l.quantite" (ngModelChange)="changerQuantite(l, $event)"
+              <button type="button" [attr.aria-label]="'Retirer un ' + l.article.nom" (click)="ajout.changerQuantite(l, l.quantite - 1)">−</button>
+              <input type="number" min="0" step="any" [ngModel]="l.quantite" (ngModelChange)="ajout.changerQuantite(l, $event)"
                      [attr.aria-label]="'Quantite ' + l.article.nom" />
-              <button type="button" [attr.aria-label]="'Ajouter un ' + l.article.nom" (click)="changerQuantite(l, l.quantite + 1)">+</button>
+              <button type="button" [attr.aria-label]="'Ajouter un ' + l.article.nom" (click)="ajout.changerQuantite(l, l.quantite + 1)">+</button>
             </div>
           </div>
           <div class="droite">
@@ -285,18 +285,18 @@
             }
             <strong>{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
             @if (!enLigne.chargee()) {
-              <button type="button" class="remiser" [attr.aria-expanded]="remiseOuverte() === panier.cleLigne(l)"
-                      [attr.aria-label]="'Remise sur ' + l.article.nom" (click)="basculerRemiseLigne(l)">
+              <button type="button" class="remiser" [attr.aria-expanded]="saisieRemise.ouverte() === panier.cleLigne(l)"
+                      [attr.aria-label]="'Remise sur ' + l.article.nom" (click)="saisieRemise.basculer(l)">
                 {{ remiseLigne(l) > 0 ? '−' + (remiseLigne(l) | number: '1.0-0') + ' F' : 'Remise' }}
               </button>
             }
-            <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + l.article.nom" (click)="retirer(l)">Retirer</button>
+            <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + l.article.nom" (click)="ajout.retirer(l)">Retirer</button>
           </div>
-          @if (remiseOuverte() === panier.cleLigne(l) && !enLigne.chargee()) {
+          @if (saisieRemise.ouverte() === panier.cleLigne(l) && !enLigne.chargee()) {
             <div class="saisie-remise">
               <span>Remise sur ce produit</span>
               <input type="number" min="0" step="any" [ngModel]="l.remise?.valeur || null"
-                     (ngModelChange)="panier.changerRemise(l, $event, !!l.remise?.pourcent)" (keydown)="toucheRemise($event, l)"
+                     (ngModelChange)="panier.changerRemise(l, $event, !!l.remise?.pourcent)" (keydown)="saisieRemise.touche($event, l)"
                      [attr.aria-label]="'Valeur de la remise sur ' + l.article.nom" />
               @for (unite of ['F', '%']; track unite) {
                 <button type="button" class="unite-remise" [attr.aria-pressed]="(unite === '%') === !!l.remise?.pourcent"
@@ -493,9 +493,9 @@
   </app-modale>
 }
 
-@if (paiement()) {
+@if (fenetrePaiement()) {
   <app-modale titre="Encaissement" [sousTitre]="panier.nombreArticles() + ' article(s)' + (client.fiche() ? ' · ' + client.fiche()!.nom : '')"
-              largeur="1080px" [erreur]="avis.erreur()" (ferme)="paiement.set(false)">
+              largeur="1080px" [erreur]="avis.erreur()" (ferme)="fenetrePaiement.set(false)">
     <form class="encaissement" (ngSubmit)="encaisser()">
       <div class="colonnes-encaissement">
         <!-- Ce que le client achete, et ou il le recupere -->
@@ -505,31 +505,31 @@
             @if (client.fiche(); as c) { <span class="puce-client">{{ c.nom }}</span> }
           </div>
 
-          @if (!choixLieux() && livraisonPossible()) {
+          @if (!lieux.choix() && stock.livraisonPossible()) {
             <div class="choix-credit" role="radiogroup" aria-label="Ce que le client emporte">
-              <button type="button" [class.actif]="!resteALivrer()" [disabled]="surVente()" (click)="basculerLivraison(false)">Il emporte tout</button>
-              <button type="button" [class.actif]="resteALivrer()" [disabled]="!client.fiche()" (click)="basculerLivraison(true)">Reste a livrer</button>
+              <button type="button" [class.actif]="!livraison.resteALivrer()" [disabled]="stock.surVente()" (click)="livraison.basculer(false)">Il emporte tout</button>
+              <button type="button" [class.actif]="livraison.resteALivrer()" [disabled]="!client.fiche()" (click)="livraison.basculer(true)">Reste a livrer</button>
             </div>
             @if (!client.fiche()) {
               <small class="aide-credit">Pour livrer plus tard, choisissez d'abord la fiche du client.</small>
             }
-            @if (surVente()) {
+            @if (stock.surVente()) {
               <small class="aide-credit">Le panier depasse le stock disponible : le surplus sera livre a l'arrivage de la marchandise.</small>
             }
           }
 
-          @if (choixLieux() && lignesAvecLieu().length > 1) {
+          @if (lieux.choix() && lieux.lignes().length > 1) {
             <!-- Un lieu pour tout le panier en un geste ; chaque ligne reste modifiable dessous. -->
             <div class="lieu-global">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5L12 4l8.5 5.5V20h-17z" /><path d="M9 20v-6h6v6" /></svg>
               <label for="lieu-global">Tout retirer a</label>
-              <select id="lieu-global" [ngModelOptions]="{ standalone: true }" [ngModel]="lieuCommun()"
-                      (ngModelChange)="appliquerLieuATous($event)">
-                @if (lieuCommun() === null) {
+              <select id="lieu-global" [ngModelOptions]="{ standalone: true }" [ngModel]="lieux.commun()"
+                      (ngModelChange)="lieux.appliquerLieuATous($event)">
+                @if (lieux.commun() === null) {
                   <option [ngValue]="null" disabled>Lieux differents selon le produit</option>
                 }
-                @for (lieu of lieux(); track lieu.id) {
-                  <option [ngValue]="lieu.id">{{ lieu.nom }} · {{ produitsServis(lieu.id) }}/{{ lignesAvecLieu().length }} produit(s) en stock</option>
+                @for (lieu of lieux.tous(); track lieu.id) {
+                  <option [ngValue]="lieu.id">{{ lieu.nom }} · {{ lieux.produitsServis(lieu.id) }}/{{ lieux.lignes().length }} produit(s) en stock</option>
                 }
               </select>
             </div>
@@ -548,16 +548,16 @@
                   </span>
                   <strong class="total-recap">{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
                 </div>
-                @if (choixLieux() && l.article.suiviStock) {
-                  @let parts = partsDe(l);
+                @if (lieux.choix() && l.article.suiviStock) {
+                  @let parts = lieux.partsDe(l);
                   @for (p of parts; track $index; let j = $index) {
                     <div class="retrait-ligne" [class.repartie]="parts.length > 1">
                       <div class="champ">
                         @if (j === 0) { <label>Lieu de retrait</label> }
                         <select [attr.aria-label]="'Lieu de retrait de ' + l.article.nom" [ngModelOptions]="{ standalone: true }"
-                                [ngModel]="p.lieuId" (ngModelChange)="changerLieuPart(l, j, $event)">
-                          @for (lieu of lieux(); track lieu.id) {
-                            <option [ngValue]="lieu.id">{{ lieu.nom }} ({{ dispoAuLieu(l.article.id, lieu.id) | number: '1.0-3' }} dispo)</option>
+                                [ngModel]="p.lieuId" (ngModelChange)="lieux.changerLieuPart(l, j, $event)">
+                          @for (lieu of lieux.tous(); track lieu.id) {
+                            <option [ngValue]="lieu.id">{{ lieu.nom }} ({{ lieux.dispoAuLieu(l.article.id, lieu.id) | number: '1.0-3' }} dispo)</option>
                           }
                         </select>
                       </div>
@@ -566,51 +566,51 @@
                           @if (j === 0) { <label>Quantite</label> }
                           <input type="number" min="0" step="any" [ngModelOptions]="{ standalone: true }"
                                  [attr.aria-label]="'Quantite de ' + l.article.nom + ' a ce lieu'"
-                                 [ngModel]="p.quantite" (ngModelChange)="changerQuantitePart(l, j, $event)" />
+                                 [ngModel]="p.quantite" (ngModelChange)="lieux.changerQuantitePart(l, j, $event)" />
                         </div>
                       }
                       <div class="champ champ-emporte">
                         @if (j === 0) { <label>Emporte ici{{ l.conditionnement ? ' (' + uniteBase(l) + ')' : '' }}</label> }
-                        <input type="number" min="0" [max]="enBase(l, maximumEmportePart(l, j))" step="any"
-                               [disabled]="p.lieuId !== magasin()?.id" [ngModelOptions]="{ standalone: true }"
+                        <input type="number" min="0" [max]="enBase(l, lieux.maximumEmportePart(l, j))" step="any"
+                               [disabled]="p.lieuId !== lieux.magasin()?.id" [ngModelOptions]="{ standalone: true }"
                                [attr.aria-label]="'Quantite emportee de ' + l.article.nom + ' en ' + uniteBase(l)"
-                               [ngModel]="p.emporte == null ? null : enBase(l, p.emporte)" (ngModelChange)="changerEmportePart(l, j, depuisBase(l, $event))" />
+                               [ngModel]="p.emporte == null ? null : enBase(l, p.emporte)" (ngModelChange)="lieux.changerEmportePart(l, j, depuisBase(l, $event))" />
                       </div>
                       @if (parts.length > 1) {
-                        <button type="button" class="retirer-part" (click)="retirerPart(l, j)"
+                        <button type="button" class="retirer-part" (click)="lieux.retirerPart(l, j)"
                                 [attr.aria-label]="'Retirer ce lieu pour ' + l.article.nom" title="Retirer ce lieu">×</button>
                       }
                     </div>
                   }
                   <div class="pied-repartition">
-                    @if (peutAjouterPart(l)) {
-                      <button type="button" class="lien-repartir" (click)="ajouterPart(l)">+ Retirer aussi dans un autre lieu</button>
+                    @if (lieux.peutAjouterPart(l)) {
+                      <button type="button" class="lien-repartir" (click)="lieux.ajouterPart(l)">+ Retirer aussi dans un autre lieu</button>
                     }
-                    @if (parts.length > 1 && resteARepartir(l) !== 0) {
-                      <span class="reste-repartir">{{ resteARepartir(l) > 0 ? 'Reste a repartir : ' : 'En trop : ' }}{{ (resteARepartir(l) > 0 ? resteARepartir(l) : -resteARepartir(l)) | number: '1.0-3' }}</span>
+                    @if (parts.length > 1 && lieux.resteARepartir(l) !== 0) {
+                      <span class="reste-repartir">{{ lieux.resteARepartir(l) > 0 ? 'Reste a repartir : ' : 'En trop : ' }}{{ (lieux.resteARepartir(l) > 0 ? lieux.resteARepartir(l) : -lieux.resteARepartir(l)) | number: '1.0-3' }}</span>
                     }
-                    @if (l.quantite - emporteLieux(l) > 0) {
-                      <span class="pastille-bon">🎫 {{ resteBaseLieux(l) | number: '1.0-3' }}{{ l.conditionnement ? ' ' + uniteBase(l) : '' }} avec {{ parts.length > 1 ? 'les bons' : 'le bon' }} de retrait</span>
+                    @if (l.quantite - lieux.emporteLieux(l) > 0) {
+                      <span class="pastille-bon">🎫 {{ lieux.resteBaseLieux(l) | number: '1.0-3' }}{{ l.conditionnement ? ' ' + uniteBase(l) : '' }} avec {{ parts.length > 1 ? 'les bons' : 'le bon' }} de retrait</span>
                     }
                   </div>
-                } @else if (resteALivrer() && l.article.suiviStock) {
+                } @else if (livraison.resteALivrer() && l.article.suiviStock) {
                   <div class="retrait-ligne">
                     <div class="champ champ-emporte">
                       <label>Emporte maintenant{{ l.conditionnement ? ' (' + uniteBase(l) + ')' : '' }}</label>
-                      <input type="number" min="0" [max]="enBase(l, maximumEmporte(l))" step="any" [ngModelOptions]="{ standalone: true }"
+                      <input type="number" min="0" [max]="enBase(l, livraison.maximum(l))" step="any" [ngModelOptions]="{ standalone: true }"
                              [attr.aria-label]="'Quantite emportee de ' + l.article.nom + ' en ' + uniteBase(l)"
-                             [ngModel]="enBase(l, emporte(l))" (ngModelChange)="changerEmporte(l, depuisBase(l, $event))" />
+                             [ngModel]="enBase(l, livraison.emporte(l))" (ngModelChange)="livraison.changer(l, depuisBase(l, $event))" />
                     </div>
-                    <span class="pastille-bon">🚚 {{ enBase(l, l.quantite - emporte(l)) | number: '1.0-3' }}{{ l.conditionnement ? ' ' + uniteBase(l) : '' }} a livrer</span>
+                    <span class="pastille-bon">🚚 {{ enBase(l, l.quantite - livraison.emporte(l)) | number: '1.0-3' }}{{ l.conditionnement ? ' ' + uniteBase(l) : '' }} a livrer</span>
                   </div>
                 }
               </li>
             }
           </ul>
-          @if (choixLieux() && !lignesLieuxValides()) {
-            <small class="alerte-recap">{{ problemeLieux() }}</small>
+          @if (lieux.choix() && lieux.probleme()) {
+            <small class="alerte-recap">{{ lieux.probleme() }}</small>
           }
-          @if (!choixLieux() && resteALivrer() && !emportesValides()) {
+          @if (!lieux.choix() && livraison.resteALivrer() && !livraison.valide()) {
             <small class="alerte-recap">Indiquez une quantite entre 0 et ce qui est disponible, avec au moins un reste a livrer.</small>
           }
 
@@ -621,7 +621,7 @@
                 <label for="remise">Remise sur le ticket</label>
                 <span class="champ-remise">
                   <input id="remise" name="remise" type="number" min="0" step="any" [ngModel]="panier.remise()"
-                         (ngModelChange)="panier.remise.set($event); montantRecu.set(aPayer())" />
+                         (ngModelChange)="panier.remise.set($event); paiement.recevoirLeCompte()" />
                   <span>F</span>
                 </span>
               </div>
@@ -638,28 +638,28 @@
 
         <!-- Comment il paie -->
         <section class="reglement">
-          <div class="montant-du" [class.solde]="mode() === 'ESPECES' && (montantRecu() ?? 0) >= aPayer()">
-            <span>{{ credit() ? 'Acompte a payer maintenant' : 'A payer' }}</span>
-            @for (v of [aPayer()]; track v) { <strong class="vif">{{ v | number: '1.0-0' }} <small>F CFA</small></strong> }
-            @if (credit()) { <small>sur un total de {{ panier.total() | number: '1.0-0' }} F</small> }
+          <div class="montant-du" [class.solde]="paiement.mode() === 'ESPECES' && (paiement.montantRecu() ?? 0) >= paiement.aPayer()">
+            <span>{{ paiement.credit() ? 'Acompte a payer maintenant' : 'A payer' }}</span>
+            @for (v of [paiement.aPayer()]; track v) { <strong class="vif">{{ v | number: '1.0-0' }} <small>F CFA</small></strong> }
+            @if (paiement.credit()) { <small>sur un total de {{ panier.total() | number: '1.0-0' }} F</small> }
           </div>
 
-          @if (creditPossible()) {
+          @if (paiement.creditPossible()) {
             <div class="choix-credit" role="radiogroup" aria-label="Comptant ou a credit">
-              <button type="button" [class.actif]="!credit()" (click)="basculerCredit(false)">Comptant</button>
-              <button type="button" [class.actif]="credit()" [disabled]="!client.fiche()" (click)="basculerCredit(true)">A credit / acompte</button>
+              <button type="button" [class.actif]="!paiement.credit()" (click)="paiement.basculerCredit(false)">Comptant</button>
+              <button type="button" [class.actif]="paiement.credit()" [disabled]="!client.fiche()" (click)="paiement.basculerCredit(true)">A credit / acompte</button>
             </div>
             @if (!client.fiche()) {
               <small class="aide-credit">Pour vendre a credit, choisissez d'abord la fiche du client.</small>
             }
-            @if (credit()) {
+            @if (paiement.credit()) {
               <div class="bloc-apparition">
                 <div class="champ">
                   <label for="acompte">Acompte verse maintenant (F){{ (reglages.valeurs()?.acompteMinimum ?? 0) > 0 ? ' · minimum ' + reglages.valeurs()!.acompteMinimum + ' %' : '' }}</label>
                   <input id="acompte" name="acompte" type="number" min="0" step="any"
-                         [ngModel]="acompte()" (ngModelChange)="changerAcompte($event)" />
+                         [ngModel]="paiement.acompte()" (ngModelChange)="paiement.changerAcompte($event)" />
                 </div>
-                <small class="aide-credit">Reste du par {{ client.fiche()?.nom }} : <strong>{{ panier.total() - aPayer() | number: '1.0-0' }} F</strong>,
+                <small class="aide-credit">Reste du par {{ client.fiche()?.nom }} : <strong>{{ panier.total() - paiement.aPayer() | number: '1.0-0' }} F</strong>,
                   echeance dans {{ client.fiche()?.delaiPaiementJours ?? reglages.valeurs()?.delaiPaiementJours }} jours.</small>
               </div>
             }
@@ -667,8 +667,8 @@
 
           @if (client.fiche()) {
             <!-- Compte client : l'argent que le client a depose paie l'achat. -->
-            <button type="button" class="tuile-compte" [class.actif]="parCompte()" [disabled]="client.soldeDepot() <= 0 || !horsLigne.enLigne()"
-                    [attr.aria-pressed]="parCompte()" (click)="basculerCompte()"
+            <button type="button" class="tuile-compte" [class.actif]="paiement.parCompte()" [disabled]="client.soldeDepot() <= 0 || !horsLigne.enLigne()"
+                    [attr.aria-pressed]="paiement.parCompte()" (click)="paiement.basculerCompte()"
                     [title]="client.soldeDepot() <= 0 ? 'Le client n\'a pas d\'argent depose' : ''">
               <span class="pictogramme-mode" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.3 2.8-5.2 5.5-5.2 1.3 0 2.5.4 3.4 1.2" /><rect x="13" y="12.5" width="8.5" height="7" rx="1.5" /><path d="M13 15.3h8.5" /></svg>
@@ -677,22 +677,22 @@
                 <strong>Compte client</strong>
                 <small>{{ client.soldeDepot() > 0 ? 'Solde : ' + (client.soldeDepot() | number: '1.0-0') + ' F' : 'Aucun argent depose' }}</small>
               </span>
-              @if (parCompte()) {
+              @if (paiement.parCompte()) {
                 <span class="coche-mode" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></span>
               }
             </button>
-            @if (parCompte()) {
-              <small class="aide-credit">{{ depotUtilise() | number: '1.0-0' }} F pris sur le compte de {{ client.fiche()?.nom }}{{ compteSuffit()
-                ? ' : rien d\'autre a payer.' : ' ; il reste ' + (aPayer() | number: '1.0-0') + ' F a payer par un autre moyen ci-dessous.' }}</small>
+            @if (paiement.parCompte()) {
+              <small class="aide-credit">{{ paiement.depotUtilise() | number: '1.0-0' }} F pris sur le compte de {{ client.fiche()?.nom }}{{ paiement.compteSuffit()
+                ? ' : rien d\'autre a payer.' : ' ; il reste ' + (paiement.aPayer() | number: '1.0-0') + ' F a payer par un autre moyen ci-dessous.' }}</small>
             }
           }
 
-          @if (!compteSuffit()) {
+          @if (!paiement.compteSuffit()) {
           <div class="tuiles-modes" role="radiogroup" aria-label="Moyen de paiement">
-            @for (m of modes(); track m.valeur) {
-              <button type="button" class="tuile-mode" role="radio" [attr.data-mode]="m.valeur" [class.actif]="mode() === m.valeur"
-                      [attr.aria-checked]="mode() === m.valeur" (click)="choisirMode(m.valeur)"
-                      [disabled]="(!horsLigne.enLigne() && m.valeur !== 'ESPECES') || (m.valeur === 'CHAMBRE' && (credit() || parCompte() || !!devis.charge()))"
+            @for (m of chambre.modes(); track m.valeur) {
+              <button type="button" class="tuile-mode" role="radio" [attr.data-mode]="m.valeur" [class.actif]="paiement.mode() === m.valeur"
+                      [attr.aria-checked]="paiement.mode() === m.valeur" (click)="choisirMode(m.valeur)"
+                      [disabled]="(!horsLigne.enLigne() && m.valeur !== 'ESPECES') || (m.valeur === 'CHAMBRE' && (paiement.credit() || paiement.parCompte() || !!devis.charge()))"
                       [title]="!horsLigne.enLigne() && m.valeur !== 'ESPECES' ? 'Hors ligne : especes uniquement' : ''">
                 <span class="pictogramme-mode" aria-hidden="true">
                   @switch (m.valeur) {
@@ -713,7 +713,7 @@
                 </span>
                 <small>{{ m.libelle }}</small>
                 @if (toucheDuMode(m.valeur); as t) { <kbd class="touche-mode">{{ t }}</kbd> }
-                @if (mode() === m.valeur) {
+                @if (paiement.mode() === m.valeur) {
                   <span class="coche-mode" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9" /></svg></span>
                 }
               </button>
@@ -722,36 +722,36 @@
 
           }
 
-          @if (compteSuffit()) {
-          } @else if (mode() === 'ESPECES') {
+          @if (paiement.compteSuffit()) {
+          } @else if (paiement.mode() === 'ESPECES') {
             <div class="bloc-apparition">
               <div class="champ">
                 <label for="recu">Montant recu</label>
                 <input #champRecu id="recu" name="recu" type="number" min="0" step="any" class="saisie-recu" autocomplete="off"
-                       [ngModel]="montantRecu()" (ngModelChange)="montantRecu.set($event)" />
+                       [ngModel]="paiement.montantRecu()" (ngModelChange)="paiement.montantRecu.set($event)" />
               </div>
               <div class="billets">
-                @for (b of billets(); track b) {
-                  <button type="button" [class.actif]="montantRecu() === b" (click)="montantRecu.set(b)">{{ b | number: '1.0-0' }}</button>
+                @for (b of paiement.billets(); track b) {
+                  <button type="button" [class.actif]="paiement.montantRecu() === b" (click)="paiement.montantRecu.set(b)">{{ b | number: '1.0-0' }}</button>
                 }
               </div>
-              <div class="jauge" role="progressbar" [attr.aria-valuenow]="progression()" aria-valuemin="0" aria-valuemax="100">
-                <span [style.width.%]="progression()"></span>
+              <div class="jauge" role="progressbar" [attr.aria-valuenow]="paiement.progression()" aria-valuemin="0" aria-valuemax="100">
+                <span [style.width.%]="paiement.progression()"></span>
               </div>
-              <div class="resultat-especes" [class.manque]="(montantRecu() ?? 0) < aPayer()">
-                <span>{{ (montantRecu() ?? 0) >= aPayer() ? 'Monnaie a rendre' : 'Il manque' }}</span>
-                @for (v of [(montantRecu() ?? 0) >= aPayer() ? monnaie() : aPayer() - (montantRecu() ?? 0)]; track v) {
+              <div class="resultat-especes" [class.manque]="(paiement.montantRecu() ?? 0) < paiement.aPayer()">
+                <span>{{ (paiement.montantRecu() ?? 0) >= paiement.aPayer() ? 'Monnaie a rendre' : 'Il manque' }}</span>
+                @for (v of [(paiement.montantRecu() ?? 0) >= paiement.aPayer() ? paiement.monnaie() : paiement.aPayer() - (paiement.montantRecu() ?? 0)]; track v) {
                   <strong class="vif">{{ v | number: '1.0-0' }} F</strong>
                 }
               </div>
             </div>
-          } @else if (mode() === 'CHAMBRE') {
+          } @else if (paiement.mode() === 'CHAMBRE') {
             <app-choix-sejour />
           } @else {
             <div class="bloc-apparition">
               <div class="champ">
                 <label for="reference">Reference de la transaction (facultatif)</label>
-                <input id="reference" name="reference" [(ngModel)]="reference" placeholder="Ex. ID mobile money" />
+                <input id="reference" name="reference" [(ngModel)]="paiement.reference" placeholder="Ex. ID mobile money" />
               </div>
             </div>
           }
@@ -759,10 +759,10 @@
       </div>
 
       <div class="actions-formulaire">
-        <button class="bouton secondaire annuler" type="button" (click)="paiement.set(false)">Retour</button>
-        <button class="bouton-vert valider-encaissement" type="submit" [disabled]="enCours() || !paiementPossible()">
-          {{ enCours() ? 'Enregistrement...' : (credit() ? 'Valider a credit' : 'Encaisser ' + (aPayer() | number: '1.0-0') + ' F') }}
-          @if (!enCours()) { <kbd>Entree</kbd> }
+        <button class="bouton secondaire annuler" type="button" (click)="fenetrePaiement.set(false)">Retour</button>
+        <button class="bouton-vert valider-encaissement" type="submit" [disabled]="encaissement.enCours() || !encaissement.possible()">
+          {{ encaissement.enCours() ? 'Enregistrement...' : (paiement.credit() ? 'Valider a credit' : 'Encaisser ' + (paiement.aPayer() | number: '1.0-0') + ' F') }}
+          @if (!encaissement.enCours()) { <kbd>Entree</kbd> }
         </button>
       </div>
     </form>
@@ -811,7 +811,7 @@
             <span>Bon de livraison<small>a signer</small></span>
           </button>
         }
-        @for (b of bonsRetrait(); track b.id) {
+        @for (b of lieux.bonsRetrait(); track b.id) {
           <button type="button" class="document-vente retrait" (click)="impression.retrait(b)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5h17v12h-17z" /><path d="M3.5 7.5l2-4h13l2 4" /><path d="M10 11.5h4" /></svg>
             <span>Bon {{ b.numero }}<small>a retirer a {{ b.lieuNom }}</small></span>
@@ -834,8 +834,8 @@
 }
 
 <!-- Quincaillerie : choix de l'unite de vente (sac, tonne, botte, carton) -->
-@if (choixUnite(); as a) {
-  <app-modale [titre]="a.nom" sousTitre="Choisissez l'unite de vente" largeur="600px" (ferme)="fermerChoixUnite()">
+@if (ajout.choixUnite(); as a) {
+  <app-modale [titre]="a.nom" sousTitre="Choisissez l'unite de vente" largeur="600px" (ferme)="ajout.fermerChoixUnite()">
     @if (a.suiviStock) {
       <div class="stock-unites" [class.bas]="a.stockDisponible <= 0">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" /><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" /></svg>
@@ -844,7 +844,7 @@
       </div>
     }
     <div class="choix-unites">
-      <button type="button" class="unite base" (click)="ajouterLigne(a, null)">
+      <button type="button" class="unite base" (click)="ajout.ajouterLigne(a, null)">
         <span class="icone-unite" aria-hidden="true">
           <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.5" /><path d="M9 12h6" /></svg>
         </span>
@@ -855,7 +855,7 @@
         <span class="prix-unite">{{ a.prixVente | number: '1.0-0' }} F</span>
       </button>
       @for (c of catalogue.conditionnementsDe(a); track c.id) {
-        <button type="button" class="unite" (click)="ajouterLigne(a, c)"
+        <button type="button" class="unite" (click)="ajout.ajouterLigne(a, c)"
                 [class.epuise]="a.suiviStock && a.stockDisponible < c.coefficient">
           <span class="icone-unite conditionnement" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3.5 8L12 4l8.5 4v8.5L12 20.5l-8.5-4z" /><path d="M3.5 8L12 12l8.5-4M12 12v8.5" /></svg>
