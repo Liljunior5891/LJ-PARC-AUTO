@@ -48,60 +48,68 @@ public class ComptabiliteController {
     private static final MediaType EXCEL = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    private final ComptabiliteService compta;
+    private final ReglagesComptaService reglagesCompta;
+    private final PlanComptableService planComptable;
+    private final AffectationCompteService affectationsCompte;
+    private final EcritureComptableService ecrituresComptables;
+    private final LivreComptableService livresComptables;
+    private final TvaService tva;
+    private final ClotureComptaService cloturesCompta;
+    private final RapprochementBancaireService rapprochements;
+    private final RattrapageComptaService rattrapages;
     private final SocieteService societe;
 
     @GetMapping("/reglages")
-    public ComptabiliteService.Reglages reglages() {
-        return compta.reglages();
+    public ReglagesComptaService.Reglages reglages() {
+        return reglagesCompta.reglages();
     }
 
     @PutMapping("/reglages")
     @PreAuthorize("hasRole('ADMIN')")
-    public ComptabiliteService.Reglages modifierReglages(@Valid @RequestBody ComptabiliteService.Reglages r) {
-        return compta.modifierReglages(r);
+    public ReglagesComptaService.Reglages modifierReglages(@Valid @RequestBody ReglagesComptaService.Reglages r) {
+        return reglagesCompta.modifierReglages(r);
     }
 
     @GetMapping("/comptes")
-    public List<ComptabiliteService.CompteReponse> plan() {
-        return compta.plan();
+    public List<PlanComptableService.CompteReponse> plan() {
+        return planComptable.plan();
     }
 
     @PostMapping("/comptes")
     @ResponseStatus(HttpStatus.CREATED)
-    public ComptabiliteService.CompteReponse creerCompte(@Valid @RequestBody ComptabiliteService.CompteRequete r) {
-        return compta.creerCompte(r);
+    public PlanComptableService.CompteReponse creerCompte(@Valid @RequestBody PlanComptableService.CompteRequete r) {
+        return planComptable.creerCompte(r);
     }
 
     @PutMapping("/comptes/{id}")
-    public ComptabiliteService.CompteReponse modifierCompte(@PathVariable Long id, @Valid @RequestBody ComptabiliteService.CompteRequete r) {
-        return compta.modifierCompte(id, r);
+    public PlanComptableService.CompteReponse modifierCompte(@PathVariable Long id, @Valid @RequestBody PlanComptableService.CompteRequete r) {
+        return planComptable.modifierCompte(id, r);
     }
 
     @GetMapping("/affectations")
     @Operation(summary = "Compte de charge de chaque categorie de depense")
-    public List<ComptabiliteService.Affectation> affectations() {
-        return compta.affectations();
+    public List<AffectationCompteService.Affectation> affectations() {
+        return affectationsCompte.affectations();
     }
 
     @PutMapping("/affectations")
-    public void affecter(@Valid @RequestBody ComptabiliteService.AffectationRequete r) {
-        compta.affecter(r);
+    public void affecter(@Valid @RequestBody AffectationCompteService.AffectationRequete r) {
+        affectationsCompte.affecter(r);
     }
 
     @GetMapping("/ecritures")
-    public List<ComptabiliteService.EcritureReponse> ecritures(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public List<EcritureComptableService.EcritureReponse> ecritures(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                                @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
                                                                @RequestParam(required = false) String journal,
                                                                @RequestParam(required = false) String q) {
-        return compta.ecritures(du, borne(du, au), journal, q);
+        return ecrituresComptables.ecritures(du, borne(du, au), journal, q);
     }
 
     @PostMapping("/ecritures")
     @ResponseStatus(HttpStatus.CREATED)
-    public ComptabiliteService.EcritureReponse saisir(@Valid @RequestBody ComptabiliteService.EcritureRequete r,
+    public EcritureComptableService.EcritureReponse saisir(@Valid @RequestBody EcritureComptableService.EcritureRequete r,
                                                       @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return compta.saisir(r, p.getNomComplet());
+        return ecrituresComptables.saisir(r, p.getNomComplet());
     }
 
     public record Extourne(LocalDate date) {
@@ -109,79 +117,79 @@ public class ComptabiliteController {
 
     @PostMapping("/ecritures/{id}/extourner")
     @Operation(summary = "Contre-passe une ecriture saisie a la main")
-    public ComptabiliteService.EcritureReponse extourner(@PathVariable Long id, @RequestBody(required = false) Extourne r,
+    public EcritureComptableService.EcritureReponse extourner(@PathVariable Long id, @RequestBody(required = false) Extourne r,
                                                          @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return compta.extourner(id, r == null ? null : r.date(), p.getNomComplet());
+        return ecrituresComptables.extourner(id, r == null ? null : r.date(), p.getNomComplet());
     }
 
     @GetMapping("/grand-livre")
-    public List<ComptabiliteService.CompteDuLivre> grandLivre(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public List<LivreComptableService.CompteDuLivre> grandLivre(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
                                                               @RequestParam(required = false) String compte) {
-        return compta.grandLivre(du, borne(du, au), compte);
+        return livresComptables.grandLivre(du, borne(du, au), compte);
     }
 
     @GetMapping("/balance")
-    public List<ComptabiliteService.LigneBalance> balance(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public List<LivreComptableService.LigneBalance> balance(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                           @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
-        return compta.balance(du, borne(du, au));
+        return livresComptables.balance(du, borne(du, au));
     }
 
     @GetMapping("/resultat")
     public List<EtatsFinanciers.Ligne> resultat(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
-        return compta.compteDeResultat(du, borne(du, au));
+        return livresComptables.compteDeResultat(du, borne(du, au));
     }
 
     @GetMapping("/bilan")
     public EtatsFinanciers.Bilan bilan(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
-        return compta.bilan(au);
+        return livresComptables.bilan(au);
     }
 
     @GetMapping("/tva")
-    public ComptabiliteService.Tva tva(@RequestParam String mois) {
-        return compta.tva(mois(mois));
+    public TvaService.Tva tva(@RequestParam String mois) {
+        return tva.tva(mois(mois));
     }
 
     @GetMapping("/mois")
-    public List<ComptabiliteService.Mois> lesMois() {
-        return compta.mois();
+    public List<ClotureComptaService.Mois> lesMois() {
+        return cloturesCompta.mois();
     }
 
     @PostMapping("/mois/{mois}/cloture")
     public void cloturer(@PathVariable String mois) {
-        compta.cloturer(mois(mois));
+        cloturesCompta.cloturer(mois(mois));
     }
 
     @DeleteMapping("/mois/{mois}/cloture")
     @PreAuthorize("hasRole('ADMIN')")
     public void rouvrir(@PathVariable String mois) {
-        compta.rouvrir(mois(mois));
+        cloturesCompta.rouvrir(mois(mois));
     }
 
     @GetMapping("/rapprochement")
-    public List<ComptabiliteService.MouvementRapprochement> rapprochement(
+    public List<RapprochementBancaireService.MouvementRapprochement> rapprochement(
             @RequestParam String compte,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
-        return compta.rapprochement(compte, du, borne(du, au));
+        return rapprochements.rapprochement(compte, du, borne(du, au));
     }
 
     @GetMapping("/rapprochement/solde")
-    public ComptabiliteService.SoldeCompte solde(@RequestParam String compte,
+    public RapprochementBancaireService.SoldeCompte solde(@RequestParam String compte,
                                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au) {
         if (!compte.matches("5[0-9]{1,11}")) {
             throw new BusinessException("Choisissez un compte de tresorerie (classe 5)");
         }
-        return compta.soldeCompte(compte, au);
+        return rapprochements.soldeCompte(compte, au);
     }
 
     public record Nombre(int nombre) {
     }
 
     @PostMapping("/rapprochement")
-    public Nombre pointer(@Valid @RequestBody ComptabiliteService.Pointage p) {
-        return new Nombre(compta.pointer(p));
+    public Nombre pointer(@Valid @RequestBody RapprochementBancaireService.Pointage p) {
+        return new Nombre(rapprochements.pointer(p));
     }
 
     public record Periode(LocalDate du, LocalDate au) {
@@ -193,7 +201,7 @@ public class ComptabiliteController {
         if (p == null || p.du() == null || p.au() == null) {
             throw new BusinessException("Indiquez la periode");
         }
-        return new Nombre(compta.rattraper(p.du(), p.au()));
+        return new Nombre(rattrapages.rattraper(p.du(), p.au()));
     }
 
     // ------------------------------------------------------------- exports
@@ -218,8 +226,8 @@ public class ComptabiliteController {
                         .colonne("compte", "Compte", Format.TEXTE).colonne("libelle", "Libelle", Format.TEXTE)
                         .colonne("debit", "Debit", Format.MONTANT).colonne("credit", "Credit", Format.MONTANT);
                 java.math.BigDecimal td = java.math.BigDecimal.ZERO;
-                for (ComptabiliteService.EcritureReponse e : compta.ecritures(debut, borne(debut, fin), journal, null)) {
-                    for (ComptabiliteService.LigneReponse l : e.lignes()) {
+                for (EcritureComptableService.EcritureReponse e : ecrituresComptables.ecritures(debut, borne(debut, fin), journal, null)) {
+                    for (EcritureComptableService.LigneReponse l : e.lignes()) {
                         c.ligne(e.date(), e.numero(), e.journal(), e.piece(), l.compte(),
                                 l.libelle() != null ? e.libelle() + " - " + l.libelle() : e.libelle(), l.debit(), l.credit());
                         td = td.add(l.debit());
@@ -233,10 +241,10 @@ public class ComptabiliteController {
                         .colonne("numero", "Ecriture", Format.TEXTE).colonne("libelle", "Libelle", Format.TEXTE)
                         .colonne("debit", "Debit", Format.MONTANT).colonne("credit", "Credit", Format.MONTANT)
                         .colonne("solde", "Solde", Format.MONTANT);
-                for (ComptabiliteService.CompteDuLivre g : compta.grandLivre(debut, borne(debut, fin), compte)) {
+                for (LivreComptableService.CompteDuLivre g : livresComptables.grandLivre(debut, borne(debut, fin), compte)) {
                     String nom = g.compte() + (g.libelle() == null ? "" : " " + g.libelle());
                     c.ligne(nom, null, null, "Solde au " + JOUR.format(debut), null, null, g.ouverture());
-                    for (ComptabiliteService.MouvementCompte m : g.mouvements()) {
+                    for (LivreComptableService.MouvementCompte m : g.mouvements()) {
                         c.ligne(nom, m.date(), m.numero(), m.libelle(), m.debit(), m.credit(), m.solde());
                     }
                     c.ligne(nom, null, null, "Total du compte", g.debit(), g.credit(), g.cloture());
@@ -251,7 +259,7 @@ public class ComptabiliteController {
                         .colonne("sd", "Solde debiteur", Format.MONTANT).colonne("sc", "Solde crediteur", Format.MONTANT);
                 java.math.BigDecimal[] t = new java.math.BigDecimal[6];
                 java.util.Arrays.fill(t, java.math.BigDecimal.ZERO);
-                for (ComptabiliteService.LigneBalance b : compta.balance(debut, borne(debut, fin))) {
+                for (LivreComptableService.LigneBalance b : livresComptables.balance(debut, borne(debut, fin))) {
                     c.ligne(b.compte(), b.libelle(), b.ouvertureDebit(), b.ouvertureCredit(), b.mouvementDebit(), b.mouvementCredit(),
                             b.soldeDebit(), b.soldeCredit());
                     java.math.BigDecimal[] v = {b.ouvertureDebit(), b.ouvertureCredit(), b.mouvementDebit(), b.mouvementCredit(),
@@ -270,13 +278,13 @@ public class ComptabiliteController {
                 Rapport.Constructeur c = new Rapport.Constructeur("RESULTAT", "Compte de resultat", periode)
                         .colonne("code", "Ref", Format.TEXTE).colonne("libelle", "Rubrique", Format.TEXTE)
                         .colonne("montant", "Montant", Format.MONTANT);
-                for (EtatsFinanciers.Ligne l : compta.compteDeResultat(debut, borne(debut, fin))) {
+                for (EtatsFinanciers.Ligne l : livresComptables.compteDeResultat(debut, borne(debut, fin))) {
                     c.ligne(l.code(), l.total() ? l.libelle().toUpperCase() : l.libelle(), l.montant());
                 }
                 yield c.construire();
             }
             case "bilan" -> {
-                EtatsFinanciers.Bilan b = compta.bilan(fin);
+                EtatsFinanciers.Bilan b = livresComptables.bilan(fin);
                 Rapport.Constructeur c = new Rapport.Constructeur("BILAN", "Bilan", "Au " + JOUR.format(fin))
                         .colonne("cote", "", Format.TEXTE).colonne("code", "Ref", Format.TEXTE)
                         .colonne("libelle", "Rubrique", Format.TEXTE).colonne("montant", "Montant net", Format.MONTANT);
@@ -287,7 +295,7 @@ public class ComptabiliteController {
                 yield c.construire();
             }
             case "tva" -> {
-                ComptabiliteService.Tva t = compta.tva(mois(mois == null ? YearMonth.from(fin).toString() : mois));
+                TvaService.Tva t = tva.tva(mois(mois == null ? YearMonth.from(fin).toString() : mois));
                 Rapport.Constructeur c = new Rapport.Constructeur("TVA", "Declaration de TVA", "Mois " + t.mois())
                         .colonne("nature", "Nature", Format.TEXTE).colonne("date", "Date", Format.DATE)
                         .colonne("numero", "Ecriture", Format.TEXTE).colonne("libelle", "Libelle", Format.TEXTE)
