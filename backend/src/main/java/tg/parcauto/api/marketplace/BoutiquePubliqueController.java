@@ -30,7 +30,8 @@ public class BoutiquePubliqueController {
     private final BoutiqueService boutiqueService;
     private final tg.parcauto.api.common.LimiteurRequetes limiteur;
     private final OffreService offreService;
-    private final CommandeEnLigneService commandeService;
+    private final PriseCommandeEnLigneService priseCommande;
+    private final SuiviCommandeEnLigneService suiviCommande;
     private final tg.parcauto.api.marketplace.paiement.PayGateCommandes payGateCommandes;
     private final DemandeLocationService demandeService;
     private final tg.parcauto.api.plateforme.module.ModuleService moduleService;
@@ -66,12 +67,12 @@ public class BoutiquePubliqueController {
         // Point public : quelques commandes par heure et par connexion, contre les commandes en serie.
         limiteur.exiger("commande:" + requete.getRemoteAddr(), 10, java.time.Duration.ofHours(1),
                 "Trop de commandes depuis cette connexion : reessayez plus tard ou appelez la boutique");
-        MarketplaceDto.Suivi suivi = commandeService.commander(demande);
+        MarketplaceDto.Suivi suivi = priseCommande.commander(demande);
         // Commande enregistree : la demande mobile money part ensuite sur le telephone du client.
         if (suivi.commande() != null && suivi.urlPaiement() == null
                 && demande.modePaiement() == CommandeEnLigne.ModePaiement.MOBILE_MONEY) {
             payGateCommandes.envoyer(suivi.commande().jeton(), true);
-            return commandeService.suivi(suivi.commande().jeton());
+            return suiviCommande.suivi(suivi.commande().jeton());
         }
         return suivi;
     }

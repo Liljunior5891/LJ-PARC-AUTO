@@ -23,7 +23,7 @@ import tg.parcauto.api.plateforme.module.ModuleRequis;
 public class SuiviPublicController {
 
     private final CommandeEnLigneRepository commandeRepository;
-    private final CommandeEnLigneService commandeService;
+    private final SuiviCommandeEnLigneService suiviCommande;
     private final tg.parcauto.api.marketplace.paiement.PayGateCommandes payGateCommandes;
     private final DemandeLocationService demandeService;
 
@@ -34,7 +34,7 @@ public class SuiviPublicController {
             return demandeService.suivi(jetonSuivi);
         }
         payGateCommandes.verifier(jetonSuivi);
-        return commandeService.suivi(jetonSuivi);
+        return suiviCommande.suivi(jetonSuivi);
     }
 
     @PostMapping("/paiement")
@@ -42,16 +42,16 @@ public class SuiviPublicController {
     public MarketplaceDto.Suivi relancerPaiement(@PathVariable String jetonSuivi,
             @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody(required = false)
             MarketplaceDto.RelancePaiement relance) {
-        MarketplaceDto.Suivi suivi = commandeService.relancerPaiement(jetonSuivi, relance);
+        MarketplaceDto.Suivi suivi = suiviCommande.relancerPaiement(jetonSuivi, relance);
         if (suivi.urlPaiement() == null) {
             payGateCommandes.envoyer(jetonSuivi, false);
         }
-        return commandeService.suivi(jetonSuivi);
+        return suiviCommande.suivi(jetonSuivi);
     }
 
     @PostMapping("/paiement/simulation")
     @Operation(summary = "Confirme un paiement de demonstration (fournisseur « simulation » seulement)")
     public MarketplaceDto.Suivi confirmerSimulation(@PathVariable String jetonSuivi) {
-        return commandeService.confirmerPaiementSimule(jetonSuivi);
+        return suiviCommande.confirmerPaiementSimule(jetonSuivi);
     }
 }

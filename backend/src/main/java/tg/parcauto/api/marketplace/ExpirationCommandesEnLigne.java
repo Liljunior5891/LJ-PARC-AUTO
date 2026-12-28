@@ -30,7 +30,7 @@ public class ExpirationCommandesEnLigne {
 
     private final JdbcTemplate jdbc;
     private final PlatformTransactionManager transactions;
-    private final CommandeEnLigneService commandes;
+    private final CommandeEnLigneService commandesEnLigne;
 
     @Scheduled(fixedDelay = 600_000, initialDelay = 180_000)
     public void expirer() {
@@ -52,7 +52,7 @@ public class ExpirationCommandesEnLigne {
                     : "Annulee automatiquement : non confirmee par la boutique sous " + HEURES_CONFIRMATION + " heures";
             try {
                 ContexteEntreprise.definir(c[1]);
-                tx.executeWithoutResult(s -> commandes.expirer(c[0], motif));
+                tx.executeWithoutResult(s -> commandesEnLigne.expirer(c[0], motif));
             } catch (RuntimeException e) {
                 log.warn("Expiration de la commande en ligne {} impossible : {}", c[0], e.getMessage());
             } finally {

@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.LimiteurRequetes;
-import tg.parcauto.api.marketplace.CommandeEnLigneService;
+import tg.parcauto.api.marketplace.PaiementPayGateCommandeService;
 import tg.parcauto.api.plateforme.abonnement.paygate.PayGateClient;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 
@@ -26,7 +26,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class PayGateCommandes {
 
-    private final CommandeEnLigneService commandes;
+    private final PaiementPayGateCommandeService paiementsPayGateCommande;
     private final PayGateClient payGate;
     private final LimiteurRequetes limiteur;
     private final JdbcTemplate jdbc;
@@ -36,11 +36,11 @@ public class PayGateCommandes {
      * sauf {@code silencieux} (commande juste passee : son suivi montre alors l'echec).
      */
     public void envoyer(String jeton, boolean silencieux) {
-        CommandeEnLigneService.DemandePayGate d = commandes.demandePayGate(jeton);
+        PaiementPayGateCommandeService.DemandePayGate d = paiementsPayGateCommande.demandePayGate(jeton);
         if (d == null) {
             return;
         }
-        commandes.noterDemandePayGate(d);
+        paiementsPayGateCommande.noterDemandePayGate(d);
         String motif;
         boolean refusee = true;
         try {
@@ -59,7 +59,7 @@ public class PayGateCommandes {
             refusee = false;
             motif = "PayGate ne repond pas : si la demande arrive sur votre telephone, validez-la ; sinon reessayez";
         }
-        commandes.paiementNonEnvoye(d.id(), d.identifiant(), refusee);
+        paiementsPayGateCommande.paiementNonEnvoye(d.id(), d.identifiant(), refusee);
         if (!silencieux) {
             throw new BusinessException(motif);
         }
@@ -80,7 +80,7 @@ public class PayGateCommandes {
             String identifiant = (String) l.get("reference");
             try {
                 limiteur.exiger("mkt-paygate-verif:" + identifiant, 40, Duration.ofMinutes(5), "Verification trop frequente");
-                commandes.appliquerEtatPayGate(((Number) l.get("commande_id")).longValue(), identifiant,
+                paiementsPayGateCommande.appliquerEtatPayGate(((Number) l.get("commande_id")).longValue(), identifiant,
                         payGate.etat(identifiant).statut());
             } catch (RuntimeException e) {
                 log.debug("Verification PayGate {} reportee : {}", identifiant, e.getMessage());
@@ -120,7 +120,7 @@ public class PayGateCommandes {
         try {
             int statut = payGate.etat(identifiant).statut();
             ContexteEntreprise.definir(((Number) demande.get("entreprise_id")).longValue());
-            commandes.appliquerEtatPayGate(((Number) demande.get("commande_id")).longValue(), identifiant, statut);
+            paiementsPayGateCommande.appliquerEtatPayGate(((Number) demande.get("commande_id")).longValue(), identifiant, statut);
         } catch (RuntimeException e) {
             log.warn("Verification PayGate {} impossible : {}", identifiant, e.getMessage());
         } finally {

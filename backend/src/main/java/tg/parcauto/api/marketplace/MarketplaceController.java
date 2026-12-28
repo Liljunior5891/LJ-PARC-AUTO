@@ -42,7 +42,8 @@ public class MarketplaceController {
 
     private final BoutiqueService boutiqueService;
     private final OffreService offreService;
-    private final CommandeEnLigneService commandeService;
+    private final CommandeEnLigneService commandesEnLigne;
+    private final PaiementPayGateCommandeService paiementsPayGateCommande;
     private final DemandeLocationService demandeService;
     private final OffreRepository offreRepository;
 
@@ -50,8 +51,8 @@ public class MarketplaceController {
     @Operation(summary = "Ce qui attend une reponse : commandes et demandes nouvelles")
     public MarketplaceDto.Resume resume() {
         MarketplaceDto.BoutiqueReponse boutique = boutiqueService.lire();
-        return new MarketplaceDto.Resume(commandeService.compter(CommandeEnLigne.Statut.NOUVELLE),
-                commandeService.enCours(), demandeService.nouvelles(),
+        return new MarketplaceDto.Resume(commandesEnLigne.compter(CommandeEnLigne.Statut.NOUVELLE),
+                paiementsPayGateCommande.enCours(), demandeService.nouvelles(),
                 offreRepository.findByPublieeTrueOrderByMiseEnAvantDescOrdreAscTitreAsc().size(),
                 boutique.id() != null && boutique.publiee(), boutique.slug());
     }
@@ -179,14 +180,14 @@ public class MarketplaceController {
     public Page<MarketplaceDto.CommandeReponse> commandes(@RequestParam(required = false) String filtre,
                                                           @RequestParam(defaultValue = "0") int page,
                                                           @RequestParam(defaultValue = "20") int size) {
-        return commandeService.lister(filtre, PageRequest.of(page, Math.min(size, 100)));
+        return commandesEnLigne.lister(filtre, PageRequest.of(page, Math.min(size, 100)));
     }
 
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN','GERANT')")
     @GetMapping("/commandes/{id}")
     @Operation(summary = "Detail d'une commande en ligne")
     public MarketplaceDto.CommandeReponse commande(@PathVariable Long id) {
-        return commandeService.detail(id);
+        return commandesEnLigne.detail(id);
     }
 
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN','GERANT')")
@@ -194,14 +195,14 @@ public class MarketplaceController {
     @Operation(summary = "Fait avancer la commande (confirmee, prete, en livraison, livree) ou l'annule")
     public MarketplaceDto.CommandeReponse changerStatut(@PathVariable Long id,
                                                         @Valid @RequestBody MarketplaceDto.ChangementStatut r) {
-        return commandeService.changerStatut(id, r);
+        return commandesEnLigne.changerStatut(id, r);
     }
 
     @org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('ADMIN','GERANT')")
     @PostMapping("/commandes/{id}/paiement")
     @Operation(summary = "Marque la commande comme payee")
     public MarketplaceDto.CommandeReponse marquerPayee(@PathVariable Long id) {
-        return commandeService.marquerPayee(id);
+        return commandesEnLigne.marquerPayee(id);
     }
 
     // ------------------------------------------------------- Demandes de location

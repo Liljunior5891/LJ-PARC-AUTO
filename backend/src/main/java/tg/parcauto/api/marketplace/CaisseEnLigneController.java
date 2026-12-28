@@ -37,13 +37,14 @@ public class CaisseEnLigneController {
             CommandeEnLigne.Statut.CONFIRMEE, CommandeEnLigne.Statut.PRETE,
             CommandeEnLigne.Statut.EN_LIVRAISON, CommandeEnLigne.Statut.ANNULEE);
 
-    private final CommandeEnLigneService service;
+    private final CommandeEnLigneCaisseService commandesEnCaisse;
+    private final CommandeEnLigneService commandesEnLigne;
 
     @GetMapping
     @PreAuthorize(Autorisations.PDV_CAISSE)
     @Operation(summary = "Commandes en ligne a accepter, a preparer ou a encaisser")
     public List<MarketplaceDto.CommandeReponse> aTraiter() {
-        return service.aTraiterEnCaisse();
+        return commandesEnCaisse.aTraiterEnCaisse();
     }
 
     @PostMapping("/{id}/statut")
@@ -54,6 +55,6 @@ public class CaisseEnLigneController {
         if (!ETAPES_CAISSE.contains(r.statut())) {
             throw new BusinessException("Etape non permise depuis la caisse");
         }
-        return service.changerStatut(id, r);
+        return commandesEnLigne.changerStatut(id, r);
     }
 }
