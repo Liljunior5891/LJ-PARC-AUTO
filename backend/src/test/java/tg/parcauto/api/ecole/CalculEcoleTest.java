@@ -72,8 +72,8 @@ class CalculEcoleTest {
         assertThat(s.reste()).isEqualByComparingTo("50000");
         assertThat(s.enRetard()).isEqualByComparingTo("30000");
         assertThat(s.echeances().get(2).montant()).isEqualByComparingTo("20000");
-        assertThat(ParentService.normaliser("+228 90 12 34 56")).isEqualTo("90123456");
-        assertThat(ParentService.normaliser("90-12-34-56")).isEqualTo("90123456");
+        assertThat(ParentEleve.normaliser("+228 90 12 34 56")).isEqualTo("90123456");
+        assertThat(ParentEleve.normaliser("90-12-34-56")).isEqualTo("90123456");
     }
 
     private static FraisScolarite frais(String libelle, String montant, LocalDate echeance) {

@@ -51,7 +51,7 @@ public class EcoleController {
     private final NotesService notes;
     private final VieScolaireService vie;
     private final EmploiDuTempsService edt;
-    private final ParentService parents;
+    private final CompteParentService comptesParents;
     private final BadgesService badges;
     private final tg.parcauto.api.examen.personne.PersonnesExamenService personnes;
     private final PerimetreExamen perimetre;
@@ -415,25 +415,25 @@ public class EcoleController {
     // ------------------------------------------------------------- parents
 
     @GetMapping("/parents")
-    public List<ParentService.CompteParent> comptesParents(@AuthenticationPrincipal UtilisateurPrincipal p) {
+    public List<CompteParentService.CompteParent> comptesParents(@AuthenticationPrincipal UtilisateurPrincipal p) {
         acces.exigerScolarite(p);
-        return parents.comptes();
+        return comptesParents.comptes();
     }
 
     public record Telephone(@NotBlank @Size(max = 30) String telephone) {
     }
 
     @PostMapping("/parents/acces")
-    public ParentService.Acces ouvrirParent(@Valid @RequestBody Telephone t, @AuthenticationPrincipal UtilisateurPrincipal p) {
+    public CompteParentService.Acces ouvrirParent(@Valid @RequestBody Telephone t, @AuthenticationPrincipal UtilisateurPrincipal p) {
         acces.exigerScolarite(p);
-        return parents.ouvrir(t.telephone());
+        return comptesParents.ouvrir(t.telephone());
     }
 
     @PostMapping("/parents/desactiver")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void desactiverParent(@Valid @RequestBody Telephone t, @AuthenticationPrincipal UtilisateurPrincipal p) {
         acces.exigerAdmin(p);
-        parents.desactiver(t.telephone());
+        comptesParents.desactiver(t.telephone());
     }
 
     // ------------------------------------------------------------- badges

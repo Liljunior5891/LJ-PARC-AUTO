@@ -102,7 +102,7 @@ public class PreinscriptionService {
 
     public Recue deposer(Long etablissementId, Demande d, List<MultipartFile> fichiers, String adresse) {
         exigerOuverte();
-        String telephone = ParentService.normaliser(d.telephoneParent());
+        String telephone = ParentEleve.normaliser(d.telephoneParent());
         if (telephone == null || telephone.length() < 8 || telephone.length() > 15) {
             throw new BusinessException("Numero de telephone invalide");
         }

@@ -30,7 +30,9 @@ import java.util.Map;
 @Tag(name = "Ecole - espace parent")
 public class EspaceParentController {
 
-    private final ParentService parents;
+    private final ConnexionParentService connexions;
+    private final EnfantsParentService enfantsParent;
+    private final SuiviEnfantService suiviEnfant;
     private final StructureService structure;
     private final PreinscriptionService preinscriptions;
     private final PaiementEcolePayGate enLigne;
@@ -48,9 +50,9 @@ public class EspaceParentController {
     }
 
     @PostMapping("/etablissements/{code}/connexion")
-    public ParentService.Ouverture connecter(@PathVariable String code, @Valid @RequestBody ParentService.Connexion c,
+    public ConnexionParentService.Ouverture connecter(@PathVariable String code, @Valid @RequestBody ConnexionParentService.Connexion c,
                                              HttpServletRequest requete) {
-        return parents.connecter(c, requete.getRemoteAddr());
+        return connexions.connecter(c, requete.getRemoteAddr());
     }
 
     @GetMapping("/etablissements/{code}/preinscription")
@@ -77,34 +79,34 @@ public class EspaceParentController {
     }
 
     @GetMapping("/parent/moi")
-    public ParentService.Profil moi(HttpServletRequest requete) {
-        return parents.profil(parent(requete));
+    public EnfantsParentService.Profil moi(HttpServletRequest requete) {
+        return enfantsParent.profil(parent(requete));
     }
 
     @PostMapping("/parent/mot-de-passe")
-    public ParentService.Profil changerMotDePasse(@Valid @RequestBody ParentService.ChangementMotDePasse r, HttpServletRequest requete) {
-        return parents.changerMotDePasse(parent(requete), (Long) requete.getAttribute(ContexteParentInterceptor.SESSION), r);
+    public EnfantsParentService.Profil changerMotDePasse(@Valid @RequestBody ConnexionParentService.ChangementMotDePasse r, HttpServletRequest requete) {
+        return connexions.changerMotDePasse(parent(requete), (Long) requete.getAttribute(ContexteParentInterceptor.SESSION), r);
     }
 
     @PostMapping("/parent/deconnexion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deconnecter(HttpServletRequest requete) {
-        parents.deconnecter((Long) requete.getAttribute(ContexteParentInterceptor.SESSION));
+        connexions.deconnecter((Long) requete.getAttribute(ContexteParentInterceptor.SESSION));
     }
 
     @GetMapping("/parent/enfants/{id}")
-    public ParentService.Suivi suivi(@PathVariable Long id, HttpServletRequest requete) {
-        return parents.suivi(parent(requete), id);
+    public SuiviEnfantService.Suivi suivi(@PathVariable Long id, HttpServletRequest requete) {
+        return suiviEnfant.suivi(parent(requete), id);
     }
 
     @GetMapping("/parent/enfants/{id}/bulletins/{periodeId}")
     public NotesService.Bulletin bulletin(@PathVariable Long id, @PathVariable Long periodeId, HttpServletRequest requete) {
-        return parents.bulletin(parent(requete), id, periodeId);
+        return suiviEnfant.bulletin(parent(requete), id, periodeId);
     }
 
     @GetMapping("/parent/enfants/{id}/paiements")
     public List<ScolariteService.PaiementVue> paiements(@PathVariable Long id, HttpServletRequest requete) {
-        return parents.paiements(parent(requete), id);
+        return suiviEnfant.paiements(parent(requete), id);
     }
 
     private static Long parent(HttpServletRequest requete) {

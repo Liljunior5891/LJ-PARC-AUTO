@@ -30,7 +30,7 @@ public class EnLigneEcoleService {
 
     private final PaiementEcoleEnLigneRepository demandes;
     private final InscriptionEcoleRepository inscriptions;
-    private final ParentService parents;
+    private final EnfantsParentService enfantsParent;
     private final ScolariteService scolarite;
     private final ReglagesEcoleService reglages;
     private final PayGateClient payGate;
@@ -50,7 +50,7 @@ public class EnLigneEcoleService {
         if (!reglages.reglage().isPaiementEnLigne() || !payGate.actif()) {
             throw new BusinessException("Le paiement en ligne n'est pas ouvert : payez au secretariat de l'ecole");
         }
-        ParentService.Profil parent = parents.exigerEnfant(parentId, eleveId);
+        EnfantsParentService.Profil parent = enfantsParent.exigerEnfant(parentId, eleveId);
         // Inscription verrouillee : deux demandes simultanees ne partent pas ensemble.
         InscriptionEcole i = inscriptions.verrouiller(d.inscriptionId()).filter(x -> x.getEleveId().equals(eleveId))
                 .orElseThrow(() -> new ResourceNotFoundException("Inscription introuvable"));
@@ -64,7 +64,7 @@ public class EnLigneEcoleService {
         if (demandes.existsByInscriptionIdAndStatut(i.getId(), ATTENTE)) {
             throw new BusinessException("Un paiement est deja en cours : validez-le sur votre telephone, ou patientez qu'il expire");
         }
-        String telephone = ParentService.normaliser(d.telephone());
+        String telephone = ParentEleve.normaliser(d.telephone());
         if (telephone == null || !telephone.matches("^[279]\\d{7}$")) {
             throw new BusinessException("Numero mobile money invalide : 8 chiffres commencant par 2, 7 ou 9");
         }
