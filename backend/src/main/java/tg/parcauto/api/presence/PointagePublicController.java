@@ -30,7 +30,9 @@ import java.time.YearMonth;
 @Tag(name = "Presence - pointage public")
 public class PointagePublicController {
 
-    private final PointageService service;
+    private final PointageService pointagesEmploye;
+    private final HistoriquePresenceService historiquesPresence;
+    private final AffichageBorneService affichagesBorne;
     private final LieuPresenceRepository lieux;
     private final BornePresenceRepository bornes;
 
@@ -43,7 +45,7 @@ public class PointagePublicController {
     @Operation(summary = "Lieu designe par le code QR scanne, et validite du code")
     public PointageService.Accueil accueil(@PathVariable String jeton, @RequestParam(required = false) String c,
                                            HttpServletRequest requete) {
-        return service.accueil(lieu(requete), c, entreprise(requete), appareil(requete));
+        return pointagesEmploye.accueil(lieu(requete), c, entreprise(requete), appareil(requete));
     }
 
     @PostMapping("/lieux/{jeton}/pointage")
@@ -51,29 +53,29 @@ public class PointagePublicController {
     public PointageService.Resultat pointer(@PathVariable String jeton, @RequestBody PointageService.PointageTelephone d,
                                             HttpServletRequest requete) {
         try {
-            return service.pointerTelephone(lieu(requete), d, appareil(requete));
+            return pointagesEmploye.pointerTelephone(lieu(requete), d, appareil(requete));
         } catch (org.springframework.dao.DataIntegrityViolationException doublon) {
             // Deux envois quasi simultanes (double appui) : le second trouve le premier, « deja pointe ».
-            return service.pointerTelephone(lieu(requete), d, appareil(requete));
+            return pointagesEmploye.pointerTelephone(lieu(requete), d, appareil(requete));
         }
     }
 
     @PostMapping("/lieux/{jeton}/historique")
     @Operation(summary = "L'employe consulte son propre historique avec son PIN")
-    public PointageService.Historique historique(@PathVariable String jeton, @RequestBody DemandeHistorique d,
+    public HistoriquePresenceService.Historique historique(@PathVariable String jeton, @RequestBody DemandeHistorique d,
                                                  HttpServletRequest requete) {
-        return service.monHistorique(lieu(requete), d.code(), d.pin(), mois(d.mois()), appareil(requete));
+        return historiquesPresence.monHistorique(lieu(requete), d.code(), d.pin(), mois(d.mois()), appareil(requete));
     }
 
     // ------------------------------------------------------------- borne
 
     @GetMapping("/bornes/{jeton}/qr")
     @Operation(summary = "Code QR du moment, affiche par la borne")
-    public PointageService.QrBorne qr(@PathVariable String jeton, @RequestParam String base, HttpServletRequest requete) {
+    public AffichageBorneService.QrBorne qr(@PathVariable String jeton, @RequestParam String base, HttpServletRequest requete) {
         if (!base.matches("^https?://[^\\s\"'<>]{1,200}$")) {
             throw new BusinessException("Adresse de l'application invalide");
         }
-        return service.qr(borne(requete).getId(), base, entreprise(requete));
+        return affichagesBorne.qr(borne(requete).getId(), base, entreprise(requete));
     }
 
     @PostMapping("/bornes/{jeton}/pointage")
@@ -81,18 +83,18 @@ public class PointagePublicController {
     public PointageService.Resultat pointerBorne(@PathVariable String jeton, @RequestBody PointageService.PointageBorne d,
                                                  HttpServletRequest requete) {
         try {
-            return service.pointerBorne(borne(requete), d);
+            return pointagesEmploye.pointerBorne(borne(requete), d);
         } catch (org.springframework.dao.DataIntegrityViolationException doublon) {
-            return service.pointerBorne(borne(requete), d);
+            return pointagesEmploye.pointerBorne(borne(requete), d);
         }
     }
 
     @PostMapping("/bornes/{jeton}/historique")
     @Operation(summary = "L'employe consulte son historique sur la borne avec son PIN")
-    public PointageService.Historique historiqueBorne(@PathVariable String jeton, @RequestBody DemandeHistorique d,
+    public HistoriquePresenceService.Historique historiqueBorne(@PathVariable String jeton, @RequestBody DemandeHistorique d,
                                                       HttpServletRequest requete) {
         BornePresence b = borne(requete);
-        return service.monHistorique(d.pin(), mois(d.mois()), "borne:" + b.getId());
+        return historiquesPresence.monHistorique(d.pin(), mois(d.mois()), "borne:" + b.getId());
     }
 
     // ------------------------------------------------------------- outils

@@ -17,6 +17,7 @@ import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleService;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 import tg.parcauto.api.presence.EmployePresenceRepository;
+import tg.parcauto.api.presence.HistoriquePresenceService;
 import tg.parcauto.api.presence.PointageService;
 import tg.parcauto.api.security.UtilisateurPrincipal;
 
@@ -47,7 +48,7 @@ public class BulletinPaieService {
     private final PaieService paie;
     private final ModuleService modules;
     private final EmployePresenceRepository employesPresence;
-    private final PointageService pointage;
+    private final HistoriquePresenceService historiquesPresence;
 
     // ------------------------------------------------------------- lecture
 
@@ -144,7 +145,7 @@ public class BulletinPaieService {
         if (ctx.presence() && e.getEmployePresenceId() != null) {
             var fiche = employesPresence.findById(e.getEmployePresenceId());
             if (fiche.isPresent()) {
-                var totaux = pointage.historique(fiche.get(), mois).totaux();
+                var totaux = historiquesPresence.historique(fiche.get(), mois).totaux();
                 b.setJoursAbsence(totaux.absences());
                 b.setMinutesRetard(totaux.minutesRetard());
                 BigDecimal jour = e.getSalaireBase().divide(BigDecimal.valueOf(ctx.reglage().getJoursParMois()), 4, RoundingMode.HALF_UP);

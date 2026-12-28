@@ -30,7 +30,7 @@ public class AppairageBorneController {
 
     private final JdbcTemplate jdbc;
     private final ModuleService modules;
-    private final PointageService service;
+    private final AffichageBorneService affichagesBorne;
     private final SecuritePresence securite;
 
     public record Demande(String code) {
@@ -45,7 +45,7 @@ public class AppairageBorneController {
 
     @PostMapping
     @Operation(summary = "Echange le code d'appairage contre le jeton de la borne")
-    public PointageService.Appairage appairer(@RequestBody Demande demande, jakarta.servlet.http.HttpServletRequest requete) {
+    public AffichageBorneService.Appairage appairer(@RequestBody Demande demande, jakarta.servlet.http.HttpServletRequest requete) {
         String appareil = "appairage:" + requete.getRemoteAddr();
         long essai = securite.reserverEssai(appareil);
         // Compteur global des essais d'appairage : une enumeration repartie sur plusieurs adresses
@@ -66,7 +66,7 @@ public class AppairageBorneController {
             }
             securite.reussi(appareil, essai);
             securite.reussi("entreprise:0", essaiGlobal);
-            return service.appairer(trouvees.get(0)[0]);
+            return affichagesBorne.appairer(trouvees.get(0)[0]);
         } finally {
             ContexteEntreprise.effacer();
         }

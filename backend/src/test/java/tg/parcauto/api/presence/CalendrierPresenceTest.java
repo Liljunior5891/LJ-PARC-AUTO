@@ -58,13 +58,13 @@ class CalendrierPresenceTest {
         // Jeudi a l'heure, vendredi en retard, samedi absent.
         var pointages = Map.of(LUNDI.plusDays(3), pointage(LUNDI.plusDays(3), LocalTime.of(7, 55)),
                 LUNDI.plusDays(4), pointage(LUNDI.plusDays(4), LocalTime.of(8, 30)));
-        var bilan = PointageService.bilan(employe, LUNDI, DIMANCHE, pointages, calendrier);
+        var bilan = HistoriquePresenceService.bilan(employe, LUNDI, DIMANCHE, pointages, calendrier);
 
-        assertThat(bilan.totaux()).isEqualTo(new PointageService.Totaux(3, 2, 1, 30, 1, 2, 33));
-        assertThat(bilan.jours()).extracting(PointageService.LigneHistorique::statut).containsExactly(
-                PointageService.Statut.REPOS, PointageService.Statut.ABSENT, PointageService.Statut.EN_RETARD,
-                PointageService.Statut.A_L_HEURE, PointageService.Statut.CONGE, PointageService.Statut.CONGE,
-                PointageService.Statut.FERIE);
+        assertThat(bilan.totaux()).isEqualTo(new HistoriquePresenceService.Totaux(3, 2, 1, 30, 1, 2, 33));
+        assertThat(bilan.jours()).extracting(HistoriquePresenceService.LigneHistorique::statut).containsExactly(
+                JourPresenceService.Statut.REPOS, JourPresenceService.Statut.ABSENT, JourPresenceService.Statut.EN_RETARD,
+                JourPresenceService.Statut.A_L_HEURE, JourPresenceService.Statut.CONGE, JourPresenceService.Statut.CONGE,
+                JourPresenceService.Statut.FERIE);
         assertThat(CongesService.jours(LUNDI, LUNDI.plusDays(2), calendrier)).isEqualTo(2);
     }
 
@@ -75,8 +75,8 @@ class CalendrierPresenceTest {
         var avec = new CalendrierPresence(new ReglagePresence(), List.of(), List.of(conge(LUNDI, LUNDI)));
         var sans = new CalendrierPresence(new ReglagePresence(), List.of(), List.of());
 
-        assertThat(PointageService.bilan(employe, LUNDI, LUNDI, Map.of(LUNDI, p), avec).totaux())
-                .isEqualTo(new PointageService.Totaux(0, 1, 0, 0, 0, 0, 100));
+        assertThat(HistoriquePresenceService.bilan(employe, LUNDI, LUNDI, Map.of(LUNDI, p), avec).totaux())
+                .isEqualTo(new HistoriquePresenceService.Totaux(0, 1, 0, 0, 0, 0, 100));
         assertThat(avec.apresLimite(1L, p)).isFalse();
         assertThat(sans.retard(1L, p)).isEqualTo(300);
         assertThat(sans.apresLimite(1L, p)).isTrue();

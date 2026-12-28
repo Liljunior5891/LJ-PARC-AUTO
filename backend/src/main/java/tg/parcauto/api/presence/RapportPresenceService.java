@@ -30,18 +30,19 @@ public class RapportPresenceService {
 
     private final EmployePresenceRepository employes;
     private final PointagePresenceRepository pointages;
-    private final PresenceService presence;
+    private final PerimetrePresenceService perimetrePresence;
+    private final LieuPresenceService lieuxPresence;
     private final CongesService conges;
 
     public Rapport rapport(Type type, LocalDate du, LocalDate au, Long lieuId, UtilisateurPrincipal p) {
         CongesService.exigerPeriode(du, au);
-        Set<Long> perimetre = presence.perimetre(p);
+        Set<Long> perimetre = perimetrePresence.perimetre(p);
         List<EmployePresence> suivis = employes.findAllByOrderByNomAscPrenomAsc().stream()
-                .filter(e -> PresenceService.visible(e, perimetre)
+                .filter(e -> PerimetrePresenceService.visible(e, perimetre)
                         && (lieuId == null || e.getLieux().stream().anyMatch(l -> l.getId().equals(lieuId))))
                 .toList();
         String periode = "Du " + CongesService.date(du) + " au " + CongesService.date(au)
-                + (lieuId == null ? "" : " · " + presence.chargerLieu(lieuId).getNom());
+                + (lieuId == null ? "" : " · " + lieuxPresence.chargerLieu(lieuId).getNom());
         return switch (type) {
             case RECAPITULATIF -> recapitulatif(suivis, du, au, periode);
             case RETARDS_ABSENCES -> retardsAbsences(suivis, du, au, periode);
@@ -50,15 +51,15 @@ public class RapportPresenceService {
     }
 
     /** Bilan de chaque employe, jusqu'a aujourd'hui au plus ; un employe hors contrat sur toute la periode est omis. */
-    private Map<EmployePresence, PointageService.Bilan> bilans(List<EmployePresence> suivis, LocalDate du, LocalDate au) {
-        LocalDate fin = PointageService.auPlusTardAujourdhui(au);
+    private Map<EmployePresence, HistoriquePresenceService.Bilan> bilans(List<EmployePresence> suivis, LocalDate du, LocalDate au) {
+        LocalDate fin = HistoriquePresenceService.auPlusTardAujourdhui(au);
         CalendrierPresence calendrier = conges.calendrier(du, au);
         Map<Long, Map<LocalDate, PointagePresence>> parEmploye = pointages.periode(du, au).stream()
                 .collect(Collectors.groupingBy(x -> x.getEmploye().getId(),
                         Collectors.toMap(PointagePresence::getJour, Function.identity())));
-        Map<EmployePresence, PointageService.Bilan> bilans = new LinkedHashMap<>();
+        Map<EmployePresence, HistoriquePresenceService.Bilan> bilans = new LinkedHashMap<>();
         for (EmployePresence e : suivis) {
-            PointageService.Bilan b = PointageService.bilan(e, du, fin, parEmploye.getOrDefault(e.getId(), Map.of()), calendrier);
+            HistoriquePresenceService.Bilan b = HistoriquePresenceService.bilan(e, du, fin, parEmploye.getOrDefault(e.getId(), Map.of()), calendrier);
             if (!b.jours().isEmpty()) {
                 bilans.put(e, b);
             }
@@ -82,7 +83,7 @@ public class RapportPresenceService {
         var bilans = bilans(suivis, du, au);
         for (var entree : bilans.entrySet()) {
             EmployePresence e = entree.getKey();
-            PointageService.Totaux t = entree.getValue().totaux();
+            HistoriquePresenceService.Totaux t = entree.getValue().totaux();
             // Sans jour attendu, la ponctualite n'a pas de sens.
             r.ligne(e.getMatricule(), e.nomComplet(), e.getFonction(), t.joursAttendus(), t.presents(), t.absences(), t.conges(),
                     t.retards(), t.minutesRetard(), t.joursAttendus() == 0 ? null : t.ponctualite());
@@ -102,9 +103,9 @@ public class RapportPresenceService {
                 .construire();
     }
 
-    private record Fait(EmployePresence employe, PointageService.LigneHistorique jour) {
+    private record Fait(EmployePresence employe, HistoriquePresenceService.LigneHistorique jour) {
         boolean absent() {
-            return jour.statut() == PointageService.Statut.ABSENT;
+            return jour.statut() == JourPresenceService.Statut.ABSENT;
         }
     }
 
@@ -118,7 +119,7 @@ public class RapportPresenceService {
                 .colonne("minutes", "Retard (min)", Format.NOMBRE);
         List<Fait> faits = bilans(suivis, du, au).entrySet().stream()
                 .flatMap(x -> x.getValue().jours().stream().map(j -> new Fait(x.getKey(), j)))
-                .filter(f -> f.absent() || f.jour().statut() == PointageService.Statut.EN_RETARD)
+                .filter(f -> f.absent() || f.jour().statut() == JourPresenceService.Statut.EN_RETARD)
                 // Tri stable : le plus recent d'abord, puis l'ordre alphabetique des employes.
                 .sorted(Comparator.comparing((Fait f) -> f.jour().date()).reversed())
                 .toList();

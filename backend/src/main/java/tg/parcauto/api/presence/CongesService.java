@@ -24,12 +24,14 @@ public class CongesService {
 
     private final CongePresenceRepository conges;
     private final JourFerieRepository feries;
-    private final PresenceService presence;
+    private final ReglagePresenceService reglagesPresence;
+    private final PerimetrePresenceService perimetrePresence;
+    private final EmployePresenceService employesPresence;
 
     /** Calendrier des jours attendus sur une periode, conges de tous les employes compris. */
     @Transactional(readOnly = true)
     public CalendrierPresence calendrier(LocalDate du, LocalDate au) {
-        return new CalendrierPresence(presence.reglageCourant(), feries.findByJourBetweenOrderByJour(du, au), conges.periode(du, au));
+        return new CalendrierPresence(reglagesPresence.reglageCourant(), feries.findByJourBetweenOrderByJour(du, au), conges.periode(du, au));
     }
 
     List<CongePresence> periode(LocalDate du, LocalDate au) {
@@ -60,9 +62,9 @@ public class CongesService {
     @Transactional(readOnly = true)
     public List<CongeReponse> lister(LocalDate du, LocalDate au, UtilisateurPrincipal p) {
         exigerPeriode(du, au);
-        Set<Long> perimetre = presence.perimetre(p);
+        Set<Long> perimetre = perimetrePresence.perimetre(p);
         List<CongePresence> trouves = conges.periode(du, au).stream()
-                .filter(c -> PresenceService.visible(c.getEmploye(), perimetre)).toList();
+                .filter(c -> PerimetrePresenceService.visible(c.getEmploye(), perimetre)).toList();
         // Un conge peut deborder de la periode affichee : les jours feries sont lus sur toute sa duree.
         LocalDate debut = trouves.stream().map(CongePresence::getDu).min(LocalDate::compareTo).orElse(du);
         LocalDate fin = trouves.stream().map(CongePresence::getAu).max(LocalDate::compareTo).orElse(au);
@@ -76,20 +78,20 @@ public class CongesService {
 
     public CongeReponse modifier(Long id, CongeRequete r, UtilisateurPrincipal p) {
         CongePresence c = charger(id);
-        presence.exigerVisible(c.getEmploye(), presence.perimetre(p));
+        perimetrePresence.exigerVisible(c.getEmploye(), perimetrePresence.perimetre(p));
         return enregistrer(c, r, p);
     }
 
     public void supprimer(Long id, UtilisateurPrincipal p) {
         CongePresence c = charger(id);
-        presence.exigerVisible(c.getEmploye(), presence.perimetre(p));
+        perimetrePresence.exigerVisible(c.getEmploye(), perimetrePresence.perimetre(p));
         conges.delete(c);
     }
 
     private CongeReponse enregistrer(CongePresence c, CongeRequete r, UtilisateurPrincipal p) {
         exigerPeriode(r.du(), r.au());
-        EmployePresence e = presence.chargerEmploye(r.employeId());
-        presence.exigerVisible(e, presence.perimetre(p));
+        EmployePresence e = employesPresence.chargerEmploye(r.employeId());
+        perimetrePresence.exigerVisible(e, perimetrePresence.perimetre(p));
         conges.periode(r.du(), r.au()).stream()
                 .filter(autre -> autre.getEmploye().getId().equals(e.getId()) && !autre.getId().equals(c.getId()))
                 .findFirst().ifPresent(autre -> {

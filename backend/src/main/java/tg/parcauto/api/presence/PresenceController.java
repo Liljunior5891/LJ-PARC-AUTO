@@ -56,8 +56,14 @@ public class PresenceController {
      */
     private static final String ADMINISTRATION = "hasAnyRole('ADMIN','GERANT')";
 
-    private final PresenceService presence;
-    private final PointageService pointage;
+    private final PhotoEmployeService photosEmploye;
+    private final EmployePresenceService employesPresence;
+    private final LieuPresenceService lieuxPresence;
+    private final BornePresenceService bornesPresence;
+    private final ReglagePresenceService reglagesPresence;
+    private final JourPresenceService joursPresence;
+    private final HistoriquePresenceService historiquesPresence;
+    private final PointageManuelService pointagesManuels;
     private final CongesService conges;
     private final RapportPresenceService rapports;
     private final tg.parcauto.api.parametrage.SocieteService societe;
@@ -68,27 +74,27 @@ public class PresenceController {
     @GetMapping("/jour")
     @PreAuthorize(GESTION)
     @Operation(summary = "Journee : arrivees, retards, absents")
-    public PointageService.Jour jour(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+    public JourPresenceService.Jour jour(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                                      @RequestParam(required = false) Long lieuId,
                                      @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return pointage.jour(date == null ? LocalDate.now(PointageService.FUSEAU) : date, lieuId, p);
+        return joursPresence.jour(date == null ? LocalDate.now(PointageService.FUSEAU) : date, lieuId, p);
     }
 
     @GetMapping("/employes/{id}/historique")
     @PreAuthorize(GESTION)
     @Operation(summary = "Mois d'un employe, jour par jour, avec ses totaux")
-    public PointageService.Historique historique(@PathVariable Long id, @RequestParam(required = false) String mois,
+    public HistoriquePresenceService.Historique historique(@PathVariable Long id, @RequestParam(required = false) String mois,
                                                  @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return pointage.historique(id, mois == null || mois.isBlank() ? YearMonth.now(PointageService.FUSEAU) : YearMonth.parse(mois), p);
+        return historiquesPresence.historique(id, mois == null || mois.isBlank() ? YearMonth.now(PointageService.FUSEAU) : YearMonth.parse(mois), p);
     }
 
     @PostMapping("/pointages")
     @PreAuthorize(ADMINISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Saisit l'arrivee d'un employe qui n'a pas pu pointer")
-    public void pointerManuellement(@Valid @RequestBody PointageService.PointageManuel r,
+    public void pointerManuellement(@Valid @RequestBody PointageManuelService.PointageManuel r,
                                     @AuthenticationPrincipal UtilisateurPrincipal p) {
-        pointage.pointerManuellement(r, p);
+        pointagesManuels.pointerManuellement(r, p);
     }
 
     @DeleteMapping("/pointages/{id}")
@@ -96,7 +102,7 @@ public class PresenceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Retire une arrivee saisie a la main ; un pointage de l'employe ne s'efface pas")
     public void supprimerManuel(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        pointage.supprimerManuel(id, p);
+        pointagesManuels.supprimerManuel(id, p);
     }
 
     // ------------------------------------------------------------- conges et jours feries
@@ -200,58 +206,58 @@ public class PresenceController {
 
     @GetMapping("/employes/{id}/photo")
     @PreAuthorize(GESTION)
-    public PresenceService.Photo photo(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.photo(id, p);
+    public PhotoEmployeService.Photo photo(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return photosEmploye.photo(id, p);
     }
 
     @PutMapping("/employes/{id}/photo")
     @PreAuthorize(ADMINISTRATION)
     @Operation(summary = "Remplace la photo de l'employe, ou la retire si elle est nulle")
-    public PresenceService.Photo enregistrerPhoto(@PathVariable Long id, @Valid @RequestBody PresenceService.Photo r,
+    public PhotoEmployeService.Photo enregistrerPhoto(@PathVariable Long id, @Valid @RequestBody PhotoEmployeService.Photo r,
                                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.enregistrerPhoto(id, r, p);
+        return photosEmploye.enregistrerPhoto(id, r, p);
     }
 
     @GetMapping("/employes")
     @PreAuthorize(GESTION)
-    public List<PresenceService.EmployeReponse> employes(@AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.listerEmployes(p);
+    public List<EmployePresenceService.EmployeReponse> employes(@AuthenticationPrincipal UtilisateurPrincipal p) {
+        return employesPresence.listerEmployes(p);
     }
 
     @GetMapping("/employes/{id}")
     @PreAuthorize(GESTION)
-    public PresenceService.EmployeReponse employe(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.employe(id, p);
+    public EmployePresenceService.EmployeReponse employe(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return employesPresence.employe(id, p);
     }
 
     @PostMapping("/employes")
     @PreAuthorize(ADMINISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cree un employe ; son PIN est rendu une seule fois")
-    public PresenceService.EmployeAvecPin creerEmploye(@Valid @RequestBody PresenceService.EmployeRequete r,
+    public EmployePresenceService.EmployeAvecPin creerEmploye(@Valid @RequestBody EmployePresenceService.EmployeRequete r,
                                                        @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.creerEmploye(r, p);
+        return employesPresence.creerEmploye(r, p);
     }
 
     @PutMapping("/employes/{id}")
     @PreAuthorize(ADMINISTRATION)
-    public PresenceService.EmployeReponse modifierEmploye(@PathVariable Long id, @Valid @RequestBody PresenceService.EmployeRequete r,
+    public EmployePresenceService.EmployeReponse modifierEmploye(@PathVariable Long id, @Valid @RequestBody EmployePresenceService.EmployeRequete r,
                                                           @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.modifierEmploye(id, r, p);
+        return employesPresence.modifierEmploye(id, r, p);
     }
 
     @PostMapping("/employes/{id}/pin")
     @PreAuthorize(ADMINISTRATION)
     @Operation(summary = "Donne un nouveau PIN a l'employe ; l'ancien ne marche plus")
-    public PresenceService.EmployeAvecPin reinitialiserPin(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.reinitialiserPin(id, p);
+    public EmployePresenceService.EmployeAvecPin reinitialiserPin(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+        return employesPresence.reinitialiserPin(id, p);
     }
 
     @GetMapping("/comptes-convertibles")
     @PreAuthorize(ADMINISTRATION)
     @Operation(summary = "Comptes utilisateurs pas encore relies a un employe")
-    public List<PresenceService.CompteConvertible> comptesConvertibles() {
-        return presence.comptesConvertibles();
+    public List<EmployePresenceService.CompteConvertible> comptesConvertibles() {
+        return employesPresence.comptesConvertibles();
     }
 
     // ------------------------------------------------------------- lieux et bornes
@@ -259,69 +265,69 @@ public class PresenceController {
     @GetMapping("/responsables-possibles")
     @PreAuthorize(GESTION) // un responsable lit aussi les noms des responsables de ses lieux
     @Operation(summary = "Gestionnaires de parc et superviseurs d'agence, responsables possibles d'un lieu")
-    public List<PresenceService.CompteConvertible> responsablesPossibles() {
-        return presence.responsablesPossibles();
+    public List<EmployePresenceService.CompteConvertible> responsablesPossibles() {
+        return lieuxPresence.responsablesPossibles();
     }
 
     @GetMapping("/lieux")
     @PreAuthorize(GESTION)
-    public List<PresenceService.LieuReponse> lieux(@AuthenticationPrincipal UtilisateurPrincipal p) {
-        return presence.listerLieux(p);
+    public List<LieuPresenceService.LieuReponse> lieux(@AuthenticationPrincipal UtilisateurPrincipal p) {
+        return lieuxPresence.listerLieux(p);
     }
 
     @PostMapping("/lieux")
     @PreAuthorize(ADMINISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
-    public PresenceService.LieuReponse creerLieu(@Valid @RequestBody PresenceService.LieuRequete r) {
-        return presence.creerLieu(r);
+    public LieuPresenceService.LieuReponse creerLieu(@Valid @RequestBody LieuPresenceService.LieuRequete r) {
+        return lieuxPresence.creerLieu(r);
     }
 
     @PutMapping("/lieux/{id}")
     @PreAuthorize(ADMINISTRATION)
-    public PresenceService.LieuReponse modifierLieu(@PathVariable Long id, @Valid @RequestBody PresenceService.LieuRequete r) {
-        return presence.modifierLieu(id, r);
+    public LieuPresenceService.LieuReponse modifierLieu(@PathVariable Long id, @Valid @RequestBody LieuPresenceService.LieuRequete r) {
+        return lieuxPresence.modifierLieu(id, r);
     }
 
     @PostMapping("/lieux/{id}/secret")
     @PreAuthorize(ADMINISTRATION)
     @Operation(summary = "Renouvelle le secret du code QR : les codes deja affiches ne marchent plus")
-    public PresenceService.LieuReponse renouvelerSecret(@PathVariable Long id) {
-        return presence.renouvelerSecret(id);
+    public LieuPresenceService.LieuReponse renouvelerSecret(@PathVariable Long id) {
+        return lieuxPresence.renouvelerSecret(id);
     }
 
     @PostMapping("/bornes")
     @PreAuthorize(ADMINISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Ajoute une borne : un code a 6 chiffres a saisir sur la tablette")
-    public PresenceService.BorneReponse creerBorne(@Valid @RequestBody PresenceService.BorneRequete r) {
-        return presence.creerBorne(r);
+    public LieuPresenceService.BorneReponse creerBorne(@Valid @RequestBody BornePresenceService.BorneRequete r) {
+        return bornesPresence.creerBorne(r);
     }
 
     @PostMapping("/bornes/{id}/appairage")
     @PreAuthorize(ADMINISTRATION)
     @Operation(summary = "Nouveau code d'appairage : l'ancienne tablette est deconnectee")
-    public PresenceService.BorneReponse reappairer(@PathVariable Long id) {
-        return presence.reappairer(id);
+    public LieuPresenceService.BorneReponse reappairer(@PathVariable Long id) {
+        return bornesPresence.reappairer(id);
     }
 
     @PostMapping("/bornes/{id}/activation")
     @PreAuthorize(ADMINISTRATION)
-    public PresenceService.BorneReponse basculerBorne(@PathVariable Long id) {
-        return presence.basculerBorne(id);
+    public LieuPresenceService.BorneReponse basculerBorne(@PathVariable Long id) {
+        return bornesPresence.basculerBorne(id);
     }
 
     // ------------------------------------------------------------- horaire
 
     @GetMapping("/reglage")
     @PreAuthorize(GESTION)
-    public PresenceService.ReglageReponse reglage() {
-        return presence.reglage();
+    public ReglagePresenceService.ReglageReponse reglage() {
+        return reglagesPresence.reglage();
     }
 
     @PutMapping("/reglage")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Horaire de l'entreprise : heure d'arrivee, tolerance, jours travailles, heure limite")
-    public PresenceService.ReglageReponse modifierReglage(@Valid @RequestBody PresenceService.ReglageRequete r) {
-        return presence.modifierReglage(r);
+    public ReglagePresenceService.ReglageReponse modifierReglage(@Valid @RequestBody ReglagePresenceService.ReglageRequete r) {
+        return reglagesPresence.modifierReglage(r);
     }
 }
