@@ -48,7 +48,7 @@ public class CaisseController {
     private final CaisseService service;
     private final RapportSessionPdf rapportPdf;
     private final PerimetreCaisse perimetre;
-    private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
+    private final tg.parcauto.api.pointdevente.financement.VentesFinanceesService ventesFinancees;
 
     @GetMapping("/coupures")
     @PreAuthorize(Autorisations.PDV_CAISSE)
@@ -92,11 +92,11 @@ public class CaisseController {
     @GetMapping("/{id}/ventes-financees")
     @PreAuthorize(Autorisations.PDV_CAISSE)
     @Operation(summary = "Ventes de la session par compte de produits finances par les associes, et autres produits")
-    public tg.parcauto.api.pointdevente.financement.CompteSpecialService.VentesSession ventesFinancees(
+    public tg.parcauto.api.pointdevente.financement.VentesFinanceesService.VentesSession ventesFinancees(
             @PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal principal) {
         perimetre.exigerSession(id, principal);
         // Le caissier voit les montants par compte ; les associes et leurs taux restent au gerant et a l'administrateur.
-        return comptesSpeciaux.ventesDeSession(id, tg.parcauto.api.pointdevente.personnel.PersonnelService.gestionnaire(principal));
+        return ventesFinancees.ventesDeSession(id, tg.parcauto.api.pointdevente.personnel.PersonnelService.gestionnaire(principal));
     }
 
     @PostMapping("/{id}/controle")

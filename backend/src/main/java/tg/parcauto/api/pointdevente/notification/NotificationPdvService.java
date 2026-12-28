@@ -77,7 +77,8 @@ public class NotificationPdvService {
     private final tg.parcauto.api.pointdevente.materiaux.ReglageMateriauxService reglagesMateriaux;
     private final tg.parcauto.api.pointdevente.vente.VenteRepository ventes;
     private final tg.parcauto.api.pointdevente.materiaux.RetourClientService retoursClients;
-    private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
+    private final tg.parcauto.api.pointdevente.financement.RetraitCompteService retraitsComptes;
+    private final tg.parcauto.api.pointdevente.financement.AlerteCompteService alertesComptes;
     private final tg.parcauto.api.pointdevente.recette.ConsommationIngredientRepository consommations;
 
     public List<Evenement> pour(UtilisateurPrincipal u) {
@@ -113,7 +114,7 @@ public class NotificationPdvService {
             ingredientsManquants(evenements);
             // Produits finances : retraits et departs de financeurs a valider (administrateur).
             if (aRole(u, Role.ADMIN)) {
-                comptesSpeciaux.demandesEnAttente().forEach(r -> evenements.add(new Evenement(
+                retraitsComptes.demandesEnAttente().forEach(r -> evenements.add(new Evenement(
                         "retrait-compte-" + r.id(), Type.VALIDATION,
                         (r.type() == tg.parcauto.api.pointdevente.financement.RetraitCompte.Type.DEPART ? "Depart" : "Retrait")
                                 + " d'un financeur a valider",
@@ -122,7 +123,7 @@ public class NotificationPdvService {
                         "/pdv/produits-finances", r.demandeLe())));
             }
             // Produits finances : l'entreprise avance de l'argent a un compte special (solde negatif).
-            comptesSpeciaux.alertes().forEach(a -> evenements.add(new Evenement(
+            alertesComptes.alertes().forEach(a -> evenements.add(new Evenement(
                     "financement-" + a.compteId() + "-" + (a.depuis() == null ? 0 : a.depuis().getEpochSecond()),
                     Type.FINANCEMENT, "Compte " + a.nom() + " a decouvert",
                     "L'entreprise avance " + entier(a.solde().negate()) + " F aux produits finances",

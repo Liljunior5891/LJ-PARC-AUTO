@@ -58,6 +58,7 @@ public class ApportPdvService {
     private final UtilisateurRepository utilisateurs;
     private final StockageFichierService stockage;
     private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
+    private final tg.parcauto.api.pointdevente.financement.AlerteCompteService alertesComptes;
 
     public record Saisie(
             /** Compte au profil ASSOCIE ; a defaut, {@code apporteurNom} (nom libre). */
@@ -210,7 +211,7 @@ public class ApportPdvService {
             reglages.exigerAssocies();
             comptesSpeciaux.exigerFinanceur(saisie.compteSpecialId(), a.getAssocieId());
             a.setCompteSpecialId(saisie.compteSpecialId());
-            comptesSpeciaux.oublierAlertes();
+            alertesComptes.oublierAlertes();
         }
         BigDecimal montant = saisie.montant().setScale(2, RoundingMode.HALF_UP);
         LocalDate aujourdhui = LocalDate.now(FUSEAU);
@@ -268,7 +269,7 @@ public class ApportPdvService {
         }
         if (a.getCompteSpecialId() != null) {
             comptesSpeciaux.exigerAnnulationApport(a.getCompteSpecialId(), a.getAssocieId(), a.getMontant());
-            comptesSpeciaux.oublierAlertes();
+            alertesComptes.oublierAlertes();
         }
         switch (a.getDestination()) {
             case CAISSE -> {

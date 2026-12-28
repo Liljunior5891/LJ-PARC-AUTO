@@ -35,30 +35,30 @@ import java.util.List;
 @Tag(name = "Point de vente - produits finances (espace associe)")
 public class MesProduitsFinancesController {
 
-    private final CompteSpecialService service;
+    private final EspaceFinanceurService espaceFinanceur;
 
     @GetMapping
     @Operation(summary = "Comptes que l'associe connecte finance, avec sa part et ses produits sur la periode")
-    public List<CompteSpecialService.MonCompte> mesComptes(
+    public List<EspaceFinanceurService.MonCompte> mesComptes(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant fin,
             @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.mesComptes(principal, debut, fin);
+        return espaceFinanceur.mesComptes(principal, debut, fin);
     }
 
     @PostMapping("/{id}/retraits")
     @Operation(summary = "L'associe demande un retrait ou son depart ; l'administrateur valide")
     public CompteSpecialService.RetraitDto demander(@PathVariable Long id,
-                                                    @Valid @RequestBody CompteSpecialService.MaDemande demande,
+                                                    @Valid @RequestBody EspaceFinanceurService.MaDemande demande,
                                                     @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.demanderMonRetrait(id, demande, principal);
+        return espaceFinanceur.demanderMonRetrait(id, demande, principal);
     }
 
     @PostMapping("/retraits/{retraitId}/annulation")
     @Operation(summary = "L'associe annule sa propre demande tant qu'elle n'est pas validee")
     public CompteSpecialService.RetraitDto annuler(@PathVariable Long retraitId,
-                                                   @Valid @RequestBody CompteSpecialService.Annulation annulation,
+                                                   @Valid @RequestBody EcritureCompteService.Annulation annulation,
                                                    @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.annulerMaDemande(retraitId, annulation.motif(), principal);
+        return espaceFinanceur.annulerMaDemande(retraitId, annulation.motif(), principal);
     }
 }

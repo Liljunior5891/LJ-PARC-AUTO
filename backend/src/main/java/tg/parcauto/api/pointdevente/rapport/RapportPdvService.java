@@ -87,6 +87,7 @@ public class RapportPdvService {
     private final tg.parcauto.api.pointdevente.associe.DepotAssocieRepository depotAssocieRepository;
     private final tg.parcauto.api.pointdevente.financement.RetraitCompteRepository retraitCompteRepository;
     private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
+    private final tg.parcauto.api.pointdevente.financement.RetraitCompteService retraitsComptes;
     private final tg.parcauto.api.pointdevente.reglage.ReglagePdvService reglagesPdv;
     private final tg.parcauto.api.pointdevente.apport.ApportPdvRepository apportRepository;
     private final tg.parcauto.api.pointdevente.materiaux.DepotClientRepository depotClientRepository;
@@ -1149,7 +1150,7 @@ public class RapportPdvService {
                 .colonne("credit", "Credit", MONTANT)
                 .colonne("debit", "Debit", MONTANT)
                 .colonne("solde", "Solde du compte", MONTANT);
-        record Ligne(String compte, tg.parcauto.api.pointdevente.financement.CompteSpecialService.Mouvement m) {
+        record Ligne(String compte, tg.parcauto.api.pointdevente.financement.CalculCompteSpecialService.Mouvement m) {
         }
         List<Ligne> lignes = new java.util.ArrayList<>();
         for (var c : comptesSpeciaux.lister()) {
@@ -1193,7 +1194,7 @@ public class RapportPdvService {
         BigDecimal verse = BigDecimal.ZERO;
         BigDecimal rachat = BigDecimal.ZERO;
         long enAttente = 0;
-        for (var x : comptesSpeciaux.retraitsDemandesEntre(debut, fin)) {
+        for (var x : retraitsComptes.retraitsDemandesEntre(debut, fin)) {
             boolean valide = x.statut() == tg.parcauto.api.pointdevente.financement.RetraitCompte.Statut.VALIDE;
             String statut = switch (x.statut()) {
                 case DEMANDE -> "A valider" + (x.montantDemande() == null ? "" : " (" + x.montantDemande().setScale(0, java.math.RoundingMode.HALF_UP) + " F demandes)");
