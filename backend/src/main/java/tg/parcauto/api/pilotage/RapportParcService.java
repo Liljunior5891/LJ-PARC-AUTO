@@ -9,6 +9,7 @@ import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.finance.depense.CarburantService;
 import tg.parcauto.api.finance.depense.DepenseDto;
 import tg.parcauto.api.finance.depense.DepenseService;
+import tg.parcauto.api.finance.depense.RepartitionDepenseService;
 import tg.parcauto.api.finance.facture.FactureDto;
 import tg.parcauto.api.finance.facture.FactureService;
 import tg.parcauto.api.finance.recette.RecetteDto;
@@ -50,7 +51,8 @@ public class RapportParcService {
     private final CamionService camionService;
     private final ChauffeurService chauffeurService;
     private final RecetteService recetteService;
-    private final DepenseService depenseService;
+    private final RepartitionDepenseService repartitions;
+    private final DepenseService depenses;
     private final CarburantService carburantService;
     private final EntretienService entretienService;
     private final PneuService pneuService;
@@ -187,7 +189,7 @@ public class RapportParcService {
 
     private void depenses(Rapport.Constructeur r, LocalDate debut, LocalDate fin, Long camionId) {
         BigDecimal total = BigDecimal.ZERO;
-        for (DepenseDto.LigneCategorie c : depenseService.repartitionParCategorie(debut, fin, camionId)) {
+        for (DepenseDto.LigneCategorie c : repartitions.repartitionParCategorie(debut, fin, camionId)) {
             r.indicateur(c.libelle(), c.total(), Format.MONTANT);
             total = total.add(c.total());
         }
@@ -199,7 +201,7 @@ public class RapportParcService {
                 .colonne("libelle", "Libelle", Format.TEXTE)
                 .colonne("fournisseur", "Fournisseur", Format.TEXTE)
                 .colonne("montant", "Montant", Format.MONTANT);
-        depenseService.rechercher(null, null, null, camionId, null, debut, fin,
+        depenses.rechercher(null, null, null, camionId, null, debut, fin,
                         PageRequest.of(0, LIGNES_MAX, Sort.by("dateDepense").descending()))
                 .forEach(x -> r.ligne(x.numero(), x.dateDepense(), x.camionImmatriculation(), x.categorieLibelle(),
                         x.sousCategorieLibelle(), x.libelle(), x.fournisseur(), x.montant()));
@@ -302,7 +304,7 @@ public class RapportParcService {
 
     private void repartitionDepenses(Rapport.Constructeur r, LocalDate debut, LocalDate fin, Long camionId) {
         BigDecimal total = BigDecimal.ZERO;
-        for (DepenseDto.LigneCategorie c : depenseService.repartitionParCategorie(debut, fin, camionId)) {
+        for (DepenseDto.LigneCategorie c : repartitions.repartitionParCategorie(debut, fin, camionId)) {
             r.ligne(c.libelle(), c.total(), c.nombre());
             total = total.add(c.total());
         }

@@ -49,7 +49,10 @@ import java.util.Map;
 @Tag(name = "Depenses")
 public class DepenseController {
 
-    private final DepenseService service;
+    private final DepenseService depenses;
+    private final RepartitionDepenseService repartitions;
+    private final ValidationDepenseService validations;
+    private final JustificatifDepenseService justificatifs;
 
     @GetMapping
     @Operation(summary = "Liste paginee des depenses ; type VEHICULE ou GENERALE, statut (tous par defaut)")
@@ -65,7 +68,7 @@ public class DepenseController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long categorieChargeId,
             @PageableDefault(size = 20, sort = "dateDepense", direction = Sort.Direction.DESC) Pageable pageable) {
-        return service.rechercher(q, categorie, sousCategorie, camionId, chauffeurId, debut, fin, statut, type,
+        return depenses.rechercher(q, categorie, sousCategorie, camionId, chauffeurId, debut, fin, statut, type,
                 categorieChargeId, pageable);
     }
 
@@ -89,7 +92,7 @@ public class DepenseController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin,
             @RequestParam(required = false) Long camionId) {
-        return service.repartitionParCategorie(debut, fin, camionId);
+        return repartitions.repartitionParCategorie(debut, fin, camionId);
     }
 
     @GetMapping("/repartition/natures")
@@ -98,7 +101,7 @@ public class DepenseController {
             @RequestParam Long camionId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return service.repartitionParNature(camionId, debut, fin);
+        return repartitions.repartitionParNature(camionId, debut, fin);
     }
 
     @GetMapping("/repartition/charges")
@@ -106,20 +109,20 @@ public class DepenseController {
     public List<DepenseDto.LigneCharge> repartitionCharges(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return service.repartitionCharges(debut, fin);
+        return repartitions.repartitionCharges(debut, fin);
     }
 
     @GetMapping("/a-valider")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Depenses qui attendent l'approbation de l'administrateur")
     public List<DepenseDto.Reponse> aValider() {
-        return service.aValider();
+        return validations.aValider();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Detail d'une depense")
     public DepenseDto.Reponse detail(@PathVariable Long id) {
-        return service.parId(id);
+        return depenses.parId(id);
     }
 
     @PostMapping
@@ -127,55 +130,55 @@ public class DepenseController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Enregistre une depense de vehicule ou une charge generale")
     public DepenseDto.Reponse creer(@Valid @RequestBody DepenseDto.Requete requete) {
-        return service.creer(requete);
+        return depenses.creer(requete);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize(Autorisations.GESTION)
     @Operation(summary = "Corrige une depense (repart chez l'administrateur si la validation est activee)")
     public DepenseDto.Reponse modifier(@PathVariable Long id, @Valid @RequestBody DepenseDto.Requete requete) {
-        return service.modifier(id, requete);
+        return depenses.modifier(id, requete);
     }
 
     @PostMapping("/{id}/annulation")
     @PreAuthorize(Autorisations.GESTION)
     @Operation(summary = "Annule une depense avec un motif : elle reste visible mais ne compte plus")
     public DepenseDto.Reponse annuler(@PathVariable Long id, @Valid @RequestBody DepenseDto.Motif motif) {
-        return service.annuler(id, motif.motif());
+        return depenses.annuler(id, motif.motif());
     }
 
     @PostMapping("/{id}/validation")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Approuve une depense en attente : elle compte dans les resultats")
     public DepenseDto.Reponse valider(@PathVariable Long id) {
-        return service.valider(id);
+        return validations.valider(id);
     }
 
     @PostMapping("/{id}/refus")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @Operation(summary = "Refuse une depense en attente, avec un motif")
     public DepenseDto.Reponse refuser(@PathVariable Long id, @Valid @RequestBody DepenseDto.Motif motif) {
-        return service.refuser(id, motif.motif());
+        return validations.refuser(id, motif.motif());
     }
 
     @PostMapping(value = "/{id}/justificatif", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(Autorisations.GESTION)
     @Operation(summary = "Joint un justificatif (photo ou PDF)")
     public DepenseDto.Reponse joindre(@PathVariable Long id, @RequestPart("fichier") MultipartFile fichier) {
-        return service.joindre(id, fichier);
+        return justificatifs.joindre(id, fichier);
     }
 
     @GetMapping("/{id}/justificatif")
     @Operation(summary = "Telecharge le justificatif")
     public ResponseEntity<Resource> justificatif(@PathVariable Long id) {
-        String nom = service.nomJustificatif(id);
-        return tg.parcauto.api.common.FichierServi.reponse(service.justificatif(id), nom == null ? "justificatif" : nom, true);
+        String nom = justificatifs.nomJustificatif(id);
+        return tg.parcauto.api.common.FichierServi.reponse(justificatifs.justificatif(id), nom == null ? "justificatif" : nom, true);
     }
 
     @DeleteMapping("/{id}/justificatif")
     @PreAuthorize(Autorisations.GESTION)
     @Operation(summary = "Retire le justificatif")
     public DepenseDto.Reponse retirerJustificatif(@PathVariable Long id) {
-        return service.retirerJustificatif(id);
+        return justificatifs.retirerJustificatif(id);
     }
 }

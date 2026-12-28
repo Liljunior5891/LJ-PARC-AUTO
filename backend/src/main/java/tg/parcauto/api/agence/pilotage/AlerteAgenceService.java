@@ -54,7 +54,7 @@ public class AlerteAgenceService {
     private final CreditService credits;
     private final ClotureService clotures;
     private final MouvementService mouvements;
-    private final tg.parcauto.api.agence.depense.DepenseAgenceService depenses;
+    private final tg.parcauto.api.agence.depense.ValidationDepenseAgenceService validations;
     private final tg.parcauto.api.agence.commission.RapprochementService rapprochement;
 
     @PersistenceContext
@@ -139,7 +139,7 @@ public class AlerteAgenceService {
             alertes.add(new Alerte(Niveau.INFO, "Mouvement à valider", null, enAttente + " mouvement(s) en attente de validation",
                     "/agences/mouvements"));
         }
-        long depensesAValider = depenses.nombreAValider(java.util.Set.copyOf(agences));
+        long depensesAValider = validations.nombreAValider(java.util.Set.copyOf(agences));
         if (depensesAValider > 0) {
             alertes.add(new Alerte(Niveau.INFO, "Dépense à valider", null, depensesAValider
                     + " dépense(s) payée(s) par la caisse en attente de votre validation", "/agences/depenses?aValider=1"));

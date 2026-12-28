@@ -9,6 +9,7 @@ import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.finance.depense.CarburantService;
 import tg.parcauto.api.finance.depense.DepenseDto;
 import tg.parcauto.api.finance.depense.DepenseService;
+import tg.parcauto.api.finance.depense.RepartitionDepenseService;
 import tg.parcauto.api.finance.facture.FactureDto;
 import tg.parcauto.api.finance.facture.FactureService;
 import tg.parcauto.api.finance.recette.RecetteDto;
@@ -53,7 +54,8 @@ public class RapportPdfService {
     private final CamionService camionService;
     private final ChauffeurService chauffeurService;
     private final RecetteService recetteService;
-    private final DepenseService depenseService;
+    private final RepartitionDepenseService repartitions;
+    private final DepenseService depenses;
     private final CarburantService carburantService;
     private final EntretienService entretienService;
     private final PneuService pneuService;
@@ -336,7 +338,7 @@ public class RapportPdfService {
 
         pdf.section("Repartition des depenses");
         List<String[]> categories = new ArrayList<>();
-        for (DepenseDto.LigneCategorie ligne : depenseService.repartitionParCategorie(debut, fin, null)) {
+        for (DepenseDto.LigneCategorie ligne : repartitions.repartitionParCategorie(debut, fin, null)) {
             categories.add(new String[]{ligne.libelle(),
                     MiseEnPagePdf.montant(ligne.total()) + " F", String.valueOf(ligne.nombre())});
         }
@@ -375,7 +377,7 @@ public class RapportPdfService {
         pdf.section("Repartition par categorie");
         List<String[]> categories = new ArrayList<>();
         for (DepenseDto.LigneCategorie ligne :
-                depenseService.repartitionParCategorie(debut, fin, unique(camionIds))) {
+                repartitions.repartitionParCategorie(debut, fin, unique(camionIds))) {
             categories.add(new String[]{ligne.libelle(),
                     MiseEnPagePdf.montant(ligne.total()) + " F", String.valueOf(ligne.nombre())});
         }
@@ -384,7 +386,7 @@ public class RapportPdfService {
 
         pdf.section("Detail des depenses");
         List<String[]> lignes = new ArrayList<>();
-        depenseService.rechercher(null, null, null, unique(camionIds), null, debut, fin,
+        depenses.rechercher(null, null, null, unique(camionIds), null, debut, fin,
                         PageRequest.of(0, LIGNES_MAX, Sort.by("dateDepense").descending()))
                 .forEach(depense -> lignes.add(new String[]{
                         depense.numero(),

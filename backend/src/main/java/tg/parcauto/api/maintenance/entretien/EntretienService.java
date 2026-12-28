@@ -34,7 +34,7 @@ public class EntretienService {
     private final tg.parcauto.api.maintenance.EtatVehicule etatVehicule;
     private final CamionService camionService;
     private final CamionRepository camionRepository;
-    private final DepenseService depenseService;
+    private final DepenseService depenses;
     private final NumerotationService numerotation;
 
     @Transactional(readOnly = true)
@@ -230,8 +230,8 @@ public class EntretienService {
                 entretien.getFournisseur(), null, entretien.getNumero(), null,
                 realisation.kilometrageRealise(), null, null, null, false,
                 "Genere par l'intervention " + entretien.getNumero());
-        var depense = depenseService.creer(requete);
-        entretien.setDepense(depenseService.charger(depense.id()));
+        var depense = depenses.creer(requete);
+        entretien.setDepense(depenses.charger(depense.id()));
     }
 
     /** Rattache l'intervention a la nature de depense correspondante. */

@@ -32,7 +32,7 @@ import java.util.List;
 @Tag(name = "Point de vente - validation des depenses de caisse")
 public class ValidationCaissePdvController {
 
-    private final DepensePdvService depenses;
+    private final ValidationDepensePdvService validations;
     private final SortieAttenteService sorties;
 
     public record AValider(List<DepensePdvService.Reponse> depenses, List<SortieAttenteService.Reponse> sorties,
@@ -42,7 +42,7 @@ public class ValidationCaissePdvController {
     @GetMapping
     @Operation(summary = "Depenses et sorties de caisse qui attendent ma validation, et les dernieres sorties traitees")
     public AValider aValider(@AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return new AValider(depenses.aValider(principal), sorties.aValider(principal), sorties.traitees(30));
+        return new AValider(validations.aValider(principal), sorties.aValider(principal), sorties.traitees(30));
     }
 
     @PostMapping("/depenses/{id}/validation")
@@ -50,15 +50,15 @@ public class ValidationCaissePdvController {
     public DepensePdvService.Reponse validerDepense(@PathVariable Long id,
                                                     @org.springframework.web.bind.annotation.RequestParam(required = false) Integer version,
                                                     @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return depenses.valider(id, principal, version);
+        return validations.valider(id, principal, version);
     }
 
     @PostMapping("/depenses/{id}/refus")
     @Operation(summary = "Refuse une depense de caisse en attente")
     public DepensePdvService.Reponse refuserDepense(@PathVariable Long id,
-                                                    @Valid @RequestBody DepensePdvService.MotifRefus motif,
+                                                    @Valid @RequestBody ValidationDepensePdvService.MotifRefus motif,
                                                     @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return depenses.refuser(id, motif.motif(), principal);
+        return validations.refuser(id, motif.motif(), principal);
     }
 
     @PostMapping("/sorties/{id}/validation")
@@ -71,7 +71,7 @@ public class ValidationCaissePdvController {
     @PostMapping("/sorties/{id}/refus")
     @Operation(summary = "Refuse une sortie de caisse demandee")
     public SortieAttenteService.Reponse refuserSortie(@PathVariable Long id,
-                                                      @Valid @RequestBody DepensePdvService.MotifRefus motif,
+                                                      @Valid @RequestBody ValidationDepensePdvService.MotifRefus motif,
                                                       @AuthenticationPrincipal UtilisateurPrincipal principal) {
         return sorties.refuser(id, motif.motif(), principal);
     }

@@ -46,7 +46,7 @@ public class TableauBordService {
     private final LocationRepository locationRepository;
     private final MissionRepository missionRepository;
     private final RentabiliteService rentabiliteService;
-    private final tg.parcauto.api.finance.depense.DepenseService depenseService;
+    private final tg.parcauto.api.finance.depense.ValidationDepenseService validations;
     private final FactureService factureService;
     private final PaiementRepository paiementRepository;
 
@@ -92,7 +92,7 @@ public class TableauBordService {
                 rentabilite.recetteMoyenneParCamion(),
                 rentabilite.depenseMoyenneParCamion(),
                 enLigne, rentabilite.totalRecettes().subtract(enLigne),
-                rentabilite.chargesGenerales(), rentabilite.resultatNet(), depenseService.nombreAValider());
+                rentabilite.chargesGenerales(), rentabilite.resultatNet(), validations.nombreAValider());
     }
 
     /**

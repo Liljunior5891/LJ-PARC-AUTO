@@ -1,13 +1,11 @@
 package tg.parcauto.api.finance.depense;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.NumerotationService;
 import tg.parcauto.api.common.ResourceNotFoundException;
@@ -17,7 +15,6 @@ import tg.parcauto.api.parc.camion.Camion;
 import tg.parcauto.api.parc.camion.CamionRepository;
 import tg.parcauto.api.parc.camion.CamionService;
 import tg.parcauto.api.parc.chauffeur.ChauffeurService;
-import tg.parcauto.api.parc.document.StockageFichierService;
 import tg.parcauto.api.security.UtilisateurPrincipal;
 
 import java.math.BigDecimal;
@@ -31,18 +28,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Depenses du parc : depenses des vehicules et charges generales de
- * l'entreprise. Avec la validation activee (reglage), une depense saisie par le
- * gestionnaire attend l'administrateur avant de compter. Une depense ne se
- * supprime plus : elle s'annule avec un motif. Une depense a payer est la dette
- * envers son fournisseur, soldee par ses reglements.
+ * Depenses du parc : recherche, saisie, modification et annulation.
  */
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class DepenseService {
-
-    private static final long TAILLE_MAX_JUSTIFICATIF = 15L * 1024 * 1024;
 
     private final DepenseRepository repository;
     private final CamionService camionService;
@@ -56,10 +47,7 @@ public class DepenseService {
     private final ReglementFournisseurParcRepository reglements;
     private final DepenseRecurrenteParcRepository recurrentes;
     private final ReglageParcRepository reglages;
-    private final StockageFichierService stockage;
     private final com.fasterxml.jackson.databind.ObjectMapper json;
-
-    // ---------------------------------------------------------------- lecture
 
     @Transactional(readOnly = true)
     public Page<DepenseDto.Reponse> rechercher(String q, CategorieDepense categorie,
@@ -87,45 +75,6 @@ public class DepenseService {
     public DepenseDto.Reponse parId(Long id) {
         return reponse(charger(id));
     }
-
-    /** Reponses aux questions du chapitre 17, au niveau des categories (depenses validees). */
-    @Transactional(readOnly = true)
-    public List<DepenseDto.LigneCategorie> repartitionParCategorie(LocalDate debut, LocalDate fin,
-                                                                   Long camionId) {
-        var lignes = camionId == null
-                ? repository.totauxParCategorie(debut, fin)
-                : repository.totauxParCategoriePourCamion(camionId, debut, fin);
-        return lignes.stream()
-                .map(l -> new DepenseDto.LigneCategorie(l.getCategorie(), l.getCategorie().getLibelle(),
-                        l.getTotal(), l.getNombre()))
-                .sorted((a, b) -> b.total().compareTo(a.total()))
-                .toList();
-    }
-
-    /** Detail par nature pour un camion : vidange, pneus, peage, assurance... */
-    @Transactional(readOnly = true)
-    public List<DepenseDto.LigneNature> repartitionParNature(Long camionId, LocalDate debut, LocalDate fin) {
-        return repository.totauxParNaturePourCamion(camionId, debut, fin).stream()
-                .map(l -> new DepenseDto.LigneNature(l.getSousCategorie(), l.getSousCategorie().getLibelle(),
-                        l.getSousCategorie().getCategorie().getLibelle(), l.getTotal(), l.getNombre()))
-                .sorted((a, b) -> b.total().compareTo(a.total()))
-                .toList();
-    }
-
-    /** Charges generales validees de la periode, par categorie modifiable. */
-    @Transactional(readOnly = true)
-    public List<DepenseDto.LigneCharge> repartitionCharges(LocalDate debut, LocalDate fin) {
-        return repository.chargesParCategorie(debut, fin).stream()
-                .map(l -> new DepenseDto.LigneCharge((Long) l[0], (String) l[1], (String) l[2], (BigDecimal) l[3], (Long) l[4]))
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public BigDecimal totalChargesGenerales(LocalDate debut, LocalDate fin) {
-        return repository.totalChargesGenerales(debut, fin);
-    }
-
-    // ---------------------------------------------------------------- saisie
 
     public DepenseDto.Reponse creer(DepenseDto.Requete requete) {
         Depense depense = new Depense();
@@ -231,152 +180,6 @@ public class DepenseService {
         return reponse(depense);
     }
 
-    // ---------------------------------------------------- validation (admin)
-
-    @Transactional(readOnly = true)
-    public List<DepenseDto.Reponse> aValider() {
-        List<Depense> liste = repository.enAttente();
-        Map<Long, BigDecimal> regles = regles(liste.stream().filter(Depense::isAPayer).map(Depense::getId).toList());
-        return liste.stream().map(d -> DepenseDto.Reponse.de(d, regles.get(d.getId()))).toList();
-    }
-
-    @Transactional(readOnly = true)
-    public long nombreAValider() {
-        return repository.countByStatut(StatutDepense.ATTENTE_ADMIN) + repository.countByCorrectionEnAttenteIsNotNull();
-    }
-
-    /** Approbation de l'administrateur : la depense compte dans les resultats. */
-    public DepenseDto.Reponse valider(Long id) {
-        Depense correction = charger(id);
-        if (correction.getCorrectionEnAttente() != null) {
-            // Correction approuvee : elle s'applique maintenant a la depense validee.
-            DepenseDto.Requete requete;
-            try {
-                requete = json.readValue(correction.getCorrectionEnAttente(), DepenseDto.Requete.class);
-            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-                throw new BusinessException("Correction illisible : refusez-la et faites-la ressaisir");
-            }
-            correction.setCorrectionEnAttente(null);
-            if (correction.getStatut() != StatutDepense.VALIDEE) {
-                throw new BusinessException("La depense " + correction.getNumero() + " n'est plus validee :"
-                        + " la correction ne s'applique pas. Refusez-la.");
-            }
-            appliquer(correction, requete);
-            // Memes controles qu'une modification directe : des reglements ont pu arriver entre-temps.
-            BigDecimal dejaRegle = reglements.regle(id);
-            if (!correction.isAPayer() && dejaRegle.signum() > 0) {
-                throw new BusinessException("Des reglements sont enregistres : la depense reste a payer");
-            }
-            if (dejaRegle.compareTo(correction.getMontant()) > 0) {
-                throw new BusinessException("Le montant corrige est inferieur au total deja regle ("
-                        + dejaRegle.setScale(0, RoundingMode.HALF_UP).toPlainString() + " F) : refusez la correction");
-            }
-            UtilisateurPrincipal admin = courant();
-            correction.setApprouveePar(admin == null ? null : admin.getNomComplet());
-            correction.setApprouveeLe(Instant.now());
-            mettreAJourCompteurCamion(correction);
-            return reponse(repository.save(correction));
-        }
-        Depense depense = enAttente(id);
-        UtilisateurPrincipal admin = courant();
-        depense.setStatut(StatutDepense.VALIDEE);
-        depense.setApprouveePar(admin == null ? null : admin.getNomComplet());
-        depense.setApprouveeLe(Instant.now());
-        mettreAJourCompteurCamion(depense);
-        return reponse(depense);
-    }
-
-    /** Refus de l'administrateur : un acompte saisi avec la depense est annule avec elle. */
-    public DepenseDto.Reponse refuser(Long id, String motif) {
-        Depense correction = charger(id);
-        if (correction.getCorrectionEnAttente() != null) {
-            // Correction refusee : la depense validee et ses reglements ne bougent pas.
-            correction.setCorrectionEnAttente(null);
-            UtilisateurPrincipal admin = courant();
-            correction.setRefuseePar(admin == null ? null : admin.getNomComplet());
-            correction.setRefuseeLe(Instant.now());
-            correction.setMotifRefus("Correction refusee : " + motif.trim());
-            return reponse(correction);
-        }
-        Depense depense = enAttente(id);
-        UtilisateurPrincipal admin = courant();
-        String nom = admin == null ? null : admin.getNomComplet();
-        for (ReglementFournisseurParc r : reglements.findByDepenseIdOrderByDateReglementAscIdAsc(id)) {
-            if (r.getStatut() == ReglementFournisseurParc.Statut.VALIDE) {
-                r.setStatut(ReglementFournisseurParc.Statut.ANNULE);
-                r.setAnnuleLe(Instant.now());
-                r.setAnnulePar(nom);
-                r.setMotifAnnulation("Depense refusee : " + motif.trim());
-            }
-        }
-        depense.setStatut(StatutDepense.REFUSEE);
-        depense.setRefuseePar(nom);
-        depense.setRefuseeLe(Instant.now());
-        depense.setMotifRefus(motif.trim());
-        return reponse(depense);
-    }
-
-    // ---------------------------------------------------------- justificatif
-
-    /**
-     * Avec la validation, le justificatif d'une depense deja decidee (validee, refusee,
-     * annulee) ne change plus sans l'administrateur : il a decide au vu de cette piece.
-     */
-    private void exigerJustificatifModifiable(Depense d) {
-        if (d.getStatut() != StatutDepense.ATTENTE_ADMIN && validationRequise()) {
-            throw new BusinessException("Le justificatif de " + d.getNumero() + " a servi a la decision de"
-                    + " l'administrateur : seul l'administrateur peut le remplacer");
-        }
-    }
-
-    public DepenseDto.Reponse joindre(Long id, MultipartFile fichier) {
-        Depense d = charger(id);
-        exigerJustificatifModifiable(d);
-        if (fichier == null || fichier.isEmpty()) {
-            throw new BusinessException("Fichier vide");
-        }
-        if (fichier.getSize() > TAILLE_MAX_JUSTIFICATIF) {
-            throw new BusinessException("Le justificatif depasse 15 Mo");
-        }
-        String ancien = d.getJustificatifChemin();
-        d.setJustificatifChemin(stockage.enregistrer(fichier, "parc-depenses/" + d.getId()));
-        d.setJustificatifNom(fichier.getOriginalFilename() == null ? "justificatif" : fichier.getOriginalFilename());
-        d.setJustificatifType(fichier.getContentType());
-        // L'ancienne piece (ancien) reste sur le disque : la preuve vue par l'administrateur n'est jamais detruite.
-        return reponse(d);
-    }
-
-    @Transactional(readOnly = true)
-    public Resource justificatif(Long id) {
-        Depense d = charger(id);
-        if (d.getJustificatifChemin() == null) {
-            throw new ResourceNotFoundException("Aucun justificatif pour la depense " + d.getNumero());
-        }
-        return stockage.charger(d.getJustificatifChemin());
-    }
-
-    @Transactional(readOnly = true)
-    public String typeJustificatif(Long id) {
-        return charger(id).getJustificatifType();
-    }
-
-    @Transactional(readOnly = true)
-    public String nomJustificatif(Long id) {
-        return charger(id).getJustificatifNom();
-    }
-
-    public DepenseDto.Reponse retirerJustificatif(Long id) {
-        Depense d = charger(id);
-        exigerJustificatifModifiable(d);
-        // La piece reste sur le disque (preuve conservee) ; seule la depense ne la reference plus.
-        d.setJustificatifChemin(null);
-        d.setJustificatifNom(null);
-        d.setJustificatifType(null);
-        return reponse(d);
-    }
-
-    // ---------------------------------------------------------------- outils
-
     @Transactional(readOnly = true)
     public Depense charger(Long id) {
         return repository.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Depense", id));
@@ -420,16 +223,8 @@ public class DepenseService {
         return d;
     }
 
-    private Depense enAttente(Long id) {
-        Depense d = charger(id);
-        if (d.getStatut() != StatutDepense.ATTENTE_ADMIN) {
-            throw new BusinessException("La depense " + d.getNumero() + " n'attend pas de validation");
-        }
-        return d;
-    }
-
     /** Un releve de compteur saisi lors d'un plein fait avancer le kilometrage du camion. */
-    private void mettreAJourCompteurCamion(Depense depense) {
+    void mettreAJourCompteurCamion(Depense depense) {
         // Une depense en attente (peut-etre refusee ensuite) ne touche pas au compteur.
         if (depense.getStatut() != StatutDepense.VALIDEE) {
             return;
@@ -442,7 +237,7 @@ public class DepenseService {
         }
     }
 
-    private void appliquer(Depense d, DepenseDto.Requete r) {
+    void appliquer(Depense d, DepenseDto.Requete r) {
         if (r.dateDepense().isAfter(LocalDate.now().plusDays(1))) {
             throw new BusinessException("La date de la depense ne peut pas etre dans le futur");
         }

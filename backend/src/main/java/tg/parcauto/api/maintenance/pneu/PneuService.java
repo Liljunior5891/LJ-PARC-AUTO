@@ -22,7 +22,7 @@ import java.util.List;
 public class PneuService {
 
     private final PneuRepository repository;
-    private final tg.parcauto.api.finance.depense.DepenseService depenseService;
+    private final tg.parcauto.api.finance.depense.DepenseService depenses;
     private final CamionService camionService;
 
     @Transactional(readOnly = true)
@@ -112,13 +112,13 @@ public class PneuService {
         pneu.setMotifDepose(null);
         // Premier montage d'un pneu achete : son prix devient une depense du vehicule.
         if (pneu.getDepense() == null && pneu.getPrixAchat() != null && pneu.getPrixAchat().signum() > 0) {
-            var depense = depenseService.creer(new tg.parcauto.api.finance.depense.DepenseDto.Requete(
+            var depense = depenses.creer(new tg.parcauto.api.finance.depense.DepenseDto.Requete(
                     camion.getId(), null, null, null, tg.parcauto.api.finance.depense.SousCategorieDepense.ACHAT_PNEU,
                     "Pneu " + pneu.getReference() + (pneu.getMarque() == null ? "" : " " + pneu.getMarque()),
                     pneu.getPrixAchat(), pneu.getDateAchat() != null ? pneu.getDateAchat() : montage.dateMontage(),
                     null, null, pneu.getReference(), null, kilometrage, null, null, null, false,
                     "Achat du pneu " + pneu.getReference() + ", monte en " + position));
-            pneu.setDepense(depenseService.charger(depense.id()));
+            pneu.setDepense(depenses.charger(depense.id()));
         }
         return PneuDto.Reponse.de(repository.save(pneu));
     }

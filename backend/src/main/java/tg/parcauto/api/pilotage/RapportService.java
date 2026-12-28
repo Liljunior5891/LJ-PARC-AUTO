@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.finance.depense.CarburantService;
-import tg.parcauto.api.finance.depense.DepenseService;
+import tg.parcauto.api.finance.depense.RepartitionDepenseService;
 import tg.parcauto.api.finance.rentabilite.RentabiliteDto;
 import tg.parcauto.api.finance.rentabilite.RentabiliteService;
 import tg.parcauto.api.gps.position.PositionGpsDto;
@@ -39,7 +39,7 @@ public class RapportService {
     private static final String BOM = "﻿";
 
     private final RentabiliteService rentabiliteService;
-    private final DepenseService depenseService;
+    private final RepartitionDepenseService repartitions;
     private final CarburantService carburantService;
     private final EntretienService entretienService;
     private final CamionService camionService;
@@ -115,7 +115,7 @@ public class RapportService {
     private String depenses(LocalDate debut, LocalDate fin) {
         StringBuilder csv = new StringBuilder(BOM);
         ligne(csv, "Categorie", "Montant (FCFA)", "Nombre d'operations");
-        depenseService.repartitionParCategorie(debut, fin, null)
+        repartitions.repartitionParCategorie(debut, fin, null)
                 .forEach(l -> ligne(csv, l.libelle(), nombre(l.total()), String.valueOf(l.nombre())));
         return csv.toString();
     }

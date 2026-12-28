@@ -7,7 +7,7 @@ import tg.parcauto.api.exploitation.mission.MissionRepository;
 import tg.parcauto.api.finance.depense.CarburantService;
 import tg.parcauto.api.finance.depense.CategorieDepense;
 import tg.parcauto.api.finance.depense.DepenseDto;
-import tg.parcauto.api.finance.depense.DepenseService;
+import tg.parcauto.api.finance.depense.RepartitionDepenseService;
 import tg.parcauto.api.finance.rentabilite.RentabiliteDto;
 import tg.parcauto.api.finance.rentabilite.RentabiliteService;
 import tg.parcauto.api.gps.alerte.AlerteGpsService;
@@ -44,7 +44,7 @@ public class PilotageService {
 
     private final CamionService camionService;
     private final RentabiliteService rentabiliteService;
-    private final DepenseService depenseService;
+    private final RepartitionDepenseService repartitions;
     private final CarburantService carburantService;
     private final MissionRepository missionRepository;
     private final EntretienService entretienService;
@@ -78,7 +78,7 @@ public class PilotageService {
                                 .utilisation().tauxUtilisationPourcent())
                         .toList());
 
-        BigDecimal coutMaintenance = depenseService.repartitionParCategorie(debut, fin, null).stream()
+        BigDecimal coutMaintenance = repartitions.repartitionParCategorie(debut, fin, null).stream()
                 .filter(l -> l.categorie() == CategorieDepense.ENTRETIEN
                         || l.categorie() == CategorieDepense.PNEUS)
                 .map(DepenseDto.LigneCategorie::total)

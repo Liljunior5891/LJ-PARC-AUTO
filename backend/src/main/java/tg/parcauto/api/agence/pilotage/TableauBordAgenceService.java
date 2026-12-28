@@ -57,7 +57,7 @@ public class TableauBordAgenceService {
     private final ClotureService clotures;
     private final MouvementService mouvements;
     private final RegistreService registre;
-    private final tg.parcauto.api.agence.depense.DepenseAgenceService depensesService;
+    private final tg.parcauto.api.agence.depense.SyntheseDepenseAgenceService syntheseDepenses;
     private final tg.parcauto.api.agence.credit.CreditService credits;
     private final tg.parcauto.api.agence.carte.CarteService cartes;
     private final tg.parcauto.api.agence.commission.RapprochementService rapprochement;
@@ -202,7 +202,7 @@ public class TableauBordAgenceService {
         long ventesCartes = totauxCartes.chiffreAffaires();
         long coutCartes = totauxCartes.cout();
         long chiffreAffaires = commissions + ventesCartes;
-        long depenses = depensesService.total(ensemble, du, au);
+        long depenses = syntheseDepenses.total(ensemble, du, au);
         long frais = credits.fraisFinanciers(ensemble, du, au);
         var totauxCredits = credits.totaux(ensemble);
         List<Long> comptesTresorerie = em.createQuery(

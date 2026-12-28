@@ -8,7 +8,7 @@ import tg.parcauto.api.exploitation.location.LocationRepository;
 import tg.parcauto.api.exploitation.mission.Mission;
 import tg.parcauto.api.exploitation.mission.MissionRepository;
 import tg.parcauto.api.finance.depense.DepenseRepository;
-import tg.parcauto.api.finance.depense.DepenseService;
+import tg.parcauto.api.finance.depense.RepartitionDepenseService;
 import tg.parcauto.api.finance.recette.RecetteRepository;
 import tg.parcauto.api.finance.recette.RecetteService;
 import tg.parcauto.api.parc.camion.Camion;
@@ -51,7 +51,7 @@ public class RentabiliteService {
     private final CamionRepository camionRepository;
     private final CamionService camionService;
     private final RecetteService recetteService;
-    private final DepenseService depenseService;
+    private final RepartitionDepenseService repartitions;
 
     /** Rentabilite globale du parc et comparaison des camions. */
     public RentabiliteDto.Global global(LocalDate debut, LocalDate fin) {
@@ -123,8 +123,8 @@ public class RentabiliteService {
                 parKm(totalDepenses, km), parKm(totalRecettes, km),
                 utilisation(camionId, debut, fin, km, nombreMissions),
                 recetteService.repartitionParType(debut, fin, camionId),
-                depenseService.repartitionParCategorie(debut, fin, camionId),
-                depenseService.repartitionParNature(camionId, debut, fin));
+                repartitions.repartitionParCategorie(debut, fin, camionId),
+                repartitions.repartitionParNature(camionId, debut, fin));
     }
 
     /** Revenus du jour, de la semaine, du mois, de l'annee et cumules (chapitre 7). */

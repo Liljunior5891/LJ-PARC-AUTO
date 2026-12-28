@@ -34,7 +34,10 @@ import static org.mockito.Mockito.when;
 
 class DepensePdvServiceTest {
 
-    private DepensePdvService service;
+    private DepensePdvService depenses;
+    private ValidationDepensePdvService validations;
+    private JustificatifDepensePdvService justificatifs;
+    private DepenseRecurrentePdvService depensesRecurrentes;
     private DepensePdvRepository repository;
     private DepenseRecurrenteRepository recurrentes;
     private CaisseService caisse;
@@ -57,23 +60,26 @@ class DepensePdvServiceTest {
         when(repository.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
         reglages = mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class);
         fonds = mock(tg.parcauto.api.pointdevente.reserve.FondsReserveService.class);
-        service = new DepensePdvService(repository, categories, recurrentes, mock(FournisseurRepository.class), caisse,
-                mock(StockageFichierService.class), numerotation,
+        CategorieDepensePdvService categoriesDepense = new CategorieDepensePdvService(repository, categories, recurrentes);
+        depenses = new DepensePdvService(repository, recurrentes, mock(FournisseurRepository.class), caisse, numerotation,
                 mock(tg.parcauto.api.pointdevente.tresorerie.TresorerieService.class),
                 new tg.parcauto.api.pointdevente.caisse.CircuitDepensesCaisse(reglages,
-                        mock(tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository.class)), fonds);
+                        mock(tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository.class)), fonds, categoriesDepense);
+        validations = new ValidationDepensePdvService(repository, caisse, fonds, depenses);
+        justificatifs = new JustificatifDepensePdvService(mock(StockageFichierService.class), depenses);
+        depensesRecurrentes = new DepenseRecurrentePdvService(repository, recurrentes, categoriesDepense);
     }
 
     @Test
     @DisplayName("Fonds de reserve : la depense du gerant attend l'administrateur, celle de l'administrateur passe ; jamais au-dela du disponible")
     void depenseParLeFondsDeReserve() {
-        DepensePdvService.Reponse g = service.creer(new DepensePdvService.Requete(4L, "Toiture", null,
+        DepensePdvService.Reponse g = depenses.creer(new DepensePdvService.Requete(4L, "Toiture", null,
                 null, new BigDecimal("80000"), null, ModeSortie.RESERVE, null, null, null, null, null), gerant());
         assertThat(g.statut()).isEqualTo(DepensePdv.Statut.ATTENTE_ADMIN);
         assertThat(g.viseePar()).isEqualTo("Gerant");
         verify(fonds).exigerDisponible(new BigDecimal("80000.00"), null);
 
-        DepensePdvService.Reponse a = service.creer(new DepensePdvService.Requete(4L, "Toiture", null,
+        DepensePdvService.Reponse a = depenses.creer(new DepensePdvService.Requete(4L, "Toiture", null,
                 null, new BigDecimal("50000"), null, ModeSortie.RESERVE, null, null, null, null, null), admin());
         assertThat(a.statut()).isEqualTo(DepensePdv.Statut.VALIDE);
         verify(caisse, org.mockito.Mockito.never()).sortie(any(), any(), anyString(), any());
@@ -92,31 +98,31 @@ class DepensePdvServiceTest {
 
         org.mockito.Mockito.doThrow(new BusinessException("Le fonds de reserve ne dispose que de 10 000 F"))
                 .when(fonds).exigerDisponible(new BigDecimal("80000.00"), new BigDecimal("80000.00"));
-        assertThatThrownBy(() -> service.valider(1L, admin())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> validations.valider(1L, admin())).isInstanceOf(BusinessException.class);
         assertThat(enregistree.getStatut()).isEqualTo(DepensePdv.Statut.ATTENTE_ADMIN);
 
         org.mockito.Mockito.doNothing().when(fonds).exigerDisponible(any(), any());
         // Changee depuis son affichage : l'approbation est refusee.
         enregistree.setVersion(3);
-        assertThatThrownBy(() -> service.valider(1L, admin(), 2)).isInstanceOf(BusinessException.class);
-        assertThat(service.valider(1L, admin(), 3).statut()).isEqualTo(DepensePdv.Statut.VALIDE);
+        assertThatThrownBy(() -> validations.valider(1L, admin(), 2)).isInstanceOf(BusinessException.class);
+        assertThat(validations.valider(1L, admin(), 3).statut()).isEqualTo(DepensePdv.Statut.VALIDE);
         assertThat(enregistree.getMouvementCaisse()).isNull();
 
         // Sortie du fonds : le gerant ne peut ni l'annuler, ni la modifier, ni changer son justificatif.
-        assertThatThrownBy(() -> service.annuler(1L, "erreur", gerant()))
+        assertThatThrownBy(() -> depenses.annuler(1L, "erreur", gerant()))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
-        assertThatThrownBy(() -> service.modifier(1L, new DepensePdvService.Modification(4L, "Autre", null, null,
-                null, null, null), gerant())).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
-        assertThatThrownBy(() -> service.retirerJustificatif(1L, gerant()))
+        assertThatThrownBy(() -> depenses.modifier(1L, new DepensePdvService.Modification(4L, "Autre", null, null,
+                           null, null, null), gerant())).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThatThrownBy(() -> justificatifs.retirerJustificatif(1L, gerant()))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
-        assertThat(service.annuler(1L, "erreur", admin()).statut()).isEqualTo(DepensePdv.Statut.ANNULEE);
+        assertThat(depenses.annuler(1L, "erreur", admin()).statut()).isEqualTo(DepensePdv.Statut.ANNULEE);
     }
 
     @Test
     @DisplayName("Une depense payee par le fonds est datee du jour, meme saisie a une date passee")
     void depenseDuFondsDateeDuJour() {
         LocalDate hier = LocalDate.now(ZoneId.of("Africa/Lome")).minusDays(10);
-        DepensePdvService.Reponse a = service.creer(new DepensePdvService.Requete(4L, "Toiture", null,
+        DepensePdvService.Reponse a = depenses.creer(new DepensePdvService.Requete(4L, "Toiture", null,
                 null, new BigDecimal("50000"), hier, ModeSortie.RESERVE, null, null, null, null, null), admin());
         assertThat(a.dateDepense()).isEqualTo(LocalDate.now(ZoneId.of("Africa/Lome")));
     }
@@ -125,13 +131,13 @@ class DepensePdvServiceTest {
     @DisplayName("Un gerant n'a pas plus de 3 demandes au fonds de reserve en attente ; l'administrateur n'est pas limite")
     void demandesAuFondsLimitees() {
         when(repository.countByModeAndStatutInAndAuteurNom(eq(ModeSortie.RESERVE), any(), eq("Gerant"))).thenReturn(3L);
-        assertThatThrownBy(() -> service.creer(new DepensePdvService.Requete(4L, "Toiture", null, null,
-                new BigDecimal("1000"), null, ModeSortie.RESERVE, null, null, null, null, null), gerant()))
-                .isInstanceOf(BusinessException.class).hasMessageContaining("3 depenses");
+        assertThatThrownBy(() -> depenses.creer(new DepensePdvService.Requete(4L, "Toiture", null, null,
+                           new BigDecimal("1000"), null, ModeSortie.RESERVE, null, null, null, null, null), gerant()))
+                           .isInstanceOf(BusinessException.class).hasMessageContaining("3 depenses");
         when(repository.countByModeAndStatutInAndAuteurNom(eq(ModeSortie.RESERVE), any(), any())).thenReturn(10L);
-        assertThat(service.creer(new DepensePdvService.Requete(4L, "Toiture", null, null,
-                new BigDecimal("1000"), null, ModeSortie.RESERVE, null, null, null, null, null), admin()).statut())
-                .isEqualTo(DepensePdv.Statut.VALIDE);
+        assertThat(depenses.creer(new DepensePdvService.Requete(4L, "Toiture", null, null,
+                   new BigDecimal("1000"), null, ModeSortie.RESERVE, null, null, null, null, null), admin()).statut())
+                   .isEqualTo(DepensePdv.Statut.VALIDE);
     }
 
     @Test
@@ -145,7 +151,7 @@ class DepensePdvServiceTest {
         session.setCaisse(comptoir);
         when(caisse.controlerSortie(eq(5L), any(), any())).thenReturn(session);
 
-        DepensePdvService.Reponse d = service.creer(new DepensePdvService.Requete(4L, "Loyer de novembre", null,
+        DepensePdvService.Reponse d = depenses.creer(new DepensePdvService.Requete(4L, "Loyer de novembre", null,
                 null, new BigDecimal("150000"), null, ModeSortie.CAISSE, 5L, null, null, null, null), gerant());
 
         assertThat(d.statut()).isEqualTo(DepensePdv.Statut.ATTENTE_ADMIN);
@@ -165,12 +171,12 @@ class DepensePdvServiceTest {
         enregistree.setViseePar("Gerant");
         when(repository.findById(1L)).thenReturn(Optional.of(enregistree));
 
-        assertThatThrownBy(() -> service.valider(1L, gerant())).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> validations.valider(1L, gerant())).isInstanceOf(BusinessException.class);
 
         MouvementCaisse sortie = new MouvementCaisse();
         sortie.setSession(session);
         when(caisse.sortieApprouvee(eq(session), eq(new BigDecimal("150000.00")), anyString(), any())).thenReturn(sortie);
-        DepensePdvService.Reponse validee = service.valider(1L, admin());
+        DepensePdvService.Reponse validee = validations.valider(1L, admin());
 
         assertThat(validee.statut()).isEqualTo(DepensePdv.Statut.VALIDE);
         assertThat(validee.approuveePar()).isEqualTo("Admin");
@@ -201,7 +207,7 @@ class DepensePdvServiceTest {
         sortie.setSession(session);
         when(caisse.sortie(eq(5L), any(), anyString(), any())).thenReturn(sortie);
 
-        DepensePdvService.Reponse d = service.creer(new DepensePdvService.Requete(4L, "Loyer de novembre", "M. Kodjo",
+        DepensePdvService.Reponse d = depenses.creer(new DepensePdvService.Requete(4L, "Loyer de novembre", "M. Kodjo",
                 null, new BigDecimal("150000"), null, ModeSortie.CAISSE, 5L, null, null, null, null), gerant());
 
         verify(caisse).sortie(eq(5L), eq(new BigDecimal("150000.00")), anyString(), any());
@@ -213,10 +219,10 @@ class DepensePdvServiceTest {
     @Test
     @DisplayName("Le mode caisse exige une session ouverte")
     void caisseSansSession() {
-        assertThatThrownBy(() -> service.creer(new DepensePdvService.Requete(4L, "Loyer", null, null, BigDecimal.TEN,
-                null, ModeSortie.CAISSE, null, null, null, null, null), gerant()))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("caisse");
+        assertThatThrownBy(() -> depenses.creer(new DepensePdvService.Requete(4L, "Loyer", null, null, BigDecimal.TEN,
+                           null, ModeSortie.CAISSE, null, null, null, null, null), gerant()))
+                           .isInstanceOf(BusinessException.class)
+                           .hasMessageContaining("caisse");
     }
 
     @Test
@@ -233,9 +239,9 @@ class DepensePdvServiceTest {
         when(recurrentes.actives()).thenReturn(List.of(modele));
         when(repository.moisPayes()).thenReturn(List.<Object[]>of(new Object[]{11L, courant.minusMonths(1).toString()}));
 
-        List<DepensePdvService.APayer> dus = service.aPayer();
+        List<DepenseRecurrentePdvService.APayer> dus = depensesRecurrentes.aPayer();
 
-        assertThat(dus).extracting(DepensePdvService.APayer::periode)
+        assertThat(dus).extracting(DepenseRecurrentePdvService.APayer::periode)
                 .containsExactly(courant.minusMonths(2).toString(), courant.toString());
         assertThat(dus.get(0).enRetard()).isTrue();
         assertThat(dus.get(0).echeance()).isEqualTo(courant.minusMonths(2).atDay(5));
@@ -250,10 +256,10 @@ class DepensePdvServiceTest {
         when(recurrentes.findById(11L)).thenReturn(Optional.of(modele));
         when(repository.moisDejaPaye(11L, "2026-10")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.creer(new DepensePdvService.Requete(4L, "Loyer", null, null, BigDecimal.TEN,
-                LocalDate.of(2026, 10, 30), ModeSortie.BANQUE, null, null, null, 11L, "2026-10"), gerant()))
-                .isInstanceOf(BusinessException.class)
-                .hasMessageContaining("deja paye");
+        assertThatThrownBy(() -> depenses.creer(new DepensePdvService.Requete(4L, "Loyer", null, null, BigDecimal.TEN,
+                           LocalDate.of(2026, 10, 30), ModeSortie.BANQUE, null, null, null, 11L, "2026-10"), gerant()))
+                           .isInstanceOf(BusinessException.class)
+                           .hasMessageContaining("deja paye");
     }
 
     private static UtilisateurPrincipal gerant() {

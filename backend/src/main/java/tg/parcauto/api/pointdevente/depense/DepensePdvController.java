@@ -42,7 +42,11 @@ import java.util.List;
 @Tag(name = "Point de vente - depenses")
 public class DepensePdvController {
 
-    private final DepensePdvService service;
+    private final DepensePdvService depenses;
+    private final SyntheseDepensePdvService syntheseDepenses;
+    private final JustificatifDepensePdvService justificatifs;
+    private final CategorieDepensePdvService categoriesDepense;
+    private final DepenseRecurrentePdvService recurrentes;
     private final PiecesAchatPdf pieces;
 
     // ------------------------------------------------------------- depenses
@@ -58,20 +62,20 @@ public class DepensePdvController {
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "30") int size) {
-        return service.rechercher(debut, fin, categorieId, mode, statut, q, page, size);
+        return depenses.rechercher(debut, fin, categorieId, mode, statut, q, page, size);
     }
 
     @GetMapping("/synthese")
     @Operation(summary = "Total des depenses valides de la periode, par categorie et par moyen de paiement")
-    public DepensePdvService.Synthese synthese(
+    public SyntheseDepensePdvService.Synthese synthese(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
-        return service.synthese(debut, fin);
+        return syntheseDepenses.synthese(debut, fin);
     }
 
     @GetMapping("/{id}")
     public DepensePdvService.Reponse parId(@PathVariable Long id) {
-        return service.parId(id);
+        return depenses.parId(id);
     }
 
     @PostMapping
@@ -79,7 +83,7 @@ public class DepensePdvController {
     @Operation(summary = "Enregistre une depense ; payee depuis la caisse, elle cree une sortie d'especes")
     public DepensePdvService.Reponse creer(@Valid @RequestBody DepensePdvService.Requete requete,
                                            @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.creer(requete, principal);
+        return depenses.creer(requete, principal);
     }
 
     @PutMapping("/{id}")
@@ -87,7 +91,7 @@ public class DepensePdvController {
     public DepensePdvService.Reponse modifier(@PathVariable Long id,
                                               @Valid @RequestBody DepensePdvService.Modification requete,
                                               @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.modifier(id, requete, principal);
+        return depenses.modifier(id, requete, principal);
     }
 
     @PostMapping("/{id}/annulation")
@@ -95,21 +99,21 @@ public class DepensePdvController {
     public DepensePdvService.Reponse annuler(@PathVariable Long id,
                                              @Valid @RequestBody DepensePdvService.MotifAnnulation motif,
                                              @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.annuler(id, motif.motif(), principal);
+        return depenses.annuler(id, motif.motif(), principal);
     }
 
     @PostMapping(value = "/{id}/justificatif", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Joint ou remplace le justificatif (photo ou PDF, 15 Mo au plus)")
     public DepensePdvService.Reponse joindre(@PathVariable Long id, @RequestPart("fichier") MultipartFile fichier,
                                              @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.joindre(id, fichier, principal);
+        return justificatifs.joindre(id, fichier, principal);
     }
 
     @GetMapping("/{id}/justificatif")
     @Operation(summary = "Telecharge le justificatif")
     public ResponseEntity<Resource> justificatif(@PathVariable Long id) {
-        DepensePdvService.Reponse d = service.parId(id);
-        Resource fichier = service.justificatif(id);
+        DepensePdvService.Reponse d = depenses.parId(id);
+        Resource fichier = justificatifs.justificatif(id);
         String nom = d.justificatifNom() == null ? "justificatif-" + d.numero() : d.justificatifNom();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + nom.replace("\"", "") + "\"")
@@ -127,68 +131,68 @@ public class DepensePdvController {
     @Operation(summary = "Retire le justificatif")
     public DepensePdvService.Reponse retirerJustificatif(@PathVariable Long id,
                                                          @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.retirerJustificatif(id, principal);
+        return justificatifs.retirerJustificatif(id, principal);
     }
 
     // ----------------------------------------------------------- categories
 
     @GetMapping("/categories")
     @Operation(summary = "Categories de depense (liste de base creee a la premiere consultation)")
-    public List<DepensePdvService.CategorieReponse> categories() {
-        return service.categories();
+    public List<CategorieDepensePdvService.CategorieReponse> categories() {
+        return categoriesDepense.categories();
     }
 
     @PostMapping("/categories")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
-    public DepensePdvService.CategorieReponse creerCategorie(@Valid @RequestBody DepensePdvService.CategorieRequete r) {
-        return service.creerCategorie(r);
+    public CategorieDepensePdvService.CategorieReponse creerCategorie(@Valid @RequestBody CategorieDepensePdvService.CategorieRequete r) {
+        return categoriesDepense.creerCategorie(r);
     }
 
     @PutMapping("/categories/{id}")
     @PreAuthorize(Autorisations.ADMINISTRATION)
-    public DepensePdvService.CategorieReponse modifierCategorie(@PathVariable Long id,
-                                                                @Valid @RequestBody DepensePdvService.CategorieRequete r) {
-        return service.modifierCategorie(id, r);
+    public CategorieDepensePdvService.CategorieReponse modifierCategorie(@PathVariable Long id,
+                                                                         @Valid @RequestBody CategorieDepensePdvService.CategorieRequete r) {
+        return categoriesDepense.modifierCategorie(id, r);
     }
 
     @DeleteMapping("/categories/{id}")
     @PreAuthorize(Autorisations.ADMINISTRATION)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimerCategorie(@PathVariable Long id) {
-        service.supprimerCategorie(id);
+        categoriesDepense.supprimerCategorie(id);
     }
 
     // ---------------------------------------------------------- recurrentes
 
     @GetMapping("/recurrentes")
     @Operation(summary = "Depenses recurrentes (loyer, salaires, abonnements)")
-    public List<DepensePdvService.RecurrenteReponse> recurrentes() {
-        return service.recurrentes();
+    public List<DepenseRecurrentePdvService.RecurrenteReponse> recurrentes() {
+        return recurrentes.recurrentes();
     }
 
     @GetMapping("/a-payer")
     @Operation(summary = "Mois dus et non payes des depenses recurrentes")
-    public List<DepensePdvService.APayer> aPayer() {
-        return service.aPayer();
+    public List<DepenseRecurrentePdvService.APayer> aPayer() {
+        return recurrentes.aPayer();
     }
 
     @PostMapping("/recurrentes")
     @ResponseStatus(HttpStatus.CREATED)
-    public DepensePdvService.RecurrenteReponse creerRecurrente(@Valid @RequestBody DepensePdvService.RecurrenteRequete r) {
-        return service.creerRecurrente(r);
+    public DepenseRecurrentePdvService.RecurrenteReponse creerRecurrente(@Valid @RequestBody DepenseRecurrentePdvService.RecurrenteRequete r) {
+        return recurrentes.creerRecurrente(r);
     }
 
     @PutMapping("/recurrentes/{id}")
-    public DepensePdvService.RecurrenteReponse modifierRecurrente(@PathVariable Long id,
-                                                                  @Valid @RequestBody DepensePdvService.RecurrenteRequete r) {
-        return service.modifierRecurrente(id, r);
+    public DepenseRecurrentePdvService.RecurrenteReponse modifierRecurrente(@PathVariable Long id,
+                                                                            @Valid @RequestBody DepenseRecurrentePdvService.RecurrenteRequete r) {
+        return recurrentes.modifierRecurrente(id, r);
     }
 
     @DeleteMapping("/recurrentes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimerRecurrente(@PathVariable Long id) {
-        service.supprimerRecurrente(id);
+        recurrentes.supprimerRecurrente(id);
     }
 
     private static org.springframework.http.ResponseEntity<byte[]> pdf(byte[] contenu, String nom) {

@@ -64,7 +64,8 @@ public class TableauBordPdvService {
     private final CommandeRepository commandeRepository;
     private final TableRestaurantRepository tableRepository;
     private final ModuleService moduleService;
-    private final tg.parcauto.api.pointdevente.depense.DepensePdvService depenseService;
+    private final tg.parcauto.api.pointdevente.depense.SyntheseDepensePdvService syntheseDepenses;
+    private final tg.parcauto.api.pointdevente.depense.DepenseRecurrentePdvService recurrentes;
     private final tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurService;
 
     public record ParMode(ModePaiementPdv mode, String libelle, BigDecimal total, long nombre) {
@@ -107,7 +108,7 @@ public class TableauBordPdvService {
             BigDecimal chiffreEnLigne, long ticketsEnLigne, BigDecimal chiffreComptoir, long ticketsComptoir,
             /** Depenses valides de la periode et benefice net = marge brute - depenses. */
             BigDecimal depenses, BigDecimal beneficeNet, BigDecimal beneficeNetPourcent,
-            List<tg.parcauto.api.pointdevente.depense.DepensePdvService.ParCategorie> depensesParCategorie,
+            List<tg.parcauto.api.pointdevente.depense.SyntheseDepensePdvService.ParCategorie> depensesParCategorie,
             /** Ce qui reste du aux fournisseurs (a l'instant) et la part en retard. */
             BigDecimal detteFournisseurs, BigDecimal detteFournisseursEnRetard,
             /** Mois de depenses recurrentes dus et non payes. */
@@ -156,12 +157,12 @@ public class TableauBordPdvService {
 
         java.time.LocalDate jourDebut = debut.atZone(fuseau).toLocalDate();
         java.time.LocalDate jourFin = fin.minusNanos(1).atZone(fuseau).toLocalDate();
-        BigDecimal depenses = depenseService.total(jourDebut, jourFin);
+        BigDecimal depenses = syntheseDepenses.total(jourDebut, jourFin);
         BigDecimal net = marge.subtract(depenses);
         BigDecimal netPourcent = chiffre.signum() == 0 ? BigDecimal.ZERO
                 : net.multiply(BigDecimal.valueOf(100)).divide(chiffre, 1, RoundingMode.HALF_UP);
         var dettes = fournisseurService.totaux();
-        var aPayer = depenseService.aPayer();
+        var aPayer = recurrentes.aPayer();
 
         return new TableauBord(
                 debut, fin, chiffre, tickets, panier, venteRepository.annuleesPeriode(debut, fin),
@@ -180,7 +181,7 @@ public class TableauBordPdvService {
                 stockBas.stream().limit(10).toList(),
                 salle(),
                 chiffreEnLigne, ticketsEnLigne, chiffre.subtract(chiffreEnLigne), tickets - ticketsEnLigne,
-                depenses, net, netPourcent, depenseService.parCategorie(jourDebut, jourFin),
+                depenses, net, netPourcent, syntheseDepenses.parCategorie(jourDebut, jourFin),
                 dettes.du(), dettes.enRetard(), aPayer.size(), aPayer.stream().filter(a -> a.enRetard()).count());
     }
 

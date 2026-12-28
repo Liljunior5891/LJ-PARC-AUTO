@@ -23,7 +23,7 @@ import static tg.parcauto.api.pointdevente.rapport.Rapport.Format.TEXTE;
 public class RapportDepensesService {
 
     private final tg.parcauto.api.pointdevente.depense.DepensePdvRepository depenseRepository;
-    private final tg.parcauto.api.pointdevente.depense.DepensePdvService depenseService;
+    private final tg.parcauto.api.pointdevente.depense.SyntheseDepensePdvService syntheseDepenses;
     private final tg.parcauto.api.pointdevente.vente.MargeVentes marges;
 
     Rapport depenses(java.time.LocalDate debut, java.time.LocalDate fin, String periode) {
@@ -64,7 +64,7 @@ public class RapportDepensesService {
                 .colonne("nombre", "Depenses", NOMBRE)
                 .colonne("montant", "Montant", MONTANT)
                 .colonne("part", "Part", POURCENT);
-        var lignes = depenseService.parCategorie(debut, fin);
+        var lignes = syntheseDepenses.parCategorie(debut, fin);
         BigDecimal total = lignes.stream().map(l -> l.total()).reduce(BigDecimal.ZERO, BigDecimal::add);
         long nombre = 0;
         for (var l : lignes) {
@@ -95,7 +95,7 @@ public class RapportDepensesService {
         r.ligne("Chiffre d'affaires", ca, Rapport.taux(ca, ca));
         r.ligne("Cout d'achat des produits vendus", cout.negate(), Rapport.taux(cout, ca));
         r.ligne("Marge brute", marge, Rapport.taux(marge, ca));
-        var categories = depenseService.parCategorie(Rapport.jour(debut, fuseau), Rapport.jourFin(fin, fuseau));
+        var categories = syntheseDepenses.parCategorie(Rapport.jour(debut, fuseau), Rapport.jourFin(fin, fuseau));
         BigDecimal depenses = BigDecimal.ZERO;
         for (var c : categories) {
             r.ligne("   Depense : " + c.categorie(), c.total().negate(), Rapport.taux(c.total(), ca));
