@@ -37,7 +37,10 @@ import java.util.List;
 public class EnLigneHotelService {
 
     private final ConfigurationHotelService config;
-    private final SejoursService sejours;
+    private final DisponibiliteHotelService disponibilitesHotel;
+    private final ReservationHotelService reservationsHotel;
+    private final EncaissementHotelService encaissementsHotel;
+    private final PlanningHotelService planningHotel;
     private final ReservationHotelRepository reservations;
     private final TypeChambreRepository types;
     private final ChambreRepository chambres;
@@ -79,7 +82,7 @@ public class EnLigneHotelService {
             throw new BusinessException("Choisissez une arrivee a partir d'aujourd'hui");
         }
         BigDecimal taxe = config.reglage().getTaxeSejour();
-        return sejours.disponibilites(arrivee, depart, personnes).stream()
+        return disponibilitesHotel.disponibilites(arrivee, depart, personnes).stream()
                 .map(t -> new Offre(t.typeId(), t.nom(), t.description(), t.capacite(), t.nuits(), t.total(),
                         TarifsHotel.taxe(taxe, t.nuits(), personnes), t.chambres().size()))
                 .toList();
@@ -129,15 +132,15 @@ public class EnLigneHotelService {
         if (d.arrivee().isBefore(SejoursService.aujourdhui())) {
             throw new BusinessException("Choisissez une arrivee a partir d'aujourd'hui");
         }
-        List<SejoursService.ChambreLibre> libres = sejours.disponibilites(d.arrivee(), d.depart(), d.adultes()).stream()
-                .filter(t -> t.typeId().equals(type.getId())).findFirst().map(SejoursService.TypeDisponible::chambres)
+        List<DisponibiliteHotelService.ChambreLibre> libres = disponibilitesHotel.disponibilites(d.arrivee(), d.depart(), d.adultes()).stream()
+                .filter(t -> t.typeId().equals(type.getId())).findFirst().map(DisponibiliteHotelService.TypeDisponible::chambres)
                 .orElse(List.of());
         ReservationHotel x = null;
-        for (SejoursService.ChambreLibre c : libres) {
+        for (DisponibiliteHotelService.ChambreLibre c : libres) {
             // Chambre verrouillee puis reverifiee : deux clients simultanes ne prennent pas la meme ; prise, la suivante.
             chambres.verrouiller(c.id());
             if (!reservations.chevauche(c.id(), -1L, d.arrivee(), d.depart())) {
-                x = sejours.creer(new SejoursService.ReservationRequete(c.id(), d.arrivee(), d.depart(), d.adultes(),
+                x = reservationsHotel.creer(new ReservationHotelService.ReservationRequete(c.id(), d.arrivee(), d.depart(), d.adultes(),
                         d.enfants(), d.clientNom(), telephone, d.email(), null, null, null, null, null), "EN_LIGNE");
                 break;
             }
@@ -193,7 +196,7 @@ public class EnLigneHotelService {
             return;
         }
         if (etat.statut() == PayGateClient.PAYE) {
-            sejours.enregistrerPaiement(x, x.getAcompteDemande(), "MOBILE_MONEY",
+            encaissementsHotel.enregistrerPaiement(x, x.getAcompteDemande(), "MOBILE_MONEY",
                     etat.txReference() != null ? "PayGate " + etat.txReference() : "PayGate", SejoursService.aujourdhui(),
                     "Paiement en ligne");
             x.setStatut("CONFIRMEE");
@@ -233,7 +236,7 @@ public class EnLigneHotelService {
     @Transactional(readOnly = true)
     public Suivi suivi(String jeton) {
         ReservationHotel x = parJeton(jeton);
-        SejoursService.ReservationVue v = sejours.vue(x);
+        PlanningHotelService.ReservationVue v = planningHotel.vue(x);
         String message = switch (x.getStatut()) {
             case "EN_ATTENTE_PAIEMENT" -> "Validez l'acompte de " + x.getAcompteDemande().toPlainString()
                     + " F sur votre telephone (" + x.getReseau() + "), puis patientez : cette page se met a jour.";

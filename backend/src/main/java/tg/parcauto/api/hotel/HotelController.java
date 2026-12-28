@@ -45,7 +45,14 @@ import java.util.Map;
 public class HotelController {
 
     private final ConfigurationHotelService config;
+    private final TableauBordHotelService tableauBordHotel;
+    private final DisponibiliteHotelService disponibilitesHotel;
+    private final PlanningHotelService planningHotel;
+    private final ReservationHotelService reservationsHotel;
+    private final NoteSejourService notesSejour;
+    private final EncaissementHotelService encaissementsHotel;
     private final SejoursService sejours;
+    private final ExtraSejourService extrasSejour;
     private final MenageService menage;
 
     private static boolean a(UtilisateurPrincipal p, Role r) {
@@ -173,55 +180,55 @@ public class HotelController {
     // ------------------------------------------------------------- reception
 
     @GetMapping("/tableau-de-bord")
-    public SejoursService.TableauBord tableauBord(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public TableauBordHotelService.TableauBord tableauBord(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
                                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
         borne(du, au, 400);
-        return sejours.tableauBord(du, au);
+        return tableauBordHotel.tableauBord(du, au);
     }
 
     @GetMapping("/disponibilites")
-    public List<SejoursService.TypeDisponible> disponibilites(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate arrivee,
+    public List<DisponibiliteHotelService.TypeDisponible> disponibilites(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate arrivee,
                                                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate depart,
                                                               @RequestParam(defaultValue = "1") int personnes,
                                                               @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.disponibilites(arrivee, depart, Math.max(1, personnes));
+        return disponibilitesHotel.disponibilites(arrivee, depart, Math.max(1, personnes));
     }
 
     @GetMapping("/planning")
-    public SejoursService.Planning planning(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public PlanningHotelService.Planning planning(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
                                             @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
         borne(du, au, 62);
-        return sejours.planning(du, au);
+        return planningHotel.planning(du, au);
     }
 
     @GetMapping("/reservations")
-    public List<SejoursService.ReservationVue> reservations(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public List<PlanningHotelService.ReservationVue> reservations(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
                                                             @RequestParam(defaultValue = "false") boolean actives,
                                                             @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
         if (actives) {
-            return sejours.actives();
+            return planningHotel.actives();
         }
         if (du != null && au != null) {
             borne(du, au, 400);
         }
-        return sejours.liste(du, au == null ? du : au);
+        return planningHotel.liste(du, au == null ? du : au);
     }
 
     @GetMapping("/reservations/{id}")
     public Map<String, Object> reservation(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return fiche(sejours.charger(id));
+        return fiche(reservationsHotel.charger(id));
     }
 
     private Map<String, Object> fiche(ReservationHotel x) {
-        return Map.of("reservation", sejours.vue(x), "folio", sejours.folio(x), "paiements", sejours.paiementsDe(x.getId()));
+        return Map.of("reservation", planningHotel.vue(x), "folio", notesSejour.folio(x), "paiements", encaissementsHotel.paiementsDe(x.getId()));
     }
 
     /** Client qui se presente sans reservation : installe tout de suite. */
@@ -233,95 +240,95 @@ public class HotelController {
     }
 
     @PostMapping("/reservations")
-    public SejoursService.ReservationVue reserver(@Valid @RequestBody SejoursService.ReservationRequete r,
+    public PlanningHotelService.ReservationVue reserver(@Valid @RequestBody ReservationHotelService.ReservationRequete r,
                                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.creer(r, "RECEPTION"));
+        return planningHotel.vue(reservationsHotel.creer(r, "RECEPTION"));
     }
 
     @PutMapping("/reservations/{id}")
-    public SejoursService.ReservationVue modifier(@PathVariable Long id, @Valid @RequestBody SejoursService.ReservationRequete r,
+    public PlanningHotelService.ReservationVue modifier(@PathVariable Long id, @Valid @RequestBody ReservationHotelService.ReservationRequete r,
                                                   @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.modifier(id, r));
+        return planningHotel.vue(reservationsHotel.modifier(id, r));
     }
 
     public record Motif(@Size(max = 255) String motif) {
     }
 
     @PostMapping("/reservations/{id}/annuler")
-    public SejoursService.ReservationVue annuler(@PathVariable Long id, @Valid @RequestBody Motif m,
+    public PlanningHotelService.ReservationVue annuler(@PathVariable Long id, @Valid @RequestBody Motif m,
                                                  @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.annuler(id, m.motif()));
+        return planningHotel.vue(reservationsHotel.annuler(id, m.motif()));
     }
 
     @PostMapping("/reservations/{id}/no-show")
-    public SejoursService.ReservationVue noShow(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+    public PlanningHotelService.ReservationVue noShow(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.noShow(id));
+        return planningHotel.vue(reservationsHotel.noShow(id));
     }
 
     @PostMapping("/reservations/{id}/arrivee")
-    public SejoursService.ReservationVue arriver(@PathVariable Long id, @Valid @RequestBody SejoursService.Arrivee a,
+    public PlanningHotelService.ReservationVue arriver(@PathVariable Long id, @Valid @RequestBody SejoursService.Arrivee a,
                                                  @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.arriver(id, a));
+        return planningHotel.vue(sejours.arriver(id, a));
     }
 
     @PostMapping("/reservations/{id}/ajuster-depart")
-    public SejoursService.ReservationVue ajusterDepart(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+    public PlanningHotelService.ReservationVue ajusterDepart(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.ajusterDepart(id));
+        return planningHotel.vue(sejours.ajusterDepart(id));
     }
 
     @PostMapping("/reservations/{id}/depart")
-    public SejoursService.ReservationVue partir(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
+    public PlanningHotelService.ReservationVue partir(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.vue(sejours.partir(id));
+        return planningHotel.vue(sejours.partir(id));
     }
 
     @PostMapping("/reservations/{id}/extras")
-    public ExtraSejour ajouterExtra(@PathVariable Long id, @Valid @RequestBody SejoursService.ExtraRequete r,
+    public ExtraSejour ajouterExtra(@PathVariable Long id, @Valid @RequestBody ExtraSejourService.ExtraRequete r,
                                     @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.ajouterExtra(id, r, p.getNomComplet());
+        return extrasSejour.ajouterExtra(id, r, p.getNomComplet());
     }
 
     @DeleteMapping("/extras/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void annulerExtra(@PathVariable Long id, @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        sejours.annulerExtra(id);
+        extrasSejour.annulerExtra(id);
     }
 
     @GetMapping("/locations-flotte")
-    public List<SejoursService.LocationFlotte> locationsFlotte(@AuthenticationPrincipal UtilisateurPrincipal p) {
+    public List<ExtraSejourService.LocationFlotte> locationsFlotte(@AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return config.noteDeChambre() ? sejours.locationsFlotte() : List.of();
+        return config.noteDeChambre() ? extrasSejour.locationsFlotte() : List.of();
     }
 
     @PostMapping("/reservations/{id}/paiements")
-    public PaiementHotel encaisser(@PathVariable Long id, @Valid @RequestBody SejoursService.PaiementRequete r,
+    public PaiementHotel encaisser(@PathVariable Long id, @Valid @RequestBody EncaissementHotelService.PaiementRequete r,
                                    @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
-        return sejours.encaisser(id, r, p.getNomComplet());
+        return encaissementsHotel.encaisser(id, r, p.getNomComplet());
     }
 
     @PostMapping("/paiements/{id}/annuler")
     public PaiementHotel annulerPaiement(@PathVariable Long id, @Valid @RequestBody Motif m,
                                          @AuthenticationPrincipal UtilisateurPrincipal p) {
         admin(p);
-        return sejours.annulerPaiement(id, m.motif(), p.getNomComplet());
+        return encaissementsHotel.annulerPaiement(id, m.motif(), p.getNomComplet());
     }
 
     @GetMapping("/encaissements")
-    public List<SejoursService.EncaissementVue> encaissements(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+    public List<EncaissementHotelService.EncaissementVue> encaissements(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
                                                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
                                                               @AuthenticationPrincipal UtilisateurPrincipal p) {
         reception(p);
         borne(du, au, 400);
-        return sejours.journal(du, au);
+        return encaissementsHotel.journal(du, au);
     }
 
     // ------------------------------------------------------------- menage
