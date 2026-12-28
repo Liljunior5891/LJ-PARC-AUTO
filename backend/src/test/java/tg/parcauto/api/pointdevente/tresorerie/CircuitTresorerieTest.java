@@ -31,9 +31,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class TresorerieServiceTest {
+class CircuitTresorerieTest {
 
-    private TresorerieService service;
+    private RemiseCaisseService remisesCaisse;
+    private RecetteCaisseService recettes;
+    private CoffreService coffre;
+    private DegagementCoffreService degagementsCoffre;
     private RemiseCaisseRepository remises;
     private DegagementCoffreRepository degagements;
     private CaisseService caisse;
@@ -70,13 +73,13 @@ class TresorerieServiceTest {
         when(depenses.sortiDuCoffre(any())).thenReturn(BigDecimal.ZERO);
         var paiements = mock(tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurRepository.class);
         when(paiements.sortiDuCoffre(any())).thenReturn(BigDecimal.ZERO);
-        service = new TresorerieService(remises, degagements, caisse, sessions, reglages, numerotation,
-                mock(UtilisateurRepository.class), depenses, paiements,
-                mock(tg.parcauto.api.pointdevente.vente.VenteRepository.class),
-                mock(tg.parcauto.api.pointdevente.materiaux.ReglementClientRepository.class),
-                mock(tg.parcauto.api.parc.document.StockageFichierService.class),
-                mock(tg.parcauto.api.pointdevente.reserve.FondsReserveService.class), versementsAssocies(), retraitsComptes(),
-                mock(tg.parcauto.api.pointdevente.materiaux.DepotClientRepository.class), avancesFournisseurs(), apports());
+        var comptages = new ComptageTresorerieService(reglages);
+        remisesCaisse = new RemiseCaisseService(remises, caisse, reglages, numerotation, comptages);
+        recettes = new RecetteCaisseService(remises, sessions, reglages, numerotation, remisesCaisse);
+        coffre = new CoffreService(remises, degagements, reglages, mock(UtilisateurRepository.class), depenses, paiements,
+                versementsAssocies(), retraitsComptes(), avancesFournisseurs(), apports());
+        degagementsCoffre = new DegagementCoffreService(degagements, reglages, numerotation,
+                mock(tg.parcauto.api.parc.document.StockageFichierService.class), coffre, comptages);
     }
 
     private static tg.parcauto.api.pointdevente.financement.RetraitCompteRepository retraitsComptes() {
@@ -106,7 +109,7 @@ class TresorerieServiceTest {
     @Test
     @DisplayName("Le caissier remet ce que contient le tiroir, fond de caisse deduit")
     void remiseAttendueSansLeFond() {
-        TresorerieService.RemiseDto r = service.envoyerRemise(3L, envoi(8, null), utilisateur(5L, Role.CAISSIER));
+        RemiseCaisseService.RemiseDto r = remisesCaisse.envoyerRemise(3L, envoi(8, null), utilisateur(5L, Role.CAISSIER));
 
         assertThat(r.montantAttendu()).isEqualByComparingTo("80000");
         assertThat(r.montantDeclare()).isEqualByComparingTo("80000");
@@ -117,10 +120,10 @@ class TresorerieServiceTest {
     @Test
     @DisplayName("Un ecart au-dela de la tolerance doit etre justifie")
     void ecartAJustifier() {
-        assertThatThrownBy(() -> service.envoyerRemise(3L, envoi(7, null), utilisateur(5L, Role.CAISSIER)))
+        assertThatThrownBy(() -> remisesCaisse.envoyerRemise(3L, envoi(7, null), utilisateur(5L, Role.CAISSIER)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("justifiez");
-        TresorerieService.RemiseDto r = service.envoyerRemise(3L, envoi(7, "Billet de 10 000 refuse"),
+        RemiseCaisseService.RemiseDto r = remisesCaisse.envoyerRemise(3L, envoi(7, "Billet de 10 000 refuse"),
                 utilisateur(5L, Role.CAISSIER));
         assertThat(r.ecartDeclare()).isEqualByComparingTo("-10000");
     }
@@ -128,7 +131,7 @@ class TresorerieServiceTest {
     @Test
     @DisplayName("Un caissier ne remet que la recette d'une caisse qui lui est affectee")
     void caisseNonAffectee() {
-        assertThatThrownBy(() -> service.envoyerRemise(3L, envoi(8, null), utilisateur(6L, Role.CAISSIER)))
+        assertThatThrownBy(() -> remisesCaisse.envoyerRemise(3L, envoi(8, null), utilisateur(6L, Role.CAISSIER)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("pas affectee");
     }
@@ -137,8 +140,8 @@ class TresorerieServiceTest {
     @DisplayName("Validee par le gerant, la somme recomptee quitte le tiroir pour son coffre")
     void validationParLeGerant() {
         RemiseCaisse r = enAttente();
-        TresorerieService.RemiseDto valide = service.validerRemise(r.getId(),
-                new TresorerieService.Validation(List.of(new TresorerieService.Ligne(new BigDecimal("10000"), 8)), null),
+        RemiseCaisseService.RemiseDto valide = remisesCaisse.validerRemise(r.getId(),
+                new RemiseCaisseService.Validation(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), 8)), null),
                 utilisateur(2L, Role.GERANT));
 
         verify(caisse).retraitRemise(eq(3L), eq(new BigDecimal("80000")), anyString(), any());
@@ -150,8 +153,8 @@ class TresorerieServiceTest {
     @DisplayName("Validee par l'administrateur, la remise va directement au compte de l'entreprise")
     void validationParLAdministrateur() {
         RemiseCaisse r = enAttente();
-        service.validerRemise(r.getId(),
-                new TresorerieService.Validation(List.of(new TresorerieService.Ligne(new BigDecimal("10000"), 8)), null),
+        remisesCaisse.validerRemise(r.getId(),
+                new RemiseCaisseService.Validation(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), 8)), null),
                 utilisateur(1L, Role.ADMIN));
         assertThat(r.getCoffreId()).isNull();
     }
@@ -163,12 +166,12 @@ class TresorerieServiceTest {
         when(degagements.sortiParCoffre(2L)).thenReturn(BigDecimal.ZERO);
         when(degagements.findFirstByGerantIdAndStatut(2L, DegagementCoffre.Statut.EN_ATTENTE)).thenReturn(Optional.empty());
 
-        TresorerieService.DegagementDto d = service.envoyerDegagement(depot(8), utilisateur(2L, Role.GERANT));
+        DegagementCoffreService.DegagementDto d = degagementsCoffre.envoyerDegagement(depot(8), utilisateur(2L, Role.GERANT));
 
         assertThat(d.montantAttendu()).isEqualByComparingTo("80000");
         assertThat(d.statut()).isEqualTo(DegagementCoffre.Statut.EN_ATTENTE);
         assertThat(d.referenceDepot()).isEqualTo("BV-2026-118");
-        assertThatThrownBy(() -> service.envoyerDegagement(depot(8), utilisateur(1L, Role.ADMIN)))
+        assertThatThrownBy(() -> degagementsCoffre.envoyerDegagement(depot(8), utilisateur(1L, Role.ADMIN)))
                 .isInstanceOf(BusinessException.class);
     }
 
@@ -184,14 +187,14 @@ class TresorerieServiceTest {
         d.setMontantDeclare(new BigDecimal("80000"));
         d.setEnvoyeLe(java.time.Instant.now());
         when(degagements.findById(70L)).thenReturn(Optional.of(d));
-        TresorerieService.ValidationDepot validation = new TresorerieService.ValidationDepot(new BigDecimal("80000"), null);
+        DegagementCoffreService.ValidationDepot validation = new DegagementCoffreService.ValidationDepot(new BigDecimal("80000"), null);
 
-        assertThatThrownBy(() -> service.validerDegagement(70L, validation, utilisateur(1L, Role.ADMIN)))
+        assertThatThrownBy(() -> degagementsCoffre.validerDegagement(70L, validation, utilisateur(1L, Role.ADMIN)))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("bordereau");
 
         d.setPieceChemin("pdv-degagements/70/bordereau.pdf");
-        TresorerieService.DegagementDto valide = service.validerDegagement(70L, validation, utilisateur(1L, Role.ADMIN));
+        DegagementCoffreService.DegagementDto valide = degagementsCoffre.validerDegagement(70L, validation, utilisateur(1L, Role.ADMIN));
         assertThat(valide.statut()).isEqualTo(DegagementCoffre.Statut.VALIDE);
         assertThat(valide.montantValide()).isEqualByComparingTo("80000");
     }
@@ -202,16 +205,16 @@ class TresorerieServiceTest {
         when(remises.recuParCoffre(2L)).thenReturn(new BigDecimal("50000"));
         when(degagements.sortiParCoffre(2L)).thenReturn(BigDecimal.ZERO);
 
-        assertThat(service.exigerCoffre(utilisateur(2L, Role.GERANT), new BigDecimal("30000"))).isEqualTo(2L);
-        assertThatThrownBy(() -> service.exigerCoffre(utilisateur(2L, Role.GERANT), new BigDecimal("60000")))
+        assertThat(coffre.exigerCoffre(utilisateur(2L, Role.GERANT), new BigDecimal("30000"))).isEqualTo(2L);
+        assertThatThrownBy(() -> coffre.exigerCoffre(utilisateur(2L, Role.GERANT), new BigDecimal("60000")))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("ne contient que");
-        assertThatThrownBy(() -> service.exigerCoffre(utilisateur(1L, Role.ADMIN), BigDecimal.TEN))
+        assertThatThrownBy(() -> coffre.exigerCoffre(utilisateur(1L, Role.ADMIN), BigDecimal.TEN))
                 .isInstanceOf(BusinessException.class);
     }
 
-    private static TresorerieService.EnvoiDepot depot(int billetsDe10000) {
-        return new TresorerieService.EnvoiDepot(List.of(new TresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
+    private static DegagementCoffreService.EnvoiDepot depot(int billetsDe10000) {
+        return new DegagementCoffreService.EnvoiDepot(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
                 null, "Ecobank", "BV-2026-118", java.time.LocalDate.now());
     }
 
@@ -225,17 +228,17 @@ class TresorerieServiceTest {
         session.setRecetteAVerser(new BigDecimal("78000"));
         when(sessions.verrouiller(3L)).thenReturn(Optional.of(session));
 
-        TresorerieService.RemiseDto r = service.verserRecette(3L, utilisateur(2L, Role.GERANT));
+        RemiseCaisseService.RemiseDto r = recettes.verserRecette(3L, utilisateur(2L, Role.GERANT));
 
         assertThat(r.montantValide()).isEqualByComparingTo("78000");
         assertThat(r.montantAttendu()).isEqualByComparingTo("80000");
         assertThat(r.destination()).startsWith("Coffre de");
         verify(caisse, never()).retraitRemise(any(), any(), anyString(), any());
-        assertThatThrownBy(() -> service.verserRecette(3L, utilisateur(1L, Role.ADMIN)))
+        assertThatThrownBy(() -> recettes.verserRecette(3L, utilisateur(1L, Role.ADMIN)))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("deja ete traitee");
 
         session.setRecetteAVerser(new BigDecimal("78000"));
-        assertThat(service.verserRecette(3L, utilisateur(1L, Role.ADMIN)).destination()).isEqualTo("Compte de l'entreprise");
+        assertThat(recettes.verserRecette(3L, utilisateur(1L, Role.ADMIN)).destination()).isEqualTo("Compte de l'entreprise");
     }
 
     private RemiseCaisse enAttente() {
@@ -252,8 +255,8 @@ class TresorerieServiceTest {
         return r;
     }
 
-    private static TresorerieService.Envoi envoi(int billetsDe10000, String justification) {
-        return new TresorerieService.Envoi(List.of(new TresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
+    private static RemiseCaisseService.Envoi envoi(int billetsDe10000, String justification) {
+        return new RemiseCaisseService.Envoi(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
                 justification);
     }
 

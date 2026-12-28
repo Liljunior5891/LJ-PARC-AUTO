@@ -58,7 +58,7 @@ class CommandeFournisseurServiceTest {
                 new tg.parcauto.api.pointdevente.fournisseur.FournisseurService(fiches,
                         mock(tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurRepository.class), repository,
                         mock(tg.parcauto.api.pointdevente.caisse.CaisseService.class), mock(NumerotationService.class),
-                        mock(tg.parcauto.api.pointdevente.tresorerie.TresorerieService.class),
+                        mock(tg.parcauto.api.pointdevente.tresorerie.CoffreService.class),
                         mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class),
                         mock(tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository.class));
         service = new CommandeFournisseurService(repository, articles,

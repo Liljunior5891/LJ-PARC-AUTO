@@ -39,7 +39,7 @@ public class RetraitCompteService {
     private final ReglagePdvService reglages;
     private final NumerotationService numerotation;
     private final RetraitCompteRepository retraits;
-    private final tg.parcauto.api.pointdevente.tresorerie.TresorerieService tresorerie;
+    private final tg.parcauto.api.pointdevente.tresorerie.CoffreService soldesCoffre;
     private final tg.parcauto.api.pointdevente.associe.AssocieService associesService;
     private final AlerteCompteService alertesComptes;
     private final CompteSpecialService comptesSpeciaux;
@@ -102,7 +102,7 @@ public class RetraitCompteService {
     public FormulaireVersement formulaireVersement() {
         boolean circuit = reglages.lire().circuitCaisseActif();
         return new FormulaireVersement(circuit, circuit
-                ? tresorerie.coffres().stream().map(k -> new CompteSpecialService.Choix(k.gerantId(), k.gerantNom() + " (" + CompteSpecialService.entier(k.solde()) + " F)")).toList()
+                ? soldesCoffre.coffres().stream().map(k -> new CompteSpecialService.Choix(k.gerantId(), k.gerantNom() + " (" + CompteSpecialService.entier(k.solde()) + " F)")).toList()
                 : List.of());
     }
 
@@ -155,7 +155,7 @@ public class RetraitCompteService {
             if (!reglages.lire().circuitCaisseActif()) {
                 throw new BusinessException("Le coffre du gerant n'existe qu'avec le circuit des especes");
             }
-            var coffre = tresorerie.coffres().stream().filter(k -> k.gerantId().equals(v.coffreId())).findFirst()
+            var coffre = soldesCoffre.coffres().stream().filter(k -> k.gerantId().equals(v.coffreId())).findFirst()
                     .orElseThrow(() -> new BusinessException("Choisissez le coffre d'ou sortent les especes"));
             if (coffre.solde().compareTo(montant) < 0) {
                 throw new BusinessException("Le coffre de " + coffre.gerantNom() + " ne contient que " + CompteSpecialService.entier(coffre.solde()) + " F");

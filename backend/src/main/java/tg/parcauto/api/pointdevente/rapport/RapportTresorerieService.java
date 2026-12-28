@@ -201,7 +201,7 @@ public class RapportTresorerieService {
         // Versements aux associes payes par le compte de l'entreprise (engages des la saisie).
         for (var d : depotAssocieRepository.engagesPar(tg.parcauto.api.pointdevente.associe.DepotAssocie.Source.BANQUE)) {
             ecritures.add(new Ecriture(d.getSoumisLe(), null, d.getNumero(),
-                    tg.parcauto.api.pointdevente.tresorerie.TresorerieService.libelleVersement(d), d.getAuteurNom(),
+                    tg.parcauto.api.pointdevente.tresorerie.MouvementsCoffreService.libelleVersement(d), d.getAuteurNom(),
                     null, d.getMontant()));
         }
         // Retraits de capital des financeurs des produits finances, verses par la banque.

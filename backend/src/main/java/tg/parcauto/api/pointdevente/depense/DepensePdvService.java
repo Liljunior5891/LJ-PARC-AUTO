@@ -45,7 +45,7 @@ public class DepensePdvService {
     private final FournisseurRepository fournisseurRepository;
     private final CaisseService caisseService;
     private final NumerotationService numerotation;
-    private final tg.parcauto.api.pointdevente.tresorerie.TresorerieService tresorerie;
+    private final tg.parcauto.api.pointdevente.tresorerie.CoffreService soldesCoffre;
     private final CircuitDepensesCaisse circuit;
     private final tg.parcauto.api.pointdevente.reserve.FondsReserveService fondsReserve;
     private final CategorieDepensePdvService categoriesDepense;
@@ -181,7 +181,7 @@ public class DepensePdvService {
             }
         }
         if (r.mode() == ModeSortie.COFFRE) {
-            d.setCoffreId(tresorerie.exigerCoffre(auteur, d.getMontant()));
+            d.setCoffreId(soldesCoffre.exigerCoffre(auteur, d.getMontant()));
         }
         if (r.mode() == ModeSortie.CAISSE) {
             if (r.sessionId() == null) {

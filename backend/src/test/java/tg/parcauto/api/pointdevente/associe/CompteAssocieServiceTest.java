@@ -8,7 +8,7 @@ import tg.parcauto.api.common.NumerotationService;
 import tg.parcauto.api.parc.document.StockageFichierService;
 import tg.parcauto.api.pointdevente.reglage.ReglagePdvService;
 import tg.parcauto.api.pointdevente.reserve.FondsReserveService;
-import tg.parcauto.api.pointdevente.tresorerie.TresorerieService;
+import tg.parcauto.api.pointdevente.tresorerie.CoffreService;
 import tg.parcauto.api.pointdevente.vente.VenteRepository;
 import tg.parcauto.api.security.Role;
 import tg.parcauto.api.security.Utilisateur;
@@ -37,7 +37,7 @@ class CompteAssocieServiceTest {
     private PartMensuelleRepository parts;
     private DepotAssocieRepository depots;
     private FondsReserveService fonds;
-    private TresorerieService tresorerie;
+    private CoffreService tresorerie;
     private ReglagePdvService reglages;
     private CompteAssocieService service;
     private final Utilisateur ama = utilisateur(7L, Role.ASSOCIE);
@@ -48,7 +48,7 @@ class CompteAssocieServiceTest {
         parts = mock(PartMensuelleRepository.class);
         depots = mock(DepotAssocieRepository.class);
         fonds = mock(FondsReserveService.class);
-        tresorerie = mock(TresorerieService.class);
+        tresorerie = mock(CoffreService.class);
         reglages = mock(ReglagePdvService.class);
         reglage(false);
         NumerotationService numerotation = mock(NumerotationService.class);

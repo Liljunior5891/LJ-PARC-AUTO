@@ -62,7 +62,7 @@ class DepensePdvServiceTest {
         fonds = mock(tg.parcauto.api.pointdevente.reserve.FondsReserveService.class);
         CategorieDepensePdvService categoriesDepense = new CategorieDepensePdvService(repository, categories, recurrentes);
         depenses = new DepensePdvService(repository, recurrentes, mock(FournisseurRepository.class), caisse, numerotation,
-                mock(tg.parcauto.api.pointdevente.tresorerie.TresorerieService.class),
+                mock(tg.parcauto.api.pointdevente.tresorerie.CoffreService.class),
                 new tg.parcauto.api.pointdevente.caisse.CircuitDepensesCaisse(reglages,
                         mock(tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository.class)), fonds, categoriesDepense);
         validations = new ValidationDepensePdvService(repository, caisse, fonds, depenses);

@@ -9,7 +9,7 @@ import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.NumerotationService;
 import tg.parcauto.api.pointdevente.associe.AssocieService;
 import tg.parcauto.api.pointdevente.reglage.ReglagePdvService;
-import tg.parcauto.api.pointdevente.tresorerie.TresorerieService;
+import tg.parcauto.api.pointdevente.tresorerie.CoffreService;
 import tg.parcauto.api.security.UtilisateurPrincipal;
 import tg.parcauto.api.security.UtilisateurRepository;
 
@@ -38,7 +38,7 @@ class RetraitCompteTest {
     @Mock private ReglagePdvService reglages;
     @Mock private NumerotationService numerotation;
     @Mock private RetraitCompteRepository retraits;
-    @Mock private TresorerieService tresorerie;
+    @Mock private CoffreService tresorerie;
     @Mock private AssocieService associesService;
     @Mock private AlerteCompteService alertesComptes;
     @Mock private CompteSpecialService comptesSpeciaux;

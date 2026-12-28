@@ -16,7 +16,7 @@ import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.parc.document.StockageFichierService;
 import tg.parcauto.api.pointdevente.reglage.ReglagePdvService;
 import tg.parcauto.api.pointdevente.reserve.FondsReserveService;
-import tg.parcauto.api.pointdevente.tresorerie.TresorerieService;
+import tg.parcauto.api.pointdevente.tresorerie.CoffreService;
 import tg.parcauto.api.pointdevente.vente.VenteRepository;
 import tg.parcauto.api.security.Role;
 import tg.parcauto.api.security.Utilisateur;
@@ -79,7 +79,7 @@ public class CompteAssocieService {
     private final DepotAssocieRepository depots;
     private final FondsReserveService fonds;
     private final ReglagePdvService reglages;
-    private final TresorerieService tresorerie;
+    private final CoffreService soldesCoffre;
     private final NumerotationService numerotation;
     private final StockageFichierService stockage;
     private final VenteRepository ventes;
@@ -445,7 +445,7 @@ public class CompteAssocieService {
             // Le montant deja engage par ce depot sur le meme coffre lui est rendu le temps du controle.
             BigDecimal rendu = d.getSource() == DepotAssocie.Source.COFFRE && auteur.getId().equals(d.getCoffreId())
                     ? dejaEngage : BigDecimal.ZERO;
-            d.setCoffreId(tresorerie.exigerCoffre(auteur, montant.subtract(rendu)));
+            d.setCoffreId(soldesCoffre.exigerCoffre(auteur, montant.subtract(rendu)));
         } else {
             d.setCoffreId(null);
         }

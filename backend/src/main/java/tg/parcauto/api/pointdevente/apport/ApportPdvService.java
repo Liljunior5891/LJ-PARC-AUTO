@@ -17,7 +17,7 @@ import tg.parcauto.api.pointdevente.caisse.CaisseService;
 import tg.parcauto.api.pointdevente.caisse.SessionCaisse;
 import tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository;
 import tg.parcauto.api.pointdevente.reglage.ReglagePdvService;
-import tg.parcauto.api.pointdevente.tresorerie.TresorerieService;
+import tg.parcauto.api.pointdevente.tresorerie.CoffreService;
 import tg.parcauto.api.security.Role;
 import tg.parcauto.api.security.Utilisateur;
 import tg.parcauto.api.security.UtilisateurPrincipal;
@@ -52,7 +52,7 @@ public class ApportPdvService {
     private final ApportPdvRepository repository;
     private final CaisseService caisses;
     private final SessionCaisseRepository sessions;
-    private final TresorerieService tresorerie;
+    private final CoffreService soldesCoffre;
     private final ReglagePdvService reglages;
     private final NumerotationService numerotation;
     private final UtilisateurRepository utilisateurs;
@@ -179,7 +179,7 @@ public class ApportPdvService {
                 .toList();
         boolean circuit = reglages.lire().circuitCaisseActif();
         List<Choix> coffres = circuit
-                ? tresorerie.coffres().stream().map(c -> new Choix(c.gerantId(), c.gerantNom())).toList()
+                ? soldesCoffre.coffres().stream().map(c -> new Choix(c.gerantId(), c.gerantNom())).toList()
                 : List.of();
         List<CompteChoix> comptes = new ArrayList<>();
         if (reglages.lire().associesActif()) {
@@ -243,7 +243,7 @@ public class ApportPdvService {
                 if (!reglages.lire().circuitCaisseActif()) {
                     throw new BusinessException("Le coffre du gerant n'existe qu'avec le circuit des especes, active dans les reglages");
                 }
-                var coffre = tresorerie.coffres().stream().filter(c -> c.gerantId().equals(saisie.coffreId())).findFirst()
+                var coffre = soldesCoffre.coffres().stream().filter(c -> c.gerantId().equals(saisie.coffreId())).findFirst()
                         .orElseThrow(() -> new BusinessException("Choisissez le gerant dont le coffre recoit les especes"));
                 a.setDateApport(aujourdhui);
                 a.setCoffreId(coffre.gerantId());
@@ -279,7 +279,7 @@ public class ApportPdvService {
                 }
             }
             case COFFRE -> {
-                BigDecimal solde = tresorerie.solde(a.getCoffreId());
+                BigDecimal solde = soldesCoffre.solde(a.getCoffreId());
                 if (solde.compareTo(a.getMontant()) < 0) {
                     throw new BusinessException("Annulation impossible : le coffre de " + a.getCoffreNom()
                             + " ne contient plus que " + entier(solde.max(BigDecimal.ZERO)) + " F");

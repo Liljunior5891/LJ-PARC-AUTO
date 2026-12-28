@@ -61,7 +61,7 @@ public class FournisseurService {
     private final CommandeFournisseurRepository commandeRepository;
     private final CaisseService caisseService;
     private final NumerotationService numerotation;
-    private final tg.parcauto.api.pointdevente.tresorerie.TresorerieService tresorerie;
+    private final tg.parcauto.api.pointdevente.tresorerie.CoffreService soldesCoffre;
     private final tg.parcauto.api.pointdevente.reglage.ReglagePdvService reglagesPdv;
     private final AvanceFournisseurRepository avanceRepository;
 
@@ -364,7 +364,7 @@ public class FournisseurService {
                 throw new BusinessException("L'avance disponible chez " + f.getNom() + " n'est que de " + entier(avance) + " F");
             }
         }
-        Long coffre = demande.mode() == ModeSortie.COFFRE ? tresorerie.exigerCoffre(auteur, montant) : null;
+        Long coffre = demande.mode() == ModeSortie.COFFRE ? soldesCoffre.exigerCoffre(auteur, montant) : null;
         String numero = numerotation.prochainNumero("RF");
         MouvementCaisse sortie = null;
         if (demande.mode() == ModeSortie.CAISSE) {
@@ -481,7 +481,7 @@ public class FournisseurService {
         a.setMontant(montant);
         a.setMode(demande.mode());
         if (demande.mode() == ModeSortie.COFFRE) {
-            a.setCoffreId(tresorerie.exigerCoffre(auteur, montant));
+            a.setCoffreId(soldesCoffre.exigerCoffre(auteur, montant));
         }
         if (demande.mode() == ModeSortie.CAISSE) {
             exigerCaisseLibre(auteur);
