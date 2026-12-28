@@ -38,6 +38,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
       if (erreur.status === 423 && (erreur.error as { code?: string } | null)?.code === 'ECRAN_VERROUILLE') {
         verrou.exigerParServeur();
+        if (req.method === 'GET') {
+          return verrou.apresCode(req.urlWithParams, () => next(requete), erreur);
+        }
       }
       return throwError(() => erreur);
     })

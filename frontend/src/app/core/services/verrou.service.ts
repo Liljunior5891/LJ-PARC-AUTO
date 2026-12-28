@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, from, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, Subject, catchError, defer, finalize, from, of, switchMap, take, tap, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { environment } from '../../../environments/environment';
 import { SANS_SUIVI } from '../operation/operation.interceptor';
@@ -41,6 +41,8 @@ export class VerrouService {
   /** Le serveur a refuse une requete (ecran verrouille de son cote) : l'ecran du code PIN s'impose. */
   readonly exigeParServeur = signal(false);
   private derniereActivite = 0;
+  private readonly deverrouillage = new Subject<void>();
+  private readonly lecturesEnAttente = new Set<string>();
   /** Minutes sans geste avant le verrouillage, reglees par l'administrateur (point de vente ou agences). */
   readonly minutes = signal(MINUTES_INACTIVITE);
 
@@ -180,6 +182,23 @@ export class VerrouService {
     this.marquerVerrouille();
   }
 
+  /**
+   * Lecture refusee par le verrou : elle repart une fois le code saisi, sinon l'ecran ouvert
+   * dessous resterait vide. Une seule attente par adresse (les releves periodiques n'empilent pas),
+   * et jamais pour l'utilisateur suivant.
+   */
+  apresCode<T>(adresse: string, relancer: () => Observable<T>, refus: unknown): Observable<T> {
+    if (this.lecturesEnAttente.has(adresse)) {
+      return throwError(() => refus);
+    }
+    const jeton = this.auth.token;
+    return defer(() => {
+      this.lecturesEnAttente.add(adresse);
+      return this.deverrouillage.pipe(take(1), finalize(() => this.lecturesEnAttente.delete(adresse)),
+        switchMap(() => (this.auth.token === jeton ? relancer() : throwError(() => refus))));
+    });
+  }
+
   /** Geste sur l'ecran : le delai d'inactivite du serveur repart (au plus un appel par minute). */
   signalerActivite(): void {
     const maintenant = Date.now();
@@ -208,6 +227,7 @@ export class VerrouService {
     } catch {
       // Stockage indisponible : il faudra resaisir le code apres un rechargement.
     }
+    this.deverrouillage.next();
   }
 
   private lire(): boolean {
