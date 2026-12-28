@@ -54,16 +54,20 @@ class CommandeFournisseurServiceTest {
         tg.parcauto.api.pointdevente.fournisseur.FournisseurRepository fiches =
                 mock(tg.parcauto.api.pointdevente.fournisseur.FournisseurRepository.class);
         when(fiches.saveAndFlush(any())).thenAnswer(i -> i.getArgument(0));
-        tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurs =
-                new tg.parcauto.api.pointdevente.fournisseur.FournisseurService(fiches,
-                        mock(tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurRepository.class), repository,
-                        mock(tg.parcauto.api.pointdevente.caisse.CaisseService.class), mock(NumerotationService.class),
-                        mock(tg.parcauto.api.pointdevente.tresorerie.CoffreService.class),
-                        mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class),
-                        mock(tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository.class));
+        var paiements = mock(tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurRepository.class);
+        var caisse = mock(tg.parcauto.api.pointdevente.caisse.CaisseService.class);
+        var coffre = mock(tg.parcauto.api.pointdevente.tresorerie.CoffreService.class);
+        var numeros = mock(NumerotationService.class);
+        var dettes = new tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService(paiements, repository);
+        var avances = new tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurService(fiches, paiements, repository, caisse, numeros, coffre,
+                mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class),
+                mock(tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurRepository.class));
+        var fournisseurs = new tg.parcauto.api.pointdevente.fournisseur.FournisseurService(fiches, repository, numeros, avances, dettes);
+        var reglements = new tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurService(fiches, paiements, repository, caisse, numeros, coffre,
+                avances, dettes, fournisseurs);
         service = new CommandeFournisseurService(repository, articles,
                 new StockService(articles, mouvements, org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.stock.LotService.class)), org.mockito.Mockito.mock(tg.parcauto.api.pointdevente.lieu.LieuStockService.class), mock(NumerotationService.class),
-                fournisseurs);
+                dettes, avances, fournisseurs, reglements);
     }
 
     @Test

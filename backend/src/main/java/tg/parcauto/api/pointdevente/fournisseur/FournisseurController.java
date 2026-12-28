@@ -46,7 +46,11 @@ import tg.parcauto.api.parc.document.ProprietaireDocument;
 @Tag(name = "Point de vente - fournisseurs")
 public class FournisseurController {
 
-    private final FournisseurService service;
+    private final FournisseurService fournisseurs;
+    private final DetteFournisseurService dettesFournisseur;
+    private final CompteFournisseurService comptes;
+    private final ReglementFournisseurService reglements;
+    private final AvanceFournisseurService avancesFournisseur;
     private final DocumentService pieces;
 
     @GetMapping
@@ -56,73 +60,73 @@ public class FournisseurController {
                                                        @RequestParam(defaultValue = "false") boolean dettes,
                                                        @RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "30") int size) {
-        return service.rechercher(q, actif, dettes, page, size);
+        return fournisseurs.rechercher(q, actif, dettes, page, size);
     }
 
     @GetMapping("/actifs")
     @Operation(summary = "Fournisseurs actifs, pour les listes de choix")
     public List<FournisseurService.Reponse> actifs() {
-        return service.actifs();
+        return fournisseurs.actifs();
     }
 
     @GetMapping("/totaux")
     @Operation(summary = "Total du aux fournisseurs et part en retard")
-    public FournisseurService.Totaux totaux() {
-        return service.totaux();
+    public DetteFournisseurService.Totaux totaux() {
+        return dettesFournisseur.totaux();
     }
 
     @GetMapping("/{id}")
     public FournisseurService.Reponse parId(@PathVariable Long id) {
-        return service.parId(id);
+        return fournisseurs.parId(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Nouveau fournisseur")
     public FournisseurService.Reponse creer(@Valid @RequestBody FournisseurService.Requete requete) {
-        return service.creer(requete);
+        return fournisseurs.creer(requete);
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Modifie la fiche d'un fournisseur")
     public FournisseurService.Reponse modifier(@PathVariable Long id,
                                                @Valid @RequestBody FournisseurService.Requete requete) {
-        return service.modifier(id, requete);
+        return fournisseurs.modifier(id, requete);
     }
 
     @PostMapping("/{id}/archivage")
     @Operation(summary = "Archive un fournisseur (historique conserve)")
     public FournisseurService.Reponse archiver(@PathVariable Long id) {
-        return service.archiver(id, false);
+        return fournisseurs.archiver(id, false);
     }
 
     @PostMapping("/{id}/reactivation")
     @Operation(summary = "Reactive un fournisseur archive")
     public FournisseurService.Reponse reactiver(@PathVariable Long id) {
-        return service.archiver(id, true);
+        return fournisseurs.archiver(id, true);
     }
 
     @GetMapping("/{id}/compte")
     @Operation(summary = "Compte du fournisseur : commandes a payer, reglements, historique")
-    public FournisseurService.Compte compte(@PathVariable Long id) {
-        return service.compte(id);
+    public CompteFournisseurService.Compte compte(@PathVariable Long id) {
+        return comptes.compte(id);
     }
 
     @PostMapping("/{id}/reglements")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Paie un fournisseur ; depuis la caisse, cree une sortie d'especes")
-    public FournisseurService.Recu regler(@PathVariable Long id,
-                                          @Valid @RequestBody FournisseurService.ReglementRequete requete,
+    public ReglementFournisseurService.Recu regler(@PathVariable Long id,
+                                          @Valid @RequestBody ReglementFournisseurService.ReglementRequete requete,
                                           @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.regler(id, requete, principal);
+        return reglements.regler(id, requete, principal);
     }
 
     @PostMapping("/reglements/{numero}/annulation")
     @Operation(summary = "Annule un reglement fournisseur")
-    public FournisseurService.Recu annuler(@PathVariable String numero,
-                                           @Valid @RequestBody FournisseurService.MotifAnnulation motif,
+    public ReglementFournisseurService.Recu annuler(@PathVariable String numero,
+                                           @Valid @RequestBody ReglementFournisseurService.MotifAnnulation motif,
                                            @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.annuler(numero, motif.motif(), principal);
+        return reglements.annuler(numero, motif.motif(), principal);
     }
 
     // ------------------------------------------------------------ avances
@@ -130,27 +134,27 @@ public class FournisseurController {
     @PostMapping("/{id}/avances")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Verse une avance au fournisseur (caisse, coffre ou banque), sans marchandise")
-    public FournisseurService.AvanceLigne verserAvance(@PathVariable Long id,
-                                                       @Valid @RequestBody FournisseurService.AvanceRequete requete,
+    public AvanceFournisseurService.AvanceLigne verserAvance(@PathVariable Long id,
+                                                       @Valid @RequestBody AvanceFournisseurService.AvanceRequete requete,
                                                        @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.verserAvance(id, requete, principal);
+        return avancesFournisseur.verserAvance(id, requete, principal);
     }
 
     @PostMapping("/{id}/remboursements-avance")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Le fournisseur rend tout ou partie de l'avance, sur le compte de l'entreprise")
-    public FournisseurService.AvanceLigne rembourserAvance(@PathVariable Long id,
-                                                           @Valid @RequestBody FournisseurService.AvanceRequete requete,
+    public AvanceFournisseurService.AvanceLigne rembourserAvance(@PathVariable Long id,
+                                                           @Valid @RequestBody AvanceFournisseurService.AvanceRequete requete,
                                                            @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.rembourserAvance(id, requete, principal);
+        return avancesFournisseur.rembourserAvance(id, requete, principal);
     }
 
     @PostMapping("/avances/{numero}/annulation")
     @Operation(summary = "Annule une avance ou un remboursement d'avance saisi par erreur")
-    public FournisseurService.AvanceLigne annulerAvance(@PathVariable String numero,
-                                                        @Valid @RequestBody FournisseurService.MotifAnnulation motif,
+    public AvanceFournisseurService.AvanceLigne annulerAvance(@PathVariable String numero,
+                                                        @Valid @RequestBody ReglementFournisseurService.MotifAnnulation motif,
                                                         @AuthenticationPrincipal UtilisateurPrincipal principal) {
-        return service.annulerAvance(numero, motif.motif(), principal);
+        return avancesFournisseur.annulerAvance(numero, motif.motif(), principal);
     }
 
     // ------------------------------------------------------------ pieces

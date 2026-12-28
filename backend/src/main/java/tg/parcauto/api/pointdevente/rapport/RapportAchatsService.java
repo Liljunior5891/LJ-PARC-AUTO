@@ -28,7 +28,8 @@ public class RapportAchatsService {
 
     private final CommandeFournisseurRepository commandeFournisseurRepository;
     private final tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurRepository reglementFournisseurRepository;
-    private final tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurService;
+    private final tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService dettesFournisseur;
+    private final tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurs;
 
     Rapport commandesFournisseurs(Instant debut, Instant fin, ZoneId fuseau, String periode, Long fournisseur) {
         Rapport.Constructeur r = new Rapport.Constructeur("COMMANDES_FOURNISSEURS", "Commandes fournisseurs", periode)
@@ -94,11 +95,11 @@ public class RapportAchatsService {
         }
         BigDecimal du = BigDecimal.ZERO;
         BigDecimal retard = BigDecimal.ZERO;
-        List<tg.parcauto.api.pointdevente.fournisseur.FournisseurService.Dette> dettes =
-                new java.util.ArrayList<>(fournisseurService.toutesLesDettes().stream()
+        List<tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService.Dette> dettes =
+                new java.util.ArrayList<>(dettesFournisseur.toutesLesDettes().stream()
                         .filter(d -> noms.containsKey(d.commandeId())).toList());
         dettes.sort(java.util.Comparator
-                .comparing((tg.parcauto.api.pointdevente.fournisseur.FournisseurService.Dette d) -> !d.enRetard())
+                .comparing((tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService.Dette d) -> !d.enRetard())
                 .thenComparing(d -> noms.getOrDefault(d.commandeId(), "").toLowerCase()));
         for (var d : dettes) {
             r.ligne(noms.getOrDefault(d.commandeId(), ""), d.numero(), d.recueLe(), d.montantRecu(), d.regle(),
@@ -153,6 +154,6 @@ public class RapportAchatsService {
         if (fournisseur == null) {
             return periode;
         }
-        return periode + " · " + fournisseurService.parId(fournisseur).nom();
+        return periode + " · " + fournisseurs.parId(fournisseur).nom();
     }
 }

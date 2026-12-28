@@ -47,7 +47,10 @@ public class CommandeFournisseurService {
     private final StockService stockService;
     private final tg.parcauto.api.pointdevente.lieu.LieuStockService lieux;
     private final NumerotationService numerotation;
-    private final tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurService;
+    private final tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService dettesFournisseur;
+    private final tg.parcauto.api.pointdevente.fournisseur.AvanceFournisseurService avancesFournisseur;
+    private final tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurs;
+    private final tg.parcauto.api.pointdevente.fournisseur.ReglementFournisseurService reglements;
 
     public record LigneRequete(
             @NotNull Long articleId,
@@ -107,7 +110,7 @@ public class CommandeFournisseurService {
             return de(c, null);
         }
 
-        static Resume de(CommandeFournisseur c, tg.parcauto.api.pointdevente.fournisseur.FournisseurService.Dette dette) {
+        static Resume de(CommandeFournisseur c, tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService.Dette dette) {
             EtatPaiement etat = null;
             if (c.getStatut().recue() && dette != null) {
                 if (!c.isDetteSuivie() || dette.reste().signum() == 0) {
@@ -132,7 +135,7 @@ public class CommandeFournisseurService {
     public record Detail(Resume resume, String note, String creePar, String recuePar, Instant annuleeLe,
                          List<Ligne> lignes,
                          /** Ce qui a ete paye et ce qu'il reste a payer au fournisseur. */
-                         tg.parcauto.api.pointdevente.fournisseur.FournisseurService.Situation paiement,
+                         tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService.Situation paiement,
                          /** Nombre de receptions ; commande soldee incomplete (reste a recevoir abandonne). */
                          int receptions, Instant soldeeLe, String soldeePar, String motifSolde,
                          /** Avance disponible chez le fournisseur. */
@@ -144,10 +147,10 @@ public class CommandeFournisseurService {
     }
 
     private Detail detailDe(CommandeFournisseur c) {
-        return new Detail(Resume.de(c, fournisseurService.dettesDe(List.of(c)).get(c.getId())), c.getNote(), c.getCreePar(), c.getRecuePar(), c.getAnnuleeLe(),
-                c.getLignes().stream().map(Ligne::de).toList(), fournisseurService.situation(c),
+        return new Detail(Resume.de(c, dettesFournisseur.dettesDe(List.of(c)).get(c.getId())), c.getNote(), c.getCreePar(), c.getRecuePar(), c.getAnnuleeLe(),
+                c.getLignes().stream().map(Ligne::de).toList(), dettesFournisseur.situation(c),
                 c.getReceptions(), c.getSoldeeLe(), c.getSoldeePar(), c.getMotifSolde(),
-                c.getFiche() == null ? BigDecimal.ZERO : fournisseurService.soldeAvance(c.getFiche().getId()));
+                c.getFiche() == null ? BigDecimal.ZERO : avancesFournisseur.soldeAvance(c.getFiche().getId()));
     }
 
     @Transactional(readOnly = true)
@@ -155,8 +158,8 @@ public class CommandeFournisseurService {
         Page<CommandeFournisseur> page = statut == null
                 ? repository.findAllByOrderByDateCommandeDescIdDesc(pageable)
                 : repository.findByStatutOrderByDateCommandeDescIdDesc(statut, pageable);
-        Map<Long, tg.parcauto.api.pointdevente.fournisseur.FournisseurService.Dette> dettes =
-                fournisseurService.dettesDe(page.getContent());
+        Map<Long, tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService.Dette> dettes =
+                dettesFournisseur.dettesDe(page.getContent());
         return page.map(c -> Resume.de(c, dettes.get(c.getId())));
     }
 
@@ -167,7 +170,7 @@ public class CommandeFournisseurService {
 
     @Transactional(readOnly = true)
     public List<String> fournisseurs() {
-        return fournisseurService.actifs().stream()
+        return fournisseurs.actifs().stream()
                 .map(tg.parcauto.api.pointdevente.fournisseur.FournisseurService.Reponse::nom).toList();
     }
 
@@ -247,9 +250,9 @@ public class CommandeFournisseurService {
         commande.setRecueLe(maintenant);
         commande.setRecuePar(auteur.getNomComplet());
         commande.noterArrivee(maintenant, auteur.getNomComplet(), valeur);
-        fournisseurService.ouvrirDette(commande, valeur);
+        dettesFournisseur.ouvrirDette(commande, valeur);
         repository.flush();
-        fournisseurService.imputerAvance(commande, auteur.getNomComplet());
+        reglements.imputerAvance(commande, auteur.getNomComplet());
         return detailDe(commande);
     }
 
@@ -281,7 +284,7 @@ public class CommandeFournisseurService {
 
     private void appliquer(CommandeFournisseur c, Requete r) {
         tg.parcauto.api.pointdevente.fournisseur.Fournisseur fiche =
-                fournisseurService.ficheDeCommande(r.fournisseurId(), r.fournisseur());
+                fournisseurs.ficheDeCommande(r.fournisseurId(), r.fournisseur());
         c.setFiche(fiche);
         c.setFournisseur(fiche.getNom());
         c.setDateCommande(r.dateCommande() == null ? LocalDate.now() : r.dateCommande());

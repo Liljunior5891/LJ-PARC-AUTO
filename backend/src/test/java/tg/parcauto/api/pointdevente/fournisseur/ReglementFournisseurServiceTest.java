@@ -34,9 +34,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class FournisseurServiceTest {
+class ReglementFournisseurServiceTest {
 
-    private FournisseurService service;
+    private DetteFournisseurService dettes;
+    private AvanceFournisseurService avancesFournisseur;
+    private ReglementFournisseurService reglementsFournisseur;
     private ReglementFournisseurRepository reglements;
     private CaisseService caisse;
     private final List<ReglementFournisseur> enregistres = new ArrayList<>();
@@ -71,10 +73,13 @@ class FournisseurServiceTest {
             enregistres.add(i.getArgument(0));
             return i.getArgument(0);
         });
-        service = new FournisseurService(fiches, reglements, commandes, caisse, numerotation,
-                mock(tg.parcauto.api.pointdevente.tresorerie.CoffreService.class),
-                mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class),
-                avances);
+        var coffre = mock(tg.parcauto.api.pointdevente.tresorerie.CoffreService.class);
+        dettes = new DetteFournisseurService(reglements, commandes);
+        avancesFournisseur = new AvanceFournisseurService(fiches, reglements, commandes, caisse, numerotation, coffre,
+                mock(tg.parcauto.api.pointdevente.reglage.ReglagePdvService.class), avances);
+        reglementsFournisseur = new ReglementFournisseurService(fiches, reglements, commandes, caisse, numerotation, coffre,
+                avancesFournisseur, dettes,
+                new FournisseurService(fiches, commandes, numerotation, avancesFournisseur, dettes));
     }
 
     @Test
@@ -83,7 +88,7 @@ class FournisseurServiceTest {
         // 50 000 F d'avance versee, dont rien n'est encore utilise.
         when(avances.netParFiche(7L)).thenReturn(java.util.Collections.singletonList(new Object[]{7L, new BigDecimal("50000")}));
 
-        BigDecimal impute = service.imputerAvance(recente, "Gerant");
+        BigDecimal impute = reglementsFournisseur.imputerAvance(recente, "Gerant");
 
         // La commande doit 40 000 F : l'avance la regle entierement, il reste 10 000 F d'avance.
         assertThat(impute).isEqualByComparingTo("40000");
@@ -98,7 +103,7 @@ class FournisseurServiceTest {
     void echeanceGardeeSiImpaye() {
         LocalDate echue = ancienne.getEcheance();
 
-        service.ouvrirDette(ancienne, new BigDecimal("5000"));
+        dettes.ouvrirDette(ancienne, new BigDecimal("5000"));
 
         assertThat(ancienne.getEcheance()).isEqualTo(echue);
         assertThat(ancienne.getMontantRecu()).isEqualByComparingTo("65000");
@@ -107,10 +112,10 @@ class FournisseurServiceTest {
     @Test
     @DisplayName("Livraison precedente payee : la nouvelle reception ouvre une nouvelle echeance")
     void nouvelleEcheanceSiPaye() {
-        service.regler(7L, new FournisseurService.ReglementRequete(new BigDecimal("60000"), ModeSortie.BANQUE,
+        reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(new BigDecimal("60000"), ModeSortie.BANQUE,
                 null, null, null, "VIR-1", null), gerant());
 
-        service.ouvrirDette(ancienne, new BigDecimal("5000"));
+        dettes.ouvrirDette(ancienne, new BigDecimal("5000"));
 
         assertThat(ancienne.getEcheance()).isAfterOrEqualTo(LocalDate.now());
     }
@@ -120,7 +125,7 @@ class FournisseurServiceTest {
     void reglementParAvanceLimite() {
         when(avances.netParFiche(7L)).thenReturn(java.util.Collections.singletonList(new Object[]{7L, new BigDecimal("10000")}));
 
-        assertThatThrownBy(() -> service.regler(7L, new FournisseurService.ReglementRequete(new BigDecimal("15000"),
+        assertThatThrownBy(() -> reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(new BigDecimal("15000"),
                 ModeSortie.AVANCE, null, null, null, null, null), gerant()))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("10");
     }
@@ -128,10 +133,10 @@ class FournisseurServiceTest {
     @Test
     @DisplayName("Un paiement sans commande choisie solde d'abord l'echeance la plus ancienne")
     void imputationDesPlusAnciennes() {
-        FournisseurService.Recu recu = service.regler(7L, new FournisseurService.ReglementRequete(
+        ReglementFournisseurService.Recu recu = reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(
                 new BigDecimal("75000"), ModeSortie.BANQUE, null, null, null, "VIR-12", null), gerant());
 
-        assertThat(recu.imputations()).extracting(FournisseurService.Imputation::commandeNumero)
+        assertThat(recu.imputations()).extracting(ReglementFournisseurService.Imputation::commandeNumero)
                 .containsExactly("BC-1", "BC-2");
         assertThat(recu.imputations().get(0).montant()).isEqualByComparingTo("60000");
         assertThat(recu.imputations().get(1).montant()).isEqualByComparingTo("15000");
@@ -142,7 +147,7 @@ class FournisseurServiceTest {
     @Test
     @DisplayName("On ne paie pas plus que ce qui est du")
     void montantPlafonne() {
-        assertThatThrownBy(() -> service.regler(7L, new FournisseurService.ReglementRequete(
+        assertThatThrownBy(() -> reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(
                 new BigDecimal("100001"), ModeSortie.BANQUE, null, null, null, null, null), gerant()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("depasse");
@@ -157,7 +162,7 @@ class FournisseurServiceTest {
         sortie.setSession(session);
         when(caisse.sortie(eq(3L), any(), anyString(), any())).thenReturn(sortie);
 
-        FournisseurService.Recu recu = service.regler(7L, new FournisseurService.ReglementRequete(
+        ReglementFournisseurService.Recu recu = reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(
                 new BigDecimal("40000"), ModeSortie.CAISSE, 3L, 2L, null, null, null), gerant());
 
         ArgumentCaptor<BigDecimal> montant = ArgumentCaptor.forClass(BigDecimal.class);
@@ -173,7 +178,7 @@ class FournisseurServiceTest {
     @Test
     @DisplayName("Le mode caisse exige une session ouverte")
     void caisseSansSession() {
-        assertThatThrownBy(() -> service.regler(7L, new FournisseurService.ReglementRequete(
+        assertThatThrownBy(() -> reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(
                 BigDecimal.TEN, ModeSortie.CAISSE, null, null, null, null, null), gerant()))
                 .isInstanceOf(BusinessException.class)
                 .hasMessageContaining("caisse");
@@ -185,11 +190,11 @@ class FournisseurServiceTest {
         MouvementCaisse sortie = new MouvementCaisse();
         sortie.setSession(new SessionCaisse());
         when(caisse.sortie(eq(3L), any(), anyString(), any())).thenReturn(sortie);
-        service.regler(7L, new FournisseurService.ReglementRequete(
+        reglementsFournisseur.regler(7L, new ReglementFournisseurService.ReglementRequete(
                 new BigDecimal("60000"), ModeSortie.CAISSE, 3L, 1L, null, null, null), gerant());
         when(reglements.parNumero("RF-2026-0001")).thenReturn(List.copyOf(enregistres));
 
-        FournisseurService.Recu annule = service.annuler("RF-2026-0001", "Erreur de saisie", gerant());
+        ReglementFournisseurService.Recu annule = reglementsFournisseur.annuler("RF-2026-0001", "Erreur de saisie", gerant());
 
         verify(caisse).retirerSortie(eq(sortie), anyString());
         assertThat(annule.statut()).isEqualTo(ReglementFournisseur.Statut.ANNULE);

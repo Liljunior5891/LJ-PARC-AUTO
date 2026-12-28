@@ -66,7 +66,7 @@ public class TableauBordPdvService {
     private final ModuleService moduleService;
     private final tg.parcauto.api.pointdevente.depense.SyntheseDepensePdvService syntheseDepenses;
     private final tg.parcauto.api.pointdevente.depense.DepenseRecurrentePdvService recurrentes;
-    private final tg.parcauto.api.pointdevente.fournisseur.FournisseurService fournisseurService;
+    private final tg.parcauto.api.pointdevente.fournisseur.DetteFournisseurService dettesFournisseur;
 
     public record ParMode(ModePaiementPdv mode, String libelle, BigDecimal total, long nombre) {
     }
@@ -161,7 +161,7 @@ public class TableauBordPdvService {
         BigDecimal net = marge.subtract(depenses);
         BigDecimal netPourcent = chiffre.signum() == 0 ? BigDecimal.ZERO
                 : net.multiply(BigDecimal.valueOf(100)).divide(chiffre, 1, RoundingMode.HALF_UP);
-        var dettes = fournisseurService.totaux();
+        var dettes = dettesFournisseur.totaux();
         var aPayer = recurrentes.aPayer();
 
         return new TableauBord(
