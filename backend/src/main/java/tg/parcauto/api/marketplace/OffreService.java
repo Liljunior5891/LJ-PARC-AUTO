@@ -53,6 +53,11 @@ public class OffreService {
     // ------------------------------------------------------------ Espace de gestion
 
     @Transactional(readOnly = true)
+    public int nombrePubliees() {
+        return repository.countByPublieeTrue();
+    }
+
+    @Transactional(readOnly = true)
     public List<MarketplaceDto.OffreReponse> lister() {
         List<Offre> offres = repository.findAllByOrderByMiseEnAvantDescOrdreAscTitreAsc();
         Sources sources = sourcesDe(offres);

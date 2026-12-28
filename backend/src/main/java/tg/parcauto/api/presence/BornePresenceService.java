@@ -64,7 +64,7 @@ public class BornePresenceService {
         b.setCodeExpireLe(Instant.now().plus(VALIDITE_CODE_APPAIRAGE));
     }
 
-    private BornePresence chargerBorne(Long id) {
+    BornePresence chargerBorne(Long id) {
         return bornes.findById(id).orElseThrow(() -> ResourceNotFoundException.of("Borne", id));
     }
 }

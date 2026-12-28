@@ -22,7 +22,6 @@ import tg.parcauto.api.plateforme.module.ModuleRequis;
 @Tag(name = "Marketplace - suivi client")
 public class SuiviPublicController {
 
-    private final CommandeEnLigneRepository commandeRepository;
     private final SuiviCommandeEnLigneService suiviCommande;
     private final tg.parcauto.api.marketplace.paiement.PayGateCommandes payGateCommandes;
     private final DemandeLocationService demandeService;
@@ -30,7 +29,7 @@ public class SuiviPublicController {
     @GetMapping
     @Operation(summary = "Etat de la commande ou de la demande de location")
     public MarketplaceDto.Suivi suivi(@PathVariable String jetonSuivi) {
-        if (commandeRepository.findByJeton(jetonSuivi).isEmpty()) {
+        if (!suiviCommande.existe(jetonSuivi)) {
             return demandeService.suivi(jetonSuivi);
         }
         payGateCommandes.verifier(jetonSuivi);

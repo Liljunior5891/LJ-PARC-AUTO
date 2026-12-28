@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tg.parcauto.api.common.BusinessException;
-import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleRequis;
 
@@ -33,8 +32,8 @@ public class PointagePublicController {
     private final PointageService pointagesEmploye;
     private final HistoriquePresenceService historiquesPresence;
     private final AffichageBorneService affichagesBorne;
-    private final LieuPresenceRepository lieux;
-    private final BornePresenceRepository bornes;
+    private final LieuPresenceService lieuxPresence;
+    private final BornePresenceService bornesPresence;
 
     public record DemandeHistorique(String pin, String mois, String code) {
     }
@@ -101,12 +100,12 @@ public class PointagePublicController {
 
     private LieuPresence lieu(HttpServletRequest requete) {
         Long id = (Long) requete.getAttribute(ContextePresenceInterceptor.LIEU);
-        return lieux.findById(id).orElseThrow(() -> new ResourceNotFoundException("Lieu introuvable"));
+        return lieuxPresence.chargerLieu(id);
     }
 
     private BornePresence borne(HttpServletRequest requete) {
         Long id = (Long) requete.getAttribute(ContextePresenceInterceptor.BORNE);
-        return bornes.findById(id).orElseThrow(() -> new ResourceNotFoundException("Borne introuvable"));
+        return bornesPresence.chargerBorne(id);
     }
 
     private static String entreprise(HttpServletRequest requete) {

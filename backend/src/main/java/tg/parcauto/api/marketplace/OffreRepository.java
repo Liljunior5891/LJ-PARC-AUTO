@@ -8,6 +8,8 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
 
     List<Offre> findAllByOrderByMiseEnAvantDescOrdreAscTitreAsc();
 
+    int countByPublieeTrue();
+
     List<Offre> findByPublieeTrueOrderByMiseEnAvantDescOrdreAscTitreAsc();
 
     boolean existsByArticleId(Long articleId);

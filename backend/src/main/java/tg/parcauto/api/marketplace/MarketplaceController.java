@@ -45,7 +45,6 @@ public class MarketplaceController {
     private final CommandeEnLigneService commandesEnLigne;
     private final PaiementPayGateCommandeService paiementsPayGateCommande;
     private final DemandeLocationService demandeService;
-    private final OffreRepository offreRepository;
 
     @GetMapping("/resume")
     @Operation(summary = "Ce qui attend une reponse : commandes et demandes nouvelles")
@@ -53,7 +52,7 @@ public class MarketplaceController {
         MarketplaceDto.BoutiqueReponse boutique = boutiqueService.lire();
         return new MarketplaceDto.Resume(commandesEnLigne.compter(CommandeEnLigne.Statut.NOUVELLE),
                 paiementsPayGateCommande.enCours(), demandeService.nouvelles(),
-                offreRepository.findByPublieeTrueOrderByMiseEnAvantDescOrdreAscTitreAsc().size(),
+                offreService.nombrePubliees(),
                 boutique.id() != null && boutique.publiee(), boutique.slug());
     }
 

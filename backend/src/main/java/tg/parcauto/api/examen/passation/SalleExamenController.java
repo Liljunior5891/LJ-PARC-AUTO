@@ -8,7 +8,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,11 +18,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.examen.PerimetreExamen;
 import tg.parcauto.api.plateforme.module.ModuleApplicatif;
 import tg.parcauto.api.plateforme.module.ModuleRequis;
-import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 import tg.parcauto.api.security.UtilisateurPrincipal;
 
 import java.io.IOException;
@@ -121,19 +118,14 @@ public class SalleExamenController {
     @Tag(name = "Examen - kit de salle")
     public static class Reception {
 
-        private final SalleExamenService salle;
-        private final JdbcTemplate jdbc;
+        private final ReceptionCopiesSalleService receptions;
 
         @PostMapping("/api/public/examen-salle/{id}/copies")
         @Operation(summary = "Copies envoyees par un kit de salle (serveur)")
         public List<HorsLigneService.ResultatImport> recevoir(@PathVariable Long id,
                 @RequestHeader(value = KitSalleService.EN_TETE_JETON, required = false) String jeton,
                 @Valid @RequestBody SalleExamenService.EnvoiSalle envoi) {
-            List<Long> entreprise = jdbc.queryForList("select entreprise_id from exa_examen where id = ?", Long.class, id);
-            if (entreprise.isEmpty()) {
-                throw new ResourceNotFoundException("Examen introuvable");
-            }
-            return ContexteEntreprise.pourEntreprise(entreprise.get(0), () -> salle.recevoir(id, jeton, envoi));
+            return receptions.recevoir(id, jeton, envoi);
         }
     }
 }

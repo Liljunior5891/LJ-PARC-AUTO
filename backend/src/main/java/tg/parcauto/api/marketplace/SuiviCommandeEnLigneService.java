@@ -27,6 +27,12 @@ public class SuiviCommandeEnLigneService {
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final CommandeEnLigneCaisseService commandesEnCaisse;
 
+    /** Faux pour le jeton d'une demande de location : la meme adresse suit les deux. */
+    @Transactional(readOnly = true)
+    public boolean existe(String jeton) {
+        return repository.findByJeton(jeton).isPresent();
+    }
+
     public MarketplaceDto.Suivi suivi(String jeton) {
         CommandeEnLigne commande = parJeton(jeton);
         commandesEnCaisse.synchroniser(List.of(commande));
