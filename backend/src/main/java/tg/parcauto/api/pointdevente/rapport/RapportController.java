@@ -47,14 +47,14 @@ public class RapportController {
     /** Archive ZIP des produits et de leurs photos. */
     private static final long TAILLE_MAX_ARCHIVE = 60L * 1024 * 1024;
 
-    private final RapportPdvService service;
+    private final RapportPdvService rapports;
     private final ImportService importService;
     private final SocieteService societeService;
 
     @GetMapping
     @Operation(summary = "Rapports disponibles pour l'etablissement")
     public List<RapportPdvService.Catalogue> catalogue() {
-        return service.catalogue().stream().filter(c -> autorise(TypeRapport.valueOf(c.type()))).toList();
+        return rapports.catalogue().stream().filter(c -> autorise(TypeRapport.valueOf(c.type()))).toList();
     }
 
     /**
@@ -90,7 +90,7 @@ public class RapportController {
         ZoneId zone = zone(fuseau);
         Instant[] bornes = bornes(debut, fin, zone);
         exigerAutorise(type);
-        return service.calculer(type, bornes[0], bornes[1], zone, article, ecran, fournisseur);
+        return rapports.calculer(type, bornes[0], bornes[1], zone, article, ecran, fournisseur);
     }
 
     @GetMapping("/{type}/export")
@@ -106,7 +106,7 @@ public class RapportController {
         ZoneId zone = zone(fuseau);
         Instant[] bornes = bornes(debut, fin, zone);
         exigerAutorise(type);
-        Rapport rapport = service.calculer(type, bornes[0], bornes[1], zone, article, ecran, fournisseur);
+        Rapport rapport = rapports.calculer(type, bornes[0], bornes[1], zone, article, ecran, fournisseur);
         String nom = type.name().toLowerCase().replace('_', '-')
                 + (article != null && type.isParArticle() ? "-" + article : "")
                 + (ecran != null && type.isParEcran() ? "-ecran-" + ecran : "")

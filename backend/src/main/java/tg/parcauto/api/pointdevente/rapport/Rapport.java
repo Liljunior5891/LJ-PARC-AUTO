@@ -1,5 +1,10 @@
 package tg.parcauto.api.pointdevente.rapport;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +23,9 @@ public record Rapport(
         List<Map<String, Object>> lignes,
         Map<String, Object> totaux,
         List<Indicateur> indicateurs) {
+
+    /** Au-dela, l'ecran et les exports se limitent aux lignes les plus recentes. */
+    static final int LIGNES_MAX = 20_000;
 
     public enum Format { TEXTE, NOMBRE, MONTANT, POURCENT, DATE, DATE_HEURE }
 
@@ -70,5 +78,17 @@ public record Rapport(
         public Rapport construire() {
             return new Rapport(type, titre, sousTitre, colonnes, lignes, totaux, indicateurs);
         }
+    }
+
+    static LocalDate jour(Instant debut, ZoneId fuseau) {
+        return debut.atZone(fuseau).toLocalDate();
+    }
+
+    static LocalDate jourFin(Instant fin, ZoneId fuseau) {
+        return fin.minusNanos(1).atZone(fuseau).toLocalDate();
+    }
+
+    static BigDecimal taux(BigDecimal marge, BigDecimal ca) {
+        return ca.signum() == 0 ? BigDecimal.ZERO : marge.multiply(BigDecimal.valueOf(100)).divide(ca, 1, RoundingMode.HALF_UP);
     }
 }
