@@ -1,9 +1,9 @@
-<div class="coquille" [class.poste]="barreFine()" [class.avec-sous-menu]="!!groupeOuvert() && !barreFine()"
-     [class.caisse-sombre]="surCaisse() && affichageCaisse.sombre()">
+<div class="coquille" [class.poste]="page.barreFine()" [class.avec-sous-menu]="!!menu.groupeOuvert() && !page.barreFine()"
+     [class.caisse-sombre]="page.surCaisse() && affichageCaisse.sombre()">
   @if (notificationsPdv) {
     <app-notifications-pdv />
   }
-  @if (barreFine()) {
+  @if (page.barreFine()) {
     <!-- Poste de travail : une barre fine, l'ecran prend toute la place. -->
     <header class="barre-poste">
       <span class="marque-poste">
@@ -11,7 +11,7 @@
           <img class="logo-image" [src]="logo" [alt]="societe()?.nom || 'Logo'" />
         }
         <strong>{{ societe()?.nom || utilisateur()?.entrepriseNom }}</strong>
-        <small>{{ ecranPoste() }}</small>
+        <small>{{ page.ecranPoste() }}</small>
       </span>
       <app-motifs-fete />
       <span class="actions-poste">
@@ -19,33 +19,33 @@
           <app-alertes-pdv />
         }
         <span class="zone-compte">
-          <button type="button" class="qui" (click)="basculerMenuCompte()" [attr.aria-expanded]="menuCompte()" aria-haspopup="menu"
+          <button type="button" class="qui" (click)="compte.basculerMenuCompte()" [attr.aria-expanded]="compte.menuCompte()" aria-haspopup="menu"
                   title="Mon compte et deconnexion">
             <span class="avatar">{{ initiales() }}</span><span class="nom-poste">{{ utilisateur()?.nomComplet }}</span>
             <span class="fleche" aria-hidden="true">▾</span>
           </button>
-          @if (menuCompte()) {
+          @if (compte.menuCompte()) {
             <div class="menu-compte" role="menu">
               <div class="tete-menu">
                 <strong>{{ utilisateur()?.nomComplet }}</strong>
                 <small>{{ utilisateur()?.email }}</small>
               </div>
-              <button type="button" role="menuitem" (click)="ouvrirCompte()">
+              <button type="button" role="menuitem" (click)="compte.ouvrirCompte()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" /></svg>
                 Mon compte
               </button>
               @if (utilisateur()?.modules?.includes('PAIE')) {
-                <button type="button" role="menuitem" (click)="ouvrirMesBulletins()">
+                <button type="button" role="menuitem" (click)="compte.ouvrirMesBulletins()">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></svg>
                   Mes bulletins de paie
                 </button>
               }
-              <button type="button" role="menuitem" (click)="ouvrirGuide()">
+              <button type="button" role="menuitem" (click)="compte.ouvrirGuide()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5Z" /><path d="M12 6v13.5" /></svg>
                 Guide d'utilisation
               </button>
-              @if (installation.proposable()) {
-                <button type="button" role="menuitem" (click)="installer()">
+              @if (compte.installation.proposable()) {
+                <button type="button" role="menuitem" (click)="compte.installer()">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7.5 10.5 12 15l4.5-4.5" /><path d="M5 19h14" /></svg>
                   Installer l'application
                 </button>
@@ -61,23 +61,23 @@
           <button type="button" class="outil" (click)="affichageCaisse.basculerCompacte()"
                   aria-label="Afficher le menu" title="Afficher le menu">☰</button>
         }
-        <button type="button" class="outil" (click)="basculerPleinEcran()"
-                [attr.aria-label]="pleinEcran() ? 'Quitter le plein ecran' : 'Plein ecran'"
-                [title]="pleinEcran() ? 'Quitter le plein ecran' : 'Plein ecran'">{{ pleinEcran() ? '🗗' : '⛶' }}</button>
-        @if (avecVerrou) {
+        <button type="button" class="outil" (click)="ecran.basculerPleinEcran()"
+                [attr.aria-label]="ecran.pleinEcran() ? 'Quitter le plein ecran' : 'Plein ecran'"
+                [title]="ecran.pleinEcran() ? 'Quitter le plein ecran' : 'Plein ecran'">{{ ecran.pleinEcran() ? '🗗' : '⛶' }}</button>
+        @if (garde.avecVerrou) {
           <button type="button" class="outil" (click)="verrou.verrouiller()" aria-label="Verrouiller l'ecran"
                   title="Verrouiller l'ecran">🔒</button>
         }
       </span>
     </header>
     @if (estPoste) {
-      @if (sansCaisse()) {
-        <app-sans-caisse [nom]="utilisateur()?.nomComplet ?? ''" [verification]="verificationCaisse()"
-                         (reverifier)="verifierCaisse()" (deconnexion)="deconnexion()" />
-      } @else if ((avecVerrou || verrou.exigeParServeur()) && verrou.verrouille()) {
+      @if (caisse.sansCaisse()) {
+        <app-sans-caisse [nom]="utilisateur()?.nomComplet ?? ''" [verification]="caisse.verificationCaisse()"
+                         (reverifier)="caisse.verifierCaisse()" (deconnexion)="deconnexion()" />
+      } @else if ((garde.avecVerrou || verrou.exigeParServeur()) && verrou.verrouille()) {
         <app-verrou-caisse (deconnexion)="deconnexion()" />
       }
-    } @else if ((verrouAgence || verrou.exigeParServeur()) && verrou.verrouille()) {
+    } @else if ((garde.verrouAgence || verrou.exigeParServeur()) && verrou.verrouille()) {
       <app-verrou-caisse (deconnexion)="deconnexion()" />
     }
   } @else {
@@ -108,7 +108,7 @@
       @if (clocheVisible()) {
         <app-cloche-notifications />
       }
-      @if (verrouAgence) {
+      @if (garde.verrouAgence) {
         <button type="button" class="outil-verrou" (click)="verrou.verrouiller()" aria-label="Verrouiller l'ecran"
                 title="Verrouiller l'ecran (code PIN)">🔒</button>
       }
@@ -116,7 +116,7 @@
         <app-alertes-pdv />
       }
       <div class="zone-compte">
-        <button type="button" class="profil" (click)="basculerMenuCompte()" [attr.aria-expanded]="menuCompte()" aria-haspopup="menu"
+        <button type="button" class="profil" (click)="compte.basculerMenuCompte()" [attr.aria-expanded]="compte.menuCompte()" aria-haspopup="menu"
                 title="Mon compte et deconnexion">
           <span class="avatar">{{ initiales() }}</span>
           <span class="identite">
@@ -125,28 +125,28 @@
           </span>
           <span class="fleche" aria-hidden="true">▾</span>
         </button>
-        @if (menuCompte()) {
+        @if (compte.menuCompte()) {
           <div class="menu-compte" role="menu">
             <div class="tete-menu">
               <strong>{{ utilisateur()?.nomComplet }}</strong>
               <small>{{ utilisateur()?.email }}</small>
             </div>
-            <button type="button" role="menuitem" (click)="ouvrirCompte()">
+            <button type="button" role="menuitem" (click)="compte.ouvrirCompte()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6" /></svg>
               Mon compte
             </button>
             @if (utilisateur()?.modules?.includes('PAIE')) {
-              <button type="button" role="menuitem" (click)="ouvrirMesBulletins()">
+              <button type="button" role="menuitem" (click)="compte.ouvrirMesBulletins()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></svg>
                 Mes bulletins de paie
               </button>
             }
-            <button type="button" role="menuitem" (click)="ouvrirGuide()">
+            <button type="button" role="menuitem" (click)="compte.ouvrirGuide()">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5Z" /><path d="M12 6v13.5" /></svg>
               Guide d'utilisation
             </button>
-            @if (installation.proposable()) {
-                <button type="button" role="menuitem" (click)="installer()">
+            @if (compte.installation.proposable()) {
+                <button type="button" role="menuitem" (click)="compte.installer()">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7.5 10.5 12 15l4.5-4.5" /><path d="M5 19h14" /></svg>
                   Installer l'application
                 </button>
@@ -161,44 +161,44 @@
     </div>
   </header>
 
-  @if ((verrouAgence || verrou.exigeParServeur()) && verrou.verrouille()) {
+  @if ((garde.verrouAgence || verrou.exigeParServeur()) && verrou.verrouille()) {
     <app-verrou-caisse (deconnexion)="deconnexion()" />
   }
 
   <!-- Menu horizontal : des onglets inclines, puis le panneau des pages de l'onglet ouvert. -->
   <nav class="navigation" aria-label="Menu principal">
     <div class="rangee-onglets" role="tablist">
-      @for (onglet of onglets(); track onglet.id; let i = $index) {
+      @for (onglet of autorises.onglets(); track onglet.id; let i = $index) {
         <button
           type="button"
           role="tab"
           class="onglet"
-          [class.actif]="onglet.id === ongletOuvert().id"
-          [class.courant]="estOngletDeLaPage(onglet)"
-          [style.z-index]="onglet.id === ongletOuvert().id ? onglets().length + 1 : onglets().length - i"
-          [attr.aria-selected]="onglet.id === ongletOuvert().id"
+          [class.actif]="onglet.id === menu.ongletOuvert().id"
+          [class.courant]="menu.estOngletDeLaPage(onglet)"
+          [style.z-index]="onglet.id === menu.ongletOuvert().id ? autorises.onglets().length + 1 : autorises.onglets().length - i"
+          [attr.aria-selected]="onglet.id === menu.ongletOuvert().id"
           [attr.aria-controls]="'panneau-' + onglet.id"
-          (click)="ouvrirOnglet(onglet)"
+          (click)="menu.ouvrirOnglet(onglet)"
         >
           <span>{{ onglet.libelle }}</span>
         </button>
       }
-      <button class="replier" type="button" (click)="basculerPanneau()"
-              [attr.aria-expanded]="panneauOuvert()"
-              [attr.aria-label]="panneauOuvert() ? 'Replier le menu' : 'Deplier le menu'">
-        <span aria-hidden="true">{{ panneauOuvert() ? '▴' : '▾' }}</span><span class="mot-menu">Menu</span>
+      <button class="replier" type="button" (click)="menu.basculerPanneau()"
+              [attr.aria-expanded]="menu.panneauOuvert()"
+              [attr.aria-label]="menu.panneauOuvert() ? 'Replier le menu' : 'Deplier le menu'">
+        <span aria-hidden="true">{{ menu.panneauOuvert() ? '▴' : '▾' }}</span><span class="mot-menu">Menu</span>
       </button>
     </div>
 
-    @if (panneauOuvert() && ongletOuvert()) {
-      <div class="panneau" role="tabpanel" [id]="'panneau-' + ongletOuvert().id">
-        @for (entree of ongletOuvert().entrees; track entree.libelle + (entree.route ?? '')) {
+    @if (menu.panneauOuvert() && menu.ongletOuvert()) {
+      <div class="panneau" role="tabpanel" [id]="'panneau-' + menu.ongletOuvert().id">
+        @for (entree of menu.ongletOuvert().entrees; track entree.libelle + (entree.route ?? '')) {
           @if (entree.enfants) {
-            <button type="button" class="entree groupe" [class.actif]="groupeActif(entree)"
-                    [class.deplie]="groupeOuvert()?.libelle === entree.libelle"
-                    [attr.aria-expanded]="groupeOuvert()?.libelle === entree.libelle"
-                    [attr.aria-controls]="'sous-menu-' + ongletOuvert().id"
-                    (click)="basculerGroupe(entree)">
+            <button type="button" class="entree groupe" [class.actif]="menu.groupeActif(entree)"
+                    [class.deplie]="menu.groupeOuvert()?.libelle === entree.libelle"
+                    [attr.aria-expanded]="menu.groupeOuvert()?.libelle === entree.libelle"
+                    [attr.aria-controls]="'sous-menu-' + menu.ongletOuvert().id"
+                    (click)="menu.basculerGroupe(entree)">
               <span class="chevrons" aria-hidden="true">»</span>
               <span class="textes">
                 <strong>{{ entree.libelle }} <span class="fleche" aria-hidden="true">▾</span></strong>
@@ -214,8 +214,8 @@
           }
         }
       </div>
-      @if (groupeOuvert(); as groupe) {
-        <div class="sous-panneau" [id]="'sous-menu-' + ongletOuvert().id" [attr.aria-label]="groupe.libelle">
+      @if (menu.groupeOuvert(); as groupe) {
+        <div class="sous-panneau" [id]="'sous-menu-' + menu.ongletOuvert().id" [attr.aria-label]="groupe.libelle">
           <span class="titre-groupe">{{ groupe.libelle }}</span>
           @for (enfant of groupe.enfants; track enfant.route) {
             <a class="sous-entree" [routerLink]="enfant.route" routerLinkActive="actif">
@@ -246,13 +246,13 @@
     @if (!estSuperAdmin && utilisateur()?.entrepriseId) {
       <app-bandeau-abonnement />
     }
-    @if (!sansCaisse()) {
+    @if (!caisse.sansCaisse()) {
       <router-outlet />
     }
   </main>
   <app-bons-a-imprimer />
 </div>
 
-@if (compteOuvert()) {
+@if (compte.compteOuvert()) {
   <app-panneau-compte (ferme)="compteOuvert.set(false)" />
 }
