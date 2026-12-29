@@ -39,6 +39,7 @@ public class MoteurComptable {
     private final EcritureComptableRepository ecritures;
     private final ClotureComptaRepository clotures;
     private final ReglageComptaRepository reglages;
+    private final TauxTvaRepository tauxTva;
     private final AffectationCompteRepository affectations;
     private final CompteComptableRepository comptes;
     private final NumerotationService numerotation;
@@ -166,13 +167,11 @@ public class MoteurComptable {
 
     SourcesComptables.Contexte contexte(ReglageCompta reglage) {
         Map<String, String> cache = new HashMap<>();
+        List<TauxTva> taux = tauxTva.findAllByOrderByDepuisDesc();
         return new SourcesComptables.Contexte() {
-            public boolean assujettiTva() {
-                return reglage.isAssujettiTva();
-            }
-
-            public BigDecimal tauxTva() {
-                return reglage.getTauxTva();
+            public BigDecimal tauxTva(LocalDate jour) {
+                return taux.stream().filter(t -> !t.getDepuis().isAfter(jour)).findFirst().map(TauxTva::getTaux)
+                        .orElse(reglage.tauxApplique());
             }
 
             public String compteDe(String cle, String defaut) {

@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { AffectationCompte, CompteComptable, ReglagesCompta } from '../../../core/models/compta';
 import { ComptaService } from '../../../core/services/compta.service';
 import { Modale } from '../../../shared/modale';
+import { aujourdhui } from '../../../shared/periode';
 
 /** Plan comptable SYSCOHADA, compte de charge de chaque categorie de depense, et reglages (debut, TVA). */
 @Component({
@@ -16,6 +17,7 @@ export class PlanCompta implements OnInit {
   private readonly service = inject(ComptaService);
   private readonly auth = inject(AuthService);
 
+  readonly aujourdhui = aujourdhui();
   readonly admin = this.auth.aRole('ADMIN');
   readonly onglet = signal<'plan' | 'categories' | 'reglages'>('plan');
   readonly comptes = signal<CompteComptable[]>([]);

@@ -19,6 +19,8 @@ export interface ReglagesCompta {
   dateDebut: string;
   assujettiTva: boolean;
   tauxTva: number;
+  /** Jour où la nouvelle TVA commence, à l'enregistrement ; aujourd'hui par défaut. */
+  tvaDepuis?: string | null;
 }
 
 export interface CompteComptable {

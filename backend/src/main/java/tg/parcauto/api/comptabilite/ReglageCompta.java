@@ -27,4 +27,8 @@ public class ReglageCompta extends BaseEntity {
 
     @Column(name = "taux_tva", nullable = false)
     private BigDecimal tauxTva = BigDecimal.valueOf(18);
+
+    BigDecimal tauxApplique() {
+        return assujettiTva ? tauxTva : BigDecimal.ZERO;
+    }
 }

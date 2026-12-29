@@ -22,6 +22,9 @@ import tg.parcauto.api.pointdevente.materiaux.DepotClient;
 import tg.parcauto.api.pointdevente.materiaux.ReglementClient;
 import tg.parcauto.api.pointdevente.tresorerie.DegagementCoffre;
 import tg.parcauto.api.pointdevente.tresorerie.RemiseCaisse;
+import tg.parcauto.api.pointdevente.materiaux.RetourClient;
+import tg.parcauto.api.pointdevente.materiaux.SoldeReste;
+import tg.parcauto.api.pointdevente.reserve.ApportFonds;
 import tg.parcauto.api.pointdevente.vente.ModePaiementPdv;
 import tg.parcauto.api.pointdevente.vente.Vente;
 
@@ -58,9 +61,8 @@ public class SourcesComptables {
 
     /** Reglages et comptes de charge, lus pour l'entreprise courante. */
     public interface Contexte {
-        boolean assujettiTva();
-
-        BigDecimal tauxTva();
+        /** Taux de TVA en vigueur ce jour-la ; zero si l'entreprise n'y etait pas assujettie. */
+        BigDecimal tauxTva(LocalDate jour);
 
         /** Compte de charge d'une categorie, a defaut {@code defaut}. */
         String compteDe(String cle, String defaut);
@@ -85,12 +87,15 @@ public class SourcesComptables {
         List<Source<?>> toutes = List.of(
                 new Source<>("VENTE", Vente.class, "dateVente", true, SourcesComptables::vente),
                 new Source<>("REGLEMENT_CLIENT", ReglementClient.class, "dateReglement", true, SourcesComptables::reglementClient),
+                new Source<>("RETOUR_CLIENT", RetourClient.class, "dateRetour", true, SourcesComptables::retourClient),
+                new Source<>("SOLDE_RESTE", SoldeReste.class, "dateSolde", true, SourcesComptables::soldeReste),
                 new Source<>("DEPOT_CLIENT", DepotClient.class, "dateOperation", true, SourcesComptables::depotClient),
                 new Source<>("DEPENSE_PDV", DepensePdv.class, "dateDepense", false, SourcesComptables::depensePdv),
                 new Source<>("RECEPTION", ReceptionCommande.class, "recueLe", true, SourcesComptables::reception),
                 new Source<>("REGLEMENT_FOURNISSEUR", ReglementFournisseur.class, "dateReglement", false, SourcesComptables::reglementFournisseur),
                 new Source<>("AVANCE_FOURNISSEUR", AvanceFournisseur.class, "dateOperation", false, SourcesComptables::avanceFournisseur),
                 new Source<>("APPORT", ApportPdv.class, "dateApport", false, SourcesComptables::apport),
+                new Source<>("APPORT_FONDS", ApportFonds.class, "dateApport", true, SourcesComptables::apportFonds),
                 new Source<>("REMISE_CAISSE", RemiseCaisse.class, "envoyeeLe", true, SourcesComptables::remiseCaisse),
                 new Source<>("DEGAGEMENT_COFFRE", DegagementCoffre.class, "envoyeLe", true, SourcesComptables::degagement),
                 new Source<>("DEPENSE_PARC", Depense.class, "dateDepense", false, SourcesComptables::depenseParc),
@@ -124,21 +129,45 @@ public class SourcesComptables {
 
     // ------------------------------------------------------------- point de vente
 
+    /**
+     * Encaisse le jour de la vente, le reste au compte du client : ce qu'il regle ensuite passe par
+     * ses reglements. Le reste du actuel ne sert donc pas ici, il compterait ces reglements deux fois.
+     */
     static List<Piece> vente(Vente v, Contexte ctx) {
         if (v.getStatut() != Vente.Statut.VALIDEE || nul(v.getTotal())) {
             return List.of();
         }
-        BigDecimal credit = z(v.getResteDu());
         BigDecimal depot = z(v.getPayeParDepot());
-        BigDecimal tresorerie = v.getTotal().subtract(credit).subtract(depot);
+        BigDecimal tresorerie = z(v.getMontantPaye());
+        BigDecimal credit = v.getTotal().subtract(tresorerie).subtract(depot);
+        LocalDate jour = jour(v.getDateVente());
         List<Mouvement> m = new ArrayList<>();
         String tresor = v.getModePaiement() == ModePaiementPdv.COMPTE_CLIENT ? CLIENTS_AVANCES : tresorerie(v.getModePaiement());
         debit(m, tresor, tresorerie, "Encaissement");
         debit(m, CLIENTS_AVANCES, depot, "Paye sur le compte du client");
         debit(m, CLIENTS, credit, "Reste du par le client");
-        produitTtc(m, VENTES_MARCHANDISES, v.getTotal(), ctx, "Vente");
-        return List.of(new Piece("VALIDATION", "VE", jour(v.getDateVente()), "Vente " + v.getNumero()
+        produitTtc(m, VENTES_MARCHANDISES, v.getTotal(), ctx, jour, "Vente");
+        return List.of(new Piece("VALIDATION", "VE", jour, "Vente " + v.getNumero()
                 + (v.getClientNom() != null ? " - " + v.getClientNom() : ""), v.getNumero(), m));
+    }
+
+    /** Marchandise rendue : la vente a deja baisse, ce que le client avait paye en trop passe sur son compte. */
+    static List<Piece> retourClient(RetourClient r, Contexte ctx) {
+        if (r.getStatut() != RetourClient.Statut.VALIDE || nul(r.getMontantAvoir())) {
+            return List.of();
+        }
+        return List.of(new Piece("VALIDATION", "VE", jour(r.getTraiteLe() != null ? r.getTraiteLe() : r.getDateRetour()),
+                "Avoir sur retour " + r.getNumero(), r.getNumero(), paire(CLIENTS, CLIENTS_AVANCES, r.getMontantAvoir())));
+    }
+
+    /** Reste non emporte : la vente a deja baisse, ce que le client avait paye en trop lui est rendu. */
+    static List<Piece> soldeReste(SoldeReste s, Contexte ctx) {
+        if (s.getStatut() != SoldeReste.Statut.VALIDE || nul(s.getMontantRembourse())) {
+            return List.of();
+        }
+        String tresor = tresorerie(s.getModeRemboursement());
+        return List.of(new Piece("VALIDATION", journalDe(tresor), jour(s.getDateSolde()), "Remboursement client " + s.getNumero(),
+                s.getNumero(), paire(CLIENTS, tresor, s.getMontantRembourse())));
     }
 
     static List<Piece> reglementClient(ReglementClient r, Contexte ctx) {
@@ -218,6 +247,14 @@ public class SourcesComptables {
                 a.getNumero(), paire(tresor, ASSOCIES_COMPTES_COURANTS, a.getMontant())));
     }
 
+    /** Fonds de reserve alimente par le compte de l'entreprise, ou par un associe (compte courant). */
+    static List<Piece> apportFonds(ApportFonds a, Contexte ctx) {
+        boolean entreprise = a.getOrigine() == ApportFonds.Origine.ENTREPRISE;
+        return List.of(new Piece("VALIDATION", entreprise ? "BQ" : "CA", jour(a.getDateApport()),
+                "Apport au fonds de reserve " + a.getNumero() + (a.getAssocieNom() != null ? " - " + a.getAssocieNom() : ""),
+                a.getNumero(), paire(FONDS_RESERVE, entreprise ? BANQUE : ASSOCIES_COMPTES_COURANTS, a.getMontant())));
+    }
+
     static List<Piece> remiseCaisse(RemiseCaisse r, Contexte ctx) {
         if (r.getStatut() != RemiseCaisse.Statut.VALIDEE || nul(r.getMontantValide())) {
             return List.of();
@@ -267,7 +304,7 @@ public class SourcesComptables {
         String debit = r.getModePaiement() == null ? CLIENTS : tresorerie(r.getModePaiement());
         List<Mouvement> m = new ArrayList<>();
         debit(m, debit, r.getMontant(), "Recette");
-        produitTtc(m, PRESTATIONS, r.getMontant(), ctx, r.getLibelle());
+        produitTtc(m, PRESTATIONS, r.getMontant(), ctx, r.getDateRecette(), r.getLibelle());
         return List.of(new Piece("VALIDATION", "VE", r.getDateRecette(), "Recette " + r.getNumero() + " - " + r.getLibelle(),
                 r.getNumero(), m));
     }
@@ -359,11 +396,11 @@ public class SourcesComptables {
         if (nul(prestations.add(taxe))) {
             return List.of();
         }
+        LocalDate date = r.getPartiLe() != null ? jour(r.getPartiLe()) : r.getDepart();
         List<Mouvement> m = new ArrayList<>();
         debit(m, CLIENTS, prestations.add(taxe), "Note du sejour");
-        produitTtc(m, ctx.compteDe("HOTEL:HEBERGEMENT", PRESTATIONS), prestations, ctx, "Hebergement et extras");
+        produitTtc(m, ctx.compteDe("HOTEL:HEBERGEMENT", PRESTATIONS), prestations, ctx, date, "Hebergement et extras");
         credit(m, ctx.compteDe("HOTEL:TAXE_SEJOUR", IMPOTS_RETENUS), taxe, "Taxe de sejour");
-        LocalDate date = r.getPartiLe() != null ? jour(r.getPartiLe()) : r.getDepart();
         return List.of(new Piece("VALIDATION", "VE", date, (termine ? "Sejour " : "No-show ") + r.getNumero() + " - "
                 + r.getClientNom(), termine && r.getFactureNumero() != null ? r.getFactureNumero() : r.getNumero(), m));
     }
@@ -440,9 +477,10 @@ public class SourcesComptables {
     }
 
     /** Produit TTC : HT au compte de produit et TVA collectee si l'entreprise y est assujettie. */
-    static void produitTtc(List<Mouvement> m, String produit, BigDecimal ttc, Contexte ctx, String libelle) {
-        if (ctx.assujettiTva() && ctx.tauxTva().signum() > 0) {
-            BigDecimal ht = ttc.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(100).add(ctx.tauxTva()), 0, RoundingMode.HALF_UP);
+    static void produitTtc(List<Mouvement> m, String produit, BigDecimal ttc, Contexte ctx, LocalDate jour, String libelle) {
+        BigDecimal taux = ctx.tauxTva(jour);
+        if (taux.signum() > 0) {
+            BigDecimal ht = ttc.multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(100).add(taux), 0, RoundingMode.HALF_UP);
             credit(m, produit, ht, libelle);
             credit(m, TVA_COLLECTEE, ttc.subtract(ht), "TVA collectee");
         } else {

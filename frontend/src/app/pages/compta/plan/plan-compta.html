@@ -82,6 +82,9 @@
               <small>Les opérations d'avant ne sont pas reprises. Pour reprendre l'historique, avancez cette date puis « Rattraper la période » dans Écritures.</small></div>
             <div class="champ"><label for="rg-taux">Taux de TVA (%)</label>
               <input id="rg-taux" name="taux" type="number" min="0" max="100" step="0.01" required [disabled]="!admin" [(ngModel)]="r.tauxTva" /></div>
+            <div class="champ"><label for="rg-depuis">Si la TVA change, à partir du</label>
+              <input id="rg-depuis" name="depuis" type="date" [max]="aujourdhui" [disabled]="!admin" [(ngModel)]="r.tvaDepuis" />
+              <small>Aujourd'hui si vous laissez vide. Les ventes d'avant gardent leur TVA.</small></div>
             <div class="champ champ-pleine">
 <label class="ligne-option">
   <span><strong>Entreprise assujettie à la TVA</strong><small>Les ventes sont réparties en hors taxe et TVA collectée.</small></span>
