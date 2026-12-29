@@ -163,7 +163,7 @@ public class BulletinPaieService {
             }
         }
         for (AvancePaie a : avances.findByEmployeIdAndMoisRetenue(e.getId(), mois.toString())) {
-            ajouter(b, LigneBulletin.de(Nature.RETENUE, Origine.AVANCE, "Avance du " + a.getDateAvance().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")), a.getMontant(), false, false), ordre++);
+            ajouter(b, a.ligne(), ordre++);
         }
         CalculPaie.calculer(b, e.isSoumisCotisations(), e.isSoumisIrpp(), params);
     }

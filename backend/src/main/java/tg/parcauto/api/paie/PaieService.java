@@ -235,13 +235,39 @@ public class PaieService {
         a.setMontant(r.montant());
         a.setMoisRetenue(r.moisRetenue());
         a.setMotif(vide(r.motif()));
-        return reponse(avances.save(a));
+        AvancePaie enregistree = avances.save(a);
+        // Brouillon deja prepare : sans cette ligne, l'avance ne serait jamais retenue.
+        brouillon(a).ifPresent(b -> {
+            LigneBulletin l = a.ligne();
+            l.setBulletin(b);
+            l.setOrdre(b.getLignes().stream().filter(x -> x.getOrigine() != LigneBulletin.Origine.CALCUL)
+                    .mapToInt(LigneBulletin::getOrdre).max().orElse(0) + 1);
+            b.getLignes().add(l);
+            recalculer(b);
+        });
+        return reponse(enregistree);
     }
 
     public void supprimerAvance(Long id) {
         AvancePaie a = avances.findById(id).orElseThrow(() -> new ResourceNotFoundException("Avance introuvable"));
         exigerMoisOuvert(a.getEmploye().getId(), a.getMoisRetenue());
+        brouillon(a).ifPresent(b -> {
+            b.getLignes().stream().filter(a::retenuePar)
+                    .max(java.util.Comparator.comparing(l -> l.getMontant().compareTo(a.getMontant()) == 0))
+                    .ifPresent(b.getLignes()::remove);
+            recalculer(b);
+        });
         avances.delete(a);
+    }
+
+    private java.util.Optional<BulletinPaie> brouillon(AvancePaie a) {
+        return bulletins.findByEmployeIdAndMois(a.getEmploye().getId(), a.getMoisRetenue())
+                .filter(b -> b.getStatut() == BulletinPaie.Statut.BROUILLON);
+    }
+
+    private void recalculer(BulletinPaie b) {
+        EmployePaie e = b.getEmploye();
+        CalculPaie.calculer(b, e.isSoumisCotisations(), e.isSoumisIrpp(), parametres());
     }
 
     /** Un bulletin valide ou paye ne bouge plus : ses avances non plus. */
@@ -254,7 +280,8 @@ public class PaieService {
 
     private AvanceReponse reponse(AvancePaie a) {
         boolean retenue = bulletins.findByEmployeIdAndMois(a.getEmploye().getId(), a.getMoisRetenue())
-                .map(b -> b.getStatut() != BulletinPaie.Statut.BROUILLON).orElse(false);
+                .map(b -> b.getStatut() != BulletinPaie.Statut.BROUILLON && b.getLignes().stream().anyMatch(a::retenuePar))
+                .orElse(false);
         return new AvanceReponse(a.getId(), a.getEmploye().getId(), a.getEmploye().nomComplet(), a.getDateAvance(),
                 a.getMontant(), a.getMoisRetenue(), a.getMotif(), retenue);
     }

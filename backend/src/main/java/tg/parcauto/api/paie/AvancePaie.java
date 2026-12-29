@@ -36,4 +36,17 @@ public class AvancePaie extends BaseEntity {
     private String moisRetenue;
 
     private String motif;
+
+    /** Retenue de cette avance sur le bulletin de son mois. */
+    LigneBulletin ligne() {
+        return LigneBulletin.de(LigneBulletin.Nature.RETENUE, LigneBulletin.Origine.AVANCE, libelleRetenue(), montant, false, false);
+    }
+
+    boolean retenuePar(LigneBulletin l) {
+        return l.getOrigine() == LigneBulletin.Origine.AVANCE && libelleRetenue().equals(l.getLibelle());
+    }
+
+    private String libelleRetenue() {
+        return "Avance du " + dateAvance.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
 }
