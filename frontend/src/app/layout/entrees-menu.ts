@@ -288,6 +288,7 @@ export const MENU: Onglet[] = [
           { libelle: 'Prestations', route: '/hotel/chambres-tarifs/prestations' }
         ]
       },
+      { libelle: 'Reversements', route: '/hotel/reversements', roles: ['ADMIN'] },
       { libelle: 'Réglages', route: '/hotel/reglages', roles: ['ADMIN'] }
     ]
   },

@@ -102,4 +102,12 @@ public class ReservationHotel extends BaseEntity {
 
     @Column(name = "acompte_demande")
     private BigDecimal acompteDemande;
+
+    /** Acompte recu par PayGate : il est chez Nova, qui le reverse a l'hotel. */
+    @Column(name = "acompte_paye_le")
+    private Instant acomptePayeLe;
+
+    /** Acompte recu apres l'annulation, chambre reprise entre-temps : Nova le rend au client. */
+    @Column(name = "a_rembourser", nullable = false)
+    private boolean aRembourser;
 }

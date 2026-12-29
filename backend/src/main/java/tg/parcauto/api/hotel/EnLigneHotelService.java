@@ -21,10 +21,12 @@ import tg.parcauto.api.presence.SecuritePresence;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Reservation en ligne, ecrite en transactions courtes : la demande de paiement
@@ -35,6 +37,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Transactional
 public class EnLigneHotelService {
+
+    /** Motif d'une chambre rendue sans nouvelle de PayGate : l'acompte reste verifie quelques jours. */
+    static final String SANS_NOUVELLE = "Acompte en ligne non paye dans les deux heures";
 
     private final ConfigurationHotelService config;
     private final DisponibiliteHotelService disponibilitesHotel;
@@ -189,17 +194,34 @@ public class EnLigneHotelService {
         });
     }
 
-    /** Etat du paiement rapporte par PayGate : acompte encaisse, ou chambre liberee. */
+    /**
+     * Etat du paiement rapporte par PayGate : acompte encaisse, ou chambre liberee. Un acompte debite apres
+     * l'annulation confirme a nouveau la reservation si la chambre est encore libre, sinon Nova le rend au client.
+     */
     public void appliquer(String identifiant, PayGateClient.Etat etat) {
-        ReservationHotel x = reservations.findByPaygateIdentifiant(identifiant).orElse(null);
-        if (x == null || !"EN_ATTENTE_PAIEMENT".equals(x.getStatut())) {
+        ReservationHotel x = reservations.verrouillerPayGate(identifiant).orElse(null);
+        // Une reservation en ligne annulee sans acompte recu l'a toujours ete faute de paiement.
+        if (x == null || x.getAcomptePayeLe() != null || x.isARembourser()
+                || !Set.of("EN_ATTENTE_PAIEMENT", "ANNULEE").contains(x.getStatut())) {
             return;
         }
         if (etat.statut() == PayGateClient.PAYE) {
+            if ("ANNULEE".equals(x.getStatut()) && !encoreLibre(x)) {
+                x.setARembourser(true);
+                x.setMotifAnnulation("Acompte recu trop tard, la chambre n'est plus libre : il sera rembourse");
+                if (x.getTelephone() != null) {
+                    notifications.whatsapp(ContexteEntreprise.exiger(), x.getTelephone(), "Reservation " + x.getNumero()
+                            + " : votre acompte de " + x.getAcompteDemande().toPlainString() + " F est arrive trop tard, la"
+                            + " chambre n'est plus libre. Il vous sera rembourse.", "HOTEL_RESERVATION");
+                }
+                return;
+            }
             encaissementsHotel.enregistrerPaiement(x, x.getAcompteDemande(), "MOBILE_MONEY",
                     etat.txReference() != null ? "PayGate " + etat.txReference() : "PayGate", SejoursService.aujourdhui(),
                     "Paiement en ligne");
+            x.setAcomptePayeLe(Instant.now());
             x.setStatut("CONFIRMEE");
+            x.setMotifAnnulation(null);
             if (x.getTelephone() != null) {
                 notifications.whatsapp(ContexteEntreprise.exiger(), x.getTelephone(), "Acompte de "
                         + x.getAcompteDemande().toPlainString() + " F recu : reservation " + x.getNumero()
@@ -211,11 +233,17 @@ public class EnLigneHotelService {
         }
     }
 
+    private boolean encoreLibre(ReservationHotel x) {
+        chambres.verrouiller(x.getChambreId());
+        return !x.getArrivee().isBefore(SejoursService.aujourdhui())
+                && !reservations.chevauche(x.getChambreId(), x.getId(), x.getArrivee(), x.getDepart());
+    }
+
     /** Sans nouvelle de PayGate apres deux heures, la chambre est rendue. */
     public void liberer(Long id) {
-        reservations.findById(id).filter(r -> "EN_ATTENTE_PAIEMENT".equals(r.getStatut())).ifPresent(r -> {
+        reservations.verrouiller(id).filter(r -> "EN_ATTENTE_PAIEMENT".equals(r.getStatut())).ifPresent(r -> {
             r.setStatut("ANNULEE");
-            r.setMotifAnnulation("Acompte en ligne non paye dans les deux heures");
+            r.setMotifAnnulation(SANS_NOUVELLE);
         });
     }
 

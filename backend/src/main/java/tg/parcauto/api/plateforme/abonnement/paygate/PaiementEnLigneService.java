@@ -13,6 +13,8 @@ import tg.parcauto.api.plateforme.abonnement.PaiementAbonnement;
 import tg.parcauto.api.plateforme.abonnement.PaiementAbonnementRepository;
 import tg.parcauto.api.plateforme.abonnement.StatutPaiementAbonnement;
 
+import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -36,6 +38,9 @@ public class PaiementEnLigneService {
     /** Verification periodique des paiements en attente de moins de ce delai. */
     private static final Duration SUIVI_MAX = Duration.ofDays(3);
 
+    /** Demande restee sans reponse et inconnue de PayGate : close apres ce delai, l'entreprise peut recommencer. */
+    private static final Duration SANS_TRACE_MAX = Duration.ofHours(2);
+
     private final PayGateClient payGate;
     private final PaiementPayGateService paiementsPayGate;
     private final PaiementAbonnementService paiementsAbonnement;
@@ -55,6 +60,9 @@ public class PaiementEnLigneService {
         try {
             reponse = payGate.demanderPaiement(telephone, p.getMontant().longValueExact(), p.getPaygateIdentifiant(),
                     d.reseau(), "Abonnement " + p.getFormuleNom() + " - " + p.getPeriodicite().getLibelle());
+        } catch (PayGateClient.SansReponse e) {
+            // La demande a pu partir quand meme : le paiement reste en attente et la verification periodique tranche.
+            return paiementsPayGate.demandeEnvoyee(p.getId(), null);
         } catch (BusinessException e) {
             paiementsPayGate.demandeRefusee(p.getId(), "PayGate injoignable : demande non envoyee");
             throw e;
@@ -123,6 +131,16 @@ public class PaiementEnLigneService {
                 appliquer(p.getPaygateIdentifiant(), payGate.etat(p.getPaygateIdentifiant()));
             } catch (RuntimeException e) {
                 log.warn("Verification PayGate {} impossible : {}", p.getPaygateIdentifiant(), e.getMessage());
+                if (e instanceof PayGateClient.SansReponse) {
+                    continue;
+                }
+            }
+            if (p.getPaygateTxReference() == null && p.getCreeLe() != null
+                    && p.getCreeLe().isBefore(Instant.now().minus(SANS_TRACE_MAX))) {
+                ContexteEntreprise.enModeSysteme(() -> {
+                    paiementsPayGate.cloreSansTrace(p.getPaygateIdentifiant());
+                    return null;
+                });
             }
         }
     }
@@ -132,7 +150,7 @@ public class PaiementEnLigneService {
      * modules de l'entreprise du paiement, quel que soit l'appelant (rappel, tache, ecran).
      */
     private PaiementAbonnementService.PaiementVue appliquer(String identifiant, PayGateClient.Etat etat) {
-        return tg.parcauto.api.plateforme.tenant.ContexteEntreprise.enModeSysteme(
+        return ContexteEntreprise.enModeSysteme(
                 () -> paiementsPayGate.appliquerEtatPayGate(identifiant, etat));
     }
 

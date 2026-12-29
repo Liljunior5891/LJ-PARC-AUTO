@@ -34,19 +34,20 @@ public class ReservationEnLigne {
                 "Trop de reservations depuis cet appareil : patientez");
         EnLigneHotelService.Preparee p = service.preparer(d);
         if (p.identifiant() != null) {
-            PayGateClient.Demande reponse;
             try {
-                reponse = payGate.demanderPaiement(p.telephonePaiement(), p.acompte(), p.identifiant(), p.reseau(),
+                PayGateClient.Demande reponse = payGate.demanderPaiement(p.telephonePaiement(), p.acompte(), p.identifiant(), p.reseau(),
                         p.description());
+                if (reponse.statut() != PayGateClient.DEMANDE_ENREGISTREE) {
+                    throw new BusinessException(reponse.statut() == 4
+                            ? "Numero ou reseau refuse par PayGate : verifiez-les"
+                            : "Demande de paiement refusee par PayGate : reessayez plus tard");
+                }
+            } catch (PayGateClient.SansReponse e) {
+                // La demande a pu partir quand meme : la chambre reste tenue, la verification periodique tranche.
+                log.warn("Acompte {} : PayGate n'a pas repondu a la demande", p.identifiant());
             } catch (BusinessException e) {
                 service.demandeRefusee(p.id());
                 throw e;
-            }
-            if (reponse.statut() != PayGateClient.DEMANDE_ENREGISTREE) {
-                service.demandeRefusee(p.id());
-                throw new BusinessException(reponse.statut() == 4
-                        ? "Numero ou reseau refuse par PayGate : verifiez-les"
-                        : "Demande de paiement refusee par PayGate : reessayez plus tard");
             }
         }
         return service.suivi(p.jeton());
@@ -72,20 +73,26 @@ public class ReservationEnLigne {
             return;
         }
         List<Long> entreprises = jdbc.queryForList(
-                "select entreprise_id from htl_reservation where paygate_identifiant = ? and statut = 'EN_ATTENTE_PAIEMENT'",
+                "select entreprise_id from htl_reservation where paygate_identifiant = ? and acompte_paye_le is null"
+                        + " and not a_rembourser",
                 Long.class, identifiant);
         if (!entreprises.isEmpty()) {
             appliquer(entreprises.get(0), identifiant);
         }
     }
 
-    /** Filet de securite : acomptes en attente reverifies ; sans paiement apres deux heures, la chambre est rendue. */
+    /**
+     * Filet de securite : acomptes en attente reverifies ; sans paiement apres deux heures, la chambre est rendue,
+     * et l'acompte reste verifie trois jours.
+     */
     @Scheduled(fixedDelay = 120_000, initialDelay = 100_000)
     public void verifierEnAttente() {
         List<Map<String, Object>> enAttente = jdbc.queryForList("""
                 select id, entreprise_id, paygate_identifiant, cree_le < now() - interval '2 hours' as expiree
-                from htl_reservation where statut = 'EN_ATTENTE_PAIEMENT' and paygate_identifiant is not null
-                """);
+                from htl_reservation where paygate_identifiant is not null and acompte_paye_le is null and not a_rembourser
+                and (statut = 'EN_ATTENTE_PAIEMENT'
+                     or (statut = 'ANNULEE' and motif_annulation = ? and cree_le > now() - interval '3 days'))
+                """, EnLigneHotelService.SANS_NOUVELLE);
         for (Map<String, Object> l : enAttente) {
             Long entreprise = ((Number) l.get("entreprise_id")).longValue();
             if (payGate.actif()) {

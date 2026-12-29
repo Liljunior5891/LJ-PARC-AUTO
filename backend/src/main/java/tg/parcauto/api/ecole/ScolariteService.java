@@ -46,6 +46,7 @@ public class ScolariteService {
     private final FraisScolariteRepository frais;
     private final InscriptionEcoleRepository inscriptions;
     private final PaiementScolariteRepository paiements;
+    private final PaiementEcoleEnLigneRepository paiementsEnLigne;
     private final AbonnementEcoleRepository abonnements;
     private final ServiceEcoleRepository services;
     private final EleveRepository eleves;
@@ -234,7 +235,11 @@ public class ScolariteService {
 
     /** Erreur de saisie : l'inscription disparait des listes, a condition qu'aucun paiement ne la touche. */
     public void annuler(Long id) {
-        InscriptionEcole i = charger(id);
+        InscriptionEcole i = verrouiller(id);
+        if (paiementsEnLigne.existsByInscriptionIdAndStatut(id, EnLigneEcoleService.ATTENTE)) {
+            throw new BusinessException("Un parent est en train de payer cette inscription par mobile money : attendez la confirmation"
+                    + " ou l'expiration (2 h au plus)");
+        }
         if (paiements.findByInscriptionIdOrderByDatePaiementAscIdAsc(id).stream().anyMatch(p -> "VALIDE".equals(p.getStatut()))) {
             throw new BusinessException("Des paiements sont enregistres : annulez-les d'abord, ou marquez l'eleve parti");
         }
@@ -254,7 +259,8 @@ public class ScolariteService {
     }
 
     public PaiementVue encaisser(PaiementRequete r, String auteur) {
-        InscriptionEcole i = charger(r.inscriptionId());
+        // Verrou : deux encaissements simultanes ne depassent pas a eux deux le reste a payer.
+        InscriptionEcole i = verrouiller(r.inscriptionId());
         if (!"ACTIVE".equals(i.getStatut())) {
             throw new BusinessException("Cette inscription n'est plus active");
         }
@@ -271,7 +277,7 @@ public class ScolariteService {
 
     /** Argent deja recu par mobile money : enregistre meme si le reste a payer a baisse entre-temps. */
     Long encaisserEnLigne(Long inscriptionId, BigDecimal montant, String reference, String payeur) {
-        InscriptionEcole i = charger(inscriptionId);
+        InscriptionEcole i = verrouiller(inscriptionId);
         return enregistrer(i, situation(i, contexte(List.of(i))), montant, LocalDate.now(FUSEAU), "MOBILE_MONEY", reference, payeur,
                 "Paiement en ligne").id();
     }
@@ -446,6 +452,10 @@ public class ScolariteService {
         return new PaiementVue(p.getId(), p.getNumero(), i.getId(), e.nomComplet(), e.getMatricule(), nomsClasses().get(i.getClasseId()),
                 p.getMontant(), p.getDatePaiement(), p.getMode(), p.getReference(), p.getPayeur(), p.getAuteur(), p.getStatut(),
                 p.getMotifAnnulation(), resteApres);
+    }
+
+    private InscriptionEcole verrouiller(Long id) {
+        return inscriptions.verrouiller(id).orElseThrow(() -> new ResourceNotFoundException("Inscription introuvable"));
     }
 
     InscriptionEcole charger(Long id) {

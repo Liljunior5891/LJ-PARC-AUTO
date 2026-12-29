@@ -80,9 +80,7 @@ public class ReservationStockEnLigneService {
                                     sortie == null ? -1L : sortie.getId(), article.getPrixAchat());
                         });
             } else if (ligne.getOffreId() != null) {
-                offreRepository.findById(ligne.getOffreId())
-                        .filter(o -> o.getType() == Offre.Type.LIBRE && o.getStock() != null)
-                        .ifPresent(o -> o.setStock(o.getStock() + ligne.getQuantite()));
+                offreRepository.rendreStock(ligne.getOffreId(), ligne.getQuantite());
             }
         }
     }

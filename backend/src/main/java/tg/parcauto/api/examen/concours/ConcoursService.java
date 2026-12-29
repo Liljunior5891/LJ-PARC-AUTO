@@ -219,7 +219,8 @@ public class ConcoursService {
     }
 
     void demandeRefusee(Long inscriptionId) {
-        inscriptions.findById(inscriptionId).ifPresent(i -> i.setStatut(StatutInscription.ECHOUEE));
+        inscriptions.findById(inscriptionId).filter(i -> i.getStatut() == StatutInscription.EN_ATTENTE)
+                .ifPresent(i -> i.setStatut(StatutInscription.ECHOUEE));
     }
 
     void demandeEnvoyee(Long inscriptionId, String txReference) {

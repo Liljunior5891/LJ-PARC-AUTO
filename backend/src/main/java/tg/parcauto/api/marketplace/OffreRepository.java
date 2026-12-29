@@ -22,4 +22,11 @@ public interface OffreRepository extends JpaRepository<Offre, Long> {
             "update Offre o set o.stock = o.stock - :quantite where o.id = :id and o.stock >= :quantite")
     int retirerStock(@org.springframework.data.repository.query.Param("id") Long id,
                      @org.springframework.data.repository.query.Param("quantite") int quantite);
+
+    /** Rend du stock en une operation : une vente simultanee n'est pas effacee. Une offre sans suivi n'est pas touchee. */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("update Offre o set o.stock = o.stock + :quantite where o.id = :id"
+            + " and o.type = tg.parcauto.api.marketplace.Offre.Type.LIBRE and o.stock is not null")
+    int rendreStock(@org.springframework.data.repository.query.Param("id") Long id,
+                    @org.springframework.data.repository.query.Param("quantite") int quantite);
 }

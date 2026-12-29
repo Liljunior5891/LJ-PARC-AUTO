@@ -49,7 +49,7 @@ import { Modale } from '../../shared/modale';
           <span class="icone" aria-hidden="true"><app-icone-trait nom="portefeuille" /></span>
           <span class="textes"><span class="libelle">Disponible</span>
             <strong>{{ v.solde.disponible | number: '1.0-0' }}<em> F</em></strong>
-            <small>{{ v.solde.scolarite ? 'scolarite et commandes livrees' : 'commandes livrees' }}, a demander</small></span>
+            <small>{{ v.solde.scolarite || v.solde.hotel ? 'encaisse en ligne' : 'commandes livrees' }}, a demander</small></span>
         </div>
         <div class="carte-apercu orange" [class.calme]="!v.solde.enAttenteLivraison">
           <span class="icone" aria-hidden="true"><app-icone-trait nom="sablier" /></span>
@@ -63,6 +63,14 @@ import { Modale } from '../../shared/modale';
             <span class="textes"><span class="libelle">Scolarite en ligne</span>
               <strong>{{ v.solde.scolarite | number: '1.0-0' }}<em> F</em></strong>
               <small>payee par les parents, sans commission</small></span>
+          </div>
+        }
+        @if (v.solde.hotel) {
+          <div class="carte-apercu violet">
+            <span class="icone" aria-hidden="true"><app-icone-trait nom="lit" /></span>
+            <span class="textes"><span class="libelle">Acomptes d'hotel</span>
+              <strong>{{ v.solde.hotel | number: '1.0-0' }}<em> F</em></strong>
+              <small>reservations en ligne, sans commission</small></span>
           </div>
         }
         <div class="carte-apercu bleu" [class.calme]="!v.solde.reverse && !v.solde.demande">

@@ -46,7 +46,7 @@ public class ReversementService {
     private final JournalActiviteService journal;
 
     public record Solde(BigDecimal disponible, BigDecimal enAttenteLivraison, BigDecimal demande, BigDecimal reverse,
-                        BigDecimal commission, long aRembourser, BigDecimal scolarite) {
+                        BigDecimal commission, long aRembourser, BigDecimal scolarite, BigDecimal hotel) {
     }
 
     public record Reversement(Long id, Long entrepriseId, String entreprise, BigDecimal montant, String moyen,
@@ -143,6 +143,7 @@ public class ReversementService {
                 select distinct entreprise_id from mkt_commande where payee_en_ligne
                 union select distinct entreprise_id from mkt_reversement
                 union select distinct entreprise_id from ecl_paiement_en_ligne where statut = 'PAYE'
+                union select distinct entreprise_id from htl_reservation where acompte_paye_le is not null
                 """, Long.class);
         Map<Long, String> noms = noms();
         List<SoldeEntreprise> soldes = entreprises.stream().sorted()
@@ -154,7 +155,11 @@ public class ReversementService {
                         select p.reference, p.entreprise_id, e.nom, c.numero, c.client_nom, p.montant, p.cree_le
                         from mkt_paiement_paygate p join mkt_commande c on c.id = p.commande_id
                         join entreprise e on e.id = p.entreprise_id
-                        where p.a_rembourser and p.rembourse_le is null order by p.cree_le
+                        where p.a_rembourser and p.rembourse_le is null
+                        union all
+                        select r.paygate_identifiant, r.entreprise_id, e.nom, r.numero, r.client_nom, r.acompte_demande, r.cree_le
+                        from htl_reservation r join entreprise e on e.id = r.entreprise_id
+                        where r.a_rembourser and r.rembourse_le is null order by 7
                         """, (rs, i) -> new PaiementARembourser(rs.getString(1), rs.getLong(2), rs.getString(3),
                         rs.getString(4), rs.getString(5), rs.getBigDecimal(6), instant(rs, 7))),
                 reversements("where r.statut <> 'DEMANDE' order by r.demande_le desc limit 200", (Object[]) null));
@@ -223,6 +228,13 @@ public class ReversementService {
                 where reference = ? and a_rembourser and rembourse_le is null
                 """, EcritureJournal.contexte().auteurNom(), t.reference().trim(), reference);
         if (n == 0) {
+            // Acompte d'hotel arrive apres l'annulation.
+            n = jdbc.update("""
+                    update htl_reservation set rembourse_le = now(), rembourse_par = ?, reference_remboursement = ?
+                    where paygate_identifiant = ? and a_rembourser and rembourse_le is null
+                    """, EcritureJournal.contexte().auteurNom(), t.reference().trim(), reference);
+        }
+        if (n == 0) {
             throw new BusinessException("Ce paiement n'est plus a rembourser");
         }
         journal.plateforme("REMBOURSEMENT", "PaiementPayGate", "Paiement en ligne", null,
@@ -241,18 +253,21 @@ public class ReversementService {
                   count(*) filter (where c.statut = 'ANNULEE' and c.statut_paiement = 'PAYEE'),
                   (select coalesce(sum(montant), 0) from mkt_reversement where entreprise_id = ? and statut = 'PAYE'),
                   (select coalesce(sum(montant), 0) from mkt_reversement where entreprise_id = ? and statut = 'DEMANDE'),
-                  (select coalesce(sum(montant), 0) from ecl_paiement_en_ligne where entreprise_id = ? and statut = 'PAYE')
+                  (select coalesce(sum(montant), 0) from ecl_paiement_en_ligne where entreprise_id = ? and statut = 'PAYE'),
+                  (select coalesce(sum(acompte_demande), 0) from htl_reservation where entreprise_id = ? and acompte_paye_le is not null)
                 from mkt_commande c
                 where c.entreprise_id = ? and c.payee_en_ligne
                 """, (rs, i) -> {
             // Scolarite payee en ligne par les parents (module Ecole) : due a l'ecole des sa reception, sans commission.
             BigDecimal scolarite = rs.getBigDecimal(7);
-            BigDecimal acquis = rs.getBigDecimal(1).add(scolarite);
+            // Acomptes des reservations d'hotel : dus a l'hotel des leur reception, sans commission.
+            BigDecimal hotel = rs.getBigDecimal(8);
+            BigDecimal acquis = rs.getBigDecimal(1).add(scolarite).add(hotel);
             BigDecimal reverse = rs.getBigDecimal(5);
             BigDecimal demande = rs.getBigDecimal(6);
             return new Solde(acquis.subtract(reverse).subtract(demande), rs.getBigDecimal(2), demande, reverse,
-                    rs.getBigDecimal(3), rs.getLong(4), scolarite);
-        }, entrepriseId, entrepriseId, entrepriseId, entrepriseId);
+                    rs.getBigDecimal(3), rs.getLong(4), scolarite, hotel);
+        }, entrepriseId, entrepriseId, entrepriseId, entrepriseId, entrepriseId);
     }
 
     private BigDecimal taux() {

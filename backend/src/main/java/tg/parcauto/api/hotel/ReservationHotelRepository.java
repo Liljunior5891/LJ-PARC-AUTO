@@ -34,5 +34,7 @@ public interface ReservationHotelRepository extends JpaRepository<ReservationHot
 
     Optional<ReservationHotel> findByJetonEmpreinte(String empreinte);
 
-    Optional<ReservationHotel> findByPaygateIdentifiant(String identifiant);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select r from ReservationHotel r where r.paygateIdentifiant = :identifiant")
+    Optional<ReservationHotel> verrouillerPayGate(@org.springframework.data.repository.query.Param("identifiant") String identifiant);
 }

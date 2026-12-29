@@ -8,6 +8,8 @@ export interface SoldeReversement {
   aRembourser: number;
   /** Scolarite payee en ligne par les parents (module Ecole), comprise dans le disponible. */
   scolarite: number;
+  /** Acomptes des reservations d'hotel payees en ligne. */
+  hotel: number;
 }
 
 export type StatutReversement = 'DEMANDE' | 'PAYE' | 'REFUSE' | 'ANNULEE';

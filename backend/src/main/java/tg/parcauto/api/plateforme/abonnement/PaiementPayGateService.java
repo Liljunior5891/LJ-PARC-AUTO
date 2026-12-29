@@ -83,6 +83,13 @@ public class PaiementPayGateService {
         p.setTraiteLe(Instant.now());
     }
 
+    /** Demande dont PayGate n'a aucune trace. Un debit tardif la valide encore, comme tout paiement rejete par PayGate. */
+    public void cloreSansTrace(String identifiant) {
+        paiements.verrouillerPayGate(identifiant)
+                .filter(p -> p.getStatut() == StatutPaiementAbonnement.EN_ATTENTE && p.getPaygateTxReference() == null)
+                .ifPresent(p -> demandeRefusee(p.getId(), "PayGate n'a pas recu la demande : recommencez"));
+    }
+
     /**
      * Applique l'etat verifie aupres de PayGate (jamais celui d'un rappel non signe).
      * Paye : l'abonnement s'ouvre comme apres une validation du super-administrateur.

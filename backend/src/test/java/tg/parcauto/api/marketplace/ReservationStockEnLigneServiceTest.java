@@ -10,6 +10,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ReservationStockEnLigneServiceTest {
@@ -41,10 +43,8 @@ class ReservationStockEnLigneServiceTest {
         CommandeEnLigne commande = new CommandeEnLigne();
         commande.setLignes(new java.util.ArrayList<>(List.of(ligne)));
         service.liberer(commande);
-        assertThat(offre.getStock()).isEqualTo(3);
-
         commande.setEnCaisse(true);
         service.liberer(commande);
-        assertThat(offre.getStock()).isEqualTo(3);
+        verify(offres, times(1)).rendreStock(4L, 2);
     }
 }

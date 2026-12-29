@@ -832,6 +832,12 @@ export const routes: Routes = [
             loadComponent: () => import('./pages/hotel/configuration/configuration-hotel').then((m) => m.ConfigurationHotel),
             data: { onglet: 'reglages' },
             title: 'Réglages de l\'hôtel — Nova'
+          },
+          {
+            path: 'reversements',
+            canActivate: [roleGuard('ADMIN')],
+            loadComponent: () => import('./pages/marketplace/reversements').then((m) => m.Reversements),
+            title: 'Reversements — Nova'
           }
         ]
       },

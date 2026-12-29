@@ -39,6 +39,9 @@ public class InscriptionConcours {
             try {
                 reponse = payGate.demanderPaiement(p.telephonePaiement(), p.montant(), p.identifiant(), p.reseau(),
                         p.description());
+            } catch (PayGateClient.SansReponse e) {
+                // La demande a pu partir quand meme : l'inscription reste en attente, la verification periodique tranche.
+                reponse = new PayGateClient.Demande(PayGateClient.DEMANDE_ENREGISTREE, null);
             } catch (BusinessException e) {
                 service.demandeRefusee(p.id());
                 throw e;
@@ -76,7 +79,7 @@ public class InscriptionConcours {
             return;
         }
         List<Long> entreprises = jdbc.queryForList(
-                "select entreprise_id from exa_inscription where paygate_identifiant = ? and statut = 'EN_ATTENTE'",
+                "select entreprise_id from exa_inscription where paygate_identifiant = ? and statut <> 'PAYEE'",
                 Long.class, identifiant);
         if (!entreprises.isEmpty()) {
             appliquer(entreprises.get(0), identifiant);
@@ -90,21 +93,34 @@ public class InscriptionConcours {
             return;
         }
         List<Map<String, Object>> enAttente = jdbc.queryForList("""
-                select entreprise_id, paygate_identifiant from exa_inscription
+                select id, entreprise_id, paygate_identifiant,
+                       tx_reference is null and cree_le < now() - interval '2 hours' as sans_trace
+                from exa_inscription
                 where statut = 'EN_ATTENTE' and paygate_identifiant is not null and cree_le > now() - interval '3 days'
                 """);
         for (Map<String, Object> l : enAttente) {
-            appliquer(((Number) l.get("entreprise_id")).longValue(), (String) l.get("paygate_identifiant"));
+            Long entreprise = ((Number) l.get("entreprise_id")).longValue();
+            boolean repondu = appliquer(entreprise, (String) l.get("paygate_identifiant"));
+            if (repondu && Boolean.TRUE.equals(l.get("sans_trace"))) {
+                // Demande jamais arrivee chez PayGate : la place est rendue.
+                ContexteEntreprise.pourEntreprise(entreprise, () -> {
+                    service.demandeRefusee(((Number) l.get("id")).longValue());
+                    return null;
+                });
+            }
         }
     }
 
-    private void appliquer(Long entrepriseId, String identifiant) {
+    /** Vrai si PayGate a repondu. */
+    private boolean appliquer(Long entrepriseId, String identifiant) {
         try {
             PayGateClient.Etat etat = payGate.etat(identifiant);
             ContexteEntreprise.definir(entrepriseId);
             service.appliquer(identifiant, etat);
+            return true;
         } catch (RuntimeException e) {
             log.warn("Verification PayGate {} impossible : {}", identifiant, e.getMessage());
+            return false;
         } finally {
             ContexteEntreprise.effacer();
         }

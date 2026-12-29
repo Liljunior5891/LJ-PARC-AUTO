@@ -7,11 +7,13 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
 
+import java.net.ConnectException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -58,6 +60,13 @@ public class PayGateClient {
     /** Vrai si une cle PayGate est configuree : sinon le paiement en ligne n'est pas propose. */
     public boolean actif() {
         return !cle.isEmpty();
+    }
+
+    /** Aucune reponse exploitable : la demande a pu atteindre le telephone du client, son paiement reste a suivre. */
+    public static class SansReponse extends BusinessException {
+        public SansReponse() {
+            super("PayGate ne repond pas pour le moment : reessayez dans un instant");
+        }
     }
 
     /** Reponse de la demande de paiement. */
@@ -107,13 +116,17 @@ public class PayGateClient {
             JsonNode reponse = http.post().uri(chemin).contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON).body(avecCle).retrieve().body(JsonNode.class);
             if (reponse == null) {
-                throw new BusinessException("PayGate n'a pas repondu : reessayez dans un instant");
+                throw new SansReponse();
             }
             return reponse;
         } catch (RestClientException e) {
             // Jamais la cle ni le corps dans les journaux.
             log.warn("Appel PayGate {} en echec : {}", chemin, e.getClass().getSimpleName());
-            throw new BusinessException("PayGate est injoignable pour le moment : reessayez dans un instant");
+            // Refus net ou connexion impossible : rien n'est parti. Sinon (delai depasse, erreur 5xx), on ne sait pas.
+            if (e instanceof HttpClientErrorException || e.getCause() instanceof ConnectException) {
+                throw new BusinessException("PayGate est injoignable pour le moment : reessayez dans un instant");
+            }
+            throw new SansReponse();
         }
     }
 

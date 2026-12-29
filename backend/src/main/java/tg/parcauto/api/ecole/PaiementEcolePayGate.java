@@ -34,8 +34,10 @@ public class PaiementEcolePayGate {
         PayGateClient.Demande reponse;
         try {
             reponse = payGate.demanderPaiement(p.telephone(), p.montant(), p.identifiant(), p.reseau(), p.description());
+        } catch (PayGateClient.SansReponse e) {
+            // La demande a pu partir quand meme : elle reste en attente, la verification periodique tranche.
+            return service.etat(parentId, p.identifiant());
         } catch (BusinessException e) {
-            // Si la demande est partie malgre tout, le rappel ou la verification periodique enregistre le paiement.
             service.echouer(p.identifiant());
             throw e;
         }

@@ -115,4 +115,26 @@ class PaiementEnLigneServiceTest {
 
         verify(paiementsPayGate).appliquerEtatPayGate(p.getPaygateIdentifiant(), paye);
     }
+
+    @Test
+    void sansReponseLePaiementResteSuivi() {
+        when(paiementsPayGate.preparerPaiementEnLigne(eq(3L), any(), anyString())).thenReturn(paiement());
+        when(payGate.demanderPaiement(anyString(), anyLong(), anyString(), anyString(), anyString()))
+                .thenThrow(new PayGateClient.SansReponse());
+        service.payer(3L, demande);
+        verify(paiementsPayGate).demandeEnvoyee(7L, null);
+        verify(paiementsPayGate, never()).demandeRefusee(anyLong(), anyString());
+    }
+
+    @Test
+    void uneDemandeInconnueDePayGateEstCloseApresDeuxHeures() {
+        PaiementAbonnement p = paiement();
+        p.setCreeLe(java.time.Instant.now().minus(java.time.Duration.ofHours(3)));
+        when(paiements.findByMoyenAndStatutAndCreeLeAfter(any(), any(), any())).thenReturn(List.of(p));
+        when(payGate.etat(anyString())).thenThrow(new PayGateClient.SansReponse()).thenThrow(new BusinessException("inconnu"));
+        service.verifierEnAttente();
+        verify(paiementsPayGate, never()).cloreSansTrace(any());
+        service.verifierEnAttente();
+        verify(paiementsPayGate).cloreSansTrace(p.getPaygateIdentifiant());
+    }
 }

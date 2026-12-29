@@ -132,7 +132,7 @@ public class ReservationHotelService {
     }
 
     public ReservationHotel annuler(Long id, String motif) {
-        ReservationHotel x = charger(id);
+        ReservationHotel x = verrouiller(id);
         if (!Set.of("CONFIRMEE", "EN_ATTENTE_PAIEMENT").contains(x.getStatut())) {
             throw new BusinessException("Seule une reservation pas encore arrivee s'annule");
         }
@@ -155,7 +155,7 @@ public class ReservationHotelService {
 
     /** Client jamais venu : l'acompte verse est garde et devient le montant du sejour. */
     public ReservationHotel noShow(Long id) {
-        ReservationHotel x = charger(id);
+        ReservationHotel x = verrouiller(id);
         if (!"CONFIRMEE".equals(x.getStatut()) || x.getArrivee().isAfter(SejoursService.aujourdhui())) {
             throw new BusinessException("Un no-show se marque a partir du jour d'arrivee, avant l'arrivee du client");
         }
@@ -167,6 +167,11 @@ public class ReservationHotelService {
         x.setRemise(BigDecimal.ZERO);
         x.setMontantExtras(BigDecimal.ZERO);
         return x;
+    }
+
+    /** Un encaissement en cours finit avant l'annulation ou le no-show. */
+    private ReservationHotel verrouiller(Long id) {
+        return reservations.verrouiller(id).orElseThrow(() -> new ResourceNotFoundException("Reservation introuvable"));
     }
 
     public ReservationHotel charger(Long id) {

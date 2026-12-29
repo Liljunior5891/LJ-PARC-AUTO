@@ -33,7 +33,6 @@ public class EncaissementHotelService {
     private final PaiementHotelRepository paiements;
     private final NumerotationService numerotation;
     private final NoteSejourService notesSejour;
-    private final ReservationHotelService reservationsHotel;
 
     public record PaiementRequete(@NotNull @Positive BigDecimal montant,
                                   @NotNull @Pattern(regexp = "ESPECES|MOBILE_MONEY|CARTE|VIREMENT|CHEQUE") String mode,
@@ -41,7 +40,8 @@ public class EncaissementHotelService {
     }
 
     public PaiementHotel encaisser(Long reservationId, PaiementRequete r, String auteur) {
-        ReservationHotel x = reservations.findById(reservationId)
+        // Verrou : deux encaissements simultanes, ou un depart en cours, passent l'un apres l'autre.
+        ReservationHotel x = reservations.verrouiller(reservationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation introuvable"));
         if (!Set.of("CONFIRMEE", "EN_COURS", "EN_ATTENTE_PAIEMENT").contains(x.getStatut())) {
             throw new BusinessException("La note de ce sejour est close");
@@ -86,7 +86,7 @@ public class EncaissementHotelService {
         if (ConfigurationHotelService.vide(motif) == null) {
             throw new BusinessException("Indiquez le motif de l'annulation");
         }
-        ReservationHotel x = reservationsHotel.charger(p.getReservationId());
+        ReservationHotel x = reservations.verrouiller(p.getReservationId()).orElseThrow();
         if (!Set.of("CONFIRMEE", "EN_COURS", "EN_ATTENTE_PAIEMENT").contains(x.getStatut())) {
             throw new BusinessException("La note de ce sejour est close");
         }
