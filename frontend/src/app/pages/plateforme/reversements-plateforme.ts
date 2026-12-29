@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { ReversementsPlateformeService } from '../../core/services/reversements-plateforme.service';
 import {
   CommandePayeeEnLigne,
   LIBELLE_MOYEN_REVERSEMENT,
@@ -225,8 +225,7 @@ type Action =
   `
 })
 export class ReversementsPlateforme implements OnInit {
-  private readonly http = inject(HttpClient);
-  private readonly api = `${environment.apiUrl}/plateforme/reversements`;
+  private readonly reversements = inject(ReversementsPlateformeService);
 
   readonly statuts = LIBELLE_STATUT_REVERSEMENT;
   readonly moyens = LIBELLE_MOYEN_REVERSEMENT;
@@ -239,7 +238,7 @@ export class ReversementsPlateforme implements OnInit {
   texte = '';
 
   ngOnInit(): void {
-    this.http.get<VueReversementsPlateforme>(this.api).subscribe({
+    this.reversements.lire().subscribe({
       next: (v) => this.afficher(v),
       error: (e: HttpErrorResponse) => this.erreur.set(e.error?.message ?? 'Lecture impossible.')
     });
@@ -275,7 +274,7 @@ export class ReversementsPlateforme implements OnInit {
   }
 
   enregistrerTaux(): void {
-    this.executer(this.http.put<VueReversementsPlateforme>(`${this.api}/commission`, { taux: this.taux }), 'Commission enregistree.');
+    this.executer(this.reversements.fixerCommission(this.taux), 'Commission enregistree.');
   }
 
   valider(a: Action): void {
@@ -283,11 +282,11 @@ export class ReversementsPlateforme implements OnInit {
       this.erreur.set(a.type === 'refuser' ? 'Indiquez le motif.' : 'Indiquez la reference.');
       return;
     }
-    const corps = a.type === 'refuser' ? { motif: this.texte.trim() } : { reference: this.texte.trim() };
-    const url = a.type === 'rembourser' ? `${this.api}/remboursements/${a.commande.id}`
-      : a.type === 'rembourserPaiement' ? `${this.api}/paiements/${a.paiement.reference}/rembourser`
-      : `${this.api}/${a.reversement.id}/${a.type}`;
-    this.executer(this.http.post<VueReversementsPlateforme>(url, corps),
+    const texte = this.texte.trim();
+    this.executer(a.type === 'rembourser' ? this.reversements.rembourserCommande(a.commande.id, texte)
+      : a.type === 'rembourserPaiement' ? this.reversements.rembourserPaiement(a.paiement.reference, texte)
+      : a.type === 'payer' ? this.reversements.payer(a.reversement.id, texte)
+      : this.reversements.refuser(a.reversement.id, texte),
       a.type === 'payer' ? 'Reversement enregistre.' : a.type === 'refuser' ? 'Demande refusee.' : 'Remboursement enregistre.');
   }
 

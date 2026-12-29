@@ -1,19 +1,8 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpBackend, HttpClient } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { environment } from '../../../environments/environment';
-
-interface Hotel {
-  code: string; nom: string; adresse?: string; ville?: string; telephone?: string; description?: string; logo?: string;
-  heureArrivee: string; heureDepart: string; taxeSejour: number; acomptePourcent: number; paiementArrivee: boolean; paiementEnLigne: boolean;
-}
-interface Offre { typeId: number; nom: string; description?: string; capacite: number; nuits: number; total: number; taxe: number; restantes: number; }
-interface Suivi {
-  jeton: string; numero: string; statut: string; typeNom: string; arrivee: string; depart: string; nuits: number; adultes: number;
-  clientNom: string; total: number; acompte?: number; paye: number; reseau?: string; message: string;
-}
+import { HotelPublicService, Hotel, Offre, Suivi } from '../../core/services/hotel-public.service';
 
 const iso = (d: Date) => d.toLocaleDateString('sv-SE');
 const plus = (date: string, n: number) => { const d = new Date(date + 'T00:00:00'); d.setDate(d.getDate() + n); return iso(d); };
@@ -29,11 +18,10 @@ const plus = (date: string, n: number) => { const d = new Date(date + 'T00:00:00
   styleUrls: ['../eleve/_eleve.scss', './hotel-en-ligne.scss']
 })
 export class HotelEnLigne implements OnInit, OnDestroy {
-  private readonly http = new HttpClient(inject(HttpBackend));
+  private readonly service = inject(HotelPublicService);
   readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly code = this.route.snapshot.paramMap.get('code') ?? '';
-  private readonly base = `${environment.apiUrl}/public/hotel/${encodeURIComponent(this.code)}`;
 
   readonly aujourdhui = iso(new Date());
   readonly hotel = signal<Hotel | null>(null);
@@ -62,7 +50,7 @@ export class HotelEnLigne implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    this.http.get<Hotel>(this.base).subscribe({
+    this.service.hotel(this.code).subscribe({
       next: (h) => {
         this.hotel.set(h);
         if (!h.paiementArrivee) {
@@ -90,7 +78,7 @@ export class HotelEnLigne implements OnInit, OnDestroy {
   }
 
   private lireSuivi(jeton: string): void {
-    this.http.get<Suivi>(`${this.base}/reservations/${encodeURIComponent(jeton)}`).subscribe({
+    this.service.suivi(this.code, jeton).subscribe({
       next: (s) => this.suivi.set(s),
       error: (e) => this.erreur.set(e?.status === 404 ? 'Réservation introuvable : vérifiez le lien reçu.' : 'Suivi indisponible pour le moment.')
     });
@@ -106,7 +94,7 @@ export class HotelEnLigne implements OnInit, OnDestroy {
   chercher(): void {
     this.erreur.set(null);
     this.choisie.set(null);
-    this.http.get<Offre[]>(`${this.base}/disponibilites`, { params: { arrivee: this.arrivee, depart: this.depart, personnes: this.adultes } }).subscribe({
+    this.service.disponibilites(this.code, this.arrivee, this.depart, this.adultes).subscribe({
       next: (l) => this.offres.set(l),
       error: (e) => this.erreur.set(e?.error?.message ?? 'Recherche impossible.')
     });
@@ -126,7 +114,7 @@ export class HotelEnLigne implements OnInit, OnDestroy {
     this.enCours.set(true);
     this.erreur.set(null);
     const mobile = this.d.paiement === 'MOBILE_MONEY';
-    this.http.post<Suivi>(`${this.base}/reservations`, {
+    this.service.reserver(this.code, {
       typeId: o.typeId, arrivee: this.arrivee, depart: this.depart, adultes: this.adultes, enfants: this.enfants || 0,
       clientNom: this.d.clientNom.trim(), telephone: this.d.telephone.trim(), email: this.d.email.trim() || null, paiement: this.d.paiement,
       reseau: mobile ? this.d.reseau : null, telephonePaiement: mobile ? (this.d.telephonePaiement || this.d.telephone).trim() : null

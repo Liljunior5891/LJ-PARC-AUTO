@@ -1,27 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { environment } from '../../../environments/environment';
-
-interface LigneType {
-  type: string;
-  libelle: string;
-  description: string;
-  module?: string | null;
-  whatsapp: boolean;
-  email: boolean;
-  /** Rappels d'abonnement : l'e-mail part toujours. */
-  emailObligatoire?: boolean;
-}
-
-interface VuePreferences {
-  numeroWhatsapp?: string | null;
-  /** Numero confirme par le code recu : seul un numero confirme recoit les WhatsApp. */
-  numeroVerifie: boolean;
-  whatsappBranche: boolean;
-  emails: string[];
-  types: LigneType[];
-}
+import { PreferencesNotificationsService, LigneType, VuePreferences } from '../../core/services/preferences-notifications.service';
 
 interface Groupe {
   titre: string;
@@ -228,8 +208,7 @@ type Canal = 'whatsapp' | 'email';
   `
 })
 export class PreferencesNotifications implements OnInit {
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/notifications/preferences`;
+  private readonly preferences = inject(PreferencesNotificationsService);
 
   readonly vue = signal<VuePreferences | null>(null);
   readonly erreur = signal<string | null>(null);
@@ -273,7 +252,7 @@ export class PreferencesNotifications implements OnInit {
   });
 
   ngOnInit(): void {
-    this.http.get<VuePreferences>(this.base).subscribe({
+    this.preferences.lire().subscribe({
       next: (v) => this.charger(v),
       error: (e) => this.erreur.set(message(e, 'Notifications indisponibles.'))
     });
@@ -334,7 +313,7 @@ export class PreferencesNotifications implements OnInit {
     this.occupe.set(true);
     this.erreur.set(null);
     this.info.set(null);
-    this.http.put<VuePreferences>(this.base, { types: v.types.map((t) => ({ type: t.type, whatsapp: t.whatsapp, email: t.email })) })
+    this.preferences.enregistrer(v.types.map((t) => ({ type: t.type, whatsapp: t.whatsapp, email: t.email })))
       .subscribe({
         next: (r) => {
           this.charger(r);
@@ -355,7 +334,7 @@ export class PreferencesNotifications implements OnInit {
     this.occupe.set(true);
     this.erreur.set(null);
     this.info.set(null);
-    this.http.post<{ numero: string }>(`${this.base}/verification`, null).subscribe({
+    this.preferences.demanderCode().subscribe({
       next: (r) => {
         this.occupe.set(false);
         this.codeEnvoye.set(true);
@@ -375,7 +354,7 @@ export class PreferencesNotifications implements OnInit {
     this.occupe.set(true);
     this.erreur.set(null);
     this.info.set(null);
-    this.http.post<VuePreferences>(`${this.base}/verification/confirmation`, { code: this.code.trim() }).subscribe({
+    this.preferences.confirmerCode(this.code.trim()).subscribe({
       next: (v) => {
         this.occupe.set(false);
         this.codeEnvoye.set(false);
@@ -393,7 +372,7 @@ export class PreferencesNotifications implements OnInit {
     this.occupe.set(true);
     this.erreur.set(null);
     this.info.set(null);
-    this.http.post<void>(`${this.base}/essai`, null).subscribe({
+    this.preferences.essai().subscribe({
       next: () => {
         this.occupe.set(false);
         this.info.set(this.vue()?.whatsappBranche

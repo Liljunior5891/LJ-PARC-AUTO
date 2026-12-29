@@ -1,12 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { environment } from '../../../environments/environment';
-
-interface ParametresPlateforme {
-  inscriptionConfirmationEmail: boolean;
-  serveurEmailConfigure: boolean;
-}
+import { ParametresPlateformeService, ParametresPlateforme } from '../../core/services/parametres-plateforme.service';
 
 /**
  * Parametrage general de la plateforme : pour l'instant, la confirmation par
@@ -86,8 +81,7 @@ interface ParametresPlateforme {
   `
 })
 export class ParametresPlateformeComponent implements OnInit {
-  private readonly http = inject(HttpClient);
-  private readonly api = `${environment.apiUrl}/plateforme/parametres`;
+  private readonly service = inject(ParametresPlateformeService);
 
   readonly parametres = signal<ParametresPlateforme | null>(null);
   readonly occupe = signal(false);
@@ -95,7 +89,7 @@ export class ParametresPlateformeComponent implements OnInit {
   readonly info = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.http.get<ParametresPlateforme>(this.api).subscribe({
+    this.service.lire().subscribe({
       next: (p) => this.parametres.set(p),
       error: (e: HttpErrorResponse) => this.erreur.set(e.error?.message ?? 'Lecture du parametrage impossible.')
     });
@@ -105,7 +99,7 @@ export class ParametresPlateformeComponent implements OnInit {
     this.occupe.set(true);
     this.erreur.set(null);
     this.info.set(null);
-    this.http.put<ParametresPlateforme>(this.api, { inscriptionConfirmationEmail: active }).subscribe({
+    this.service.confirmerInscriptions(active).subscribe({
       next: (p) => {
         this.parametres.set(p);
         this.occupe.set(false);

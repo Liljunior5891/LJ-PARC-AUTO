@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { environment } from '../../../environments/environment';
+import { UtilisateursPlateformeService, CompteEntreprise } from '../../core/services/utilisateurs-plateforme.service';
 import { Page } from '../../core/models/models';
 import { EntrepriseResume } from '../../core/models/plateforme';
 import { LONGUEUR_MOT_DE_PASSE } from '../../core/models/utilisateur';
@@ -10,25 +10,6 @@ import { PlateformeService } from '../../core/services/plateforme.service';
 import { Modale } from '../../shared/modale';
 import { OptionSelect, SelectRecherche } from '../../shared/select-recherche';
 import { SuiteDePages, SuiteListe, cumulerPage } from '../../shared/suite-liste';
-
-interface CompteEntreprise {
-  id: number;
-  email: string;
-  nom: string;
-  prenom?: string | null;
-  nomComplet: string;
-  telephone?: string | null;
-  actif: boolean;
-  roles: string[];
-  rolesLibelles: string[];
-  entrepriseId: number;
-  entrepriseNom: string;
-  entrepriseStatut: string;
-  motDePasseAChanger: boolean;
-  deuxFacteurs: boolean;
-  creeLe?: string | null;
-  derniereConnexion?: string | null;
-}
 
 /** Action qui demande une confirmation avant de partir. */
 type ActionSensible = 'desactiver' | 'activer' | 'deconnecter' | 'deux-facteurs';
@@ -261,9 +242,8 @@ const TEXTES_ACTIONS: Record<ActionSensible, { titre: string; texte: string; bou
   `
 })
 export class UtilisateursPlateforme implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly comptes = inject(UtilisateursPlateformeService);
   private readonly plateforme = inject(PlateformeService);
-  private readonly api = `${environment.apiUrl}/plateforme/utilisateurs`;
   private readonly suite = new SuiteDePages();
 
   readonly textes = TEXTES_ACTIONS;
@@ -306,11 +286,7 @@ export class UtilisateursPlateforme implements OnInit {
 
   charger(): void {
     this.chargement.set(true);
-    let params = new HttpParams().set('page', this.suite.numero()).set('taille', 50);
-    if (this.recherche.trim()) params = params.set('q', this.recherche.trim());
-    if (this.filtreEntreprise != null) params = params.set('entrepriseId', this.filtreEntreprise);
-    if (this.filtreActif) params = params.set('actif', this.filtreActif);
-    this.http.get<Page<CompteEntreprise>>(this.api, { params }).subscribe({
+    this.comptes.liste(this.suite.numero(), this.recherche.trim(), this.filtreEntreprise, this.filtreActif).subscribe({
       next: (p) => {
         this.page.set(cumulerPage(this.page(), p));
         this.chargement.set(false);
@@ -354,7 +330,7 @@ export class UtilisateursPlateforme implements OnInit {
       this.erreur.set("L'adresse e-mail et le nom sont obligatoires.");
       return;
     }
-    this.executer(this.http.put<void>(`${this.api}/${u.id}`, this.fiche), `Compte de ${this.fiche.nom.trim()} modifie.`);
+    this.executer(this.comptes.modifier(u.id, this.fiche), `Compte de ${this.fiche.nom.trim()} modifie.`);
   }
 
   // ------------------------------------------------------------ mot de passe
@@ -378,7 +354,7 @@ export class UtilisateursPlateforme implements OnInit {
     }
     this.occupe.set(true);
     this.erreur.set(null);
-    this.http.put<{ motDePasse: string }>(`${this.api}/${u.id}/mot-de-passe`, { motDePasse: saisi }).subscribe({
+    this.comptes.changerMotDePasse(u.id, saisi).subscribe({
       next: (r) => {
         this.occupe.set(false);
         this.provisoire.set(r.motDePasse);
@@ -411,14 +387,14 @@ export class UtilisateursPlateforme implements OnInit {
     switch (c.action) {
       case 'desactiver':
       case 'activer':
-        this.executer(this.http.patch<void>(`${this.api}/${id}/activation`, { actif: c.action === 'activer' }),
+        this.executer(this.comptes.activer(id, c.action === 'activer'),
           c.action === 'activer' ? `Compte de ${nom} reactive.` : `Compte de ${nom} desactive.`);
         break;
       case 'deconnecter':
-        this.executer(this.http.post<void>(`${this.api}/${id}/deconnexion`, {}), `Sessions de ${nom} fermees.`);
+        this.executer(this.comptes.deconnecter(id), `Sessions de ${nom} fermees.`);
         break;
       case 'deux-facteurs':
-        this.executer(this.http.delete<void>(`${this.api}/${id}/deux-facteurs`), `Double authentification de ${nom} retiree.`);
+        this.executer(this.comptes.retirerDeuxFacteurs(id), `Double authentification de ${nom} retiree.`);
         break;
     }
   }

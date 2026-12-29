@@ -1,12 +1,8 @@
-import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/auth/auth.service';
-import { environment } from '../../environments/environment';
+import { DeuxFacteursService, Etat, Preparation } from '../core/services/deux-facteurs.service';
 import { OeilMotDePasse } from '../shared/oeil-mot-de-passe';
-
-interface Etat { actif: boolean; codesSecoursRestants: number; }
-interface Preparation { secret: string; adresse: string; codeQrSvg: string; }
 
 function message(r: unknown, defaut: string): string {
   return (r as { error?: { message?: string } })?.error?.message ?? defaut;
@@ -78,8 +74,7 @@ function message(r: unknown, defaut: string): string {
 })
 export class BlocDeuxFacteurs implements OnInit {
   readonly auth = inject(AuthService);
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/auth/deux-facteurs`;
+  private readonly deuxFacteurs = inject(DeuxFacteursService);
 
   readonly etat = signal<Etat | null>(null);
   readonly preparation = signal<Preparation | null>(null);
@@ -95,7 +90,7 @@ export class BlocDeuxFacteurs implements OnInit {
   }
 
   charger(): void {
-    this.http.get<Etat>(this.base).subscribe({ next: (e) => this.etat.set(e) });
+    this.deuxFacteurs.etat().subscribe({ next: (e) => this.etat.set(e) });
   }
 
   /** Image du code QR, sans inserer de HTML dans la page. */
@@ -104,14 +99,14 @@ export class BlocDeuxFacteurs implements OnInit {
   }
 
   preparer(): void {
-    this.lancer(this.http.post<Preparation>(`${this.base}/preparation`, null), (p) => {
+    this.lancer(this.deuxFacteurs.preparer(), (p) => {
       this.code = '';
       this.preparation.set(p);
     });
   }
 
   activer(): void {
-    this.lancer(this.http.post<{ codesSecours: string[] }>(`${this.base}/activation`, { code: this.code.trim() }), (r) => {
+    this.lancer(this.deuxFacteurs.activer(this.code.trim()), (r) => {
       this.preparation.set(null);
       this.code = '';
       this.codesSecours.set(r.codesSecours);
@@ -126,7 +121,7 @@ export class BlocDeuxFacteurs implements OnInit {
   }
 
   desactiver(): void {
-    this.lancer(this.http.post<void>(`${this.base}/desactivation`, { motDePasse: this.motDePasse, code: this.code.trim() }), () => {
+    this.lancer(this.deuxFacteurs.desactiver(this.motDePasse, this.code.trim()), () => {
       this.desactivation.set(false);
       this.code = '';
       this.motDePasse = '';

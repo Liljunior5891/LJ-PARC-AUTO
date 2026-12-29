@@ -1,20 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { environment } from '../../../environments/environment';
-import { EtatPlateformeService, FeteDuJour } from '../../core/services/etat-plateforme.service';
+import { FetesPlateformeService, FeteReglee } from '../../core/services/fetes-plateforme.service';
+import { EtatPlateformeService } from '../../core/services/etat-plateforme.service';
 import { DECORS } from '../../shared/fete/decors';
-
-interface FeteReglee extends FeteDuJour {
-  libelle: string;
-  lunaire: boolean;
-  active: boolean;
-  decalage: number;
-  debut: string;
-  fin: string;
-  enCours: boolean;
-}
 
 /** Decors de fete : activation, decalage des fetes musulmanes et apercu sur ce navigateur. */
 @Component({
@@ -99,8 +89,7 @@ interface FeteReglee extends FeteDuJour {
   `
 })
 export class FetesPlateforme implements OnInit {
-  private readonly http = inject(HttpClient);
-  private readonly api = `${environment.apiUrl}/plateforme/fetes`;
+  private readonly service = inject(FetesPlateformeService);
   readonly etat = inject(EtatPlateformeService);
   readonly decors = DECORS;
 
@@ -109,7 +98,7 @@ export class FetesPlateforme implements OnInit {
   readonly erreur = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.http.get<FeteReglee[]>(this.api).subscribe({
+    this.service.lire().subscribe({
       next: (l) => this.fetes.set(l),
       error: (e: HttpErrorResponse) => this.erreur.set(e.error?.message ?? 'Lecture des fêtes impossible.')
     });
@@ -118,7 +107,7 @@ export class FetesPlateforme implements OnInit {
   regler(f: FeteReglee, active: boolean, decalage: number): void {
     this.occupe.set(true);
     this.erreur.set(null);
-    this.http.put<FeteReglee[]>(`${this.api}/${f.code}`, { active, decalage }).subscribe({
+    this.service.regler(f.code, active, decalage).subscribe({
       next: (l) => {
         this.fetes.set(l);
         this.occupe.set(false);

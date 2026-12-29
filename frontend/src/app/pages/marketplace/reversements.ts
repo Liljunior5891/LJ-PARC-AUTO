@@ -1,9 +1,9 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
+import { ReversementsService } from '../../core/services/reversements.service';
 import {
   LIBELLE_MOYEN_REVERSEMENT,
   LIBELLE_STATUT_REVERSEMENT,
@@ -165,8 +165,7 @@ import { Modale } from '../../shared/modale';
   `
 })
 export class Reversements implements OnInit {
-  private readonly http = inject(HttpClient);
-  private readonly api = `${environment.apiUrl}/marketplace/reversements`;
+  private readonly reversements = inject(ReversementsService);
 
   readonly statuts = LIBELLE_STATUT_REVERSEMENT;
   readonly moyens = LIBELLE_MOYEN_REVERSEMENT;
@@ -180,7 +179,7 @@ export class Reversements implements OnInit {
   coordonnees = '';
 
   ngOnInit(): void {
-    this.http.get<VueReversementsEntreprise>(this.api).subscribe({
+    this.reversements.lire().subscribe({
       next: (v) => this.vue.set(v),
       error: (e: HttpErrorResponse) => this.erreur.set(e.error?.message ?? 'Lecture impossible.')
     });
@@ -198,12 +197,11 @@ export class Reversements implements OnInit {
       this.erreur.set('Indiquez le montant et ou recevoir l\'argent.');
       return;
     }
-    this.executer(this.http.post<VueReversementsEntreprise>(this.api,
-      { montant: this.montant, moyen: this.moyen, coordonnees: this.coordonnees.trim() }), 'Demande envoyee a Nova.');
+    this.executer(this.reversements.demander(this.montant, this.moyen, this.coordonnees.trim()), 'Demande envoyee a Nova.');
   }
 
   annuler(id: number): void {
-    this.executer(this.http.delete<VueReversementsEntreprise>(`${this.api}/${id}`), 'Demande annulee.');
+    this.executer(this.reversements.annuler(id), 'Demande annulee.');
   }
 
   etat(statut: string, paiement: string): string {

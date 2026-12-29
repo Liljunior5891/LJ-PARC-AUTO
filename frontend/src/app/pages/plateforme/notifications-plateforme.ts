@@ -1,31 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { environment } from '../../../environments/environment';
-
-interface LigneNotification {
-  id: number;
-  entrepriseId?: number | null;
-  entrepriseNom?: string | null;
-  canal: 'EMAIL' | 'SMS' | 'WHATSAPP';
-  destinataire: string;
-  sujet?: string | null;
-  texte: string;
-  motif: string;
-  statut: 'EN_ATTENTE' | 'ENVOYE' | 'SIMULE' | 'ECHEC' | 'ABANDONNE';
-  fournisseur?: string | null;
-  tentatives: number;
-  erreur?: string | null;
-  creeLe: string;
-  envoyeLe?: string | null;
-}
-
-interface EtatFournisseurs {
-  emailBranche: boolean;
-  smsBranche: boolean;
-  whatsappBranche: boolean;
-}
+import { NotificationsPlateformeService, LigneNotification, EtatFournisseurs } from '../../core/services/notifications-plateforme.service';
 
 const LIBELLES_STATUT: Record<LigneNotification['statut'], string> = {
   EN_ATTENTE: 'En attente',
@@ -124,8 +100,7 @@ const LIBELLES_STATUT: Record<LigneNotification['statut'], string> = {
   `
 })
 export class NotificationsPlateforme implements OnInit {
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/plateforme/notifications`;
+  private readonly notifications = inject(NotificationsPlateformeService);
 
   readonly libelles = LIBELLES_STATUT;
   readonly statuts = Object.keys(LIBELLES_STATUT) as LigneNotification['statut'][];
@@ -137,19 +112,12 @@ export class NotificationsPlateforme implements OnInit {
   statut = '';
 
   ngOnInit(): void {
-    this.http.get<EtatFournisseurs>(`${this.base}/etat`).subscribe({ next: (e) => this.etat.set(e) });
+    this.notifications.etat().subscribe({ next: (e) => this.etat.set(e) });
     this.charger();
   }
 
   charger(): void {
-    let params = new HttpParams();
-    if (this.canal) {
-      params = params.set('canal', this.canal);
-    }
-    if (this.statut) {
-      params = params.set('statut', this.statut);
-    }
-    this.http.get<LigneNotification[]>(this.base, { params }).subscribe({
+    this.notifications.liste(this.canal, this.statut).subscribe({
       next: (l) => {
         this.erreur.set(null);
         this.lignes.set(l);
@@ -160,7 +128,7 @@ export class NotificationsPlateforme implements OnInit {
 
   renvoyer(n: LigneNotification, evenement: Event): void {
     evenement.stopPropagation();
-    this.http.post<void>(`${this.base}/${n.id}/renvoi`, null).subscribe({
+    this.notifications.renvoyer(n.id).subscribe({
       next: () => setTimeout(() => this.charger(), 1500),
       error: () => this.erreur.set('Renvoi impossible.')
     });

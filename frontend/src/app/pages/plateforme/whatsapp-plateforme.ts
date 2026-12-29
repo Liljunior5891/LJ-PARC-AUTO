@@ -1,23 +1,10 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { environment } from '../../../environments/environment';
+import { Observable } from 'rxjs';
+import { WhatsAppPlateformeService, ReglageWhatsApp, EtatSession } from '../../core/services/whatsapp-plateforme.service';
 import { SaisieNombre } from '../../shared/saisie-nombre';
 import { OeilMotDePasse } from '../../shared/oeil-mot-de-passe';
-
-interface ReglageWhatsApp {
-  actif: boolean;
-  url: string;
-  cleDefinie: boolean;
-  session: string;
-  pauseMs: number;
-}
-
-interface EtatSession {
-  statut: 'ABSENTE' | 'STOPPED' | 'STARTING' | 'SCAN_QR_CODE' | 'WORKING' | 'FAILED' | string;
-  numero?: string | null;
-  nom?: string | null;
-}
 
 const LIBELLES_SESSION: Record<string, string> = {
   ABSENTE: 'Aucune session',
@@ -271,8 +258,7 @@ const LIBELLES_SESSION: Record<string, string> = {
   `
 })
 export class WhatsAppPlateforme implements OnInit, OnDestroy {
-  private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/plateforme/whatsapp`;
+  private readonly whatsapp = inject(WhatsAppPlateformeService);
   private minuterie?: ReturnType<typeof setInterval>;
 
   readonly libelles = LIBELLES_SESSION;
@@ -289,7 +275,7 @@ export class WhatsAppPlateforme implements OnInit, OnDestroy {
   telephone = '';
 
   ngOnInit(): void {
-    this.http.get<ReglageWhatsApp>(this.base).subscribe({
+    this.whatsapp.lire().subscribe({
       next: (r) => {
         this.f = r;
         this.urlEnregistree = r.url;
@@ -316,7 +302,7 @@ export class WhatsAppPlateforme implements OnInit, OnDestroy {
     }
     this.occupe.set(true);
     this.effacer();
-    this.http.put<ReglageWhatsApp>(this.base, { ...this.f, cleApi: this.cleApi }).subscribe({
+    this.whatsapp.enregistrer({ ...this.f, cleApi: this.cleApi }).subscribe({
       next: (r) => {
         this.f = r;
         this.urlEnregistree = r.url;
@@ -333,12 +319,12 @@ export class WhatsAppPlateforme implements OnInit, OnDestroy {
   }
 
   lireSession(): void {
-    this.http.get<EtatSession>(`${this.base}/session`).subscribe({
+    this.whatsapp.session().subscribe({
       next: (s) => {
         this.erreurSession.set(null);
         this.session.set(s);
         if (s.statut === 'SCAN_QR_CODE') {
-          this.http.get<{ mimetype: string; data: string }>(`${this.base}/session/qr`).subscribe({
+          this.whatsapp.codeQr().subscribe({
             next: (q) => this.qr.set(q.data ? `data:${q.mimetype};base64,${q.data}` : null),
             error: () => this.qr.set(null)
           });
@@ -354,15 +340,15 @@ export class WhatsAppPlateforme implements OnInit, OnDestroy {
   }
 
   demarrer(): void {
-    this.action(`${this.base}/session/demarrer`, null, 'Session demarree : le code QR arrive dans quelques secondes.');
+    this.action(this.whatsapp.demarrer(), 'Session demarree : le code QR arrive dans quelques secondes.');
   }
 
   deconnecter(): void {
-    this.action(`${this.base}/session/deconnecter`, null, 'Compte WhatsApp delie.');
+    this.action(this.whatsapp.deconnecter(), 'Compte WhatsApp delie.');
   }
 
   essayer(): void {
-    this.action(`${this.base}/essai`, { telephone: this.telephone.trim() }, 'Message d\'essai envoye.');
+    this.action(this.whatsapp.essayer(this.telephone.trim()), 'Message d\'essai envoye.');
   }
 
   adresseChangee(): boolean {
@@ -403,10 +389,10 @@ export class WhatsAppPlateforme implements OnInit, OnDestroy {
     return '+' + id.replace(/@.*$/, '').replace(/:.*$/, '');
   }
 
-  private action(url: string, corps: unknown, succes: string): void {
+  private action(requete: Observable<void>, succes: string): void {
     this.occupe.set(true);
     this.effacer();
-    this.http.post<void>(url, corps).subscribe({
+    requete.subscribe({
       next: () => {
         this.occupe.set(false);
         this.info.set(succes);
