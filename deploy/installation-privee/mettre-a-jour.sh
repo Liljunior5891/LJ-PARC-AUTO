@@ -60,6 +60,8 @@ fi
 
 echo "4/4 Protection des journaux"
 proteger_journaux
+# Installations d'avant ce repere : installer.sh ne doit plus s'y relancer.
+touch .installe
 for f in $SCRIPTS; do
   if [ -f "$NOUVEAU/$f" ]; then
     cp "$NOUVEAU/$f" "$f.nouveau"

@@ -14,9 +14,16 @@ command -v docker > /dev/null || { echo "Docker est absent : installez Docker et
 docker compose version > /dev/null 2>&1 || { echo "Docker Compose est absent (docker compose version)."; exit 1; }
 [ -f licence/nova.licence ] || { echo "Licence absente : deposez le fichier fourni par l'editeur dans $NOVA/licence/nova.licence"; exit 1; }
 [ -f app/nova-api.jar ] || { echo "Paquet incomplet : app/nova-api.jar manque."; exit 1; }
-if [ -d data/postgres ] && [ -n "$(ls -A data/postgres 2>/dev/null)" ]; then
-  echo "Nova est deja installe ici (data/postgres existe). Pour une nouvelle version : ./mettre-a-jour.sh"
+if [ -f .installe ]; then
+  echo "Nova est deja installe ici. Pour une nouvelle version : ./mettre-a-jour.sh"
   exit 1
+fi
+REPRISE=""
+if [ -d data/postgres ] && [ -n "$(ls -A data/postgres 2>/dev/null)" ]; then
+  # La base a ete creee avec les secrets de ces fichiers : sans eux, elle est illisible.
+  [ -f .env ] && [ -f api.env ] || { echo "Une base existe (data/postgres) mais ses secrets (.env, api.env) manquent : contactez l'editeur."; exit 1; }
+  echo "Une installation precedente n'est pas allee au bout : elle reprend avec ses reglages (.env, api.env)."
+  REPRISE=1
 fi
 
 alea() { openssl rand -base64 "$1" | tr -d '\r\n/+=' ; }
@@ -43,7 +50,6 @@ PORT_HTTP=$PORT_HTTP
 PORT_HTTPS=$PORT_HTTPS
 FIN
 fi
-MDP=""
 if [ ! -f api.env ]; then
   MDP="Nova-$(alea 18)-7k"
   cat > api.env <<FIN
@@ -63,14 +69,16 @@ chmod +x ./*.sh initdb/*.sh
 
 echo "Demarrage (premiere fois : creation de la base, une a deux minutes)..."
 docker compose up -d
-attendre_api || { echo "Installation interrompue."; exit 1; }
+# Reprise : l'API deja en place garde le journal de son echec, elle doit repartir a neuf.
+[ -z "$REPRISE" ] || docker compose restart api
+attendre_api || { echo "Installation interrompue. Corrigez la cause ci-dessus, puis relancez la meme commande : elle reprendra."; exit 1; }
 proteger_journaux
+touch .installe
 . ./.env
 echo
 echo "Nova est installe : $ADRESSE_PUBLIQUE"
 echo "Licence : $(licence_en_vigueur)"
-if [ -n "$MDP" ]; then
-  echo "Premiere connexion : $2 / $MDP"
-  echo "(mot de passe provisoire, a changer a la connexion ; il n'est affiche qu'une fois)"
-fi
+# Lus dans api.env : apres une reprise, ce sont ceux de la premiere tentative.
+echo "Premiere connexion : $(sed -n 's/^NOVA_ADMIN_EMAIL=//p' api.env) / $(sed -n 's/^NOVA_ADMIN_PASSWORD=//p' api.env)"
+echo "(mot de passe provisoire, a changer a la connexion ; il n'est affiche qu'une fois)"
 echo "Pensez a programmer la sauvegarde de nuit (INSTALLATION.md, section 7)."

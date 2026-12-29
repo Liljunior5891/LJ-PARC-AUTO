@@ -51,6 +51,8 @@ Le script :
 
 **Notez l'identifiant et le mot de passe provisoire affichés à la fin :** ils ne sont montrés qu'une fois. L'administrateur change ce mot de passe à sa première connexion.
 
+Si l'installation s'arrête en route (licence refusée, port occupé…), corrigez la cause puis relancez la même commande : elle reprend où elle en était, avec les mêmes secrets.
+
 Ouvrez ensuite l'adresse du site : elle mène directement à la page de connexion.
 
 ## 4. Premiers réglages (administrateur)
