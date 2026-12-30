@@ -1,7 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { RetourClient } from '../../../core/models/materiaux';
 import { MateriauxService } from '../../../core/services/materiaux.service';
+import { SessionTravailService } from '../../../core/services/session-travail.service';
 import { AvisCaisse } from './avis-caisse';
+import { CatalogueCaisse } from './catalogue-caisse';
 import { ClientCaisse } from './client-caisse';
 import { PanierCaisse } from './panier-caisse';
 
@@ -9,6 +11,8 @@ import { PanierCaisse } from './panier-caisse';
 @Injectable()
 export class RetourCaisse {
   private readonly service = inject(MateriauxService);
+  private readonly catalogue = inject(CatalogueCaisse);
+  private readonly sessions = inject(SessionTravailService);
   private readonly client = inject(ClientCaisse);
   private readonly panier = inject(PanierCaisse);
   private readonly avis = inject(AvisCaisse);
@@ -47,6 +51,11 @@ export class RetourCaisse {
 
   private suivre(r: RetourClient): void {
     this.echange.set(r);
+    if (r.statut === 'VALIDE') {
+      // Ce qui est rendu se revend aussitot : stock des tuiles et total de la caisse a jour.
+      this.catalogue.charger();
+      this.sessions.rafraichir();
+    }
     if (r.statut === 'VALIDE' && r.montantAvoir > 0) {
       this.reprendreClient(r.clientId);
     }

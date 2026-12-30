@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { OperationService } from '../../../core/operation/operation.service';
 import { PdvHorsLigneService } from '../../../core/services/pdv-hors-ligne.service';
+import { PdvService } from '../../../core/services/pdv.service';
 import { SaisieRetourPdv } from '../../../shared/saisie-retour-pdv';
 import { Caisse } from './caisse';
 
@@ -342,10 +343,13 @@ describe('Caisse', () => {
   it('paie le panier avec l\'avoir d\'un retour valide', async () => {
     const c = await ouvrir();
     await c.cliquer('↩ Retour / echange');
+    const relire = spyOn(TestBed.inject(PdvService), 'catalogueCaisse').and.callThrough();
     c.f.debugElement.query(By.directive(SaisieRetourPdv)).triggerEventHandler('enregistre',
       { id: 6, numero: 'RT-6', venteId: 50, clientId: 7, clientNom: 'Awa', montant: 1500, montantDeduit: 0, montantAvoir: 1500, statut: 'VALIDE' });
     await c.stable();
     expect(c.texte()).toContain(sansEspaces('↩ Retour RT-6'));
+    // Ce qui est rendu se revend aussitot : le stock affiche est relu.
+    expect(relire).toHaveBeenCalledTimes(1);
     await c.scanner('11111111');
     await c.cliquer('Encaisser');
     await c.payer();
