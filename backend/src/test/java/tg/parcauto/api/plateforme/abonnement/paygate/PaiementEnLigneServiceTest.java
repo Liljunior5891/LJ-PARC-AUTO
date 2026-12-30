@@ -131,7 +131,9 @@ class PaiementEnLigneServiceTest {
         PaiementAbonnement p = paiement();
         p.setCreeLe(java.time.Instant.now().minus(java.time.Duration.ofHours(3)));
         when(paiements.findByMoyenAndStatutAndCreeLeAfter(any(), any(), any())).thenReturn(List.of(p));
-        when(payGate.etat(anyString())).thenThrow(new PayGateClient.SansReponse()).thenThrow(new BusinessException("inconnu"));
+        when(payGate.etat(anyString())).thenThrow(new PayGateClient.SansReponse())
+                .thenThrow(new BusinessException("PayGate est injoignable")).thenReturn(new PayGateClient.Etat(-1, null, null, null));
+        service.verifierEnAttente();
         service.verifierEnAttente();
         verify(paiementsPayGate, never()).cloreSansTrace(any());
         service.verifierEnAttente();

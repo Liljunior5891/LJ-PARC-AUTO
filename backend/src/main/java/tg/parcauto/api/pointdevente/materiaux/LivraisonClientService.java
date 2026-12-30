@@ -160,7 +160,7 @@ public class LivraisonClientService {
         }
         // Une marchandise livree puis rendue est deja revenue en stock : annuler le bon
         // la remettrait une seconde fois et rendrait la quantite livree negative.
-        if (retoursClients.existsByVenteIdAndStatutIn(bon.getVente().getId(),
+        if (retoursClients.retourDeLivre(bon.getVente().getId(),
                 java.util.Set.of(RetourClient.Statut.VALIDE, RetourClient.Statut.EN_ATTENTE))) {
             throw new BusinessException("La commande " + bon.getVente().getNumero() + " a des retours de marchandise :"
                     + " le bon " + bon.getNumero() + " ne peut plus etre annule");
@@ -199,6 +199,9 @@ public class LivraisonClientService {
      */
     public MateriauxDto.SoldeReponse solder(Long venteId, MateriauxDto.SoldeRequete demande, UtilisateurPrincipal auteur) {
         reglages.exiger();
+        if (demande.modeRemboursement() == tg.parcauto.api.pointdevente.vente.ModePaiementPdv.ESPECES) {
+            sessionsTravail.verrouillerPourSortie(auteur, demande.sessionId());
+        }
         Vente vente = venteRepository.detail(venteId).orElseThrow(() -> ResourceNotFoundException.of("Vente", venteId));
         if (vente.getStatut() != Vente.Statut.VALIDEE) {
             throw new BusinessException("La commande " + vente.getNumero() + " est annulee");

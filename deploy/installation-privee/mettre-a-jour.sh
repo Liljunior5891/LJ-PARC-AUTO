@@ -41,12 +41,12 @@ for f in $REGLAGES; do [ -f "$NOUVEAU/$f" ] && cp "$NOUVEAU/$f" "$f"; done
 # Dossier du site du client (installations anterieures a son arrivee).
 mkdir -p site
 echo "3/4 Redemarrage (les migrations de la base passent au demarrage)"
-docker compose up -d
-docker compose restart web
-if ! attendre_api; then
+# Dans le « if » : un echec de docker mene au retour arriere, au lieu d'arreter le script (set -e).
+if ! { docker compose up -d && docker compose restart web && attendre_api; }; then
   echo "La nouvelle version ne demarre pas : retour a la precedente."
+  # Reglages d'abord : docker compose refuse toute commande si le nouveau fichier est invalide.
+  for f in $REGLAGES; do if [ -f "app.ancien/reglages/$f" ]; then cp "app.ancien/reglages/$f" "$f"; fi; done
   docker compose stop api
-  for f in $REGLAGES; do [ -f "app.ancien/reglages/$f" ] && cp "app.ancien/reglages/$f" "$f"; done
   rm -rf app.ancien/reglages app
   mv app.ancien app
   docker compose up -d

@@ -66,6 +66,11 @@ public class SourcesComptables {
 
         /** Compte de charge d'une categorie, a defaut {@code defaut}. */
         String compteDe(String cle, String defaut);
+
+        /** Faux si la vente date d'avant la comptabilite et n'y a aucune ecriture. */
+        default boolean venteReprise(Vente v) {
+            return true;
+        }
     }
 
     /**
@@ -134,11 +139,12 @@ public class SourcesComptables {
      * ses reglements. Le reste du actuel ne sert donc pas ici, il compterait ces reglements deux fois.
      */
     static List<Piece> vente(Vente v, Contexte ctx) {
-        if (v.getStatut() != Vente.Statut.VALIDEE || nul(v.getTotal())) {
-            return List.of();
-        }
         BigDecimal depot = z(v.getPayeParDepot());
         BigDecimal tresorerie = z(v.getMontantPaye());
+        // Tout a ete rendu : total nul, mais l'argent encaisse reste a constater.
+        if (v.getStatut() != Vente.Statut.VALIDEE || nul(v.getTotal()) && nul(depot) && nul(tresorerie)) {
+            return List.of();
+        }
         BigDecimal credit = v.getTotal().subtract(tresorerie).subtract(depot);
         LocalDate jour = jour(v.getDateVente());
         List<Mouvement> m = new ArrayList<>();
@@ -153,21 +159,44 @@ public class SourcesComptables {
 
     /** Marchandise rendue : la vente a deja baisse, ce que le client avait paye en trop passe sur son compte. */
     static List<Piece> retourClient(RetourClient r, Contexte ctx) {
-        if (r.getStatut() != RetourClient.Statut.VALIDE || nul(r.getMontantAvoir())) {
+        if (r.getStatut() != RetourClient.Statut.VALIDE) {
             return List.of();
         }
-        return List.of(new Piece("VALIDATION", "VE", jour(r.getTraiteLe() != null ? r.getTraiteLe() : r.getDateRetour()),
-                "Avoir sur retour " + r.getNumero(), r.getNumero(), paire(CLIENTS, CLIENTS_AVANCES, r.getMontantAvoir())));
+        List<Mouvement> m = ctx.venteReprise(r.getVente()) ? paire(CLIENTS, CLIENTS_AVANCES, r.getMontantAvoir())
+                : baisseDeVente(r.getVente(), r.getMontantDeduit(), r.getMontantAvoir(), ctx);
+        return m.isEmpty() ? List.of() : List.of(new Piece("VALIDATION", "VE",
+                jour(r.getTraiteLe() != null ? r.getTraiteLe() : r.getDateRetour()),
+                "Avoir sur retour " + r.getNumero(), r.getNumero(), m));
+    }
+
+    /**
+     * Baisse d'une vente d'avant la comptabilite : la vente n'ayant pas d'ecriture a corriger,
+     * la piece du retour porte elle-meme la baisse du chiffre d'affaires et de la TVA.
+     */
+    private static List<Mouvement> baisseDeVente(Vente v, BigDecimal deduit, BigDecimal surCompte, Contexte ctx) {
+        List<Mouvement> m = new ArrayList<>();
+        produitTtc(m, VENTES_MARCHANDISES, z(deduit).add(z(surCompte)).negate(), ctx, jour(v.getDateVente()), "Vente annulee");
+        credit(m, CLIENTS, deduit, "Deduit de ce que le client doit");
+        credit(m, CLIENTS_AVANCES, surCompte, "Rendu sur le compte du client");
+        return m;
     }
 
     /** Reste non emporte : la vente a deja baisse, ce que le client avait paye en trop lui est rendu. */
     static List<Piece> soldeReste(SoldeReste s, Contexte ctx) {
-        if (s.getStatut() != SoldeReste.Statut.VALIDE || nul(s.getMontantRembourse())) {
+        if (s.getStatut() != SoldeReste.Statut.VALIDE) {
             return List.of();
         }
-        String tresor = tresorerie(s.getModeRemboursement());
-        return List.of(new Piece("VALIDATION", journalDe(tresor), jour(s.getDateSolde()), "Remboursement client " + s.getNumero(),
-                s.getNumero(), paire(CLIENTS, tresor, s.getMontantRembourse())));
+        List<Mouvement> m = new ArrayList<>();
+        if (!ctx.venteReprise(s.getVente())) {
+            // Le rembourse passe par le compte du client, puis en sort avec la ligne de tresorerie ci-dessous.
+            m.addAll(baisseDeVente(s.getVente(), z(s.getMontantDeduit()).add(z(s.getMontantRembourse())), s.getMontantRenduDepot(), ctx));
+        }
+        String tresor = nul(s.getMontantRembourse()) ? null : tresorerie(s.getModeRemboursement());
+        if (tresor != null) {
+            m.addAll(paire(CLIENTS, tresor, s.getMontantRembourse()));
+        }
+        return m.isEmpty() ? List.of() : List.of(new Piece("VALIDATION", tresor == null ? "VE" : journalDe(tresor),
+                jour(s.getDateSolde()), "Remboursement client " + s.getNumero(), s.getNumero(), m));
     }
 
     static List<Piece> reglementClient(ReglementClient r, Contexte ctx) {

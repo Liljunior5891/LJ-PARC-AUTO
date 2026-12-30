@@ -315,6 +315,9 @@ public class DepotClientService {
     public Operation demanderRemboursement(Long clientId, RemboursementRequete r, UtilisateurPrincipal auteur) {
         reglages.exiger();
         BigDecimal montant = montant(r.montant());
+        if (r.source() == DepotClient.Source.CAISSE) {
+            sessionsTravail.verrouillerPourSortie(auteur, r.sessionId());
+        }
         ClientPdv client = exigerRemboursable(clientId, montant);
         DepotClient d = new DepotClient();
         d.setNumero(numerotation.prochainNumero("RBD"));
@@ -378,7 +381,7 @@ public class DepotClientService {
                 throw new BusinessException("La session " + session.getNumero()
                         + " est fermee : refusez la demande et remboursez par la banque ou depuis une caisse ouverte");
             }
-            BigDecimal tiroir = caisses.especesDuTiroir(session.getId());
+            BigDecimal tiroir = caisses.especesAvantSortie(session.getId());
             if (d.getMontant().compareTo(tiroir) > 0) {
                 throw new BusinessException("La caisse " + session.getCaisse().getNom() + " ne contient que "
                         + entier(tiroir) + " F d'especes");

@@ -10,6 +10,7 @@ import tg.parcauto.api.comptabilite.SourcesComptables.Mouvement;
 import tg.parcauto.api.comptabilite.SourcesComptables.Piece;
 import tg.parcauto.api.comptabilite.SourcesComptables.Source;
 import tg.parcauto.api.plateforme.tenant.ContexteEntreprise;
+import tg.parcauto.api.pointdevente.vente.Vente;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -176,6 +177,12 @@ public class MoteurComptable {
 
             public String compteDe(String cle, String defaut) {
                 return cache.computeIfAbsent(cle, k -> affectations.findByCle(k).map(AffectationCompte::getCompte).orElse(defaut));
+            }
+
+            @Override
+            public boolean venteReprise(Vente v) {
+                return !SourcesComptables.jour(v.getDateVente()).isBefore(reglage.getDateDebut())
+                        || !ecritures.findBySourceTypeAndSourceId("VENTE", v.getId()).isEmpty();
             }
         };
     }

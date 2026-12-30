@@ -3,16 +3,23 @@
 # Usage : ./changer-site.sh /chemin/site.tar.gz | /chemin/site.zip | /chemin/dossier
 #         ./changer-site.sh --retirer        (l'adresse principale mene de nouveau a la connexion)
 # Le site doit avoir un index.html a sa racine. L'ancien est garde dans site.ancien.
-# Aucun redemarrage : le site change des que les fichiers sont en place.
+# Aucun redemarrage : le site change des que les fichiers sont en place. Le dossier site/ n'est jamais
+# renomme ni recree, seul son contenu change : le serveur web suit ce dossier-la, pas son nom.
 set -e
 . "$(dirname "$0")/commun.sh"
 SOURCE="$1"
+
+# Garde le site en place dans site.ancien et vide site/, sans remplacer le dossier lui-meme.
+vider_site() {
+  rm -rf site.ancien
+  mkdir -p site
+  cp -a site site.ancien
+  find site -mindepth 1 -delete
+}
 [ -n "$SOURCE" ] || { echo "Usage : $0 /chemin/site.tar.gz | site.zip | dossier   (ou --retirer)"; exit 1; }
 
 if [ "$SOURCE" = "--retirer" ]; then
-  rm -rf site.ancien
-  [ -d site ] && mv site site.ancien
-  mkdir -p site
+  vider_site
   echo "Site retire (garde dans site.ancien) : l'adresse principale mene a la connexion de Nova."
   exit 0
 fi
@@ -44,10 +51,11 @@ for r in api ws connexion index.html sw.js manifest.webmanifest; do
   [ -e "$RACINE/$r" ] && echo "Attention : « $r » est reserve a Nova, ce fichier du site ne sera pas servi."
 done
 
-rm -rf site.ancien site.nouveau
+rm -rf site.nouveau
 cp -a "$RACINE" site.nouveau
 chmod -R a+rX site.nouveau
-[ -d site ] && mv site site.ancien
-mv site.nouveau site
+vider_site
+cp -a site.nouveau/. site/
+rm -rf site.nouveau
 echo "Site installe ($(find site -type f | wc -l) fichiers). L'ancien est garde dans site.ancien."
 echo "Adresse principale : le site ; application : /connexion."

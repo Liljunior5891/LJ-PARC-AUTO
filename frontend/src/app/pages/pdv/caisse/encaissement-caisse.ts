@@ -2,7 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { switchMap } from 'rxjs';
 import { Devis } from '../../../core/models/materiaux';
 import { Ticket } from '../../../core/models/pdv';
-import { MESSAGE_ANNULATION } from '../../../core/operation/operation.interceptor';
 import { OperationService } from '../../../core/operation/operation.service';
 import { erreurReseau } from '../../../core/services/agences-hors-ligne.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
@@ -128,7 +127,7 @@ export class EncaissementCaisse {
         },
         error: (e) => {
           // Coupure du reseau (ou maintenance) pendant l'encaissement : la vente est gardee sur l'appareil.
-          const coupure = erreurReseau(e) && e?.error?.message !== MESSAGE_ANNULATION;
+          const coupure = erreurReseau(e);
           if (coupure) {
             this.horsLigne.signalerCoupure();
           }

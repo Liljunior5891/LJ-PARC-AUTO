@@ -132,6 +132,58 @@ class ComptabiliteCalculTest {
     }
 
     @Test
+    void toutRenduGardeLEncaissementEtSoldeLeClient() {
+        RetourClient retour = new RetourClient();
+        retour.setStatut(RetourClient.Statut.VALIDE);
+        retour.setMontantAvoir(new BigDecimal("10000"));
+        Map<String, BigDecimal> m = cumul(SourcesComptables.vente(credit("0", "10000"), tva(false)),
+                SourcesComptables.retourClient(retour, tva(false)));
+        assertThat(m.get("4111")).isEqualByComparingTo("0");
+        assertThat(m.get("5711")).isEqualByComparingTo("10000");
+        assertThat(m.get("4191")).isEqualByComparingTo("-10000");
+    }
+
+    @Test
+    void retourSurUneVenteDAvantLaComptabiliteBaisseLeChiffreDAffaires() {
+        SourcesComptables.Contexte jamaisReprise = new SourcesComptables.Contexte() {
+            public BigDecimal tauxTva(LocalDate jour) {
+                return BigDecimal.valueOf(18);
+            }
+
+            public String compteDe(String cle, String defaut) {
+                return defaut;
+            }
+
+            @Override
+            public boolean venteReprise(Vente v) {
+                return false;
+            }
+        };
+        RetourClient retour = new RetourClient();
+        retour.setVente(credit("0", "11800"));
+        retour.setStatut(RetourClient.Statut.VALIDE);
+        retour.setMontantDeduit(new BigDecimal("1800"));
+        retour.setMontantAvoir(new BigDecimal("10000"));
+        Map<String, BigDecimal> m = cumul(SourcesComptables.retourClient(retour, jamaisReprise));
+        assertThat(m.get("7011")).isEqualByComparingTo("10000");
+        assertThat(m.get("4431")).isEqualByComparingTo("1800");
+        assertThat(m.get("4111")).isEqualByComparingTo("-1800");
+        assertThat(m.get("4191")).isEqualByComparingTo("-10000");
+
+        SoldeReste solde = new SoldeReste();
+        solde.setVente(credit("0", "11800"));
+        solde.setMontantDeduit(new BigDecimal("1800"));
+        solde.setMontantRenduDepot(new BigDecimal("4000"));
+        solde.setMontantRembourse(new BigDecimal("6000"));
+        solde.setModeRemboursement(ModePaiementPdv.ESPECES);
+        m = cumul(SourcesComptables.soldeReste(solde, jamaisReprise));
+        assertThat(m.get("7011")).isEqualByComparingTo("10000");
+        assertThat(m.get("4111")).isEqualByComparingTo("-1800");
+        assertThat(m.get("4191")).isEqualByComparingTo("-4000");
+        assertThat(m.get("5711")).isEqualByComparingTo("-6000");
+    }
+
+    @Test
     void lApportAlimenteLeFondsDeReserve() {
         ApportFonds a = new ApportFonds();
         a.setMontant(new BigDecimal("50000"));
@@ -168,6 +220,13 @@ class ComptabiliteCalculTest {
         service.modifierReglages(new ReglagesComptaService.Reglages(debut, true, BigDecimal.TEN, effet));
         assertThat(lignes).hasSize(2);
         assertThat(reel.contexte(reglage).tauxTva(effet)).isEqualByComparingTo("10");
+        // Meme taux, autre date : le changement est deplace, plus tard puis plus tot.
+        service.modifierReglages(new ReglagesComptaService.Reglages(debut, true, BigDecimal.TEN, effet.plusDays(9)));
+        assertThat(reel.contexte(reglage).tauxTva(effet.plusDays(8))).isEqualByComparingTo("0");
+        assertThat(reel.contexte(reglage).tauxTva(effet.plusDays(9))).isEqualByComparingTo("10");
+        service.modifierReglages(new ReglagesComptaService.Reglages(debut, true, BigDecimal.TEN, effet.minusDays(9)));
+        assertThat(lignes).hasSize(2);
+        assertThat(reel.contexte(reglage).tauxTva(effet.minusDays(9))).isEqualByComparingTo("10");
         assertThatThrownBy(() -> service.modifierReglages(new ReglagesComptaService.Reglages(debut, false, BigDecimal.TEN,
                 LocalDate.now().plusDays(3)))).isInstanceOf(tg.parcauto.api.common.BusinessException.class);
     }

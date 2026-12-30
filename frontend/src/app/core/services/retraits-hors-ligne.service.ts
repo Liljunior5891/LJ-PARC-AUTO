@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { BonRetrait, LigneServie, RemiseDifferee, ResultatSynchro } from '../models/lieux';
+import { fusionnerParCle, nouvelleCleOperation } from './agences-hors-ligne.service';
 import { LieuxService } from './lieux.service';
 
 const INTERVALLE_ESSAI_MS = 20_000;
@@ -25,6 +26,8 @@ export class RetraitsHorsLigneService {
   readonly copieDu = signal<string | null>(null);
   private synchronisation = false;
   private demarre = false;
+  /** File en memoire : un autre magasinier sur le meme appareil a la sienne. */
+  private fileChargee: string | null = null;
 
   /** Prepare l'appareil : ecoute le reseau et rend l'application rouvrable sans connexion. */
   demarrer(): void {
@@ -33,12 +36,18 @@ export class RetraitsHorsLigneService {
       return;
     }
     this.demarre = true;
-    this.relire();
+    this.suivreUtilisateur();
     window.addEventListener('online', () => {
       this.enLigne.set(true);
       this.envoyer();
     });
     window.addEventListener('offline', () => this.enLigne.set(false));
+    // Un autre onglet a change la file : celle qui est enregistree fait foi.
+    window.addEventListener('storage', (e) => {
+      if (e.key === this.fileChargee && e.key === this.cleFile()) {
+        this.relire();
+      }
+    });
     // Le reseau de l'appareil peut marcher alors que le serveur ne repond pas : on reessaie regulierement.
     setInterval(() => this.envoyer(), INTERVALLE_ESSAI_MS);
     if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -49,11 +58,16 @@ export class RetraitsHorsLigneService {
 
   /** Le reseau repond : la copie locale reprend l'etat du serveur, moins ce qui n'est pas encore envoye. */
   rafraichir(): void {
-    if (!navigator.onLine) {
+    this.suivreUtilisateur();
+    if (!navigator.onLine || !this.auth.connecte()) {
       return;
     }
+    const proprietaire = this.fileChargee;
     this.lieux.retraitsHorsLigne().subscribe({
       next: (bons) => {
+        if (proprietaire !== this.cleFile()) {
+          return;
+        }
         this.ecrire(this.cleBons(), bons);
         localStorage.setItem(this.cleDate(), new Date().toISOString());
         this.copieDu.set(localStorage.getItem(this.cleDate()));
@@ -68,17 +82,22 @@ export class RetraitsHorsLigneService {
     });
   }
 
-  /** Une erreur reseau pendant une remise : elle part dans la file plutot que de se perdre. */
-  mettreEnAttente(bon: BonRetrait, lignes: LigneServie[], recuPar: string | null, note: string | null): void {
+  /**
+   * Une erreur reseau pendant une remise : elle part dans la file plutot que de se perdre.
+   * Cle fournie : celle deja envoyee en ligne, pour que le serveur reconnaisse une remise enregistree.
+   */
+  mettreEnAttente(bon: BonRetrait, lignes: LigneServie[], recuPar: string | null, note: string | null,
+    cleConnue?: string): void {
+    this.suivreUtilisateur();
     const remise: RemiseDifferee = {
-      cle: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      cle: cleConnue ?? nouvelleCleOperation(),
       bonId: bon.id,
       faiteLe: new Date().toISOString(),
       lignes,
       recuPar,
       note
     };
-    const file = [...this.enAttente(), remise];
+    const file = [...this.fileComplete(), remise];
     this.enAttente.set(file);
     this.ecrire(this.cleFile(), file);
     this.bons.set(this.appliquerAttente(this.lire<BonRetrait[]>(this.cleBons()) ?? []));
@@ -87,10 +106,12 @@ export class RetraitsHorsLigneService {
 
   /** Envoie la file. Une remise n'en sort que si le serveur a repondu pour elle. */
   envoyer(): void {
-    const file = this.enAttente();
-    if (!navigator.onLine || this.synchronisation) {
+    this.suivreUtilisateur();
+    if (!navigator.onLine || this.synchronisation || !this.auth.connecte()) {
       return;
     }
+    const file = this.fileComplete();
+    const proprietaire = this.fileChargee;
     if (file.length === 0) {
       this.rafraichir();
       return;
@@ -99,8 +120,11 @@ export class RetraitsHorsLigneService {
     this.lieux.synchroniser(file).subscribe({
       next: (resultats) => {
         this.synchronisation = false;
+        if (proprietaire !== this.cleFile()) {
+          return;
+        }
         const traitees = new Set(resultats.map((r) => r.cle));
-        const reste = this.enAttente().filter((r) => !traitees.has(r.cle));
+        const reste = this.fileComplete().filter((r) => !traitees.has(r.cle));
         this.enAttente.set(reste);
         this.ecrire(this.cleFile(), reste);
         this.dernierEnvoi.set(resultats);
@@ -110,6 +134,19 @@ export class RetraitsHorsLigneService {
         this.synchronisation = false;
       }
     });
+  }
+
+  /** Recharge la file et la copie des bons quand un autre utilisateur se connecte sans recharger la page. */
+  private suivreUtilisateur(): void {
+    if (this.fileChargee !== this.cleFile()) {
+      this.fileChargee = this.cleFile();
+      this.dernierEnvoi.set([]);
+      this.relire();
+    }
+  }
+
+  private fileComplete(): RemiseDifferee[] {
+    return fusionnerParCle(this.lire<RemiseDifferee[]>(this.cleFile()) ?? [], this.enAttente());
   }
 
   private relire(): void {

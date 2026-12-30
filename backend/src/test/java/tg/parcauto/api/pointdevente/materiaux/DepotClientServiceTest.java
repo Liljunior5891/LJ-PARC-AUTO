@@ -129,7 +129,7 @@ class DepotClientServiceTest {
         DepotClient d = enregistres.get(0);
         d.setId(11L);
         when(repository.findById(11L)).thenReturn(Optional.of(d));
-        when(caisses.especesDuTiroir(3L)).thenReturn(new BigDecimal("80000"));
+        when(caisses.especesAvantSortie(3L)).thenReturn(new BigDecimal("80000"));
         service.validerRemboursement(11L, gerant());
 
         assertThat(d.getStatut()).isEqualTo(DepotClient.Statut.VALIDE);

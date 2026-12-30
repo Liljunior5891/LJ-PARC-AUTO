@@ -4,7 +4,7 @@ import { Observable, catchError, of, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { SANS_SUIVI } from '../operation/operation.interceptor';
-import { erreurReseau } from './agences-hors-ligne.service';
+import { erreurReseau, fusionnerParCle } from './agences-hors-ligne.service';
 import { PdvService } from './pdv.service';
 import { SocieteService } from './societe.service';
 
@@ -174,6 +174,7 @@ export class PdvHorsLigneService {
       next: (resultats) => {
         this.envoiEnCours.set(false);
         this.enLigne.set(true);
+        this.suivreUtilisateur();
         if (proprietaire !== this.utilisateurCharge) {
           return;
         }
@@ -275,16 +276,7 @@ export class PdvHorsLigneService {
    * (stockage plein) et des ventes ajoutees : rien n'est perdu quand plusieurs onglets ecrivent.
    */
   private fusionner(ajouts: VenteHorsLigne[]): VenteHorsLigne[] {
-    const stockee = this.lire<VenteHorsLigne[]>(this.cleFile(), []);
-    const resultat = [...stockee];
-    const connues = new Set(stockee.map((v) => v.cle));
-    for (const v of [...this.enAttente(), ...ajouts]) {
-      if (!connues.has(v.cle)) {
-        connues.add(v.cle);
-        resultat.push(v);
-      }
-    }
-    return resultat;
+    return fusionnerParCle(this.lire<VenteHorsLigne[]>(this.cleFile(), []), [...this.enAttente(), ...ajouts]);
   }
 
   private cleFile(): string {

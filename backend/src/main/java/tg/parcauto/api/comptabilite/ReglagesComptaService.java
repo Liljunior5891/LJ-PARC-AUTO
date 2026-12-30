@@ -45,8 +45,20 @@ public class ReglagesComptaService {
         r.setTauxTva(requete.tauxTva());
         if (r.tauxApplique().compareTo(avant) != 0) {
             changerTaux(avant, r.tauxApplique(), requete.tvaDepuis());
+        } else if (requete.tvaDepuis() != null) {
+            deplacerDernierChangement(avant, requete.tvaDepuis());
         }
         return reglages();
+    }
+
+    /** Meme taux, autre date : le dernier changement de TVA avait ete enregistre au mauvais jour. */
+    private void deplacerDernierChangement(BigDecimal actuel, LocalDate depuis) {
+        TauxTva dernier = taux.findAllByOrderByDepuisDesc().stream().findFirst().orElseThrow(() -> new BusinessException(
+                "La TVA n'a jamais change : la date ne sert que si vous modifiez le taux ou l'assujettissement"));
+        if (!dernier.getDepuis().equals(depuis)) {
+            taux.deleteAllInBatch(List.of(dernier));
+            changerTaux(actuel, actuel, depuis);
+        }
     }
 
     /** Les operations d'avant la date d'effet gardent leur TVA, meme si elles sont reprises plus tard. */

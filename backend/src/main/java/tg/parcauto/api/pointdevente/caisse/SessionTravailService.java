@@ -69,6 +69,17 @@ public class SessionTravailService {
                         "Cette session de caisse vient d'etre fermee : choisissez une autre caisse"));
     }
 
+    /**
+     * Reserve la caisse avant une sortie d'especes : deux sorties simultanees ne depassent pas le tiroir.
+     * A prendre en premier, avant le stock et le client, comme le fait une vente. Sans caisse trouvee,
+     * ne dit rien : {@link #exiger} donnera la raison si une caisse est vraiment necessaire.
+     */
+    public void verrouillerPourSortie(UtilisateurPrincipal utilisateur, Long sessionId) {
+        List<SessionCaisse> ouvertes = ouvertesPour(utilisateur);
+        ouvertes.stream().filter(s -> sessionId == null ? ouvertes.size() == 1 : s.getId().equals(sessionId))
+                .findFirst().ifPresent(s -> repository.verrouiller(s.getId()));
+    }
+
     private SessionCaisse choisir(UtilisateurPrincipal utilisateur, Long sessionId) {
         List<SessionCaisse> ouvertes = ouvertesPour(utilisateur);
         if (sessionId != null) {

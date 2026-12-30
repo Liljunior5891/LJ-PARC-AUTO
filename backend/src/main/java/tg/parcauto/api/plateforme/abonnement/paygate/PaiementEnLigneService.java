@@ -131,9 +131,8 @@ public class PaiementEnLigneService {
                 appliquer(p.getPaygateIdentifiant(), payGate.etat(p.getPaygateIdentifiant()));
             } catch (RuntimeException e) {
                 log.warn("Verification PayGate {} impossible : {}", p.getPaygateIdentifiant(), e.getMessage());
-                if (e instanceof PayGateClient.SansReponse) {
-                    continue;
-                }
+                // Etat inconnu : l'argent est peut-etre parti, on ne cloture que sur une reponse de PayGate.
+                continue;
             }
             if (p.getPaygateTxReference() == null && p.getCreeLe() != null
                     && p.getCreeLe().isBefore(Instant.now().minus(SANS_TRACE_MAX))) {

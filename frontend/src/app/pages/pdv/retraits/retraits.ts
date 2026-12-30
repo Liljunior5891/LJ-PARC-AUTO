@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { BonRetrait, ConflitHorsLigne, DisponibiliteLieu, LigneRetrait, StatutBonRetrait } from '../../../core/models/lieux';
 import { BonLivraison } from '../../../core/models/materiaux';
+import { nouvelleCleOperation } from '../../../core/services/agences-hors-ligne.service';
 import { LieuxService } from '../../../core/services/lieux.service';
 import { MateriauxService } from '../../../core/services/materiaux.service';
 import { RetraitsHorsLigneService } from '../../../core/services/retraits-hors-ligne.service';
@@ -243,7 +244,8 @@ export class RetraitsPdv implements OnInit, OnDestroy {
       return;
     }
     this.envoi.set(true);
-    this.service.remettre(bon.id, { lignes, recuPar, note }).subscribe({
+    const cle = nouvelleCleOperation();
+    this.service.remettre(bon.id, { lignes, recuPar, note, cle }).subscribe({
       next: (livraison) => {
         this.envoi.set(false);
         this.bonOuvert.set(null);
@@ -255,7 +257,7 @@ export class RetraitsPdv implements OnInit, OnDestroy {
       error: (e) => {
         this.envoi.set(false);
         if (e?.status === 0) {
-          this.differer(bon, lignes, recuPar, note);
+          this.differer(bon, lignes, recuPar, note, cle);
         } else {
           this.erreurRemise.set(e?.error?.message ?? 'Remise impossible.');
         }
@@ -263,8 +265,9 @@ export class RetraitsPdv implements OnInit, OnDestroy {
     });
   }
 
-  private differer(bon: BonRetrait, lignes: { ligneId: number; quantite: number }[], recuPar: string | null, note: string | null): void {
-    this.horsLigne.mettreEnAttente(bon, lignes, recuPar, note);
+  private differer(bon: BonRetrait, lignes: { ligneId: number; quantite: number }[], recuPar: string | null, note: string | null,
+    cle?: string): void {
+    this.horsLigne.mettreEnAttente(bon, lignes, recuPar, note, cle);
     this.remiseDifferee.set(true);
     this.bonOuvert.set(null);
     this.dernierBon.set(null);

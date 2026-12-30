@@ -52,6 +52,13 @@ public interface RetourClientRepository extends JpaRepository<RetourClient, Long
 
     boolean existsByVenteIdAndStatutIn(Long venteId, Collection<RetourClient.Statut> statuts);
 
+    /** Vrai si de la marchandise deja livree a ete rendue ; un retour du reste a livrer ne compte pas. */
+    @Query("""
+            select count(l) > 0 from LigneRetourClient l
+            where l.retour.vente.id = :venteId and l.nonLivre = false and l.retour.statut in :statuts
+            """)
+    boolean retourDeLivre(@Param("venteId") Long venteId, @Param("statuts") Collection<RetourClient.Statut> statuts);
+
     /** Quantite en attente de validation pour une ligne de vente, part livree ou part non livree. */
     @Query("""
             select coalesce(sum(l.quantite), 0) from LigneRetourClient l

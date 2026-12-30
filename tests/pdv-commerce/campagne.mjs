@@ -434,6 +434,9 @@ await etape('Retour d\'un produit pas encore livre', async () => {
     && egal(await stockPhysique('robinet'), physique), `${dispo} -> ${await stock('robinet')} / ${physique}`);
   const apres = await lignesDe(v.donnees.numero);
   verifier('Il reste 1 a livrer et 2 livres', egal(apres.find((l) => l.nonLivre)?.livree, 1) && egal(apres.find((l) => !l.nonLivre)?.livree, 2));
+  const bons = await ok('GET', `/pdv/ventes/${v.donnees.id}/livraisons`, undefined, ctx.gerant);
+  const annule = await appel('POST', `/pdv/livraisons/${bons[0]?.id}/annulation`, { motif: 'Erreur' }, ctx.gerant);
+  verifier('Le bon de livraison reste annulable apres un retour du non livre', annule.statut < 300, annule.statut + ' ' + (annule.message ?? ''));
 });
 
 await etape('Annulation d\'une vente', async () => {
@@ -608,6 +611,22 @@ await etape('Vente au poids : montants au franc', async () => {
   const r = await appel('POST', '/pdv/retours', { venteId: v.donnees.id, clientId: ctx.cli.passage.id, motif: 'Trop pris',
     lignes: [{ ligneId: ligne.ligneId, quantite: 0.1 }] }, ctx.caissier);
   verifier('Retour de 0,1 kg : avoir au franc', Number(r.donnees?.montant) === Math.round(pv * 0.1), r.donnees?.montant + ' ' + (r.message ?? ''));
+});
+
+// En dernier : creer un entrepot change le circuit de livraison de l'entreprise.
+await etape('Bon de retrait : reponse perdue, puis envoi hors ligne de la meme remise', async () => {
+  const entrepot = await ok('POST', '/pdv/lieux', { nom: 'Entrepot JT', type: 'ENTREPOT' }, ctx.admin);
+  const principal = (await ok('GET', '/pdv/lieux', undefined, ctx.admin)).find((l) => l.id !== entrepot.id);
+  const v = await vendre(ctx.caissier, { modePaiement: 'ESPECES', montantRecu: 100000,
+    lignes: [{ articleId: ctx.art.fer10.id, quantite: 4, quantiteLivree: 0, lieuId: principal.id }] });
+  const [bon] = await ok('GET', `/pdv/ventes/${v.donnees?.id}/retraits`, undefined, ctx.admin);
+  const remise = { lignes: [{ ligneId: bon.lignes[0].ligneId, quantite: 1 }], cle: `jt-${MARQUE}` };
+  const enLigne = await appel('POST', `/pdv/retraits/${bon.id}/remise`, remise, ctx.admin);
+  const [renvoi] = await ok('POST', '/pdv/retraits/synchronisation', [{ ...remise, bonId: bon.id, faiteLe: new Date().toISOString() }], ctx.admin);
+  verifier('Le serveur reconnait la remise deja faite', enLigne.statut < 300 && renvoi.statut === 'ENREGISTREE'
+    && renvoi.bonLivraisonId === enLigne.donnees.id, enLigne.statut + ' ' + (enLigne.message ?? '') + ' ' + renvoi.message);
+  const [apres] = await ok('GET', `/pdv/ventes/${v.donnees.id}/retraits`, undefined, ctx.admin);
+  verifier('Une seule barre servie, pas deux', egal(apres.lignes[0].servi, 1), f(apres.lignes[0].servi));
 });
 
 // ================================================================== rapport

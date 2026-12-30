@@ -102,6 +102,8 @@ public class SejoursService {
         if (depart.equals(x.getDepart())) {
             return x;
         }
+        // Verrou : une reservation prise en meme temps sur la chambre passe avant ou apres, jamais par-dessus.
+        chambres.verrouiller(x.getChambreId());
         if (depart.isAfter(x.getDepart()) && reservations.chevauche(x.getChambreId(), x.getId(), x.getDepart(), depart)) {
             throw new BusinessException("La chambre est reservee apres le depart prevu : changez le client de chambre");
         }

@@ -69,8 +69,9 @@ public class RetraitService {
     public record LigneServie(@NotNull Long ligneId, @NotNull @Positive BigDecimal quantite) {
     }
 
+    /** {@code cle} : cle de l'appareil ; si la reponse se perd, l'envoi hors ligne qui suit sera reconnu. */
     public record Remise(@NotEmpty List<@Valid LigneServie> lignes, @Size(max = 150) String recuPar,
-                         @Size(max = 255) String note) {
+                         @Size(max = 255) String note, @Size(max = 64) String cle) {
     }
 
     public record ChangementLieu(@NotNull Long lieuId) {
@@ -134,6 +135,17 @@ public class RetraitService {
     // -------------------------------------------------------------------- remise
 
     public MateriauxDto.BonReponse remettre(Long id, Remise demande, UtilisateurPrincipal auteur) {
+        MateriauxDto.BonReponse livre = servir(id, demande, auteur);
+        if (demande.cle() != null && !demande.cle().isBlank()) {
+            RemiseHorsLigne trace = trace(new RemiseDifferee(demande.cle(), id, Instant.now(), demande.lignes(),
+                    demande.recuPar(), demande.note()), auteur, RemiseHorsLigne.Statut.ENREGISTREE, null);
+            trace.setBonLivraison(bonsLivraison.findById(livre.id()).orElseThrow());
+            remisesHorsLigne.save(trace);
+        }
+        return livre;
+    }
+
+    private MateriauxDto.BonReponse servir(Long id, Remise demande, UtilisateurPrincipal auteur) {
         BonRetrait bon = charger(id);
         lieux.exigerAcces(auteur, bon.getLieu());
         if (bon.getStatut() != BonRetrait.Statut.A_SERVIR) {
@@ -201,7 +213,11 @@ public class RetraitService {
                 } catch (RuntimeException e) {
                     String cause = e instanceof BusinessException ? e.getMessage()
                             : "Le stock a change pendant l'envoi, verifiez ce bon";
-                    resultat = transaction.execute(s -> conflit(remise, auteur, cause));
+                    // L'envoi en ligne de la meme remise a pu aboutir pendant ce temps.
+                    resultat = transaction.execute(s -> dejaRecue(remise.cle()));
+                    if (resultat == null) {
+                        resultat = transaction.execute(s -> conflit(remise, auteur, cause));
+                    }
                 }
             }
             resultats.add(resultat);
@@ -218,7 +234,7 @@ public class RetraitService {
 
     private ResultatSynchro enregistrer(RemiseDifferee r, UtilisateurPrincipal auteur) {
         String note = "Saisi sans connexion" + (r.note() == null || r.note().isBlank() ? "" : " - " + r.note().trim());
-        MateriauxDto.BonReponse bon = remettre(r.bonId(), new Remise(r.lignes(), r.recuPar(), note), auteur);
+        MateriauxDto.BonReponse bon = servir(r.bonId(), new Remise(r.lignes(), r.recuPar(), note, null), auteur);
         BonLivraison livraison = bonsLivraison.findById(bon.id()).orElseThrow();
         livraison.setDateBon(r.faiteLe());
         RemiseHorsLigne trace = trace(r, auteur, RemiseHorsLigne.Statut.ENREGISTREE, null);

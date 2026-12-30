@@ -251,6 +251,12 @@ public class CaisseService {
         return especesAttendues(session, totaux(sessionId), mouvements(sessionId));
     }
 
+    /** Comme {@link #especesDuTiroir}, en reservant la caisse jusqu'a la fin de l'operation qui en sort de l'argent. */
+    public BigDecimal especesAvantSortie(Long sessionId) {
+        chargerOuverteVerrouillee(sessionId);
+        return especesDuTiroir(sessionId);
+    }
+
     /** Session ouverte, pour le circuit des remises. */
     @Transactional(readOnly = true)
     public SessionCaisse sessionOuverte(Long sessionId) {
@@ -262,7 +268,7 @@ public class CaisseService {
      * Pas de plafond ici : un excedent compte physiquement sort aussi du tiroir.
      */
     public MouvementCaisse retraitRemise(Long sessionId, BigDecimal montant, String motif, UtilisateurPrincipal gerant) {
-        SessionCaisse session = chargerOuverte(sessionId);
+        SessionCaisse session = chargerOuverteVerrouillee(sessionId);
         MouvementCaisse m = new MouvementCaisse();
         m.setSession(session);
         m.setType(MouvementCaisse.Type.SORTIE);

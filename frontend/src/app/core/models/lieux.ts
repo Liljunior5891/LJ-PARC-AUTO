@@ -111,6 +111,8 @@ export interface RemiseRetrait {
   lignes: LigneServie[];
   recuPar?: string | null;
   note?: string | null;
+  /** Reprise par la file hors ligne si la reponse se perd : le serveur reconnait la remise deja faite. */
+  cle?: string;
 }
 
 export interface RemiseDifferee extends RemiseRetrait {

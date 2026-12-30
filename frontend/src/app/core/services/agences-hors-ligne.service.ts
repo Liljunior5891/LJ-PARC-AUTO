@@ -3,9 +3,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, of, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
-import { SANS_SUIVI } from '../operation/operation.interceptor';
+import { MESSAGE_ANNULATION, SANS_SUIVI } from '../operation/operation.interceptor';
 
 const INTERVALLE_ESSAI_MS = 20_000;
+
+/** Operations envoyees a la fois : le serveur en refuse plus de 200 d'un coup. */
+const PAQUET = 50;
 
 export type TypeOperationHorsLigne = 'TRANSACTION' | 'VENTE_CARTE' | 'DEPENSE';
 
@@ -64,11 +67,21 @@ export function nouvelleCleOperation(): string {
 /**
  * Une erreur sans reponse du serveur (reseau coupe ou serveur injoignable), ou le
  * module en maintenance : dans les deux cas, l'operation attend dans la file
- * hors ligne et part au retour du service.
+ * hors ligne et part au retour du service. L'utilisateur qui refuse la confirmation
+ * n'est pas une coupure : rien ne doit partir.
  */
 export function erreurReseau(e: unknown): boolean {
-  const r = e as { status?: number; error?: { code?: string } | null };
-  return r?.status === 0 || (r?.status === 503 && r.error?.code === 'MAINTENANCE');
+  const r = e as { status?: number; error?: { code?: string; message?: string } | null };
+  return (r?.status === 0 && r.error?.message !== MESSAGE_ANNULATION) || (r?.status === 503 && r.error?.code === 'MAINTENANCE');
+}
+
+/**
+ * File enregistree sur l'appareil, completee de ce que cet onglet est seul a connaitre (ajouts,
+ * stockage plein) : rien n'est perdu quand plusieurs onglets ecrivent la meme file.
+ */
+export function fusionnerParCle<T extends { cle: string }>(stockee: T[], connues: T[]): T[] {
+  const cles = new Set(stockee.map((o) => o.cle));
+  return [...stockee, ...connues.filter((o) => !cles.has(o.cle))];
 }
 
 /**
@@ -106,6 +119,12 @@ export class AgencesHorsLigneService {
       this.envoyer();
     });
     window.addEventListener('offline', () => this.enLigne.set(false));
+    // Un autre onglet a change la file : celle qui est enregistree fait foi.
+    window.addEventListener('storage', (e) => {
+      if (e.key === this.cleFile()) {
+        this.enAttente.set(this.lire(this.cleFile(), []));
+      }
+    });
     // Le reseau de l'appareil peut marcher alors que le serveur ne repond pas : on reessaie regulierement.
     setInterval(() => this.envoyer(), INTERVALLE_ESSAI_MS);
     if ('serviceWorker' in navigator && window.isSecureContext) {
@@ -136,7 +155,7 @@ export class AgencesHorsLigneService {
     this.suivreUtilisateur();
     const cle = cleConnue ?? nouvelleCleOperation();
     const op: OperationEnAttente = { cle, type, saisieLe: new Date().toISOString(), resume, donnees };
-    this.enAttente.update((f) => [...f, op]);
+    this.enAttente.set([...this.fileComplete(), op]);
     this.ecrire(this.cleFile(), this.enAttente());
     this.enLigne.set(false);
     return this.referenceProvisoire(cle);
@@ -153,9 +172,13 @@ export class AgencesHorsLigneService {
       return;
     }
     this.suivreUtilisateur();
-    const file = this.enAttente();
     const proprietaire = this.utilisateurCharge;
-    if (!file.length || this.envoiEnCours()) {
+    if (this.envoiEnCours()) {
+      return;
+    }
+    this.enAttente.set(this.fileComplete());
+    const file = this.enAttente().slice(0, PAQUET);
+    if (!file.length) {
       return;
     }
     this.envoiEnCours.set(true);
@@ -163,16 +186,20 @@ export class AgencesHorsLigneService {
       next: (resultats) => {
         this.envoiEnCours.set(false);
         this.enLigne.set(true);
+        this.suivreUtilisateur();
         if (proprietaire !== this.utilisateurCharge) {
           return;
         }
         const parCle = new Map(file.map((o) => [o.cle, o]));
         const traites = new Set(resultats.map((r) => r.cle));
-        this.enAttente.update((f) => f.filter((o) => !traites.has(o.cle)));
+        this.enAttente.set(this.fileComplete().filter((o) => !traites.has(o.cle)));
         this.ecrire(this.cleFile(), this.enAttente());
         const enrichis = resultats.map((r) => ({ ...r, resume: parCle.get(r.cle)?.resume, saisieLe: parCle.get(r.cle)?.saisieLe }));
         this.derniersResultats.update((anciens) => [...enrichis, ...anciens].slice(0, 30));
         this.ecrire(this.cleResultats(), this.derniersResultats());
+        if (resultats.length && this.enAttente().length) {
+          this.envoyer();
+        }
       },
       error: (e) => {
         this.envoiEnCours.set(false);
@@ -232,6 +259,10 @@ export class AgencesHorsLigneService {
   }
 
   // ---------------------------------------------------------------- outils
+
+  private fileComplete(): OperationEnAttente[] {
+    return fusionnerParCle(this.lire<OperationEnAttente[]>(this.cleFile(), []), this.enAttente());
+  }
 
   private cleFile(): string {
     return `agences.horsligne.file.${this.auth.utilisateur()?.id ?? 'inconnu'}`;
