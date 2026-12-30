@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface RetraitCompteRepository extends JpaRepository<RetraitCompte, Long> {
@@ -12,6 +13,8 @@ public interface RetraitCompteRepository extends JpaRepository<RetraitCompte, Lo
     List<RetraitCompte> findByCompteIdOrderByDemandeLeDescIdDesc(Long compteId);
 
     List<RetraitCompte> findByStatutOrderByDemandeLeAsc(RetraitCompte.Statut statut);
+
+    List<RetraitCompte> findByStatutAndDateVersementBetween(RetraitCompte.Statut statut, LocalDate du, LocalDate au);
 
     /** Retraits verses depuis une source (compte de l'entreprise ou coffres), du plus ancien au plus recent. */
     @Query("""

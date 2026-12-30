@@ -254,5 +254,5 @@
 </div>
 
 @if (compte.compteOuvert()) {
-  <app-panneau-compte (ferme)="compteOuvert.set(false)" />
+  <app-panneau-compte (ferme)="compte.compteOuvert.set(false)" />
 }

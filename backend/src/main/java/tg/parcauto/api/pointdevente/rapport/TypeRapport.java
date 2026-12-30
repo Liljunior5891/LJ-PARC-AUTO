@@ -23,6 +23,7 @@ public enum TypeRapport {
     JOURNAL_BANQUE("Journal de banque (compte de l'entreprise)", "Tresorerie", true),
     JOURNAL_FONDS_RESERVE("Journal du fonds de reserve", "Tresorerie", true),
     APPORTS("Apports de fonds des associes", "Tresorerie", true),
+    VENTES_ASSOCIES("Ventes des produits associes", "Produits finances", true),
     COMPTES_SPECIAUX("Situation des comptes", "Produits finances", false),
     FINANCEURS("Part des financeurs", "Produits finances", false),
     RELEVE_COMPTES_SPECIAUX("Releve des comptes", "Produits finances", true),

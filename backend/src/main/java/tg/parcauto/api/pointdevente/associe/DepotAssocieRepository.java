@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 
@@ -25,6 +26,9 @@ public interface DepotAssocieRepository extends JpaRepository<DepotAssocie, Long
             where d.associeId = :associe and d.statut in :statuts
             """)
     BigDecimal total(@Param("associe") Long associeId, @Param("statuts") Collection<DepotAssocie.Statut> statuts);
+
+    /** Depots valides par les associes, dates du bordereau comprises entre les deux jours. */
+    List<DepotAssocie> findByStatutAndDateDepotBetween(DepotAssocie.Statut statut, LocalDate du, LocalDate au);
 
     /** Especes engagees (depots non annules) depuis le coffre d'un gerant. */
     @Query("""

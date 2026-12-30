@@ -72,6 +72,7 @@ public class RapportPdvService {
             case MOUVEMENTS -> rapportsStock.mouvements(debut, fin, periode);
             case COMMANDES_FOURNISSEURS -> rapportsAchats.commandesFournisseurs(debut, fin, fuseau, rapportsAchats.avecFournisseur(periode, fournisseur), fournisseur);
             case CAISSES -> rapportsTresorerie.caisses(debut, fin, periode);
+            case VENTES_ASSOCIES -> rapportsProduitsFinances.ventesAssocies(debut, fin, fuseau, periode);
             case COMPTES_SPECIAUX -> rapportsProduitsFinances.comptesSpeciaux(periode);
             case FINANCEURS -> rapportsProduitsFinances.financeurs(periode);
             case RELEVE_COMPTES_SPECIAUX -> rapportsProduitsFinances.releveComptesSpeciaux(debut, fin, periode);

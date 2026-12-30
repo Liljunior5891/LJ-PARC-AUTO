@@ -3,11 +3,18 @@ package tg.parcauto.api.pointdevente.rapport;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tg.parcauto.api.pointdevente.associe.AssocieService;
+import tg.parcauto.api.pointdevente.associe.CompteAssocieService;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static tg.parcauto.api.pointdevente.rapport.Rapport.Format.DATE_HEURE;
 import static tg.parcauto.api.pointdevente.rapport.Rapport.Format.MONTANT;
@@ -16,7 +23,7 @@ import static tg.parcauto.api.pointdevente.rapport.Rapport.Format.POURCENT;
 import static tg.parcauto.api.pointdevente.rapport.Rapport.Format.TEXTE;
 
 /**
- * Rapports des produits finances par des associes : comptes, financeurs, releve, retraits.
+ * Rapports des produits finances par des associes : ventes, comptes, financeurs, releve, retraits.
  */
 @Service
 @RequiredArgsConstructor
@@ -27,6 +34,61 @@ public class RapportProduitsFinancesService {
 
     private final tg.parcauto.api.pointdevente.financement.CompteSpecialService comptesSpeciaux;
     private final tg.parcauto.api.pointdevente.financement.RetraitCompteService retraitsComptes;
+    private final AssocieService associes;
+    private final CompteAssocieService comptesAssocies;
+
+    /**
+     * Ventes de la periode des produits auxquels un associe a part, ce qui lui a ete rembourse,
+     * et ce qui lui reste disponible a l'instant (part gagnee, moins les versements deja engages).
+     */
+    Rapport ventesAssocies(Instant debut, Instant fin, ZoneId fuseau, String periode) {
+        var parAssocie = associes.benefices(debut, fin).associes();
+        Map<Long, BigDecimal> disponibles = comptesAssocies.synthese().associes().stream()
+                .collect(Collectors.toMap(CompteAssocieService.Ligne::associeId, CompteAssocieService.Ligne::resteAVerser));
+        var parts = comptesAssocies.versesEntre(Rapport.jour(debut, fuseau), Rapport.jourFin(fin, fuseau));
+        var capital = retraitsComptes.versesEntre(Rapport.jour(debut, fuseau), Rapport.jourFin(fin, fuseau));
+        Rapport.Constructeur r = new Rapport.Constructeur("VENTES_ASSOCIES", "Ventes des produits associes", periode)
+                .colonne("associe", "Associe", TEXTE)
+                .colonne("ventes", "Ventes", MONTANT)
+                .colonne("marge", "Marge", MONTANT)
+                .colonne("part", "Sa part", MONTANT)
+                .colonne("verse", "Parts versees", MONTANT)
+                .colonne("capital", "Capital rendu", MONTANT)
+                .colonne("disponible", "Disponible actuellement", MONTANT);
+        // Un produit partage figure chez chacun de ses associes : il ne compte qu'une fois dans les totaux.
+        Set<List<Object>> comptes = new HashSet<>();
+        BigDecimal ventes = BigDecimal.ZERO;
+        BigDecimal marge = BigDecimal.ZERO;
+        BigDecimal part = BigDecimal.ZERO;
+        BigDecimal verse = BigDecimal.ZERO;
+        BigDecimal rendu = BigDecimal.ZERO;
+        BigDecimal disponible = BigDecimal.ZERO;
+        for (var a : parAssocie) {
+            BigDecimal v = parts.getOrDefault(a.associeId(), BigDecimal.ZERO);
+            BigDecimal c = capital.getOrDefault(a.associeId(), BigDecimal.ZERO);
+            BigDecimal d = disponibles.getOrDefault(a.associeId(), BigDecimal.ZERO);
+            r.ligne(a.nom(), a.chiffreAffaires(), a.marge(), a.part(), v, c, d);
+            for (var l : a.lignes()) {
+                if (comptes.add(List.of(l.articleId(), l.produit()))) {
+                    ventes = ventes.add(l.chiffreAffaires());
+                    marge = marge.add(l.marge());
+                }
+            }
+            part = part.add(a.part());
+            verse = verse.add(v);
+            rendu = rendu.add(c);
+            disponible = disponible.add(d);
+        }
+        BigDecimal soldes = comptesSpeciaux.lister().stream().map(c -> c.situation().solde())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return r.total("ventes", ventes).total("marge", marge).total("part", part)
+                .total("verse", verse).total("capital", rendu).total("disponible", disponible)
+                .indicateur("Total des ventes des produits associes", ventes, MONTANT)
+                .indicateur("Rembourse aux associes", verse.add(rendu), MONTANT)
+                .indicateur("Disponible actuellement", disponible, MONTANT)
+                .indicateur("Solde des comptes d'achat", soldes, MONTANT)
+                .construire();
+    }
 
     /** Etat de chaque compte special a l'instant : d'ou vient l'argent, ou il est. */
     Rapport comptesSpeciaux(String periode) {

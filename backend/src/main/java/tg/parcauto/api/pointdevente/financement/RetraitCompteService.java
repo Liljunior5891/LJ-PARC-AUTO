@@ -133,8 +133,9 @@ public class RetraitCompteService {
             montantCompte = r.getMontantDemande();
             rachat = BigDecimal.ZERO;
         } else {
-            BigDecimal avoir = limite.avoir().max(BigDecimal.ZERO);
-            montantCompte = avoir.min(limite.solde().max(BigDecimal.ZERO));
+            // Au franc inferieur : on ne verse ni centimes, ni plus que son avoir.
+            BigDecimal avoir = limite.avoir().max(BigDecimal.ZERO).setScale(0, java.math.RoundingMode.DOWN);
+            montantCompte = avoir.min(limite.solde().max(BigDecimal.ZERO).setScale(0, java.math.RoundingMode.DOWN));
             rachat = avoir.subtract(montantCompte);
             FinanceurCompte f = financeurs.findByCompteIdOrderById(c.getId()).stream()
                     .filter(x -> x.getAssocieId().equals(r.getAssocieId())).findFirst()
@@ -237,6 +238,14 @@ public class RetraitCompteService {
                 .filter(r -> !r.getDemandeLe().isBefore(debut) && r.getDemandeLe().isBefore(fin))
                 .sorted(Comparator.comparing(RetraitCompte::getDemandeLe).reversed())
                 .map(comptesSpeciaux::dto).toList();
+    }
+
+    /** Capital rendu (retraits et departs verses) entre deux jours, par associe. */
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, BigDecimal> versesEntre(LocalDate du, LocalDate au) {
+        return retraits.findByStatutAndDateVersementBetween(RetraitCompte.Statut.VALIDE, du, au).stream()
+                .filter(r -> r.getMontant() != null)
+                .collect(java.util.stream.Collectors.toMap(RetraitCompte::getAssocieId, RetraitCompte::getMontant, BigDecimal::add));
     }
 
     /** Demandes de retrait en attente de l'administrateur, pour ses notifications. */

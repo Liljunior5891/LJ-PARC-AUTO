@@ -51,6 +51,8 @@ function apparence(libelle: string, valeur: number): { couleur: string; icone: I
   if (l.includes('preparation moyenne') || l.includes('plus long')) return { couleur: 'orange', icone: 'calendrier' };
   if (l.includes('prepare')) return { couleur: 'vert', icone: 'produit' };
   if (l === 'bons') return { couleur: 'bleu', icone: 'commande' };
+  if (l.includes('disponible')) return { couleur: 'vert', icone: 'argent' };
+  if (l.includes('rembourse')) return { couleur: 'orange', icone: 'sortie' };
   if (l.includes('stock a la fin')) return { couleur: 'violet', icone: 'stock-fin' };
   if (l.startsWith('entree') || l.includes('quantites entrees')) return { couleur: 'vert', icone: 'entree' };
   if (l.startsWith('sortie') || l.includes('quantites sorties')) return { couleur: 'orange', icone: 'sortie' };

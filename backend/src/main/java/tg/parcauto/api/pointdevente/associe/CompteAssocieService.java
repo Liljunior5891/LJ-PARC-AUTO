@@ -175,6 +175,13 @@ public class CompteAssocieService {
                 .map(Depot::de).toList());
     }
 
+    /** Parts versees et validees entre deux jours, par associe. */
+    @Transactional(readOnly = true)
+    public Map<Long, BigDecimal> versesEntre(LocalDate du, LocalDate au) {
+        return depots.findByStatutAndDateDepotBetween(DepotAssocie.Statut.VALIDE, du, au).stream()
+                .collect(Collectors.toMap(DepotAssocie::getAssocieId, DepotAssocie::getMontant, BigDecimal::add));
+    }
+
     /** Depots qui attendent la decision de l'associe connecte (pastille du menu). */
     @Transactional(readOnly = true)
     public long aValider(UtilisateurPrincipal associe) {

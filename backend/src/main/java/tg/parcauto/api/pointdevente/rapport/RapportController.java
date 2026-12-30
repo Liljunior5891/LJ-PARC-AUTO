@@ -60,10 +60,11 @@ public class RapportController {
     /**
      * Le journal de banque retrace le compte de l'entreprise (et le benefice net de chaque
      * mois, par les versements au fonds de reserve) : comme ce compte, il est reserve a
-     * l'administrateur.
+     * l'administrateur. Les ventes des produits associes montrent la part de chacun : meme regle
+     * que l'ecran des benefices des associes.
      */
     private static boolean autorise(TypeRapport type) {
-        if (type != TypeRapport.JOURNAL_BANQUE && type != TypeRapport.APPORTS) {
+        if (type != TypeRapport.JOURNAL_BANQUE && type != TypeRapport.APPORTS && type != TypeRapport.VENTES_ASSOCIES) {
             return true;
         }
         var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
@@ -73,8 +74,11 @@ public class RapportController {
     private static void exigerAutorise(TypeRapport type) {
         if (!autorise(type)) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    type == TypeRapport.APPORTS ? "Les apports de fonds sont reserves a l'administrateur"
-                            : "Le journal de banque est reserve a l'administrateur, comme le compte de l'entreprise");
+                    switch (type) {
+                        case APPORTS -> "Les apports de fonds sont reserves a l'administrateur";
+                        case VENTES_ASSOCIES -> "Les ventes des produits associes sont reservees a l'administrateur";
+                        default -> "Le journal de banque est reserve a l'administrateur, comme le compte de l'entreprise";
+                    });
         }
     }
 
