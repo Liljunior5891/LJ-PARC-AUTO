@@ -6,6 +6,7 @@ import { AffichageCaisseService } from '../../../core/services/affichage-caisse.
 import { RestaurationService } from '../../../core/services/restauration.service';
 import { SessionTravailService } from '../../../core/services/session-travail.service';
 import { SocieteService } from '../../../core/services/societe.service';
+import { francs } from '../../../shared/montant';
 import { NoteDeChambreCaisse } from '../../../shared/note-de-chambre';
 import { imprimerTicket } from '../../../shared/ticket-pdv';
 import { CommandeOuverte } from './commande-ouverte';
@@ -45,9 +46,9 @@ export class ReglementCommande {
 
   readonly montantAPayer = computed(() => {
     const base = this.parConvive()
-      ? this.courante.aPayer().reduce((s, l) => s + (this.parts()[l.id] ?? 0) * l.prixUnitaire, 0)
+      ? this.courante.aPayer().reduce((s, l) => s + francs((this.parts()[l.id] ?? 0) * l.prixUnitaire), 0)
       : this.courante.commande()?.resume.resteAPayer ?? 0;
-    return Math.max(0, Math.round(base - (this.remise() || 0)));
+    return Math.max(0, base - francs(this.remise() || 0));
   });
 
   readonly monnaie = computed(() => Math.max(0, (this.montantRecu() ?? 0) - this.montantAPayer()));

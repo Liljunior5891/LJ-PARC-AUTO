@@ -13,6 +13,7 @@ import {
   Vitrine
 } from '../../core/models/marketplace';
 import { BoutiquePubliqueService } from '../../core/services/marketplace.service';
+import { francs } from '../../shared/montant';
 import { IconeVitrine } from './icone-vitrine';
 
 /** Coordonnees du client, gardees d'une commande a l'autre sur cet appareil. */
@@ -90,7 +91,7 @@ export class BoutiquePublique implements OnInit {
       .filter((l): l is { offre: OffrePublique; quantite: number } => !!l.offre && l.offre.disponible);
   });
   readonly nombreArticles = computed(() => this.lignesPanier().reduce((n, l) => n + l.quantite, 0));
-  readonly sousTotal = computed(() => this.lignesPanier().reduce((t, l) => t + l.offre.prix * l.quantite, 0));
+  readonly sousTotal = computed(() => this.lignesPanier().reduce((t, l) => t + francs(l.offre.prix * l.quantite), 0));
   readonly frais = computed(() =>
     this.modeRemise() === 'LIVRAISON' ? (this.vitrine()?.fraisLivraison ?? 0) : 0);
 

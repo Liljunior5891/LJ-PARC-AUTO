@@ -215,7 +215,7 @@ public class LivraisonClientService {
                     .filter(l -> l.getId().equals(saisie.ligneId()))
                     .findFirst()
                     .orElseThrow(() -> new BusinessException("Cette ligne n'appartient pas a la commande " + vente.getNumero()));
-            BigDecimal renonce = saisie.quantite();
+            BigDecimal renonce = tg.parcauto.api.common.Arrondis.quantite(saisie.quantite(), ligne.getLibelle());
             if (renonce.compareTo(ligne.resteALivrer()) > 0) {
                 throw new BusinessException("Il ne reste que " + ligne.resteALivrer().stripTrailingZeros().toPlainString()
                         + " a livrer pour " + ligne.getLibelle());
@@ -223,13 +223,14 @@ public class LivraisonClientService {
             // Toute la ligne : ses montants exacts ; sinon au prorata, sa remise suivant la quantite.
             boolean toute = renonce.compareTo(ligne.getQuantite()) == 0;
             BigDecimal remise = toute ? ligne.getRemise() : ligne.getRemise().multiply(renonce)
-                    .divide(ligne.getQuantite(), 2, RoundingMode.HALF_UP);
+                    .divide(ligne.getQuantite(), 0, RoundingMode.HALF_UP).min(ligne.getRemise());
             BigDecimal total = toute ? ligne.getTotal()
-                    : ligne.getPrixUnitaire().multiply(renonce).setScale(2, RoundingMode.HALF_UP).subtract(remise);
+                    : tg.parcauto.api.common.Arrondis.francs(ligne.getPrixUnitaire().multiply(renonce)).subtract(remise)
+                            .max(BigDecimal.ZERO).min(ligne.getTotal());
             // Cout d'une unite de base de la ligne, si la quantite rendue n'a plus de lot connu.
             BigDecimal coutBase = ligne.getPrixAchat() == null || ligne.getQuantiteBase().signum() == 0 ? null
                     : ligne.getPrixAchat().multiply(ligne.getQuantite())
-                            .divide(ligne.getQuantiteBase(), 4, RoundingMode.HALF_UP);
+                            .divide(ligne.getQuantiteBase(), 6, RoundingMode.HALF_UP);
             BigDecimal base = ligne.solder(renonce);
             ligne.setRemise(ligne.getRemise().subtract(remise));
             ligne.setTotal(ligne.getTotal().subtract(total));
@@ -252,7 +253,8 @@ public class LivraisonClientService {
 
         // La remise globale de la vente s'applique aussi a ce qui est retire.
         BigDecimal net = brut.compareTo(vente.getTotalBrut()) == 0 ? vente.getTotal()
-                : brut.multiply(vente.getTotal()).divide(vente.getTotalBrut(), 2, RoundingMode.HALF_UP);
+                : brut.multiply(vente.getTotal()).divide(vente.getTotalBrut(), 0, RoundingMode.HALF_UP)
+                        .min(vente.getTotal());
         vente.setTotalBrut(vente.getTotalBrut().subtract(brut));
         vente.setRemise(vente.getRemise().subtract(brut.subtract(net)));
         vente.setTotal(vente.getTotal().subtract(net));

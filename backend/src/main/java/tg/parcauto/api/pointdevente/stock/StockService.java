@@ -136,7 +136,8 @@ public class StockService {
         if (saisie.type() != TypeMouvementStock.INVENTAIRE && saisie.quantite().signum() == 0) {
             throw new BusinessException("La quantite doit etre superieure a zero");
         }
-        MouvementStock mouvement = appliquer(article, lieux.demande(saisie.lieuId()), saisie.type(), saisie.quantite(),
+        MouvementStock mouvement = appliquer(article, lieux.demande(saisie.lieuId()), saisie.type(),
+                tg.parcauto.api.common.Arrondis.quantite(saisie.quantite(), article.getNom()),
                 saisie.coutUnitaire(), saisie.motif(), null);
         if (saisie.type() == TypeMouvementStock.ENTREE && saisie.coutUnitaire() != null) {
             // Le dernier cout de reception devient le cout de reference pour la marge.
@@ -166,8 +167,9 @@ public class StockService {
                 throw new BusinessException("Le stock de l'article " + article.getNom() + " n'est pas suivi");
             }
             BigDecimal enStock = lieu == null ? article.getStockActuel() : lieux.ligne(lieu, article).getStock();
-            if (enStock.compareTo(comptage.quantite()) != 0) {
-                ecarts.add(Reponse.de(appliquer(article, lieu, TypeMouvementStock.INVENTAIRE, comptage.quantite(),
+            BigDecimal comptee = tg.parcauto.api.common.Arrondis.quantite(comptage.quantite(), article.getNom());
+            if (enStock.compareTo(comptee) != 0) {
+                ecarts.add(Reponse.de(appliquer(article, lieu, TypeMouvementStock.INVENTAIRE, comptee,
                         null, motif, null)));
             }
         }

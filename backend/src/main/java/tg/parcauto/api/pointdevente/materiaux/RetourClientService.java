@@ -215,13 +215,14 @@ public class RetourClientService {
             LigneVente ligne = ligne(v, saisie.ligneId());
             BigDecimal livree = ligne.getQuantiteLivree() == null ? ligne.getQuantite() : ligne.getQuantiteLivree();
             BigDecimal possible = livree.subtract(repository.enAttentePourLigne(ligne.getId()));
-            if (saisie.quantite().compareTo(possible) > 0) {
+            BigDecimal rendue = tg.parcauto.api.common.Arrondis.quantite(saisie.quantite(), ligne.getLibelle());
+            if (rendue.compareTo(possible) > 0) {
                 throw new BusinessException(ligne.getLibelle() + " : " + texte(possible.max(BigDecimal.ZERO))
                         + " au plus peut etre rendu (livre au client, moins les retours en attente)");
             }
             LigneRetourClient l = new LigneRetourClient();
             l.setLigneVente(ligne);
-            l.setQuantite(saisie.quantite());
+            l.setQuantite(rendue);
             l.setEtat(saisie.etat() == null ? LigneRetourClient.Etat.BON : saisie.etat());
             valoriser(ligne, l);
             brut = brut.add(l.getTotal());
@@ -296,7 +297,7 @@ public class RetourClientService {
             // Cout d'une unite de base, si la quantite rendue n'a plus de lot connu.
             BigDecimal coutBase = ligne.getPrixAchat() == null || ligne.getQuantiteBase().signum() == 0 ? null
                     : ligne.getPrixAchat().multiply(ligne.getQuantite())
-                            .divide(ligne.getQuantiteBase(), 4, RoundingMode.HALF_UP);
+                            .divide(ligne.getQuantiteBase(), 6, RoundingMode.HALF_UP);
             BigDecimal base = ligne.rendreLivre(l.getQuantite());
             l.setQuantiteBase(base);
             ligne.setRemise(ligne.getRemise().subtract(l.getRemise()));
@@ -336,9 +337,10 @@ public class RetourClientService {
     private static void valoriser(LigneVente ligne, LigneRetourClient l) {
         boolean toute = l.getQuantite().compareTo(ligne.getQuantite()) == 0;
         BigDecimal remise = toute ? ligne.getRemise() : ligne.getRemise().multiply(l.getQuantite())
-                .divide(ligne.getQuantite(), 2, RoundingMode.HALF_UP);
+                .divide(ligne.getQuantite(), 0, RoundingMode.HALF_UP).min(ligne.getRemise());
         BigDecimal total = toute ? ligne.getTotal()
-                : ligne.getPrixUnitaire().multiply(l.getQuantite()).setScale(2, RoundingMode.HALF_UP).subtract(remise);
+                : tg.parcauto.api.common.Arrondis.francs(ligne.getPrixUnitaire().multiply(l.getQuantite())).subtract(remise)
+                        .max(BigDecimal.ZERO).min(ligne.getTotal());
         l.setRemise(remise);
         l.setTotal(total);
     }
@@ -349,15 +351,17 @@ public class RetourClientService {
             return brut;
         }
         return brut.compareTo(v.getTotalBrut()) == 0 ? v.getTotal()
-                : brut.multiply(v.getTotal()).divide(v.getTotalBrut(), 2, RoundingMode.HALF_UP);
+                : brut.multiply(v.getTotal()).divide(v.getTotalBrut(), 0, RoundingMode.HALF_UP).min(v.getTotal());
     }
 
     /** Prix unitaire reellement paye : remises de ligne et globale deduites. */
     private static BigDecimal prixNet(Vente v, LigneVente l) {
-        if (l.getQuantite().signum() == 0) {
+        if (l.getQuantite().signum() == 0 || v.getTotalBrut().signum() == 0) {
             return BigDecimal.ZERO;
         }
-        return net(v, l.getTotal()).divide(l.getQuantite(), 2, RoundingMode.HALF_UP);
+        // Sans arrondi au franc : c'est la valeur du retour, quantite comprise, qui l'est.
+        return l.getTotal().multiply(v.getTotal())
+                .divide(v.getTotalBrut().multiply(l.getQuantite()), 6, RoundingMode.HALF_UP);
     }
 
     private static Instant limite(Vente v, ReglageMateriaux reglage) {

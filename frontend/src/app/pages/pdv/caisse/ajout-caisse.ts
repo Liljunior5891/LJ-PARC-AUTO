@@ -6,7 +6,7 @@ import { PdvService } from '../../../core/services/pdv.service';
 import { normaliserCodeBarres } from '../../../shared/code-barres';
 import { AvisCaisse } from './avis-caisse';
 import { CatalogueCaisse, decouperQuantite } from './catalogue-caisse';
-import { LignePanier, unitesDeBase } from './ligne-panier';
+import { LignePanier, arrondi, unitesDeBase } from './ligne-panier';
 import { PanierCaisse } from './panier-caisse';
 import { ReglagesCaisse } from './reglages-caisse';
 import { StockCaisse } from './stock-caisse';
@@ -136,6 +136,11 @@ export class AjoutCaisse {
   }
 
   changerQuantite(ligne: LignePanier, quantite: number): void {
+    const saisie = quantite;
+    quantite = arrondi(saisie);
+    if (Math.abs(saisie - quantite) > 1e-6) {
+      this.avis.signaler(`Trois chiffres au plus après la virgule : ${String(quantite).replace('.', ',')} est retenu pour ${ligne.article.nom}`);
+    }
     if (!quantite || quantite <= 0) {
       this.retirer(ligne);
       return;

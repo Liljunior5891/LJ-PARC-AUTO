@@ -195,4 +195,30 @@ class VenteServiceTest {
         u.setEntrepriseId(1L);
         return new UtilisateurPrincipal(u, "Boutique Test", true);
     }
+
+    @Test
+    @DisplayName("Le montant d'une ligne est au franc, une quantite trop fine est refusee")
+    void montantAuFranc() {
+        article.setPrixVente(new BigDecimal("1750"));
+        article.setPrixAchat(new BigDecimal("1200.123456"));
+        LigneVente ligne = service.ligne(article, null, new BigDecimal("0.333"), null, null);
+        assertThat(ligne.getTotal()).isEqualByComparingTo("583");
+        assertThat(ligne.getPrixAchat()).isEqualByComparingTo("1200.123456");
+        // Bruit de calcul du navigateur accepte, vraie quatrieme decimale refusee.
+        assertThat(service.ligne(article, null, new BigDecimal("0.30000000000000004"), null, null).getQuantite())
+                .isEqualByComparingTo("0.3");
+        assertThatThrownBy(() -> service.ligne(article, null, new BigDecimal("0.3333"), null, null))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("3 au plus");
+    }
+
+    @Test
+    @DisplayName("Un produit retire dans deux lieux coute le meme prix qu'en un seul")
+    void partsAccordees() {
+        article.setPrixVente(new BigDecimal("1001"));
+        List<LigneVente> parts = List.of(service.ligne(article, null, new BigDecimal("0.5"), null, null),
+                service.ligne(article, null, new BigDecimal("0.5"), new BigDecimal("100"), null));
+        VenteService.accorderParts(parts);
+        assertThat(parts.get(0).getTotal()).isEqualByComparingTo("501");
+        assertThat(parts.get(1).getTotal()).isEqualByComparingTo("400");
+    }
 }

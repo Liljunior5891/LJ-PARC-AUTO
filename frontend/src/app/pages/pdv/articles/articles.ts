@@ -398,7 +398,7 @@ export class ArticlesPdv implements OnInit {
       nom: f.nom.trim(),
       categorieId: f.categorieId,
       prixVente: f.prixVente,
-      prixAchat: avecRecette && recetteInchangee ? Math.round(this.coutRecette() * 100) / 100 : f.prixAchat,
+      prixAchat: avecRecette && recetteInchangee ? Math.round(this.coutRecette() * 1e6) / 1e6 : f.prixAchat,
       unite: f.unite.trim() || undefined,
       suiviStock,
       stockInitial: suiviStock ? f.stockInitial : null,

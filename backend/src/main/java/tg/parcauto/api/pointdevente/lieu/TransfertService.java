@@ -153,7 +153,7 @@ public class TransfertService {
             }
             LigneTransfert ligne = new LigneTransfert();
             ligne.setArticle(article);
-            ligne.setQuantite(l.quantite());
+            ligne.setQuantite(tg.parcauto.api.common.Arrondis.quantite(l.quantite(), article.getNom()));
             t.ajouter(ligne);
         }
         return Reponse.de(repository.save(t));
@@ -194,7 +194,8 @@ public class TransfertService {
         boolean parti = false;
         for (LigneTransfert l : t.getLignes()) {
             LigneSaisie saisie = saisies.get(l.getId());
-            BigDecimal quantite = saisie == null ? l.getQuantite() : saisie.quantite();
+            BigDecimal quantite = saisie == null ? l.getQuantite()
+                    : tg.parcauto.api.common.Arrondis.quantite(saisie.quantite(), l.getArticle().getNom());
             if (quantite.compareTo(l.getQuantite()) > 0) {
                 throw new BusinessException("La validation porte sur " + texte(l.getQuantite()) + " de " + l.getArticle().getNom());
             }
@@ -224,7 +225,8 @@ public class TransfertService {
         boolean ecart = false;
         for (LigneTransfert l : t.getLignes()) {
             LigneSaisie saisie = saisies.get(l.getId());
-            BigDecimal quantite = saisie == null ? l.getQuantiteExpediee() : saisie.quantite();
+            BigDecimal quantite = saisie == null ? l.getQuantiteExpediee()
+                    : tg.parcauto.api.common.Arrondis.quantite(saisie.quantite(), l.getArticle().getNom());
             if (quantite.compareTo(l.getQuantiteExpediee()) > 0) {
                 throw new BusinessException(texte(l.getQuantiteExpediee()) + " de " + l.getArticle().getNom()
                         + " ont ete expedies : un surplus se declare par un inventaire");

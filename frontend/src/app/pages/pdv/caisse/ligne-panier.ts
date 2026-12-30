@@ -1,5 +1,6 @@
 import { ArticlePdv } from '../../../core/models/pdv';
 import { Conditionnement } from '../../../core/models/materiaux';
+import { francs, quantiteAuMillieme } from '../../../shared/montant';
 import { RemiseSaisie, montantRemise } from './remise-ligne';
 
 /** Ligne du panier en cours de constitution. */
@@ -13,7 +14,7 @@ export interface LignePanier {
 }
 
 /** Arrondi au millieme, pour comparer des quantites decimales. */
-export const arrondi = (n: number) => Math.round(n * 1000) / 1000;
+export const arrondi = quantiteAuMillieme;
 
 /** Cle d'une ligne : le produit et son conditionnement. */
 export const cle = (l: { article: ArticlePdv; conditionnement?: Conditionnement | null }) =>
@@ -22,8 +23,11 @@ export const cle = (l: { article: ArticlePdv; conditionnement?: Conditionnement 
 /** Prix unitaire d'une ligne : celui du conditionnement, sinon celui du produit. */
 export const prix = (l: LignePanier) => l.conditionnement?.prixVente ?? l.article.prixVente;
 
+/** Montant de la ligne avant remise, au franc. */
+export const montantDe = (l: LignePanier) => francs(prix(l) * l.quantite);
+
 /** Remise de la ligne en francs ; un pourcentage suit la quantite. */
-export const remiseDe = (l: LignePanier) => montantRemise(prix(l) * l.quantite, l.remise);
+export const remiseDe = (l: LignePanier) => montantRemise(montantDe(l), l.remise);
 
 /** Unites de base sorties du stock par une ligne. */
 export const unitesDeBase = (l: LignePanier) => l.quantite * (l.conditionnement?.coefficient ?? 1);

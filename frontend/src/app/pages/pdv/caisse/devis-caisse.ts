@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, of } from 'rxjs';
 import { Devis, DevisRequete } from '../../../core/models/materiaux';
 import { MateriauxService } from '../../../core/services/materiaux.service';
+import { francs } from '../../../shared/montant';
 import { AvisCaisse } from './avis-caisse';
 import { CatalogueCaisse } from './catalogue-caisse';
 import { ClientCaisse } from './client-caisse';
@@ -173,7 +174,7 @@ export class DevisCaisse {
         quantite: l.quantite,
         remise: remiseDe(l)
       })),
-      remise: this.panier.remise() || 0,
+      remise: francs(this.panier.remise() || 0),
       valableJusqu: this.charge()?.valableJusqu ?? null,
       note: this.note.trim() || null
     };

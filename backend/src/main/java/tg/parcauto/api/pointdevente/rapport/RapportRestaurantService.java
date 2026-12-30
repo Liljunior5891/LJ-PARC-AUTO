@@ -229,7 +229,7 @@ public class RapportRestaurantService {
             BigDecimal quantite = actives.stream().map(LigneCommande::getQuantite).reduce(BigDecimal.ZERO, BigDecimal::add);
             BigDecimal annules = e.getValue().stream().filter(l -> l.getStatut() == LigneCommande.Statut.ANNULEE)
                     .map(LigneCommande::getQuantite).reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal montant = actives.stream().map(l -> l.getPrixUnitaire().multiply(l.getQuantite()))
+            BigDecimal montant = actives.stream().map(LigneCommande::total)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             long bons = e.getValue().stream().map(l -> l.getCommande().getId() + "/" + l.getEnvoi()).distinct().count();
             List<Long> delais = actives.stream().filter(l -> l.getPreteLe() != null)

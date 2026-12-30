@@ -1,4 +1,5 @@
 import { Component, input, model } from '@angular/core';
+import { quantiteAuMillieme } from './montant';
 
 /**
  * Champ de quantite des listes de saisie (commande fournisseur, reception,
@@ -95,7 +96,7 @@ export class ChampQuantite {
   readonly compact = input(false);
 
   ajuster(delta: number): void {
-    const suivante = Math.max(this.min(), Math.round(((this.valeur() ?? 0) + delta) * 1000) / 1000);
+    const suivante = Math.max(this.min(), quantiteAuMillieme((this.valeur() ?? 0) + delta));
     this.valeur.set(suivante);
   }
 
@@ -105,6 +106,6 @@ export class ChampQuantite {
       return;
     }
     const nombre = Number(brut);
-    this.valeur.set(Number.isNaN(nombre) ? null : Math.max(this.min(), nombre));
+    this.valeur.set(Number.isNaN(nombre) ? null : Math.max(this.min(), quantiteAuMillieme(nombre)));
   }
 }

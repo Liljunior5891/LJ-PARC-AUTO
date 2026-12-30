@@ -145,7 +145,8 @@ public class PriseCommandeEnLigneService {
             ligne.setLibelle(offre.getTitre());
             ligne.setPrixUnitaire(prix);
             ligne.setQuantite(quantite);
-            ligne.setTotal(prix.multiply(BigDecimal.valueOf(quantite)));
+            // Au franc, comme le ticket qui l'encaissera.
+            ligne.setTotal(tg.parcauto.api.common.Arrondis.francs(prix.multiply(BigDecimal.valueOf(quantite))));
             stockReserve.reserver(offre, ligne, commande.getNumero(), enCaisse);
             commande.ajouter(ligne);
             sousTotal = sousTotal.add(ligne.getTotal());

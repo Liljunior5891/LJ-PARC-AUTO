@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ModePaiementPdv } from '../../../core/models/pdv';
+import { francs } from '../../../shared/montant';
 import { ClientCaisse } from './client-caisse';
 import { CommandesEnLigneCaisse } from './commandes-en-ligne-caisse';
 import { PanierCaisse } from './panier-caisse';
@@ -32,10 +33,10 @@ export class PaiementCaisse {
     return this.reglages.materiaux && !!r?.creditActif && (r.creditCaissier || this.estGestionnaire) && !this.enLigne.chargee();
   });
   /** Du maintenant : le total, ou l'acompte d'une vente a credit. */
-  readonly duMaintenant = computed(() => (this.credit() ? Math.min(this.acompte() ?? 0, this.panier.total()) : this.panier.total()));
+  readonly duMaintenant = computed(() => (this.credit() ? Math.min(francs(this.acompte() ?? 0), this.panier.total()) : this.panier.total()));
   /** Part prise sur le compte du client : tout ce qui est du, dans la limite de son solde. */
   readonly depotUtilise = computed(() =>
-    this.parCompte() && this.client.soldeDepot() > 0 ? Math.min(this.client.soldeDepot(), this.duMaintenant()) : 0);
+    this.parCompte() && this.client.soldeDepot() > 0 ? Math.min(Math.floor(this.client.soldeDepot()), this.duMaintenant()) : 0);
   /** Paye maintenant par le moyen choisi : ce qui est du, moins la part prise sur le depot. */
   readonly aPayer = computed(() => Math.max(0, this.duMaintenant() - this.depotUtilise()));
   /** Le compte du client paie tout : aucun autre moyen n'est demande. */

@@ -297,10 +297,10 @@ public class HorsLignePdvService {
             if (l == null || l.prixUnitaire() == null || l.quantite() == null) {
                 continue;
             }
-            total = total.add(l.prixUnitaire().multiply(l.quantite()))
-                    .subtract(l.remise() == null ? BigDecimal.ZERO : l.remise());
+            total = total.add(tg.parcauto.api.common.Arrondis.francs(l.prixUnitaire().multiply(l.quantite())))
+                    .subtract(tg.parcauto.api.common.Arrondis.francs(l.remise()));
         }
-        return total.subtract(v.remise() == null ? BigDecimal.ZERO : v.remise()).setScale(2, java.math.RoundingMode.HALF_UP);
+        return total.subtract(tg.parcauto.api.common.Arrondis.francs(v.remise()));
     }
 
     private static Resultat resultat(VenteHorsLignePdv t) {

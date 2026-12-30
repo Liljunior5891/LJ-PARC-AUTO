@@ -574,6 +574,20 @@ await etape('Devis avec une remise au-dela du plafond du caissier', async () => 
   verifier('Devis du gerant : le caissier l\'encaisse', duGerant.statut < 300, duGerant.statut + ' ' + (duGerant.message ?? ''));
 });
 
+await etape('Vente au poids : montants au franc', async () => {
+  const pv = Number(ctx.art.clous.prixVente);
+  const attendu = Math.round(pv * 0.333);
+  const achat = (quantite) => ({ lignes: [{ articleId: ctx.art.clous.id, quantite }], modePaiement: 'ESPECES', montantRecu: 50000 });
+  const v = await vendre(ctx.caissier, achat(0.333));
+  verifier(`0,333 kg a ${pv} F : ${attendu} F`, Number(v.donnees?.total) === attendu, v.donnees?.total + ' ' + (v.message ?? ''));
+  const refus = await vendre(ctx.caissier, achat(0.3333));
+  verifier('Quatre decimales : refuse', refus.statut >= 400 && /3 au plus/.test(refus.message), refus.message);
+  const [ligne] = await lignesDe(v.donnees.numero);
+  const r = await appel('POST', '/pdv/retours', { venteId: v.donnees.id, clientId: ctx.cli.passage.id, motif: 'Trop pris',
+    lignes: [{ ligneId: ligne.ligneId, quantite: 0.1 }] }, ctx.caissier);
+  verifier('Retour de 0,1 kg : avoir au franc', Number(r.donnees?.montant) === Math.round(pv * 0.1), r.donnees?.montant + ' ' + (r.message ?? ''));
+});
+
 // ================================================================== rapport
 
 const total = resultats.length;

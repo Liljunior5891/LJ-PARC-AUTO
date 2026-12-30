@@ -5,11 +5,12 @@ import { OptionsPdvService } from '../../../core/services/options-pdv.service';
 import { PdvHorsLigneService, VenteHorsLigne } from '../../../core/services/pdv-hors-ligne.service';
 import { SessionTravailService } from '../../../core/services/session-travail.service';
 import { imprimerBonsCuisine } from '../../../shared/bon-cuisine';
+import { francs } from '../../../shared/montant';
 import { ClientCaisse } from './client-caisse';
 import { CommandesEnLigneCaisse } from './commandes-en-ligne-caisse';
 import { DevisCaisse } from './devis-caisse';
 import { LieuxCaisse } from './lieux-caisse';
-import { cle, prix, remiseDe } from './ligne-panier';
+import { cle, montantDe, prix, remiseDe } from './ligne-panier';
 import { LivraisonCaisse } from './livraison-caisse';
 import { PaiementCaisse } from './paiement-caisse';
 import { PanierCaisse } from './panier-caisse';
@@ -54,8 +55,8 @@ export class VenteHorsLigneCaisse {
     // Le serveur refuserait la vente a la synchronisation, une fois le client parti.
     const plafond = this.options.reglages()?.remiseMaxCaissierPourcent ?? 10;
     const depasse = this.auth.aRole('ADMIN', 'GERANT') ? null : remiseAuDelaDuPlafond(this.panier.lignes().map((l) => ({
-      cle: cle(l), nom: l.article.nom, montant: prix(l) * l.quantite, remise: remiseDe(l)
-    })), this.panier.remise() || 0, plafond);
+      cle: cle(l), nom: l.article.nom, montant: montantDe(l), remise: remiseDe(l)
+    })), francs(this.panier.remise() || 0), plafond);
     if (depasse) {
       return `${depasse} depasse les ${plafond} % accordes par un caissier, faites encaisser par le gerant`;
     }
@@ -82,7 +83,7 @@ export class VenteHorsLigneCaisse {
       saisieLe: maintenant,
       sessionId: session?.id ?? null,
       lignes,
-      remise: this.panier.remise() || 0,
+      remise: francs(this.panier.remise() || 0),
       montantRecu: this.paiement.montantRecu(),
       clientNom: this.client.nom.trim() || null,
       total: this.panier.total()
@@ -96,7 +97,7 @@ export class VenteHorsLigneCaisse {
       clientNom: vente.clientNom ?? undefined,
       sessionNumero: session?.numero ?? '',
       lignes: lignes.map((l) => ({ articleId: l.articleId, libelle: l.libelle, prixUnitaire: l.prixUnitaire,
-        quantite: l.quantite, remise: l.remise, total: l.prixUnitaire * l.quantite - l.remise, conditionnementId: l.conditionnementId })),
+        quantite: l.quantite, remise: l.remise, total: francs(l.prixUnitaire * l.quantite) - l.remise, conditionnementId: l.conditionnementId })),
       totalBrut: this.panier.totalBrut(),
       remise: vente.remise,
       total: this.panier.total(),

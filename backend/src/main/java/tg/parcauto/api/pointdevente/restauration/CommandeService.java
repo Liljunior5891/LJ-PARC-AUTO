@@ -170,14 +170,14 @@ public class CommandeService {
                 .findFirst()
                 .orElse(null);
         if (existante != null) {
-            existante.setQuantite(existante.getQuantite().add(ajout.quantite()));
+            existante.setQuantite(existante.getQuantite().add(tg.parcauto.api.common.Arrondis.quantite(ajout.quantite(), existante.getLibelle())));
         } else {
             LigneCommande ligne = new LigneCommande();
             ligne.setArticle(article);
             ligne.setLibelle(article.getNom());
             ligne.setPrixUnitaire(article.getPrixVente());
             ligne.setPrixAchat(article.getPrixAchat());
-            ligne.setQuantite(ajout.quantite());
+            ligne.setQuantite(tg.parcauto.api.common.Arrondis.quantite(ajout.quantite(), article.getNom()));
             ligne.setNote(note);
             ligne.choisir(choisies);
             ligne.setPoste(article.getCategorie() == null ? PostePreparation.AUCUN : article.getCategorie().getPoste());
@@ -192,7 +192,7 @@ public class CommandeService {
         if (!ligne.getStatut().enAttente()) {
             throw new BusinessException("Cette ligne est deja partie en preparation");
         }
-        ligne.setQuantite(m.quantite());
+        ligne.setQuantite(tg.parcauto.api.common.Arrondis.quantite(m.quantite(), ligne.getLibelle()));
         ligne.setNote(vide(m.note()));
         if (m.options() != null) {
             ligne.choisir(options.choisir(ligne.getArticle(), m.options(), ligne.getOptions()));
@@ -384,7 +384,7 @@ public class CommandeService {
             ligne.setLibelle(article.getNom());
             ligne.setPrixUnitaire(article.getPrixVente());
             ligne.setPrixAchat(article.getPrixAchat());
-            ligne.setQuantite(demande.quantite());
+            ligne.setQuantite(tg.parcauto.api.common.Arrondis.quantite(demande.quantite(), article.getNom()));
             ligne.setNote(vide(demande.note()));
             ligne.choisir(options.choisir(article, demande.options(), List.of()));
             ligne.setPoste(article.getCategorie() == null ? PostePreparation.AUCUN : article.getCategorie().getPoste());
@@ -430,7 +430,7 @@ public class CommandeService {
             ligne.setLibelle(article.getNom());
             ligne.setPrixUnitaire(prixEnLigne.getOrDefault(article.getId(), article.getPrixVente()));
             ligne.setPrixAchat(article.getPrixAchat());
-            ligne.setQuantite(demande.quantite());
+            ligne.setQuantite(tg.parcauto.api.common.Arrondis.quantite(demande.quantite(), article.getNom()));
             ligne.setNote(vide(demande.note()));
             ligne.setPoste(article.getCategorie() == null ? PostePreparation.AUCUN : article.getCategorie().getPoste());
             ligne.setOrigine(LigneCommande.Origine.CLIENT);
@@ -663,7 +663,8 @@ public class CommandeService {
                 }
                 if (comparaison < 0) {
                     BigDecimal avant = ligne.getQuantite();
-                    LigneCommande part = scinder(commande, ligne, paiement.quantite());
+                    LigneCommande part = scinder(commande, ligne,
+                            tg.parcauto.api.common.Arrondis.quantite(paiement.quantite(), ligne.getLibelle()));
                     scissions.add(new Scission(ligne, part, avant));
                     reglees.add(part);
                 } else {

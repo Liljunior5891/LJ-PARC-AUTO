@@ -101,7 +101,7 @@ public class RecettePlatService {
             plat.setPrixAchat(lignes.stream()
                     .filter(l -> l.getIngredient().getPrixAchat() != null)
                     .map(l -> l.getQuantite().multiply(l.getIngredient().getPrixAchat()))
-                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP));
+                    .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(6, RoundingMode.HALF_UP));
         }
         return lire(platId);
     }

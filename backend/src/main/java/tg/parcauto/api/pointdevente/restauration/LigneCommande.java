@@ -141,7 +141,7 @@ public class LigneCommande extends BaseEntity {
     }
 
     public BigDecimal total() {
-        return prixUnitaire.multiply(quantite);
+        return tg.parcauto.api.common.Arrondis.francs(prixUnitaire.multiply(quantite));
     }
 
     public boolean aPayer() {

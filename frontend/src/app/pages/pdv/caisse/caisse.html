@@ -281,9 +281,9 @@
           </div>
           <div class="droite">
             @if (remiseLigne(l) > 0) {
-              <s class="avant-remise" title="Prix avant remise">{{ prixLigne(l) * l.quantite | number: '1.0-0' }} F</s>
+              <s class="avant-remise" title="Prix avant remise">{{ montantLigne(l) | number: '1.0-0' }} F</s>
             }
-            <strong>{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
+            <strong>{{ montantLigne(l) - remiseLigne(l) | number: '1.0-0' }} F</strong>
             @if (!enLigne.chargee()) {
               <button type="button" class="remiser" [attr.aria-expanded]="saisieRemise.ouverte() === panier.cleLigne(l)"
                       [attr.aria-label]="'Remise sur ' + l.article.nom" (click)="saisieRemise.basculer(l)">
@@ -546,7 +546,7 @@
                     <strong>{{ l.article.nom }}</strong>
                     <small>{{ l.quantite | number: '1.0-3' }} {{ libelleUnite(l) }} × {{ prixLigne(l) | number: '1.0-0' }} F{{ remiseLigne(l) > 0 ? ' · remise −' + (remiseLigne(l) | number: '1.0-0') + ' F' : '' }}</small>
                   </span>
-                  <strong class="total-recap">{{ prixLigne(l) * l.quantite - remiseLigne(l) | number: '1.0-0' }} F</strong>
+                  <strong class="total-recap">{{ montantLigne(l) - remiseLigne(l) | number: '1.0-0' }} F</strong>
                 </div>
                 @if (lieux.choix() && l.article.suiviStock) {
                   @let parts = lieux.partsDe(l);

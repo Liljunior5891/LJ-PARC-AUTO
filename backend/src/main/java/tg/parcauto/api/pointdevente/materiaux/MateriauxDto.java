@@ -154,7 +154,7 @@ public final class MateriauxDto {
             Vente v = l.getVente();
             BigDecimal valeur = l.getQuantite().signum() == 0 || v.getTotalBrut().signum() == 0 ? BigDecimal.ZERO
                     : l.getTotal().multiply(v.getTotal()).divide(v.getTotalBrut(), 6, java.math.RoundingMode.HALF_UP)
-                            .divide(l.getQuantite(), 2, java.math.RoundingMode.HALF_UP);
+                            .divide(l.getQuantite(), 6, java.math.RoundingMode.HALF_UP);
             return new LigneALivrer(l.getId(), l.getArticle().getId(), l.getLibelle(), uniteDeLigne(l), l.getQuantite(),
                     l.getQuantiteLivree(), l.resteALivrer(), l.getArticle().getStockActuel(), valeur,
                     l.getLieu() == null ? null : l.getLieu().getId(), l.getLieu() == null ? null : l.getLieu().getNom());

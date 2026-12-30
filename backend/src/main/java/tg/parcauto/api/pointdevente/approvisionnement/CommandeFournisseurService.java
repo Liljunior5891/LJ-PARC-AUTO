@@ -213,7 +213,8 @@ public class CommandeFournisseurService {
             LigneReception saisie = saisies.get(ligne.getId());
             BigDecimal dejaRecu = ligne.getQuantiteRecue() == null ? BigDecimal.ZERO : ligne.getQuantiteRecue();
             BigDecimal reste = ligne.getQuantite().subtract(dejaRecu).max(BigDecimal.ZERO);
-            BigDecimal quantite = saisie == null ? reste : saisie.quantiteRecue();
+            BigDecimal quantite = saisie == null ? reste
+                    : tg.parcauto.api.common.Arrondis.quantite(saisie.quantiteRecue(), ligne.getArticle().getNom());
             if (saisie != null && saisie.coutUnitaire() != null
                     && (ligne.getCoutUnitaire() == null || saisie.coutUnitaire().compareTo(ligne.getCoutUnitaire()) != 0)) {
                 // Autre cout a la livraison : le total prevu ne tient plus.
@@ -300,10 +301,11 @@ public class CommandeFournisseurService {
                     .orElseThrow(() -> ResourceNotFoundException.of("Article", lr.articleId()));
             LigneCommandeFournisseur ligne = new LigneCommandeFournisseur();
             ligne.setArticle(article);
-            ligne.setQuantite(lr.quantite());
+            BigDecimal quantite = tg.parcauto.api.common.Arrondis.quantite(lr.quantite(), article.getNom());
+            ligne.setQuantite(quantite);
             if (lr.total() != null) {
                 ligne.setTotalSaisi(montant(lr.total()));
-                ligne.setCoutUnitaire(ligne.getTotalSaisi().divide(lr.quantite(), 6, RoundingMode.HALF_UP));
+                ligne.setCoutUnitaire(ligne.getTotalSaisi().divide(quantite, 6, RoundingMode.HALF_UP));
             } else {
                 ligne.setCoutUnitaire(lr.coutUnitaire() != null ? lr.coutUnitaire() : article.getPrixAchat());
             }

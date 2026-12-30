@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { LignePanier, cle, prix, remiseDe, unitesDeBase } from './ligne-panier';
+import { francs } from '../../../shared/montant';
+import { LignePanier, arrondi, cle, montantDe, remiseDe, unitesDeBase } from './ligne-panier';
 import { remiseExcessive } from './remise-ligne';
 
 /** Le panier du client : ses lignes, ses remises et ses totaux. */
@@ -15,8 +16,8 @@ export class PanierCaisse {
   readonly parProduit = computed(
     () => new Map(this.lignes().filter((l) => !l.conditionnement).map((l) => [l.article.id, l]))
   );
-  readonly totalBrut = computed(() => this.lignes().reduce((somme, l) => somme + prix(l) * l.quantite - remiseDe(l), 0));
-  readonly total = computed(() => Math.max(0, this.totalBrut() - (this.remise() || 0)));
+  readonly totalBrut = computed(() => this.lignes().reduce((somme, l) => somme + montantDe(l) - remiseDe(l), 0));
+  readonly total = computed(() => Math.max(0, this.totalBrut() - francs(this.remise() || 0)));
   readonly nombreArticles = computed(() => this.lignes().reduce((somme, l) => somme + l.quantite, 0));
 
   /** Ajoute la ligne, ou sa quantite a la ligne du meme produit dans la meme unite. */
@@ -24,8 +25,8 @@ export class PanierCaisse {
     this.lignes.update((lignes) => {
       const existante = lignes.find((l) => cle(l) === cle(nouvelle));
       return existante
-        ? lignes.map((l) => (l === existante ? { ...l, quantite: l.quantite + nouvelle.quantite } : l))
-        : [...lignes, nouvelle];
+        ? lignes.map((l) => (l === existante ? { ...l, quantite: arrondi(l.quantite + nouvelle.quantite) } : l))
+        : [...lignes, { ...nouvelle, quantite: arrondi(nouvelle.quantite) }];
     });
     this.modifie.set(true);
   }
@@ -75,6 +76,6 @@ export class PanierCaisse {
   }
 
   remiseRefusee(l: LignePanier): boolean {
-    return remiseExcessive(prix(l) * l.quantite, l.remise);
+    return remiseExcessive(montantDe(l), l.remise);
   }
 }

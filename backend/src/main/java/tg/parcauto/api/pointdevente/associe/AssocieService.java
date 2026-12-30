@@ -195,7 +195,6 @@ public class AssocieService {
         List<AssociePart> parts = repository.toutes();
         BigDecimal ca = BigDecimal.ZERO;
         BigDecimal marge = BigDecimal.ZERO;
-        BigDecimal totalParts = BigDecimal.ZERO;
         List<BeneficeAssocie> resultat = new ArrayList<>();
         Map<Long, List<LigneBenefice>> parAssocie = new HashMap<>();
         for (Object[] l : ventes) {
@@ -211,7 +210,6 @@ public class AssocieService {
             for (Map.Entry<Long, AssociePart> e : tauxEffectifs(parts, article).entrySet()) {
                 AssociePart p = e.getValue();
                 BigDecimal part = margeLigne.multiply(p.getTaux()).divide(CENT, 2, RoundingMode.HALF_UP);
-                totalParts = totalParts.add(part);
                 parAssocie.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(new LigneBenefice(
                         article.getId(), (String) l[1],
                         article.getCategorie() == null ? null : article.getCategorie().getNom(),
@@ -235,7 +233,6 @@ public class AssocieService {
                 for (Map.Entry<Long, AssociePart> t : tauxEffectifs(parts, article).entrySet()) {
                     AssociePart p = t.getValue();
                     BigDecimal part = perte.negate().multiply(p.getTaux()).divide(CENT, 2, RoundingMode.HALF_UP);
-                    totalParts = totalParts.add(part);
                     parAssocie.computeIfAbsent(t.getKey(), k -> new ArrayList<>()).add(new LigneBenefice(
                             article.getId(), article.getNom() + (perte.signum() > 0 ? " — pertes et casse" : " — surplus d'inventaire"),
                             article.getCategorie() == null ? null : article.getCategorie().getNom(),
@@ -248,10 +245,12 @@ public class AssocieService {
             List<LigneBenefice> lignes = parAssocie.getOrDefault(u.getId(), List.of());
             resultat.add(new BeneficeAssocie(u.getId(), u.nomComplet(), u.getEmail(),
                     somme(lignes, LigneBenefice::chiffreAffaires), somme(lignes, LigneBenefice::marge),
-                    somme(lignes, LigneBenefice::part),
+                    // Sa part se verse en especes ou par depot : au franc.
+                    tg.parcauto.api.common.Arrondis.francs(somme(lignes, LigneBenefice::part)),
                     lignes.stream().sorted(Comparator.comparing(LigneBenefice::part).reversed()).toList()));
         }
         resultat.sort(Comparator.comparing(BeneficeAssocie::part).reversed());
+        BigDecimal totalParts = resultat.stream().map(BeneficeAssocie::part).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new Benefices(debut, fin, ca, marge, totalParts, marge.subtract(totalParts), resultat, false);
     }
 

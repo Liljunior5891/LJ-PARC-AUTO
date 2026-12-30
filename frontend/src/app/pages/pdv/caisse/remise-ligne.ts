@@ -1,3 +1,5 @@
+import { francs } from '../../../shared/montant';
+
 /** Remise saisie sur une ligne du panier : en francs sur toute la ligne, ou en pourcentage. */
 export interface RemiseSaisie {
   valeur: number;
@@ -17,7 +19,7 @@ export function montantRemise(montant: number, remise?: RemiseSaisie): number {
   if (remiseExcessive(montant, remise)) {
     return 0;
   }
-  return remise?.pourcent ? Math.floor(centimes((montant * valeur) / 100)) : valeur;
+  return remise?.pourcent ? Math.floor(centimes((montant * valeur) / 100)) : francs(valeur);
 }
 
 /**

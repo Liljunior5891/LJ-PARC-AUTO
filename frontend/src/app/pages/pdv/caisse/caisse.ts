@@ -33,7 +33,7 @@ import { DevisCaisse } from './devis-caisse';
 import { EncaissementCaisse } from './encaissement-caisse';
 import { ImpressionCaisse } from './impression-caisse';
 import { LieuxCaisse } from './lieux-caisse';
-import { depuisBase, enBase, libelleUnite, prix, remiseDe, uniteBase } from './ligne-panier';
+import { depuisBase, enBase, libelleUnite, montantDe, prix, remiseDe, uniteBase } from './ligne-panier';
 import { LivraisonCaisse } from './livraison-caisse';
 import { PaiementCaisse } from './paiement-caisse';
 import { PanierCaisse } from './panier-caisse';
@@ -127,6 +127,7 @@ export class Caisse implements OnInit {
   // Calculs d'une ligne, pour la page
   readonly prixLigne = prix;
   readonly remiseLigne = remiseDe;
+  readonly montantLigne = montantDe;
   readonly libelleUnite = libelleUnite;
   readonly uniteBase = uniteBase;
   readonly enBase = enBase;

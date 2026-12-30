@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { AppelClient, CarteEnLigne, GroupeOptions, OptionChoisie, StatutLigneCommande, SuiviClient } from '../../core/models/restauration';
 import { RestaurationService } from '../../core/services/restauration.service';
+import { francs } from '../../shared/montant';
 
 type Article = CarteEnLigne['articles'][number];
 
@@ -77,7 +78,7 @@ export class CarteEnLignePage implements OnInit {
 
   readonly nombreArticles = computed(() => this.panier().reduce((s, l) => s + l.quantite, 0));
   readonly totalPanier = computed(() =>
-    this.panier().reduce((s, l) => s + this.prix(l) * l.quantite, 0)
+    this.panier().reduce((s, l) => s + francs(this.prix(l) * l.quantite), 0)
   );
 
   ngOnInit(): void {

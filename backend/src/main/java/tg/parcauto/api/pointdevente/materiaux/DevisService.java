@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tg.parcauto.api.common.Arrondis;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.NumerotationService;
 import tg.parcauto.api.common.ResourceNotFoundException;
@@ -236,13 +237,18 @@ public class DevisService {
         List<LigneVente> lignes = new ArrayList<>();
         BigDecimal remise = l.getRemise() == null ? BigDecimal.ZERO : l.getRemise();
         BigDecimal remiseRestante = remise;
+        BigDecimal placee = BigDecimal.ZERO;
         int i = 0;
         for (var entree : parLieu.entrySet()) {
             BigDecimal quantite = entree.getValue()[0];
-            // Au centime et jamais plus que la part : sinon une remise presque totale serait refusee.
+            // Meme decoupage au franc que accorderParts : la somme des parts redonne la ligne du devis.
+            BigDecimal montantPart = Arrondis.francs(l.getPrixUnitaire().multiply(placee.add(quantite)))
+                    .subtract(Arrondis.francs(l.getPrixUnitaire().multiply(placee)));
+            placee = placee.add(quantite);
+            // Au franc et jamais plus que la part : sinon une remise presque totale serait refusee.
             BigDecimal remisePart = (++i == parLieu.size() ? remiseRestante
-                    : remise.multiply(quantite).divide(l.getQuantite(), 2, RoundingMode.HALF_UP))
-                    .min(l.getPrixUnitaire().multiply(quantite).setScale(2, RoundingMode.HALF_UP));
+                    : remise.multiply(quantite).divide(l.getQuantite(), 0, RoundingMode.HALF_UP))
+                    .min(remiseRestante).min(montantPart);
             remiseRestante = remiseRestante.subtract(remisePart);
             LigneVente ligne = venteService.ligne(l.getArticle(), l.getConditionnement(), quantite, remisePart,
                     l.getPrixUnitaire());
@@ -250,6 +256,7 @@ public class DevisService {
             venteService.emporter(ligne, entree.getValue()[1]);
             lignes.add(ligne);
         }
+        VenteService.accorderParts(lignes);
         return lignes;
     }
 
@@ -315,7 +322,7 @@ public class DevisService {
             devis.ajouter(ligne);
             totalBrut = totalBrut.add(ligne.getTotal());
         }
-        BigDecimal remise = r.remise() == null ? BigDecimal.ZERO : r.remise().setScale(2, RoundingMode.HALF_UP);
+        BigDecimal remise = Arrondis.francs(r.remise());
         if (remise.compareTo(totalBrut) > 0) {
             throw new BusinessException("La remise depasse le total du devis");
         }

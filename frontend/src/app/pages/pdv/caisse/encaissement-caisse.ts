@@ -9,6 +9,7 @@ import { MateriauxService } from '../../../core/services/materiaux.service';
 import { PdvHorsLigneService } from '../../../core/services/pdv-hors-ligne.service';
 import { PdvService } from '../../../core/services/pdv.service';
 import { SessionTravailService } from '../../../core/services/session-travail.service';
+import { francs, montantsDesParts } from '../../../shared/montant';
 import { NoteDeChambreCaisse } from '../../../shared/note-de-chambre';
 import { AvisCaisse } from './avis-caisse';
 import { ClientCaisse } from './client-caisse';
@@ -99,12 +100,12 @@ export class EncaissementCaisse {
         lignes: this.panier.lignes().flatMap((l) => this.parLieu(l).map((p, i, parts) => ({
           articleId: l.article.id,
           quantite: p.quantite,
-          remise: repartirRemise(remiseDe(l), parts.map((x) => prix(l) * x.quantite))[i],
+          remise: repartirRemise(remiseDe(l), montantsDesParts(prix(l), parts.map((x) => x.quantite)))[i],
           conditionnementId: l.conditionnement?.id ?? null,
           quantiteLivree: p.quantiteLivree,
           lieuId: p.lieuId
         }))),
-        remise: this.panier.remise() || 0,
+        remise: francs(this.panier.remise() || 0),
         modePaiement: mode,
         montantRecu: mode === 'ESPECES' ? this.paiement.montantRecu() : null,
         referencePaiement: this.paiement.reference || undefined,

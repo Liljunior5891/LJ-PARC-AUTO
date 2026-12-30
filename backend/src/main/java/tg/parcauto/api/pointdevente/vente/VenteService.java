@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tg.parcauto.api.common.Arrondis;
 import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.NumerotationService;
 import tg.parcauto.api.common.ResourceNotFoundException;
@@ -110,6 +111,7 @@ public class VenteService {
             }
             lignes.add(ligne);
         }
+        accorderParts(lignes);
         Vente vente = encaisserLignes(lignes, demande.reglement(), demande.compte(), caissier, null);
         vente.setCleHorsLigne(cle);
         // Vente directe au comptoir : les articles des categories imprimees partent en cuisine.
@@ -214,14 +216,16 @@ public class VenteService {
     /** {@code exigerEnVente} faux : vente deja faite hors ligne, l'article a pu etre retire depuis. */
     private LigneVente ligne(Article article, Conditionnement conditionnement, BigDecimal quantite,
                              BigDecimal remise, BigDecimal prixImpose, boolean exigerEnVente) {
+        // Vente deja faite hors ligne : elle ne peut plus etre refusee, sa quantite est seulement arrondie.
+        quantite = exigerEnVente ? Arrondis.quantite(quantite, article.getNom()) : quantite.setScale(3, RoundingMode.HALF_UP);
         if (exigerEnVente && (!article.isActif() || article.isIngredient())) {
             throw new BusinessException("L'article " + article.getNom() + " n'est plus en vente");
         }
         BigDecimal coefficient = conditionnement == null ? BigDecimal.ONE : conditionnement.getCoefficient();
         BigDecimal prix = prixImpose != null ? prixImpose
                 : conditionnement == null ? article.getPrixVente() : conditionnement.getPrixVente();
-        BigDecimal montant = montant(prix.multiply(quantite));
-        BigDecimal remiseLigne = montant(remise);
+        BigDecimal montant = Arrondis.francs(prix.multiply(quantite));
+        BigDecimal remiseLigne = Arrondis.francs(remise);
         if (remiseLigne.compareTo(montant) > 0) {
             throw new BusinessException("La remise sur " + article.getNom() + " depasse le montant de la ligne");
         }
@@ -232,7 +236,7 @@ public class VenteService {
         ligne.setLibelle(libelle(article, conditionnement));
         ligne.setPrixUnitaire(prix);
         ligne.setPrixAchat(article.getPrixAchat() == null ? null
-                : montant(article.getPrixAchat().multiply(coefficient)));
+                : article.getPrixAchat().multiply(coefficient).setScale(6, RoundingMode.HALF_UP));
         ligne.setQuantite(quantite);
         ligne.setQuantiteBase(quantite.multiply(coefficient));
         ligne.setQuantiteLivree(quantite);
@@ -240,6 +244,29 @@ public class VenteService {
         ligne.setRemise(remiseLigne);
         ligne.setTotal(montant.subtract(remiseLigne));
         return ligne;
+    }
+
+    /**
+     * Un produit retire dans plusieurs lieux fait plusieurs lignes : arrondies chacune de leur
+     * cote, elles pourraient depasser d'un franc le prix du tout. Chaque part prend donc la
+     * difference entre deux cumuls arrondis, et leur somme redonne exactement ce prix.
+     */
+    public static void accorderParts(List<LigneVente> lignes) {
+        java.util.Map<List<Object>, BigDecimal> quantites = new java.util.HashMap<>();
+        for (LigneVente l : lignes) {
+            List<Object> cle = java.util.Arrays.asList(l.getArticle().getId(),
+                    l.getConditionnement() == null ? null : l.getConditionnement().getId(),
+                    l.getPrixUnitaire().stripTrailingZeros());
+            BigDecimal avant = quantites.getOrDefault(cle, BigDecimal.ZERO);
+            BigDecimal apres = avant.add(l.getQuantite());
+            quantites.put(cle, apres);
+            BigDecimal montant = Arrondis.francs(l.getPrixUnitaire().multiply(apres))
+                    .subtract(Arrondis.francs(l.getPrixUnitaire().multiply(avant)));
+            if (l.getRemise().compareTo(montant) > 0) {
+                throw new BusinessException("La remise sur " + l.getLibelle() + " depasse le montant de la ligne");
+            }
+            l.setTotal(montant.subtract(l.getRemise()));
+        }
     }
 
     /**
@@ -444,7 +471,7 @@ public class VenteService {
             totalBrut = totalBrut.add(ligne.getTotal());
         }
 
-        BigDecimal remise = montant(reglement.remise());
+        BigDecimal remise = Arrondis.francs(reglement.remise());
         if (remise.compareTo(totalBrut) > 0) {
             throw new BusinessException("La remise depasse le total de la commande");
         }
@@ -470,7 +497,7 @@ public class VenteService {
                 if (client == null) {
                     throw new BusinessException("Choisissez le client a qui la vente est faite a credit");
                 }
-                BigDecimal acompte = montant(compte.acompte());
+                BigDecimal acompte = Arrondis.francs(compte.acompte());
                 vente.setEcheance(comptes.autoriserCredit(client, total, acompte, caissier));
                 vente.setResteDu(total.subtract(acompte));
                 aPayer = acompte;
@@ -483,7 +510,9 @@ public class VenteService {
         // Moyen « Compte client » : le depot paie tout ce qui est du maintenant.
         boolean parCompte = reglement.modePaiement() == ModePaiementPdv.COMPTE_CLIENT;
         BigDecimal depot = parCompte ? aPayer
-                : compte == null || compte.depot() == null ? BigDecimal.ZERO : montant(compte.depot());
+                : compte == null || compte.depot() == null ? BigDecimal.ZERO
+                // Au franc inferieur : jamais plus que ce que le client a depose.
+                : compte.depot().setScale(0, RoundingMode.DOWN);
         if (parCompte && client == null) {
             throw new BusinessException("Choisissez le client dont le compte paie l'achat");
         }
@@ -718,7 +747,7 @@ public class VenteService {
         vente.setModePaiement(demande.modePaiement());
         vente.setReferencePaiement(vide(demande.referencePaiement()));
         if (demande.modePaiement() == ModePaiementPdv.ESPECES) {
-            BigDecimal recu = demande.montantRecu() == null ? aPayer : montant(demande.montantRecu());
+            BigDecimal recu = demande.montantRecu() == null ? aPayer : Arrondis.francs(demande.montantRecu());
             if (recu.compareTo(aPayer) < 0) {
                 throw new BusinessException("Montant recu insuffisant : il manque "
                         + aPayer.subtract(recu).stripTrailingZeros().toPlainString());
