@@ -43,13 +43,15 @@ class CircuitTresorerieTest {
     private tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository sessions;
     private SessionCaisse session;
 
+    private ReglagePdvService reglages;
+
     @BeforeEach
     void preparer() {
         remises = mock(RemiseCaisseRepository.class);
         degagements = mock(DegagementCoffreRepository.class);
         caisse = mock(CaisseService.class);
         sessions = mock(tg.parcauto.api.pointdevente.caisse.SessionCaisseRepository.class);
-        ReglagePdvService reglages = mock(ReglagePdvService.class);
+        reglages = mock(ReglagePdvService.class);
         when(reglages.lire()).thenReturn(new ReglagePdvService.Reglages(false, true, new BigDecimal("500"), false, 5, BigDecimal.TEN, false));
         NumerotationService numerotation = mock(NumerotationService.class);
         when(numerotation.prochainNumero(anyString())).thenAnswer(i -> i.getArgument(0) + "-2026-0001");
@@ -129,6 +131,29 @@ class CircuitTresorerieTest {
     }
 
     @Test
+    @DisplayName("Reglage « montant total » : remise, recompte et depot se saisissent sans les coupures")
+    void comptageParMontantTotal() {
+        when(reglages.lire()).thenReturn(new ReglagePdvService.Reglages(false, true, new BigDecimal("500"), false, 5,
+                BigDecimal.TEN, false, false, false));
+        RemiseCaisseService.RemiseDto envoyee = remisesCaisse.envoyerRemise(3L,
+                new RemiseCaisseService.Envoi(null, null, new BigDecimal("80000")), utilisateur(5L, Role.CAISSIER));
+        assertThat(envoyee.montantDeclare()).isEqualByComparingTo("80000");
+        assertThat(envoyee.declare()).isEmpty();
+        RemiseCaisse r = enAttente();
+        remisesCaisse.validerRemise(r.getId(), new RemiseCaisseService.Validation(null, null, new BigDecimal("80000")),
+                utilisateur(2L, Role.GERANT));
+        assertThat(r.getMontantValide()).isEqualByComparingTo("80000");
+    }
+
+    @Test
+    @DisplayName("Reglage « billettage » : un simple montant ne suffit pas")
+    void billettageExige() {
+        assertThatThrownBy(() -> remisesCaisse.envoyerRemise(3L,
+                new RemiseCaisseService.Envoi(null, null, new BigDecimal("80000")), utilisateur(5L, Role.CAISSIER)))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("coupure par coupure");
+    }
+
+    @Test
     @DisplayName("Un caissier ne remet que la recette d'une caisse qui lui est affectee")
     void caisseNonAffectee() {
         assertThatThrownBy(() -> remisesCaisse.envoyerRemise(3L, envoi(8, null), utilisateur(6L, Role.CAISSIER)))
@@ -141,7 +166,7 @@ class CircuitTresorerieTest {
     void validationParLeGerant() {
         RemiseCaisse r = enAttente();
         RemiseCaisseService.RemiseDto valide = remisesCaisse.validerRemise(r.getId(),
-                new RemiseCaisseService.Validation(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), 8)), null),
+                new RemiseCaisseService.Validation(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), 8)), null, null),
                 utilisateur(2L, Role.GERANT));
 
         verify(caisse).retraitRemise(eq(3L), eq(new BigDecimal("80000")), anyString(), any());
@@ -154,7 +179,7 @@ class CircuitTresorerieTest {
     void validationParLAdministrateur() {
         RemiseCaisse r = enAttente();
         remisesCaisse.validerRemise(r.getId(),
-                new RemiseCaisseService.Validation(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), 8)), null),
+                new RemiseCaisseService.Validation(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), 8)), null, null),
                 utilisateur(1L, Role.ADMIN));
         assertThat(r.getCoffreId()).isNull();
     }
@@ -215,7 +240,7 @@ class CircuitTresorerieTest {
 
     private static DegagementCoffreService.EnvoiDepot depot(int billetsDe10000) {
         return new DegagementCoffreService.EnvoiDepot(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
-                null, "Ecobank", "BV-2026-118", java.time.LocalDate.now());
+                null, "Ecobank", "BV-2026-118", java.time.LocalDate.now(), null);
     }
 
     @Test
@@ -257,7 +282,7 @@ class CircuitTresorerieTest {
 
     private static RemiseCaisseService.Envoi envoi(int billetsDe10000, String justification) {
         return new RemiseCaisseService.Envoi(List.of(new ComptageTresorerieService.Ligne(new BigDecimal("10000"), billetsDe10000)),
-                justification);
+                justification, null);
     }
 
     private static UtilisateurPrincipal utilisateur(Long id, Role role) {

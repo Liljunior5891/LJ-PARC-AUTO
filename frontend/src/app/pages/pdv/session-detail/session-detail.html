@@ -201,7 +201,7 @@
                   <td class="numerique">{{ s.statut === 'FERMEE' ? (l.valeur * l.fermeture | number: '1.0-0') + ' F' : '—' }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="vide">Aucun billettage enregistre (session anterieure au controle de caisse).</td></tr>
+                <tr><td colspan="4" class="vide">Aucun detail des coupures : la caisse a ete comptee par montant total.</td></tr>
               }
             </tbody>
             <tfoot>

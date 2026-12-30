@@ -40,9 +40,10 @@ public class DegagementCoffreService {
     private final ComptageTresorerieService comptages;
 
     /** Degagement du coffre = depot en banque : billettage du gerant et references du bordereau. */
-    public record EnvoiDepot(@NotNull List<ComptageTresorerieService.@Valid Ligne> billettage, @Size(max = 2000) String justification,
+    public record EnvoiDepot(List<ComptageTresorerieService.@Valid Ligne> billettage, @Size(max = 2000) String justification,
                              @Size(max = 100) String banque, @NotBlank @Size(max = 80) String referenceDepot,
-                             @NotNull java.time.LocalDate dateDepot) {
+                             @NotNull java.time.LocalDate dateDepot,
+                             @jakarta.validation.constraints.PositiveOrZero BigDecimal montant) {
     }
 
     /** L'administrateur confirme le montant porte sur le bordereau, apres verification de la piece. */
@@ -74,10 +75,10 @@ public class DegagementCoffreService {
         if (envoi.dateDepot().isAfter(java.time.LocalDate.now(java.time.ZoneId.of("Africa/Lome")))) {
             throw new BusinessException("La date du depot ne peut pas etre dans le futur");
         }
-        List<CoupureTresorerie> coupures = ComptageTresorerieService.coupures(envoi.billettage(), CoupureTresorerie.Moment.DECLARE);
-        BigDecimal declare = ComptageTresorerieService.total(coupures);
+        ComptageTresorerieService.Comptage compte = comptages.compter(envoi.billettage(), envoi.montant(), CoupureTresorerie.Moment.DECLARE);
+        BigDecimal declare = compte.total();
         if (declare.signum() <= 0) {
-            throw new BusinessException("Comptez les billets et les pieces deposes en banque");
+            throw new BusinessException("Comptez les especes deposees en banque");
         }
         BigDecimal solde = soldesCoffre.solde(gerant.getId());
         if (declare.compareTo(solde) > 0) {
@@ -96,7 +97,7 @@ public class DegagementCoffreService {
         d.setReferenceDepot(envoi.referenceDepot().trim());
         d.setDateDepot(envoi.dateDepot());
         d.setEnvoyeLe(Instant.now());
-        d.getBillettage().addAll(coupures);
+        d.getBillettage().addAll(compte.coupures());
         return degagementDto(degagements.save(d));
     }
 

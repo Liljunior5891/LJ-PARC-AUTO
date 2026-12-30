@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { SANS_SUIVI } from '../operation/operation.interceptor';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, Signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Billettage } from '../models/pdv';
@@ -46,7 +46,7 @@ export class OptionsPdvService {
   readonly fondsReserveActif = computed(() => !!this.reglages()?.fondsReserveActif);
   /** Versement des associes possible avant la fin du mois. */
   readonly versementAssociesAnticipe = computed(() => !!this.reglages()?.versementAssociesAnticipe);
-  /** Ouverture et fermeture des caisses par billettage (par defaut), sinon par montant total. */
+  /** Ouverture et fermeture des caisses par billettage (par defaut), sinon par montant total ; vaut aussi pour les remises et les depots. */
   readonly comptageParBillettage = computed(() => this.reglages()?.comptageParBillettage !== false);
   /** Validations en attente, pour la pastille du menu. */
   readonly enAttente = signal<EnAttenteTresorerie>({ remises: 0, degagements: 0 });
@@ -65,6 +65,12 @@ export class OptionsPdvService {
   /** Lecture fraiche des reglages (ecran des reglages), qui met aussi a jour l'etat garde en memoire. */
   lireReglages(): Observable<ReglagesPdv> {
     return this.http.get<ReglagesPdv>(`${this.base}/reglages`).pipe(tap((r) => this.reglages.set(r)));
+  }
+
+  /** Facon de compter les especes, relue a chaque fenetre de comptage : elle a pu changer depuis la connexion. */
+  modeComptage(): Signal<boolean> {
+    this.lireReglages().subscribe({ error: () => undefined });
+    return this.comptageParBillettage;
   }
 
   modifierReglages(r: ReglagesPdv): Observable<ReglagesPdv> {
@@ -175,8 +181,8 @@ export class OptionsPdvService {
     return this.http.get<EtatRemiseSession>(`${this.base}/tresorerie/sessions/${sessionId}`);
   }
 
-  envoyerRemise(sessionId: number, billettage: Billettage, justification?: string): Observable<Remise> {
-    return this.http.post<Remise>(`${this.base}/tresorerie/sessions/${sessionId}/remises`, { billettage, justification });
+  envoyerRemise(sessionId: number, billettage: Billettage | null, justification?: string, montant: number | null = null): Observable<Remise> {
+    return this.http.post<Remise>(`${this.base}/tresorerie/sessions/${sessionId}/remises`, { billettage, justification, montant });
   }
 
   remisesEnAttente(): Observable<Remise[]> {
@@ -199,8 +205,8 @@ export class OptionsPdvService {
     return this.http.get<Page<Remise>>(`${this.base}/tresorerie/remises`, { params: new HttpParams().set('page', page) });
   }
 
-  validerRemise(id: number, billettage: Billettage, commentaire?: string): Observable<Remise> {
-    return this.http.post<Remise>(`${this.base}/tresorerie/remises/${id}/validation`, { billettage, commentaire })
+  validerRemise(id: number, billettage: Billettage | null, commentaire?: string, montant: number | null = null): Observable<Remise> {
+    return this.http.post<Remise>(`${this.base}/tresorerie/remises/${id}/validation`, { billettage, commentaire, montant })
       .pipe(tap(() => this.rafraichirEnAttente()));
   }
 
@@ -213,7 +219,7 @@ export class OptionsPdvService {
     return this.http.get<Coffre>(`${this.base}/tresorerie/coffre`);
   }
 
-  envoyerDegagement(depot: { billettage: Billettage; justification?: string; banque?: string | null;
+  envoyerDegagement(depot: { billettage: Billettage | null; montant?: number | null; justification?: string; banque?: string | null;
                       referenceDepot: string; dateDepot: string }): Observable<Degagement> {
     return this.http.post<Degagement>(`${this.base}/tresorerie/degagements`, depot);
   }

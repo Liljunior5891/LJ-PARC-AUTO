@@ -33,7 +33,7 @@ function totalDe(quantites: Record<number, number | null>): number {
       <div class="comptage">
         <div>
           <p class="consigne">{{ consigne() }}</p>
-          <app-saisie-billettage [(quantites)]="quantites" />
+          <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
         </div>
         <aside class="controle-direct" aria-live="polite">
           <h3>Controle</h3>
@@ -66,23 +66,25 @@ function totalDe(quantites: Record<number, number | null>): number {
 export class EnvoiBillettage {
   readonly titre = input.required<string>();
   readonly sousTitre = input('');
-  readonly consigne = input('Comptez les billets et les pieces.');
+  readonly consigne = input('Comptez les especes.');
   readonly libelleAttendu = input('Attendu');
   readonly libelleAction = input('Envoyer');
   readonly attendu = input.required<number>();
   readonly tolerance = input(0);
   /** Appel d'envoi fourni par l'appelant ; l'erreur du serveur s'affiche ici. */
-  readonly envoyerVers = input.required<(billettage: Billettage, justification?: string) => import('rxjs').Observable<unknown>>();
+  readonly envoyerVers = input.required<(billettage: Billettage | null, justification?: string, montant?: number | null) => import('rxjs').Observable<unknown>>();
   readonly ferme = output<void>();
   readonly envoye = output<void>();
 
+  readonly parBillettage = inject(OptionsPdvService).modeComptage();
+  montant: number | null = null;
   quantites: Record<number, number | null> = {};
   justification = '';
   readonly erreur = signal<string | null>(null);
   readonly envoi = signal(false);
 
   total(): number {
-    return totalDe(this.quantites);
+    return this.parBillettage() ? totalDe(this.quantites) : Math.max(0, this.montant ?? 0);
   }
 
   ecart(): number {
@@ -103,7 +105,8 @@ export class EnvoiBillettage {
     }
     this.envoi.set(true);
     this.erreur.set(null);
-    this.envoyerVers()(versBillettage(this.quantites), this.justification.trim() || undefined).subscribe({
+    this.envoyerVers()(this.parBillettage() ? versBillettage(this.quantites) : null, this.justification.trim() || undefined,
+      this.parBillettage() ? null : this.montant ?? 0).subscribe({
       next: () => {
         this.envoi.set(false);
         this.envoye.emit();
@@ -130,7 +133,7 @@ export class EnvoiBillettage {
         <div class="champ">
           <label for="rec-motif">Motif du refus *</label>
           <textarea id="rec-motif" rows="3" maxlength="2000" [(ngModel)]="motif"
-                    placeholder="Ex. billettage faux, recomptez avant de renvoyer"></textarea>
+                    placeholder="Ex. compte faux, recomptez avant de renvoyer"></textarea>
         </div>
         <div class="actions-formulaire">
           <button class="bouton secondaire annuler" type="button" (click)="refus.set(false)">Retour</button>
@@ -139,8 +142,8 @@ export class EnvoiBillettage {
       } @else {
         <div class="comptage">
           <div>
-            <p class="consigne">Recomptez : le billettage declare est repris, corrigez ce qui differe.</p>
-            <app-saisie-billettage [(quantites)]="quantites" />
+            <p class="consigne">Recomptez : {{ parBillettage() ? 'le billettage' : 'le montant' }} declare est repris, corrigez ce qui differe.</p>
+            <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
           </div>
           <aside class="controle-direct" aria-live="polite">
             <h3>Controle</h3>
@@ -188,11 +191,13 @@ export class RecompteBillettage implements OnInit {
   readonly justificationExpediteur = input<string | undefined>();
   readonly destination = input.required<string>();
   readonly tolerance = input(0);
-  readonly validerVers = input.required<(billettage: Billettage, commentaire?: string) => import('rxjs').Observable<unknown>>();
+  readonly validerVers = input.required<(billettage: Billettage | null, commentaire?: string, montant?: number | null) => import('rxjs').Observable<unknown>>();
   readonly refuserVers = input.required<(motif: string) => import('rxjs').Observable<unknown>>();
   readonly ferme = output<void>();
   readonly traite = output<'valide' | 'refuse'>();
 
+  readonly parBillettage = inject(OptionsPdvService).modeComptage();
+  montant: number | null = null;
   quantites: Record<number, number | null> = {};
   commentaire = '';
   motif = '';
@@ -206,10 +211,11 @@ export class RecompteBillettage implements OnInit {
       q[c.valeur] = c.quantite;
     }
     this.quantites = q;
+    this.montant = this.declare();
   }
 
   total(): number {
-    return totalDe(this.quantites);
+    return this.parBillettage() ? totalDe(this.quantites) : Math.max(0, this.montant ?? 0);
   }
 
   ecart(): number {
@@ -230,7 +236,8 @@ export class RecompteBillettage implements OnInit {
     }
     this.envoi.set(true);
     this.erreur.set(null);
-    this.validerVers()(versBillettage(this.quantites), this.commentaire.trim() || undefined).subscribe({
+    this.validerVers()(this.parBillettage() ? versBillettage(this.quantites) : null, this.commentaire.trim() || undefined,
+      this.parBillettage() ? null : this.montant ?? 0).subscribe({
       next: () => {
         this.envoi.set(false);
         this.traite.emit('valide');
@@ -339,7 +346,8 @@ export class BoutonRemise {
   }
 
   envoyerVers(sessionId: number) {
-    return (billettage: Billettage, justification?: string) => this.options.envoyerRemise(sessionId, billettage, justification);
+    return (billettage: Billettage | null, justification?: string, montant?: number | null) =>
+      this.options.envoyerRemise(sessionId, billettage, justification, montant);
   }
 
   envoyee(): void {
@@ -368,7 +376,7 @@ export class BoutonRemise {
       <div class="comptage">
         <div>
           <p class="consigne">Comptez les especes deposees en banque.</p>
-          <app-saisie-billettage [(quantites)]="quantites" />
+          <app-saisie-billettage [(quantites)]="quantites" [parMontant]="!parBillettage()" [(montant)]="montant" />
         </div>
         <aside class="controle-direct" aria-live="polite">
           <h3>Depot</h3>
@@ -423,6 +431,8 @@ export class DepotBanque {
   readonly envoye = output<void>();
 
   readonly aujourdhui = new Date().toISOString().slice(0, 10);
+  readonly parBillettage = inject(OptionsPdvService).modeComptage();
+  montant: number | null = null;
   quantites: Record<number, number | null> = {};
   banque = '';
   reference = '';
@@ -433,7 +443,7 @@ export class DepotBanque {
   readonly envoi = signal(false);
 
   total(): number {
-    return totalDe(this.quantites);
+    return this.parBillettage() ? totalDe(this.quantites) : Math.max(0, this.montant ?? 0);
   }
 
   ecart(): number {
@@ -457,7 +467,8 @@ export class DepotBanque {
     this.envoi.set(true);
     this.erreur.set(null);
     this.options.envoyerDegagement({
-      billettage: versBillettage(this.quantites), justification: this.justification.trim() || undefined,
+      billettage: this.parBillettage() ? versBillettage(this.quantites) : null, montant: this.parBillettage() ? null : this.montant ?? 0,
+      justification: this.justification.trim() || undefined,
       banque: this.banque.trim() || null, referenceDepot: this.reference.trim(), dateDepot: this.date
     }).subscribe({
       next: (d) => this.options.joindrePieceDegagement(d.id, fichier).subscribe({
@@ -511,6 +522,7 @@ export class DepotBanque {
             <div class="fort"><dt>Montant declare</dt><dd>{{ d.montantDeclare | number: '1.0-0' }} F</dd></div>
           </dl>
           <div>
+            @if (d.declare.length > 0) {
             <h3>Billettage du gerant</h3>
             <table class="tableau billettage-lu">
               <tbody>
@@ -520,6 +532,7 @@ export class DepotBanque {
                 }
               </tbody>
             </table>
+            }
             @if (d.justification) { <p class="note-expediteur"><strong>Note du gerant :</strong> {{ d.justification }}</p> }
           </div>
         </div>

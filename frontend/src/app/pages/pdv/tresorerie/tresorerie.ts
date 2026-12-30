@@ -127,7 +127,7 @@ export class TresoreriePdv implements OnInit {
   }
 
   validerRemiseVers(r: Remise) {
-    return (b: Billettage, commentaire?: string) => this.options.validerRemise(r.id, b, commentaire);
+    return (b: Billettage | null, commentaire?: string, montant?: number | null) => this.options.validerRemise(r.id, b, commentaire, montant);
   }
 
   refuserRemiseVers(r: Remise) {

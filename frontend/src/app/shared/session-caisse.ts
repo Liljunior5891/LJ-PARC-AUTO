@@ -139,7 +139,7 @@ export class SaisieBillettage {
 })
 export class OuvertureSession {
   private readonly service = inject(PdvService);
-  readonly parBillettage = inject(OptionsPdvService).comptageParBillettage;
+  readonly parBillettage = inject(OptionsPdvService).modeComptage();
   montant: number | null = null;
   readonly caisseId = input.required<number>();
   readonly caisseNom = input('la caisse');
@@ -333,7 +333,7 @@ export class OuvertureSession {
 })
 export class FermetureSession {
   private readonly service = inject(PdvService);
-  readonly parBillettage = inject(OptionsPdvService).comptageParBillettage;
+  readonly parBillettage = inject(OptionsPdvService).modeComptage();
   montant: number | null = null;
   readonly session = input.required<SessionCaisse>();
   readonly ferme = output<void>();

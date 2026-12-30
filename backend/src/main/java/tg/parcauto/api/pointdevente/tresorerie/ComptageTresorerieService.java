@@ -43,7 +43,23 @@ public class ComptageTresorerieService {
         return propre;
     }
 
-    static List<CoupureTresorerie> coupures(List<Ligne> lignes, CoupureTresorerie.Moment moment) {
+    /** Especes comptees : le detail des coupures, vide si l'administrateur a choisi le montant total. */
+    record Comptage(List<CoupureTresorerie> coupures, BigDecimal total) {
+    }
+
+    /** Meme reglage que l'ouverture et la fermeture des caisses : billettage, ou montant total. */
+    Comptage compter(List<Ligne> billettage, BigDecimal montant, CoupureTresorerie.Moment moment) {
+        if (!reglages.lire().comptageParBillettage() && montant != null) {
+            return new Comptage(List.of(), tg.parcauto.api.common.Arrondis.francs(montant));
+        }
+        if (billettage == null) {
+            throw new BusinessException("Comptez les especes coupure par coupure");
+        }
+        List<CoupureTresorerie> coupures = coupures(billettage, moment);
+        return new Comptage(coupures, total(coupures));
+    }
+
+    private static List<CoupureTresorerie> coupures(List<Ligne> lignes, CoupureTresorerie.Moment moment) {
         Set<BigDecimal> vues = new HashSet<>();
         List<CoupureTresorerie> resultat = new ArrayList<>();
         for (Ligne l : lignes) {
@@ -59,7 +75,7 @@ public class ComptageTresorerieService {
         return resultat;
     }
 
-    static BigDecimal total(List<CoupureTresorerie> coupures) {
+    private static BigDecimal total(List<CoupureTresorerie> coupures) {
         return coupures.stream().map(CoupureTresorerie::montant).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 

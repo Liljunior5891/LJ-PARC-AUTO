@@ -1,7 +1,7 @@
 package tg.parcauto.api.pointdevente.tresorerie;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -47,10 +47,12 @@ public class RemiseCaisseService {
     private final NumerotationService numerotation;
     private final ComptageTresorerieService comptages;
 
-    public record Envoi(@NotNull List<ComptageTresorerieService.@Valid Ligne> billettage, @Size(max = 2000) String justification) {
+    public record Envoi(List<ComptageTresorerieService.@Valid Ligne> billettage, @Size(max = 2000) String justification,
+                        @PositiveOrZero BigDecimal montant) {
     }
 
-    public record Validation(@NotNull List<ComptageTresorerieService.@Valid Ligne> billettage, @Size(max = 2000) String commentaire) {
+    public record Validation(List<ComptageTresorerieService.@Valid Ligne> billettage, @Size(max = 2000) String commentaire,
+                             @PositiveOrZero BigDecimal montant) {
     }
 
     public record RemiseDto(Long id, String numero, Long sessionId, String sessionNumero, String caisseNom,
@@ -87,10 +89,10 @@ public class RemiseCaisseService {
             throw new BusinessException("Une remise de " + session.getCaisse().getNom()
                     + " attend deja la validation du gerant");
         }
-        List<CoupureTresorerie> coupures = ComptageTresorerieService.coupures(envoi.billettage(), CoupureTresorerie.Moment.DECLARE);
-        BigDecimal declare = ComptageTresorerieService.total(coupures);
+        ComptageTresorerieService.Comptage compte = comptages.compter(envoi.billettage(), envoi.montant(), CoupureTresorerie.Moment.DECLARE);
+        BigDecimal declare = compte.total();
         if (declare.signum() <= 0) {
-            throw new BusinessException("Comptez les billets et les pieces a remettre");
+            throw new BusinessException("Comptez les especes a remettre");
         }
         BigDecimal attendu = aRemettre(session, caisseService.especesDuTiroir(sessionId));
         String justification = comptages.exigerJustification(declare.subtract(attendu), envoi.justification(),
@@ -104,7 +106,7 @@ public class RemiseCaisseService {
         r.setMontantDeclare(declare);
         r.setJustification(justification);
         r.setEnvoyeeLe(Instant.now());
-        r.getBillettage().addAll(coupures);
+        r.getBillettage().addAll(compte.coupures());
         return remiseDto(remises.save(r));
     }
 
@@ -131,18 +133,18 @@ public class RemiseCaisseService {
             throw new BusinessException("Vous ne pouvez pas valider votre propre remise : elle revient a un autre"
                     + " gerant ou a l'administrateur");
         }
-        List<CoupureTresorerie> verifie = ComptageTresorerieService.coupures(validation.billettage(), CoupureTresorerie.Moment.VERIFIE);
-        BigDecimal valide = ComptageTresorerieService.total(verifie);
+        ComptageTresorerieService.Comptage verifie = comptages.compter(validation.billettage(), validation.montant(), CoupureTresorerie.Moment.VERIFIE);
+        BigDecimal valide = verifie.total();
         if (valide.signum() <= 0) {
             throw new BusinessException("Le recompte est vide : refusez plutot la remise");
         }
         String commentaire = comptages.exigerJustification(valide.subtract(r.getMontantDeclare()), validation.commentaire(),
-                "Le recompte differe du billettage du caissier : indiquez l'ecart constate");
+                "Le recompte differe du montant declare par le caissier : indiquez l'ecart constate");
         boolean entreprise = estAdministrateur(valideur);
         String destination = entreprise ? "compte de l'entreprise" : "coffre de " + valideur.getNomComplet();
         MouvementCaisse sortie = caisseService.retraitRemise(r.getSession().getId(), valide,
                 "Remise " + r.getNumero() + " de " + r.getCaissierNom() + " vers le " + destination, valideur);
-        r.getBillettage().addAll(verifie);
+        r.getBillettage().addAll(verifie.coupures());
         r.setMontantValide(valide);
         r.setStatut(RemiseCaisse.Statut.VALIDEE);
         r.setTraiteeParId(valideur.getId());
