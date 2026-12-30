@@ -16,6 +16,8 @@ import tg.parcauto.api.common.BusinessException;
 import tg.parcauto.api.common.NumerotationService;
 import tg.parcauto.api.common.ResourceNotFoundException;
 import tg.parcauto.api.pointdevente.lieu.LieuStockService;
+import tg.parcauto.api.pointdevente.stock.LotService;
+import tg.parcauto.api.pointdevente.stock.SortieLot;
 import tg.parcauto.api.pointdevente.stock.StockService;
 import tg.parcauto.api.pointdevente.vente.LigneVente;
 import tg.parcauto.api.pointdevente.vente.Vente;
@@ -32,13 +34,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Retours de marchandise livree pour echange (Commerce general).
+ * Retours de marchandise pour echange (Commerce general), deja livree ou encore a livrer.
  * <p>
  * Le caissier saisit le retour depuis la vente : rien ne bouge tant que le gerant
  * (ou l'administrateur) ne l'a pas valide ; saisi par un gerant, il est valide
  * aussitot. A la validation, la vente est corrigee (ses lignes ne portent plus que
  * ce que le client garde), la marchandise en bon etat revient en stock et dans ses
- * lots, celle abimee sort en perte ; la valeur diminue d'abord ce que le client doit
+ * lots, celle abimee sort en perte, et celle qui n'etait pas encore livree n'est plus
+ * reservee au client ; la valeur diminue d'abord ce que le client doit
  * sur la vente, le reste devient un avoir sur son compte client.
  */
 @Service
@@ -51,6 +54,7 @@ public class RetourClientService {
     private final ClientPdvRepository clients;
     private final ReglageMateriauxService reglages;
     private final StockService stockService;
+    private final LotService lots;
     private final LieuStockService lieux;
     private final NumerotationService numerotation;
     /** Un caissier ne voit que les ventes, et donc les retours, de ses caisses. */
@@ -59,7 +63,9 @@ public class RetourClientService {
     // ------------------------------------------------------------------ dto
 
     public record LigneDemande(@NotNull Long ligneId, @NotNull @Positive BigDecimal quantite,
-                               LigneRetourClient.Etat etat) {
+                               LigneRetourClient.Etat etat,
+                               /** Part de la ligne pas encore remise au client ; absent : ce qu'il a recu. */
+                               Boolean nonLivre) {
     }
 
     public record Demande(@NotNull Long venteId,
@@ -74,10 +80,13 @@ public class RetourClientService {
     public record Refus(@NotBlank @Size(max = 255) String motif) {
     }
 
-    /** Ligne de la vente telle que proposee au retour : ce qui peut encore etre rendu. */
+    /**
+     * Ligne de la vente telle que proposee au retour : ce qui peut encore etre rendu. Une ligne
+     * livree en partie est proposee deux fois : ce que le client a recu, et ce qui reste a livrer.
+     */
     public record LigneRetournable(Long ligneId, Long articleId, String libelle, String unite, BigDecimal quantite,
                                    BigDecimal livree, BigDecimal enAttente, BigDecimal retournable,
-                                   BigDecimal prixNet) {
+                                   BigDecimal prixNet, boolean nonLivre) {
     }
 
     /** Vente retrouvee pour un retour, avec ses lignes et le delai d'echange. */
@@ -87,7 +96,7 @@ public class RetourClientService {
     }
 
     public record LigneReponse(Long ligneVenteId, String libelle, String unite, BigDecimal quantite,
-                               LigneRetourClient.Etat etat, BigDecimal total) {
+                               LigneRetourClient.Etat etat, BigDecimal total, boolean nonLivre) {
     }
 
     public record Reponse(Long id, String numero, Long venteId, String venteNumero, Instant dateVente,
@@ -103,13 +112,13 @@ public class RetourClientService {
                     r.getMontantBrut(), r.getMontant(), r.getMontantDeduit(), r.getMontantAvoir(), r.getStatut(),
                     r.getTraitePar(), r.getTraiteLe(), r.getMotifRefus(),
                     r.getLignes().stream().map(l -> new LigneReponse(l.getLigneVente().getId(), l.getLigneVente().getLibelle(),
-                            unite(l.getLigneVente()), l.getQuantite(), l.getEtat(), l.getTotal())).toList());
+                            unite(l.getLigneVente()), l.getQuantite(), l.getEtat(), l.getTotal(), l.isNonLivre())).toList());
         }
     }
 
     // ------------------------------------------------------------- lecture
 
-    /** La vente et ce qui peut en etre rendu : livre, moins ce qui attend deja une validation. */
+    /** La vente et ce qui peut en etre rendu : livre ou a livrer, moins ce qui attend deja une validation. */
     @Transactional(readOnly = true)
     public VenteRetournable venteRetournable(String numero, UtilisateurPrincipal utilisateur) {
         ReglageMateriaux reglage = reglages.exiger();
@@ -122,13 +131,15 @@ public class RetourClientService {
         }
         List<LigneRetournable> lignes = new ArrayList<>();
         for (LigneVente l : v.getLignes()) {
-            BigDecimal livree = l.getQuantiteLivree() == null ? l.getQuantite() : l.getQuantiteLivree();
-            if (livree.signum() <= 0) {
-                continue;
+            for (boolean nonLivre : new boolean[]{false, true}) {
+                BigDecimal part = part(l, nonLivre);
+                if (part.signum() <= 0) {
+                    continue;
+                }
+                BigDecimal attente = repository.enAttentePourLigne(l.getId(), nonLivre);
+                lignes.add(new LigneRetournable(l.getId(), l.getArticle().getId(), l.getLibelle(), unite(l), l.getQuantite(),
+                        part, attente, part.subtract(attente).max(BigDecimal.ZERO), prixNet(v, l), nonLivre));
             }
-            BigDecimal attente = repository.enAttentePourLigne(l.getId());
-            lignes.add(new LigneRetournable(l.getId(), l.getArticle().getId(), l.getLibelle(), unite(l), l.getQuantite(),
-                    livree, attente, livree.subtract(attente).max(BigDecimal.ZERO), prixNet(v, l)));
         }
         Instant limite = limite(v, reglage);
         return new VenteRetournable(v.getId(), v.getNumero(), v.getDateVente(),
@@ -206,24 +217,27 @@ public class RetourClientService {
         r.setAuteurNom(auteur.getNomComplet());
         r.setMotif(d.motif().trim());
 
-        Set<Long> vues = new HashSet<>();
+        Set<String> vues = new HashSet<>();
         BigDecimal brut = BigDecimal.ZERO;
         for (LigneDemande saisie : d.lignes()) {
-            if (!vues.add(saisie.ligneId())) {
+            boolean nonLivre = Boolean.TRUE.equals(saisie.nonLivre());
+            if (!vues.add(saisie.ligneId() + "/" + nonLivre)) {
                 throw new BusinessException("Une meme ligne de la vente est rendue deux fois");
             }
             LigneVente ligne = ligne(v, saisie.ligneId());
-            BigDecimal livree = ligne.getQuantiteLivree() == null ? ligne.getQuantite() : ligne.getQuantiteLivree();
-            BigDecimal possible = livree.subtract(repository.enAttentePourLigne(ligne.getId()));
+            BigDecimal possible = part(ligne, nonLivre).subtract(repository.enAttentePourLigne(ligne.getId(), nonLivre));
             BigDecimal rendue = tg.parcauto.api.common.Arrondis.quantite(saisie.quantite(), ligne.getLibelle());
             if (rendue.compareTo(possible) > 0) {
                 throw new BusinessException(ligne.getLibelle() + " : " + texte(possible.max(BigDecimal.ZERO))
-                        + " au plus peut etre rendu (livre au client, moins les retours en attente)");
+                        + " au plus peut etre rendu (" + (nonLivre ? "reste a livrer" : "livre au client")
+                        + ", moins les retours en attente)");
             }
             LigneRetourClient l = new LigneRetourClient();
             l.setLigneVente(ligne);
             l.setQuantite(rendue);
-            l.setEtat(saisie.etat() == null ? LigneRetourClient.Etat.BON : saisie.etat());
+            l.setNonLivre(nonLivre);
+            // Jamais sortie du magasin : le client ne peut pas l'avoir abimee.
+            l.setEtat(saisie.etat() == null || nonLivre ? LigneRetourClient.Etat.BON : saisie.etat());
             valoriser(ligne, l);
             brut = brut.add(l.getTotal());
             r.ajouter(l);
@@ -288,21 +302,27 @@ public class RetourClientService {
         BigDecimal brut = BigDecimal.ZERO;
         for (LigneRetourClient l : r.getLignes()) {
             LigneVente ligne = l.getLigneVente();
-            BigDecimal livree = ligne.getQuantiteLivree() == null ? ligne.getQuantite() : ligne.getQuantiteLivree();
-            if (l.getQuantite().compareTo(livree) > 0) {
-                throw new BusinessException(ligne.getLibelle() + " : il ne reste que " + texte(livree)
-                        + " livre(s) sur la vente, le retour ne peut plus etre valide tel quel");
+            BigDecimal part = part(ligne, l.isNonLivre());
+            if (l.getQuantite().compareTo(part) > 0) {
+                throw new BusinessException(ligne.getLibelle() + " : il ne reste que " + texte(part)
+                        + (l.isNonLivre() ? " a livrer" : " livre(s)") + " sur la vente, le retour ne peut plus etre valide tel quel");
             }
             valoriser(ligne, l);
             // Cout d'une unite de base, si la quantite rendue n'a plus de lot connu.
             BigDecimal coutBase = ligne.getPrixAchat() == null || ligne.getQuantiteBase().signum() == 0 ? null
                     : ligne.getPrixAchat().multiply(ligne.getQuantite())
                             .divide(ligne.getQuantiteBase(), 6, RoundingMode.HALF_UP);
-            BigDecimal base = ligne.rendreLivre(l.getQuantite());
+            BigDecimal base = l.isNonLivre() ? ligne.solder(l.getQuantite()) : ligne.rendreLivre(l.getQuantite());
             l.setQuantiteBase(base);
             ligne.setRemise(ligne.getRemise().subtract(l.getRemise()));
             ligne.setTotal(ligne.getTotal().subtract(l.getTotal()));
-            if (ligne.stockSuivi() && base.signum() > 0) {
+            if (l.isNonLivre()) {
+                // Rien ne rentre : la marchandise reservee au client redevient a vendre, dans ses lots.
+                stockService.liberer(ligne.getArticle(), ligne.getLieu(), base);
+                if (ligne.stockSuivi()) {
+                    lots.restituer(ligne.getArticle(), base, SortieLot.Source.VENTE, v.getId(), coutBase);
+                }
+            } else if (ligne.stockSuivi() && base.signum() > 0) {
                 var lieu = r.getLieu() != null ? r.getLieu() : ligne.getLieu();
                 String motif = "Retour " + r.getNumero() + " (vente " + v.getNumero() + ")";
                 if (l.getEtat() == LigneRetourClient.Etat.ABIME) {
@@ -332,6 +352,14 @@ public class RetourClientService {
     }
 
     // ------------------------------------------------------------- outils
+
+    /** Quantite de la ligne deja remise au client, ou qu'il reste a lui livrer. */
+    private static BigDecimal part(LigneVente ligne, boolean nonLivre) {
+        if (nonLivre) {
+            return ligne.resteALivrer();
+        }
+        return ligne.getQuantiteLivree() == null ? ligne.getQuantite() : ligne.getQuantiteLivree();
+    }
 
     /** Remise et valeur de la quantite rendue, au prorata de la ligne (toute la ligne : ses montants exacts). */
     private static void valoriser(LigneVente ligne, LigneRetourClient l) {

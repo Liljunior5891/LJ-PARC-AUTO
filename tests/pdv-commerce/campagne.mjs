@@ -414,6 +414,28 @@ await etape('Retour d\'un produit', async () => {
   verifier('Avoir de 7 500 F sur le compte du client', egal(depots.solde, 7500), f(depots.solde));
 });
 
+await etape('Retour d\'un produit pas encore livre', async () => {
+  const v = await vendre(ctx.caissier, { lignes: [{ articleId: ctx.art.robinet.id, quantite: 5, quantiteLivree: 2 }],
+    clientId: ctx.cli.passage.id, modePaiement: 'ESPECES', montantRecu: 37500 });
+  const lignes = await lignesDe(v.donnees.numero);
+  const reste = lignes.find((l) => l.nonLivre);
+  verifier('Part livree (2) et part a livrer (3) proposees au retour', lignes.length === 2 && egal(reste?.retournable, 3),
+    JSON.stringify(lignes.map((l) => [l.nonLivre, l.retournable])));
+  const [dispo, physique] = [await stock('robinet'), await stockPhysique('robinet')];
+  const demande = (quantite) => ({ venteId: v.donnees.id, motif: 'Le client change d\'avis',
+    lignes: [{ ligneId: reste.ligneId, quantite, nonLivre: true }] });
+  const trop = await appel('POST', '/pdv/retours', demande(4), ctx.caissier);
+  verifier('Rendre plus que le reste a livrer : refuse', trop.statut >= 400, trop.message);
+  const r = await appel('POST', '/pdv/retours', demande(2), ctx.caissier);
+  const val = await appel('POST', `/pdv/retours/${r.donnees?.id}/validation`, undefined, ctx.gerant);
+  verifier('Retour valide sans livraison prealable : avoir de 15 000 F', val.statut < 300 && egal(val.donnees?.montantAvoir, 15000),
+    val.statut + ' ' + (val.donnees?.montantAvoir ?? val.message));
+  verifier('2 de nouveau a vendre, stock physique inchange', egal(await stock('robinet'), dispo + 2)
+    && egal(await stockPhysique('robinet'), physique), `${dispo} -> ${await stock('robinet')} / ${physique}`);
+  const apres = await lignesDe(v.donnees.numero);
+  verifier('Il reste 1 a livrer et 2 livres', egal(apres.find((l) => l.nonLivre)?.livree, 1) && egal(apres.find((l) => !l.nonLivre)?.livree, 2));
+});
+
 await etape('Annulation d\'une vente', async () => {
   const v = await vendre(ctx.caissier, { lignes: [{ articleId: ctx.art.tuyau.id, quantite: 6 }], modePaiement: 'ESPECES', montantRecu: 15000 });
   const avant = await stock('tuyau');

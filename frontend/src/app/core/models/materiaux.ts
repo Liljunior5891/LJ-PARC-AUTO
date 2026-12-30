@@ -384,6 +384,8 @@ export interface LigneRetournable {
   retournable: number;
   /** Prix unitaire reellement paye (remises deduites). */
   prixNet: number;
+  /** Part de la ligne pas encore remise au client ; « livree » porte alors ce qui reste a livrer. */
+  nonLivre?: boolean;
 }
 
 export interface VenteRetournable {
@@ -405,7 +407,7 @@ export interface RetourDemande {
   clientId?: number | null;
   lieuId?: number | null;
   motif: string;
-  lignes: { ligneId: number; quantite: number; etat: EtatRetour }[];
+  lignes: { ligneId: number; quantite: number; etat: EtatRetour; nonLivre: boolean }[];
 }
 
 export interface RetourClient {
@@ -428,5 +430,5 @@ export interface RetourClient {
   traitePar?: string | null;
   traiteLe?: string | null;
   motifRefus?: string | null;
-  lignes: { ligneVenteId: number; libelle: string; unite?: string | null; quantite: number; etat: EtatRetour; total: number }[];
+  lignes: { ligneVenteId: number; libelle: string; unite?: string | null; quantite: number; etat: EtatRetour; total: number; nonLivre?: boolean }[];
 }

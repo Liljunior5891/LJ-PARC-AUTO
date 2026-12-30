@@ -269,7 +269,7 @@
       }
       @if (materiaux && t.statut === 'VALIDEE') {
         <a class="bouton secondaire" [routerLink]="['/pdv/retours']" [queryParams]="{ vente: t.numero }"
-           title="Le client rapporte une marchandise livree pour l'echanger">Retour / echange</a>
+           title="Le client rapporte ou echange une marchandise, livree ou non">Retour / echange</a>
       }
       @if (peutAnnuler && t.statut === 'VALIDEE') {
         @if (annulation()) {

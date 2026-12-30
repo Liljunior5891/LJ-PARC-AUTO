@@ -2,7 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../core/auth/auth.service';
-import { ClientPdv, EtatRetour, RetourClient, VenteRetournable } from '../core/models/materiaux';
+import { ClientPdv, EtatRetour, LigneRetournable, RetourClient, VenteRetournable } from '../core/models/materiaux';
 import { MateriauxService } from '../core/services/materiaux.service';
 import { Modale } from './modale';
 import { SaisieNombre } from './saisie-nombre';
@@ -31,8 +31,8 @@ export class SaisieRetourPdv implements OnInit {
 
   numeroVente = '';
   readonly vente = signal<VenteRetournable | null>(null);
-  readonly quantites = signal<Record<number, number | null>>({});
-  readonly etats = signal<Record<number, EtatRetour>>({});
+  readonly quantites = signal<Record<string, number | null>>({});
+  readonly etats = signal<Record<string, EtatRetour>>({});
   readonly motif = signal('');
   readonly erreurSaisie = signal<string | null>(null);
   readonly enCours = signal(false);
@@ -41,13 +41,16 @@ export class SaisieRetourPdv implements OnInit {
   readonly clientsTrouves = signal<ClientPdv[]>([]);
   readonly client = signal<ClientPdv | null>(null);
 
+  /** Une ligne livree en partie est proposee deux fois : la part recue et la part a livrer. */
+  readonly cle = (l: LigneRetournable) => `${l.ligneId}${l.nonLivre ? '-non-livre' : ''}`;
+
   /** Valeur du retour saisi, aux prix reellement payes. */
   readonly valeur = computed(() => {
     const v = this.vente();
     if (!v) {
       return 0;
     }
-    return Math.round(v.lignes.reduce((s, l) => s + (this.quantites()[l.ligneId] ?? 0) * l.prixNet, 0));
+    return Math.round(v.lignes.reduce((s, l) => s + (this.quantites()[this.cle(l)] ?? 0) * l.prixNet, 0));
   });
   readonly deduit = computed(() => Math.min(this.valeur(), Math.max(0, this.vente()?.resteDu ?? 0)));
   readonly avoir = computed(() => this.valeur() - this.deduit());
@@ -60,7 +63,7 @@ export class SaisieRetourPdv implements OnInit {
     if (!v.clientId && !this.client()) {
       return false;
     }
-    const q = v.lignes.map((l) => this.quantites()[l.ligneId] ?? 0);
+    const q = v.lignes.map((l) => this.quantites()[this.cle(l)] ?? 0);
     return q.some((x) => x > 0) && v.lignes.every((l, i) => q[i] >= 0 && q[i] <= l.retournable);
   });
 
@@ -82,7 +85,7 @@ export class SaisieRetourPdv implements OnInit {
       next: (v) => {
         this.vente.set(v);
         this.quantites.set({});
-        this.etats.set(Object.fromEntries(v.lignes.map((l) => [l.ligneId, 'BON' as EtatRetour])));
+        this.etats.set(Object.fromEntries(v.lignes.map((l) => [this.cle(l), 'BON' as EtatRetour])));
       },
       error: (e) => {
         this.vente.set(null);
@@ -91,12 +94,12 @@ export class SaisieRetourPdv implements OnInit {
     });
   }
 
-  changerQuantite(ligneId: number, valeur: number | null): void {
-    this.quantites.update((q) => ({ ...q, [ligneId]: valeur }));
+  changerQuantite(cle: string, valeur: number | null): void {
+    this.quantites.update((q) => ({ ...q, [cle]: valeur }));
   }
 
-  changerEtat(ligneId: number, etat: EtatRetour): void {
-    this.etats.update((e) => ({ ...e, [ligneId]: etat }));
+  changerEtat(cle: string, etat: EtatRetour): void {
+    this.etats.update((e) => ({ ...e, [cle]: etat }));
   }
 
   chercherClients(): void {
@@ -126,8 +129,8 @@ export class SaisieRetourPdv implements OnInit {
       clientId: v.clientId ? null : this.client()?.id ?? null,
       motif: this.motif().trim(),
       lignes: v.lignes
-        .filter((l) => (this.quantites()[l.ligneId] ?? 0) > 0)
-        .map((l) => ({ ligneId: l.ligneId, quantite: this.quantites()[l.ligneId]!, etat: this.etats()[l.ligneId] ?? 'BON' }))
+        .filter((l) => (this.quantites()[this.cle(l)] ?? 0) > 0)
+        .map((l) => ({ ligneId: l.ligneId, quantite: this.quantites()[this.cle(l)]!, etat: this.etats()[this.cle(l)] ?? 'BON', nonLivre: !!l.nonLivre }))
     }).subscribe({
       next: (r) => {
         this.enCours.set(false);

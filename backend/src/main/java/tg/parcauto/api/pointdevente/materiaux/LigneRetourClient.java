@@ -47,6 +47,10 @@ public class LigneRetourClient extends BaseEntity {
     @Column(nullable = false, length = 10)
     private Etat etat = Etat.BON;
 
+    /** Marchandise vendue mais pas encore remise au client : elle n'a pas quitte le magasin. */
+    @Column(name = "non_livre", nullable = false)
+    private boolean nonLivre;
+
     /** Part de la remise de la ligne qui suit la quantite rendue. */
     @Column(nullable = false, precision = 16, scale = 2)
     private BigDecimal remise;

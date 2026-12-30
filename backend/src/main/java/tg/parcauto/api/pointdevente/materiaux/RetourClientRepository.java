@@ -52,13 +52,13 @@ public interface RetourClientRepository extends JpaRepository<RetourClient, Long
 
     boolean existsByVenteIdAndStatutIn(Long venteId, Collection<RetourClient.Statut> statuts);
 
-    /** Quantite deja rendue ou en attente de validation pour une ligne de vente. */
+    /** Quantite en attente de validation pour une ligne de vente, part livree ou part non livree. */
     @Query("""
             select coalesce(sum(l.quantite), 0) from LigneRetourClient l
-            where l.ligneVente.id = :ligneId
+            where l.ligneVente.id = :ligneId and l.nonLivre = :nonLivre
               and l.retour.statut = tg.parcauto.api.pointdevente.materiaux.RetourClient.Statut.EN_ATTENTE
             """)
-    BigDecimal enAttentePourLigne(@Param("ligneId") Long ligneId);
+    BigDecimal enAttentePourLigne(@Param("ligneId") Long ligneId, @Param("nonLivre") boolean nonLivre);
 
     /** [client, total des avoirs] des retours valides : ils creditent le compte du client. */
     @Query("""

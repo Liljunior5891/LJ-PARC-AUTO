@@ -88,7 +88,8 @@ public class BonRetourPdf {
             table.addCell(GabaritMateriauxPdf.ligneCellule(ligne.getLibelle(), Element.ALIGN_LEFT, fond));
             table.addCell(GabaritMateriauxPdf.ligneCellule(u == null ? "" : u, Element.ALIGN_LEFT, fond));
             table.addCell(GabaritMateriauxPdf.ligneCellule(GabaritMateriauxPdf.quantite(l.getQuantite()), Element.ALIGN_RIGHT, fond));
-            table.addCell(GabaritMateriauxPdf.ligneCellule(l.getEtat() == LigneRetourClient.Etat.BON ? "Bon état" : "Abîmé", Element.ALIGN_LEFT, fond));
+            table.addCell(GabaritMateriauxPdf.ligneCellule(l.isNonLivre() ? "Non livré"
+                    : l.getEtat() == LigneRetourClient.Etat.BON ? "Bon état" : "Abîmé", Element.ALIGN_LEFT, fond));
             table.addCell(GabaritMateriauxPdf.ligneCellule(GabaritMateriauxPdf.montant(l.getTotal()), Element.ALIGN_RIGHT, fond));
             pair = !pair;
         }

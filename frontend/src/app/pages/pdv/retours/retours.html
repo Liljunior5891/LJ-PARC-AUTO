@@ -52,9 +52,10 @@
               <td>{{ r.venteNumero }}<small class="bloc">du {{ r.dateVente | date: 'dd/MM/yyyy' }}</small></td>
               <td>{{ r.clientNom }}</td>
               <td>
-                @for (l of r.lignes; track l.ligneVenteId) {
+                @for (l of r.lignes; track $index) {
                   <small class="bloc">{{ l.quantite | number: '1.0-3' }} {{ l.unite || '' }} · {{ l.libelle }}
-                    @if (l.etat === 'ABIME') { <span class="abime">abime</span> }</small>
+                    @if (l.etat === 'ABIME') { <span class="abime">abime</span> }
+                    @if (l.nonLivre) { <em>non livre</em> }</small>
                 }
                 <small class="bloc motif">{{ r.motif }}</small>
               </td>

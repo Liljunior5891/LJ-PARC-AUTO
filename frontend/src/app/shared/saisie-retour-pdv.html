@@ -1,4 +1,4 @@
-<app-modale titre="Retour de marchandise" sousTitre="Le client rapporte ce qui lui a ete livre, pour l'echanger"
+<app-modale titre="Retour de marchandise" sousTitre="Le client rapporte sa marchandise, ou renonce a ce qui ne lui est pas encore livre"
             largeur="820px" [erreur]="erreurSaisie()" (ferme)="ferme.emit()">
   <form (ngSubmit)="enregistrer()">
     <div class="recherche-vente">
@@ -23,8 +23,7 @@
 
       @if (!v.lignes.length) {
         <div class="message avertissement">
-          Rien n'a encore ete remis au client sur cette vente (bons de retrait a servir ou reste a livrer) :
-          il n'y a rien a reprendre.
+          Il n'y a plus rien a reprendre sur cette vente.
         </div>
       } @else {
         <div class="tableau-conteneur">
@@ -32,7 +31,7 @@
             <thead>
               <tr>
                 <th>Article</th>
-                <th class="numerique">Livre</th>
+                <th class="numerique">Quantite</th>
                 <th class="numerique">Prix paye</th>
                 <th class="numerique">Rendu</th>
                 <th>Etat</th>
@@ -40,28 +39,33 @@
               </tr>
             </thead>
             <tbody>
-              @for (l of v.lignes; track l.ligneId) {
+              @for (l of v.lignes; track cle(l)) {
                 <tr>
                   <td>
                     <strong>{{ l.libelle }}</strong>@if (l.unite) { <small> / {{ l.unite }}</small> }
+                    <small class="bloc">{{ l.nonLivre ? 'Pas encore livre' : 'Livre au client' }}</small>
                     @if (l.enAttente > 0) { <small class="bloc">{{ l.enAttente | number: '1.0-3' }} deja en attente de validation</small> }
                   </td>
                   <td class="numerique">{{ l.livree | number: '1.0-3' }}</td>
                   <td class="numerique">{{ l.prixNet | number: '1.0-0' }} F</td>
                   <td class="numerique">
                     <input type="number" min="0" [max]="l.retournable" step="any" class="quantite-retour"
-                           [name]="'q-' + l.ligneId" [attr.aria-label]="'Quantite rendue de ' + l.libelle"
+                           [name]="'q-' + cle(l)" [attr.aria-label]="'Quantite rendue de ' + l.libelle + (l.nonLivre ? ' (pas encore livre)' : '')"
                            [disabled]="l.retournable <= 0"
-                           [ngModel]="quantites()[l.ligneId]" (ngModelChange)="changerQuantite(l.ligneId, $event)" />
+                           [ngModel]="quantites()[cle(l)]" (ngModelChange)="changerQuantite(cle(l), $event)" />
                   </td>
                   <td>
-                    <select [name]="'e-' + l.ligneId" [attr.aria-label]="'Etat de ' + l.libelle"
-                            [ngModel]="etats()[l.ligneId]" (ngModelChange)="changerEtat(l.ligneId, $event)">
+                    @if (l.nonLivre) {
+                      <span>Reste en magasin</span>
+                    } @else {
+                    <select [name]="'e-' + cle(l)" [attr.aria-label]="'Etat de ' + l.libelle"
+                            [ngModel]="etats()[cle(l)]" (ngModelChange)="changerEtat(cle(l), $event)">
                       <option value="BON">Bon etat (revient en stock)</option>
                       <option value="ABIME">Abime (perte)</option>
                     </select>
+                    }
                   </td>
-                  <td class="numerique">{{ (quantites()[l.ligneId] ?? 0) * l.prixNet | number: '1.0-0' }} F</td>
+                  <td class="numerique">{{ (quantites()[cle(l)] ?? 0) * l.prixNet | number: '1.0-0' }} F</td>
                 </tr>
               }
             </tbody>
